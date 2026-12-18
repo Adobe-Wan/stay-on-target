@@ -1,0 +1,24 @@
+# Publishing a new version
+
+1. Replace `StayOnTarget.html` in the repository with the new file and commit it (on GitHub: open the file, click the pencil or **Add file → Upload files**, then **Commit changes**).
+2. Go to the **Actions** tab → **Release** → **Run workflow**, type the new version (for example `v1.1.0`) and click **Run workflow**.
+3. In a minute or two the release appears on the **Releases** page with `StayOnTarget.zip` attached.
+
+Pushing a version tag from the command line (`git tag v1.1.0 && git push origin v1.1.0`) does the same thing.
+
+The download link in the README (`releases/latest/download/StayOnTarget.zip`) always serves the newest release, so it never needs editing.
+
+Use `v` + three numbers: bump the last number for fixes (v1.0.1), the middle one for new features (v1.1.0), the first for a big change (v2.0.0).
+
+## Betas and release candidates
+
+Add a suffix to test a version with a few people before everyone gets it: `v2.0.0-beta.1`, then `v2.0.0-beta.2` for fixes, then `v2.0.0-rc.1`, and finally plain `v2.0.0`.
+
+- A version with a suffix is published as a **Pre-release**. It is not marked Latest, so the README's download link keeps serving the last full release. Send testers the beta's own link: `https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.0.0-beta.1/StayOnTarget.zip`.
+- Before building, the workflow runs the same lint and tests as every pull request. If they fail, nothing is published.
+- A version that already has `StayOnTarget.zip` is never overwritten. If something was wrong, publish the next number.
+- Stay On Target shows the version in the toolbar chip and in Help, from the `JOI_VERSION` line near the top of `StayOnTarget.html`. Change it in the same commit you release.
+
+## Before you release
+
+Go through [docs/ui-review-checklist.md](docs/ui-review-checklist.md) first. It covers duplicate controls, the first run in OBS and in Chrome, defaults, and settings that carry over between copies.

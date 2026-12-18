@@ -1,0 +1,203 @@
+# Stay On Target: product rules
+
+These are the rules AdobeWan has set for Stay On Target. Every change must fit them. Each rule names where it came from, so nobody has to guess whether it is a rule or an opinion.
+
+- **AdobeWan** with a date means AdobeWan said it. Treat it as fixed.
+- **Research** means it was looked up to support a rule. It can be wrong; check before leaning on it.
+- **Not decided** means nobody has ruled yet. Ask AdobeWan; do not pick for them.
+
+If a rule here is wrong or out of date, say so to AdobeWan and change this file in the same pull request as the code. Do not work around a rule quietly.
+
+## 1. What the product is
+
+Stay On Target is a single HTML file (`StayOnTarget.html`) that draws a pilot's inputs (sticks, pedals, throttle, keys, mouse) over their stream as an OBS Browser source. It runs offline, from disk, with no server and no network requests. Streamers and pilots who coach others use it to show and review how they fly.
+
+The first major release is for **Star Citizen**. (AdobeWan, 2026-12-15: "we will focus on Star Citizen for our first major release. Arguably the most complex.")
+
+## 2. Game types come first
+
+AdobeWan, 2026-12-15: setup starts by asking **what type of game** the pilot is mapping for, before they pick their inputs. The game type decides which jobs exist, so nobody playing a flight sim is asked to bind a strafe that their game does not have. The long-term aim is any game a content creator streams.
+
+| Game type | Examples | Jobs that exist | Jobs that do not exist |
+| --- | --- | --- | --- |
+| **Space (six degrees of freedom)** | Star Citizen, Elite Dangerous | Pitch, yaw, roll, strafe left/right, strafe up/down, throttle (forward/back) | none: the craft can move in any direction at any time |
+| **Flight sim** (planes in air) | DCS, Microsoft Flight Simulator | Pitch, roll, yaw (rudder), throttle, wheel brakes | Strafes |
+| **Racing** | any driving game | Steering (left/right), accelerator, brake; often clutch, handbrake and gear shifts | Strafes, pitch, roll |
+| **FPS** | any shooter | Gamepad: move stick, look stick, triggers, face buttons. Or mouse and keyboard: WASD to move, mouse to look | Flight jobs |
+
+Status:
+
+- **Space is the only type being built and hardened now.** Everything in section 3 is the Space model.
+- Flight sim, racing and FPS are **not built**. Do not build them, and do not add their jobs to the Space flow, until AdobeWan asks.
+- The game type question as the first setup step is a rule from 2026-12-15. Whether a given build has it yet is a fact to check in the app, not to assume.
+
+### Then the inputs the pilot uses
+
+AdobeWan, 2026-12-15: after the game type, the welcome asks the pilot to **select the flight inputs they use**: Joystick, Throttle, Pedals, Keyboard, Mouse, Controller. Two joysticks make a HOSAS setup. Pedals are one input among the others, not a lone checkbox beside a list of named setups. Setup then asks only for the jobs that game type has, on the inputs that were selected.
+
+Research notes behind the table (not AdobeWan's words): flight sims bind pitch, roll, rudder and throttle as their primary axes and treat left and right toe brakes as separate axes; Elite Dangerous has the same six axes as Star Citizen. Helicopters (collective) and per-engine throttles are **not decided**.
+
+## 3. The Space flight model
+
+AdobeWan, 2026-12-15. This has been misread more than once; read it twice.
+
+There are six jobs. Each is **one axis**. Any job can live on **any device**.
+
+| Job | Axis | Directions |
+| --- | --- | --- |
+| Pitch | rotation | nose up / nose down |
+| Yaw | rotation | nose left / nose right |
+| Roll | rotation | roll left / roll right |
+| Strafe left/right | movement | slide left / slide right |
+| Strafe up/down | movement | rise / sink |
+| **Throttle** | movement | forward / back |
+
+- Strafe up/down is one axis. Strafe left/right is another axis. Forward and back is **throttle**, a third axis of its own.
+- **Never say "strafe forward" or "strafe back" to the pilot.** Forward/back is throttle. A stick that strafes carries left/right and up/down, not forward/back.
+- In HOSAS the left stick typically does strafe up, down, left and right. Throttle can be on pedals, a button, a twist, anything.
+- AdobeWan's own setup, as one example only: left stick = strafes, left twist = roll, pedals = throttle. "Not everyone will do it that way."
+
+### Never assume what a device does
+
+AdobeWan, 2026-12-15 (also quality gate 4 below):
+
+- Never presume what a device or axis maps to. **Ask for the flight job, then let the pilot show the input on whatever device they use.** This is also an accessibility rule: setups vary.
+- Pedals may be throttle, roll or yaw (or strafe). Pedals are not "yaw" by default.
+- HOTAS and HOSAS do **not** imply pedals. Pedals are something the pilot adds.
+- The same job must not be asked for twice (for example a strafe stick with up/down plus a separate Up / Down bar).
+- After every capture, show what was found and let the pilot try again.
+
+### Keyboard defaults
+
+AdobeWan, 2026-12-15:
+
+| Key | Job |
+| --- | --- |
+| W / S | Throttle forward / back |
+| A / D | Strafe left / right |
+| Space | Strafe up |
+| Left Ctrl | Strafe down |
+
+A key shown to the pilot is named by its **job** ("Strafe Up"), not only its keycap ("Space key"). Keys must be rebindable, and rebinding must work.
+
+Not confirmed by AdobeWan: Q / E = roll, mouse = pitch / yaw, left and right mouse buttons. The v1.14.0 WASD + Mouse template used these and a community wiki lists them (research); confirm before changing them.
+
+### Glossary
+
+- **HOSAS**: Hands On Stick And Stick. Two sticks.
+- **HOTAS**: Hands On Throttle And Stick. One stick, one throttle lever.
+- **HOSAM**: Hands On Stick And Mouse.
+- **6DOF**: six degrees of freedom, the six jobs above.
+- **Twist**: rotating a stick's grip (often the Rz axis).
+- **Toe brakes**: the two small axes on rudder pedals, one per foot.
+- **Job**: what an input does in the game (roll, throttle). **Input**: the physical control. **Binding**: the saved link from an input to a widget.
+- **Twin sticks**: two sticks with the same USB name and ids. AdobeWan flies two VIRPIL Alpha Primes plus VKB T-Rudder pedals. Twins are told apart by their order among identical devices, never by slot number alone.
+- **Template**: a starting layout. **Profile**: a pilot's saved layout and bindings.
+- **Overlay mode**: what OBS shows (widgets only). **Edit Mode**: the editor around it.
+
+## 4. Design rules
+
+All from AdobeWan unless marked.
+
+**Words**
+
+- US spelling everywhere: center, color. Never centre, colour. (2026-10-06)
+- Every button is Title Case: "Add to Overlay", "Load My Own Screenshot". (2026-10-06)
+- A label says what happens when you press it, in the pilot's words. Terms must explain themselves. (2026-12-15)
+- The owner is written as **AdobeWan** in every file, commit, pull request and release note. No real names or email addresses anywhere. (2026-10-17)
+
+**One way in**
+
+- Every feature has exactly one visible control. No two buttons, menu items or panel links may open the same thing. A hotkey may repeat a button. (2026-12-15, after three capture buttons opened the same window)
+- Getting-started lists and tours **point at** the real control. They never run the action themselves.
+- The **right-click menu** counts like a hotkey: it shows only on a right-click (or Shift+F10), and every item repeats a button, a Layers gesture or a key the editor already has. It may never be the only way to do something. (2026-12-16: AdobeWan asked for "right-click quick options such as ungroup" and said yes to the plan that put it under this rule; the rule's wording is Claude's.)
+- `tests/no-duplicate-controls.spec.js` enforces this, the right-click menu included. Add every new view to it.
+
+**Look: Verseglass**
+
+- The editor uses the Verseglass design system: dark, blue-leaning frosted glass, WCAG AA contrast. Use its tokens (`--vg-*`); do not add one-off colors or sizes. (2026-10-24)
+- **Base 4**: every space, radius, size, font size and line box is a multiple of 4 px. Strokes (1 px lines, 2 px rails) are the only exception. (2026-10-24)
+- A label sits next to its field (paired boxes, like Figma). No label on the far left with its value on the far right. (2026-10-17)
+- Wide, open typefaces. No web fonts: the file works offline. (2026-10-24)
+
+**Widgets**
+
+- **A widget never changes size while inputs move.** Readouts reserve their width. (2026-10-07)
+- Every axis can show a percent. In the default formation (joystick setups and ship layouts) values are hidden, and one click on **Values** shows them. (2026-10-06; formation default kept "as is" by AdobeWan 2026-12-17)
+- Effects start **off**: scanlines, Motion, Float, Flicker, Color Fringe. Pilots add effects step by step. Any new effect starts off too. (2026-10-17)
+- Padding does not change during a resize. Size sliders scale from the widget's center. (2026-10-17)
+- A new default applies to **new** widgets only. A saved layout must look the same after an update. (2026-12-15)
+- Sizes stay subtle and streamer-friendly, and widgets must not cover MFDs, the HUD or the radar. (2026-12-14)
+- **Keep-clear zones are advice, not a rule.** A ship layout keeps its positions even where it overlaps a zone, and its zones and the amber warning start hidden. When the pilot sets a ship up on their own widgets (Choose Ship), the zones show, because the widgets were moved to fit them. Show Keep-Clear Zones (the ▾ beside Capture Cockpit) turns them on or off at any time. (AdobeWan 2026-12-17: "The keep clear is advice/a warning. Not a rule. Keep them hidden. But on the custom configuration wizard, show them.")
+- **One control, one widget.** A physical control that does one job gets one widget for it. Pedals that are the throttle must not end up as a Throttle bar and a Pedals widget on the same axis. (2026-12-15: "during my bindings it mapped both throttle and pedals...this is strange.") In the build: the check offers My Pedals Do This and the separate bar leaves.
+
+**Borders and ship looks**
+
+- **Border Options** is the one control for a widget's border: its color, opacity, weight, style and Position. The old Border color folded into it (it is no longer in Colors). Style tiles are live previews in the widget's current colors. (2026-12-16: "more universal" than Stroke Options; Sides as "live preview tiles in the colors already selected in the UI")
+- Each maker has its own border style, taken from the readouts it projects in its cockpits. When a maker contradicts itself, its **newest** flight-ready ship sets the style; older cockpits keep theirs. (2026-12-16)
+- A group of widgets reads as one **mirrored** set: an asymmetric style puts its heavy side Left on the left widget and Right on the right one. A frame never cuts into a stick's input area. (2026-12-16)
+- A widget saved before Border Options has the plain border (All) it always had.
+
+**Lining things up**
+
+- **Snapping and alignment go by the input area** (the stick's grid, the bar, the dial), not the box around the name and values. (2026-12-15: "make the snapping apply to the input areas instead of the box surrounding the labels, etc. People will want to line up grids")
+- Labels hang off the input without moving it, and the pilot can choose which side a value sits on. (2026-12-15: "users should be able to switch the side that their labels show up on... we want the alignment of those separate labels to be related to the actual input, not the bounding box of the labels.")
+- Each value's side is the pilot's choice, per widget: a stick's up / down value left or right and its left / right value below or above; a bar's value below, above, left or right. Defaults are **symmetrical**: the left stick is as far from the center as the right stick, measured by grids and bars, with values mirrored. (2026-12-16: "It should be symmetrical, so the left stick is the same distance from the center as the right stick. The padding/alignment is based on the grids/bars, not the labels. User should be able to customize which side of the widget each axis value/label gets placed.")
+- Names in a row must never run into a neighbor's. (2026-12-15, from a screenshot where STRAFE, THROTTLE and PITCH / YAW ran together; the rule's wording is Claude's.)
+- **The frame goes around the input too.** Hovering, selecting and the resize handles outline the input area, not the box around the name and values. (2026-12-16: "the bounding boxes in v5 are still around the entire component, not the input itself.") The Keep-Clear warning still outlines the whole widget, because the labels are what would cover an MFD (Claude's choice).
+
+**Layers**
+
+- The Layers panel sits on the left and lists every widget, front first, with groups folded open and their members indented. **A layer's name is the widget's Label.** (2026-12-16: "Layer names will be the Labels applied to the widgets.") It replaces the home panel's On Screen list, so there is one list.
+- **Pick** takes a color from the pilot's own cockpit capture (which carries their ReShade look), averaged over a 5 x 5 patch. There is one Pick button. (2026-12-16, AdobeWan's yes to the plan)
+
+**AdobeWan's sample layouts**
+
+- They are made for Star Citizen with **Advanced HUD off**, and must say so when picked. (2026-12-15: "minimalist is advised that Advanced HUD be turned off. there should be a warning when it is selected, otherwise it will overlap in game elements")
+
+**Saved data**
+
+- Profiles from every earlier version must still load. Old storage keys and profile fields are kept on purpose; do not rename or drop them.
+- The page makes no network requests. Imported profiles are untrusted input and are size-limited.
+
+## 5. Quality gates before anything is called done
+
+AdobeWan, 2026-12-15, after a beta build failed at its first step. All five must pass before a feature is delivered or a test is requested.
+
+1. **No duplicate controls.** List every way into the feature. If two lead to the same place, merge them or make the difference real and named. A test asserts it.
+2. **Check against the stated requirement, not the build.** Re-read AdobeWan's words for the feature and confirm each one works. If something asked for was not built, say so plainly. Never report it done.
+3. **Walk the first run like a new user**, in real conditions: a fresh profile, every first click, every prompt that appears.
+4. **Never assume what a device or axis maps to.** Ask for the job, let the pilot show the input, show what was found, offer a redo.
+5. **Binding keeps its state clean.** Reset between steps, guard against bleed from other axes, confirm what was detected.
+
+And two that follow from them:
+
+6. **The must-not-break tests pass.** `tests/golden/` pins behavior that worked in a release. See `tests/golden/README.md`. A golden test is never edited, skipped or deleted to get a green run without AdobeWan's yes.
+7. **A test request comes with the exact zip attached and numbered steps**, with what the pilot should see after each step. (AdobeWan, 2026-12-14)
+
+`docs/ui-review-checklist.md` is the longer pre-release checklist.
+
+## 6. What only a person with the hardware can verify
+
+Automated tests use a simulated Gamepad API in headless Chromium. They cannot show any of the following. Say "not verified on hardware" for each one that applies, and ask AdobeWan to check it.
+
+- **Real devices**: what a real stick, throttle or pedal set reports (axis numbers, resting values, noise, calibration), and whether twin sticks come up in the same order after a replug or reboot.
+- **OBS itself**: the Browser source and its Interact window, OBS's cached copy of the page after an update, storage shared between local pages, and what OBS's older Chromium supports.
+- **Input while the game has focus**: OBS may stop passing inputs to the page; keyboard keys never arrive in the background.
+- **The four-controller limit** in Chromium and OBS.
+- **Capture**: the OBS WebSocket with a real password, capturing a real game window, pasting inside OBS Interact.
+- **Performance** on a GPU-busy machine while the game runs, and anything about G-Sync.
+- **How it looks on stream**: legibility over a real cockpit, and whether a size feels right.
+
+## 7. Risky changes: plan first
+
+Before writing code for any of these, post a short plan and wait for AdobeWan's yes:
+
+- the binding wizard, device detection or the flight model,
+- the first-run flow or templates,
+- the saved profile format, storage keys or import/export,
+- capture,
+- anything that removes or renames a control a pilot already uses,
+- any change that makes a golden test fail.
+
+The plan says: the requirement in AdobeWan's own words, what will change for the pilot, what will **not** change, which golden tests cover it, and what must be checked on hardware afterwards. If a requirement can be read two ways, ask; do not pick the reading that is easier to build.

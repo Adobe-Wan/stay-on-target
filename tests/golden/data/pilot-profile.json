@@ -1,0 +1,11 @@
+{
+  "ver": 2,
+  "savedAt": 1700000000000,
+  "settings": {},
+  "widgets": [
+    { "id": "ls", "type": "stick", "label": "Strafe", "x": 300, "y": 500, "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)", "nth": 0, "axes": { "x": 0, "y": 1 }, "inv": { "x": false, "y": true } },
+    { "id": "rs", "type": "stick", "label": "Pitch / Yaw", "x": 900, "y": 500, "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)", "nth": 1, "axes": { "x": 0, "y": 1 }, "inv": { "x": false, "y": true } },
+    { "id": "pd", "type": "pedals", "label": "Pedals", "x": 600, "y": 520, "match": "T-Rudder (Vendor: 231d Product: 011f)", "nth": 0, "axes": { "r": 5, "bl": 0, "br": 1 }, "inv": { "r": false, "bl": false, "br": false } },
+    { "id": "kb", "type": "button", "label": "Boost", "x": 600, "y": 400, "key": "KeyG", "button": 0 }
+  ]
+}

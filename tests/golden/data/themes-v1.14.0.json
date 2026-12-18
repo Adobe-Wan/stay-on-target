@@ -1,0 +1,97 @@
+{
+  "Default": {
+    "accent": "#4fd1ff",
+    "text": "#ffffff",
+    "bg": "rgba(18,18,18,1)"
+  },
+  "Avenger Squadron": {
+    "accent": "#1e8fe8",
+    "text": "#ffffff",
+    "bg": "rgba(0,0,0,1)"
+  },
+  "Aegis Dynamics": {
+    "accent": "#92c1da",
+    "text": "#cde2ec",
+    "bg": "rgba(10,27,46,1)"
+  },
+  "Anvil Aerospace": {
+    "accent": "#84e0c8",
+    "text": "#b4f2e9",
+    "bg": "rgba(24,36,42,1)"
+  },
+  "AopoA": {
+    "accent": "#b4d95f",
+    "text": "#9ddcf2",
+    "bg": "rgba(17,26,23,1)"
+  },
+  "ARGO Astronautics": {
+    "accent": "#d1aa36",
+    "text": "#faf9ed",
+    "bg": "rgba(31,28,22,1)"
+  },
+  "Banu Souli": {
+    "accent": "#f2ff69",
+    "text": "#ecf59f",
+    "bg": "rgba(23,22,18,1)"
+  },
+  "Consolidated Outland": {
+    "accent": "#5eebe8",
+    "text": "#f7f7bc",
+    "bg": "rgba(18,26,31,1)"
+  },
+  "Crusader Industries": {
+    "accent": "#6999db",
+    "text": "#e1edf5",
+    "bg": "rgba(26,30,33,1)"
+  },
+  "Drake Interplanetary": {
+    "accent": "#e9a23b",
+    "text": "#f0a77a",
+    "bg": "rgba(30,26,13,1)"
+  },
+  "Esperia": {
+    "accent": "#f53137",
+    "text": "#ffffff",
+    "bg": "rgba(20,8,10,1)"
+  },
+  "GATAC Manufacture": {
+    "accent": "#8a5cf5",
+    "text": "#d0ccff",
+    "bg": "rgba(12,14,51,1)"
+  },
+  "Greycat Industrial": {
+    "accent": "#cc9a37",
+    "text": "#ebe8d8",
+    "bg": "rgba(6,17,20,1)"
+  },
+  "Grey's Market": {
+    "accent": "#a1e681",
+    "text": "#cbffb2",
+    "bg": "rgba(6,26,8,1)"
+  },
+  "Kruger Intergalactic": {
+    "accent": "#7fdbc3",
+    "text": "#f2f0da",
+    "bg": "rgba(11,18,17,1)"
+  },
+  "Mirai": {
+    "accent": "#369df7",
+    "text": "#85c4ff",
+    "bg": "rgba(3,3,33,1)"
+  },
+  "MISC": {
+    "accent": "#55ede3",
+    "text": "#fcdd92",
+    "bg": "rgba(20,22,20,1)"
+  },
+  "Origin Jumpworks": {
+    "accent": "#77a2d4",
+    "text": "#ebfdff",
+    "bg": "rgba(34,34,42,1)"
+  },
+  "Roberts Space Industries": {
+    "accent": "#8799cc",
+    "text": "#e6eaf2",
+    "bg": "rgba(21,25,33,1)"
+  }
+}

@@ -1,0 +1,152 @@
+// The Ship Layouts wizard (design spec, 2026-12-18): Ship, Look, then Place only when the profile already has
+// widgets. Thumbnails, a forgiving search, arrow keys with one tab stop, Cancel saves nothing, and placing is one
+// Undo step. After placing, the ship's group is selected, Layers says how many are left to bind, and the Look lives on
+// that group's row.
+const { test, expect } = require("./fixtures/app");
+test.use({ viewport: { width: 1920, height: 1080 } });
+const empty = () => ({ ver: 3, savedAt: 1, settings: {}, widgets: [] });
+const next = page => page.click("#ships [data-ships=next]");
+const ids = page => page.evaluate(() => [...document.querySelectorAll("#ships-list [data-ship-pick]")].map(b => b.dataset.shipPick));
+
+test("three clicks on an empty profile: ship, Next, Next; the group is selected and nothing asks to bind", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await expect(page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]')).toHaveAttribute("aria-pressed", "true");
+  await next(page);
+  await expect(page.locator("#ships-title")).toHaveText("Choose a Look for the Gladius");
+  await expect(page.locator("#ships-step [data-look]")).toHaveCount(3);
+  await page.click('#ships-step [data-look="minimal"]');
+  await next(page);
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  await expect(page.locator("#wizard")).toBeHidden();
+  const got = await page.evaluate(() => ({ look: activeLayout().look, n: profile.widgets.length, sel: selected.size, groups: new Set(profile.widgets.map(w => w.group)).size }));
+  expect(got).toEqual({ look: "minimal", n: 4, sel: 4, groups: 1 });
+  await expect(page.locator("#layers .lrow.group .tobind")).toHaveText("4 to bind");
+});
+
+test("find forgives typos and spacing; Enter with one ship left goes on", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  for (const [q, id] of [["corsiar", "ship-drake-corsair"], ["hornet mk2", "ship-anvil-f7a-hornet-mk-ii"], ["santokyai", null]]) {
+    await page.fill("#ships-find", q);
+    const got = await ids(page);
+    if (id) expect(got, q).toContain(id);
+    else expect(got.some(s => /san-?tok/.test(s)), q).toBe(true);
+  }
+  await page.fill("#ships-find", "gladius");
+  expect(await ids(page)).toEqual(["ship-aegis-gladius"]);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#ships-title")).toHaveText("Choose a Look for the Gladius");
+});
+
+test("arrow keys move in the ship grid, which is one tab stop; Enter picks and goes on", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  expect(await page.locator('#ships-list [data-ship-pick][tabindex="0"]').count()).toBe(1);
+  await page.locator('#ships-list [data-ship-pick][tabindex="0"]').focus();
+  const first = await page.evaluate(() => document.activeElement.dataset.shipPick);
+  await page.keyboard.press("ArrowRight");
+  const second = await page.evaluate(() => document.activeElement.dataset.shipPick);
+  expect(second).not.toBe(first);
+  expect(await page.locator('#ships-list [data-ship-pick][tabindex="0"]').count()).toBe(1);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#ships-step [data-look]")).toHaveCount(3);
+  await expect(page.locator('#ships-step [data-look="proj"]')).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('#ships-step [data-look="panel"]')).toBeFocused();
+});
+
+test("Cancel saves nothing, at any step", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await next(page);
+  await page.click("#ships [data-ships=close]");
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => [profile.widgets.length, profile.layouts.list.length])).toEqual([0, 1]);
+});
+
+test("on a profile with widgets, Place asks; This Profile adds the ship's group beside them, as one Undo step", async ({ app, page }) => {
+  const mine = { id: "m1", type: "stick", x: 100, y: 100, label: "Mine", axes: {}, inv: {} };
+  await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [mine] }, query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await next(page); await next(page);
+  await expect(page.locator("#ships-title")).toHaveText("Place the Layout");
+  await page.click('#ships-step [data-place="here"]');
+  await next(page);
+  expect(await page.evaluate(() => [profile.layouts.list.length, profile.widgets.length, profile.widgets.some(w => w.id === "m1"), selected.size])).toEqual([1, 5, true, 4]);
+  await page.keyboard.press("Control+z");
+  expect(await page.evaluate(() => profile.widgets.map(w => w.id))).toEqual(["m1"]);
+});
+
+test("the Look on the ship's group in Layers switches the look and keeps the group and its name", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius"); });
+  const group = () => page.evaluate(() => [[...new Set(profile.widgets.map(w => w.group))], profile.settings.groupNames]);
+  const before = await group();
+  expect(before[0].length).toBe(1);
+  await expect(page.locator('#layers [data-look-set="proj"]')).toHaveAttribute("aria-pressed", "true");
+  await page.click('#layers [data-look-set="minimal"]');
+  await expect(page.locator('#layers [data-look-set="minimal"]')).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => activeLayout().look)).toBe("minimal");
+  expect(await group()).toEqual(before);
+  // The Theme window no longer has a Look switch: one way in.
+  await page.evaluate(() => toggleThemeWin(true));
+  expect(await page.locator("#theme-win [data-look-set], #theme-win [data-look]").count()).toBe(0);
+});
+
+test("Esc from one widget of a Group steps back to the Group, and a second Esc clears; the hint shows three times", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius"); setSelection([]); });
+  const roll = await page.evaluate(() => { const w = profile.widgets.find(w => w.label === "Roll"), b = runtime[w.id].root.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2, w.id]; });
+  await page.mouse.click(roll[0], roll[1]);
+  expect(await page.evaluate(() => selected.size)).toBe(4);
+  await expect(page.locator("#toast")).toContainText("Double-click a widget to edit it on its own. Esc steps back out.");
+  await page.mouse.click(roll[0], roll[1]);
+  expect(await page.evaluate(() => [...selected])).toEqual([roll[2]]);
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => selected.size)).toBe(4);
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => selected.size)).toBe(0);
+  for (let i = 0; i < 3; i++) { await page.mouse.click(roll[0], roll[1]); await page.keyboard.press("Escape"); }
+  expect(await page.evaluate(() => localStorage.getItem("joi.groupHint"))).toBe("3");
+});
+
+// AdobeWan, 2026-12-18: "After users select their ship, open the 'type' on a new window off to the left, with the
+// preview showing what the types look like." The cockpit shows the real layout in each look; nothing is saved until
+// Place, and Back or Cancel puts everything back.
+test("the Look step moves to the left and previews each look live on the cockpit, saving nothing until Place", async ({ app, page }) => {
+  const mine = { id: "m1", type: "stick", x: 100, y: 100, label: "Mine", axes: {}, inv: {} };
+  await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [mine] }, query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem(STORE_KEY)).widgets.length);
+  await page.click('#ships-list [data-ship-pick="ship-aegis-avenger-titan"]');
+  await next(page);
+  await expect(page.locator("#ships")).toHaveClass(/side/);
+  await expect(page.locator("#ships-list")).toBeHidden();
+  const box = await page.locator("#ships .dialog").boundingBox();
+  expect(box.x).toBeLessThan(40);
+  expect(box.x + box.width).toBeLessThan(400);
+  const shown = () => page.evaluate(() => [activeLayout().name, activeLayout().look, profile.widgets.length]);
+  expect(await shown()).toEqual(["Aegis Avenger Titan", "proj", 4]);
+  await page.click('#ships-step [data-look="minimal"]');
+  expect(await shown()).toEqual(["Aegis Avenger Titan", "minimal", 4]);
+  await page.keyboard.press("ArrowUp");
+  expect(await shown()).toEqual(["Aegis Avenger Titan", "panel", 4]);
+  await page.waitForTimeout(300);
+  expect(await stored()).toBe(1);
+  // Back to the ships: the pilot's own profile comes back, and the window is centered again.
+  await page.click("#ships [data-ships=back]");
+  await expect(page.locator("#ships")).not.toHaveClass(/side/);
+  expect(await page.evaluate(() => [profile.layouts.list.length, profile.widgets.map(w => w.id)])).toEqual([1, ["m1"]]);
+  // Then on to Place: one new profile, saved once, one Undo step back.
+  await next(page); await next(page);
+  await page.click('#ships-step [data-place="new"]');
+  await next(page);
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().look])).toEqual([2, "panel"]);
+  await page.keyboard.press("Control+z");
+  expect(await page.evaluate(() => [profile.layouts.list.length, profile.widgets.map(w => w.id)])).toEqual([1, ["m1"]]);
+});

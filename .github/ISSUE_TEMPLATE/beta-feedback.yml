@@ -1,0 +1,52 @@
+name: Beta feedback
+description: Something broke, confused you, or could be better. Help > Send Feedback in Stay On Target fills in the first two boxes.
+labels: ["beta"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Stay On Target version
+      description: Shown at the top of Help and in the welcome, with the build id (for example 2.0.0-beta.1 · build 7a1244).
+      placeholder: 2.0.0-beta.1
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where Stay On Target was running
+      placeholder: OBS Browser source, or a browser (which one)
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of feedback
+      options:
+        - Something doesn't work
+        - Something confused me
+        - An idea
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: input
+    id: devices
+    attributes:
+      label: Your devices
+      description: Sticks, throttle, pedals, or keyboard and mouse.
+      placeholder: Two VKB Gladiator NXT EVO, MFG Crosswind pedals
+  - type: input
+    id: ship
+    attributes:
+      label: Ship and look (if it's about a ship layout)
+      placeholder: Drake Cutlass Black, Projection
+  - type: textarea
+    id: shots
+    attributes:
+      label: Screenshot or profile (optional)
+      description: Drag a screenshot here. To share your layout, attach the .json from Profiles > Download .json. Never attach profile.js.

@@ -1,0 +1,97 @@
+# Runs the checks, builds StayOnTarget.zip and publishes a GitHub Release.
+# Runs when a version tag (v1.0.0, v1.1.0, ...) is pushed, or by hand from the Actions tab
+# ("Release" → "Run workflow", type the version), which creates the tag for you.
+# A version with a suffix (v2.0.0-beta.1, v2.0.0-rc.1) is published as a Pre-release:
+# it is not marked Latest, so the README's download link keeps serving the last full release.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, e.g. v1.1.0 or v2.0.0-beta.1"
+        required: true
+
+permissions: {}
+
+jobs:
+  checks:
+    # The same lint and tests as checks.yml, so a release never ships a build that fails them.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint
+      - run: npm test
+        env:
+          CI: "true"
+
+  release:
+    needs: checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # create the release and upload its files
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check this is main
+        run: |
+          # A hand-run release must come from main, so a release can only ship reviewed code.
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "Run the Release workflow from main, not $GITHUB_REF"; exit 1
+          fi
+
+      - name: Check version format
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-(alpha|beta|rc)\.[0-9]+)?$ ]] || { echo "Version must look like v1.2.3 or v2.0.0-beta.1, got '$TAG'"; exit 1; }
+
+      - name: Check StayOnTarget.html says this version
+        run: |
+          # The toolbar chip and Help show JOI_VERSION, and testers quote it in reports: it must match the tag.
+          grep -q "const JOI_VERSION = \"${TAG#v}\";" StayOnTarget.html || { echo "StayOnTarget.html has $(grep -o 'const JOI_VERSION = "[^"]*"' StayOnTarget.html), expected ${TAG#v}. Update it and release again."; exit 1; }
+
+      - name: Build StayOnTarget.zip
+        run: |
+          mkdir -p "dist/Stay On Target"
+          cp StayOnTarget.html README.md LICENSE "dist/Stay On Target/"
+          if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "dist/Stay On Target/"; fi   # tester guide, betas only
+          if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "dist/Stay On Target/"; fi
+          # The README's images only: docs/ also holds working notes (product rules, regression report) pilots don't need.
+          mkdir -p "dist/Stay On Target/docs"
+          for f in $(grep -o 'docs/[A-Za-z0-9_./-]*\.\(png\|jpg\|gif\|svg\)' README.md | sort -u); do mkdir -p "dist/Stay On Target/$(dirname "$f")"; cp "$f" "dist/Stay On Target/$f"; done
+          # Full: every ship's cockpit screenshot too. The plain zip (Lite) carries only the 16:9 and 21:9 samples.
+          cd dist && zip -r -X StayOnTarget-Full.zip "Stay On Target"
+          rm -rf "Stay On Target/Background Images for Edit Mode/Ships"
+          zip -r -X StayOnTarget.zip "Stay On Target"
+          sha256sum StayOnTarget.zip StayOnTarget-Full.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Publish release
+        run: |
+          # Never replace the files of a release that already has a zip: publish a new version instead.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -qx StayOnTarget.zip; then
+              echo "$TAG already has StayOnTarget.zip. Publish a new version (for example the next beta) instead of replacing it."; exit 1
+            fi
+            # A release made by hand on GitHub for this tag: attach the zip to it.
+            gh release upload "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt
+          elif [[ "$TAG" == *-* ]]; then
+            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+              --title "Stay On Target $TAG" --generate-notes --prerelease --latest=false
+          else
+            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+              --title "Stay On Target $TAG" --generate-notes --latest
+          fi

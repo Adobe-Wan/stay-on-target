@@ -1,0 +1,83 @@
+# Stay On Target: read this before you change anything
+
+Stay On Target is one HTML file, `StayOnTarget.html`, that shows a pilot's stick, pedal, throttle, key and mouse inputs over their stream in OBS. The owner is **AdobeWan**. The first major release is for Star Citizen.
+
+This project has had repeated regressions and wrong assumptions. These rules exist to stop that. They are short on purpose. The full rules, with the date AdobeWan set each one, are in [docs/PRODUCT-RULES.md](docs/PRODUCT-RULES.md). Read that file before touching binding, first run, templates, capture or saved profiles.
+
+## Before you write code
+
+1. Re-read the request in AdobeWan's own words. Build what was asked, not what is nearby.
+2. If it can be read two ways, ask. Do not pick the easier reading.
+3. For a risky change (see below), post a plan and wait for AdobeWan's yes.
+4. Run `npx playwright test tests/golden` first, so you know what passes before you start.
+
+## The flight model (Space games)
+
+Six jobs, one axis each, on **any** device:
+
+| Job | Directions |
+| --- | --- |
+| Pitch | up / down |
+| Yaw | left / right |
+| Roll | left / right |
+| Strafe left/right | its own axis |
+| Strafe up/down | its own axis |
+| Throttle | forward / back, its own axis |
+
+- Forward/back is **throttle**. Never write "strafe forward" or "strafe back".
+- **Never assume what a device does.** Ask for the job, then let the pilot show the input. Pedals may be throttle, roll or yaw. HOTAS and HOSAS do not imply pedals.
+- Do not ask for the same job twice.
+- Keyboard defaults: W/S throttle forward/back, A/D strafe left/right, Space strafe up, Left Ctrl strafe down. Name keys by their job, and keep them rebindable.
+- Setup asks the **game type first** (Space, flight sim, racing, FPS), so nobody is asked for a job their game lacks. Only Space is being built now. Do not build the others until asked.
+
+## Design rules
+
+- US spelling (center, color). Every button in Title Case.
+- **One way in**: one visible control per feature. No duplicate buttons or menu items. A hotkey may repeat a button.
+- Verseglass tokens (`--vg-*`) for the editor. **Base 4**: spaces, sizes, radii and font sizes are multiples of 4 px (strokes excepted).
+- A label sits next to its field. No label far left with the value far right.
+- **A widget never changes size while inputs move.**
+- Effects (scanlines, Motion, Float, Flicker, Color Fringe) and any new effect start **off**.
+- New defaults apply to new widgets only. A saved layout looks the same after an update.
+- Old profiles and storage keys keep working. No network requests, ever.
+- Write "AdobeWan" for the owner. No real names or email addresses in files, commits or pull requests.
+
+## Must-not-break tests
+
+`tests/golden/` pins behavior that worked in release v1.14.0: first run, binding each device type (twin identical sticks included), keyboard, layouts and undo, themes, Review, profile import and export, capture, overlay mode.
+
+- Run them with `npx playwright test tests/golden`. They also run in `npm test` and in CI.
+- **Never edit, skip, loosen or delete a golden test to get a green run.** If one fails after your change, your change broke something that worked. Fix the app.
+- If AdobeWan asked for the behavior to change, say which golden test that breaks, get a yes, then change the test's expectation in the same pull request and say so in its description.
+- When a flow changes its steps but not its result, update the driver in `tests/golden/support/`, not the expectations in the spec.
+- `tests/golden/known-regressions.js` lists tests that fail today, each tied to an entry in [docs/regression-report.md](docs/regression-report.md). Fixing one means deleting its line there. Never add a line to hide a new failure.
+- Add a golden test for every new feature once AdobeWan has approved it on hardware.
+
+## Quality gates before you say "done"
+
+1. No duplicate controls. List every way into the feature.
+2. Check each of AdobeWan's words for the feature against the build. Say plainly what was not built.
+3. Walk the first run as a new user with a fresh profile, every first click.
+4. Never assume a device or axis mapping.
+5. Binding resets between steps, guards against other axes bleeding in, and shows what it found.
+6. `npm test` and `npm run lint` pass, golden tests included.
+7. A test request includes the exact zip and numbered steps with what to expect after each.
+
+## Say what you could not verify
+
+Tests run on a simulated gamepad in headless Chromium. They cannot prove anything about real sticks and pedals, OBS (its cache, Interact window, shared storage, older Chromium), inputs while the game has focus, the four-controller limit, real capture, performance beside the game, or how it looks on stream.
+
+For each one that applies, write "not verified on hardware" and ask AdobeWan to check it. Report **confirmed** (you ran it and saw it) apart from **inferred** (you reasoned it). Never report an inference as a fact.
+
+## Risky changes need a plan first
+
+Post a plan and wait for AdobeWan's yes before changing: the binding wizard or device detection, the flight model, first run or templates, the profile format or storage keys, capture, anything that removes or renames a control, or anything that makes a golden test fail.
+
+The plan gives: the requirement in AdobeWan's words, what changes for the pilot, what does not change, which golden tests cover it, and what needs a hardware check.
+
+## Working in this repo
+
+- The app is one file. There is no build step. Tests open it from disk.
+- `npm test` runs Playwright (everything but the soak test). `npm run lint` runs ESLint.
+- Do not merge, release or push to `main` without AdobeWan's yes.
+- Several threads may work at once. Fetch before you branch, and never force-push someone else's branch.
