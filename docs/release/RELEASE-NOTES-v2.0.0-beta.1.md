@@ -16,7 +16,7 @@ Both run the same `StayOnTarget.html`. Extract, then follow **Set up in OBS** in
 - **Stay On Target** is the new name (it was JOI). Saved layouts and settings load as before.
 - **71 Ship Layouts.** Pick your ship and its widgets sit around that cockpit's HUD, MFDs and radar, in its maker's colors. Three looks for each: **Projection** (default), **Instrument Panel** and **Minimalist**, chosen in the Look window beside the ship list with a live preview. E or Enter moves through each step.
 - **Inputs first.** The welcome asks what you fly with (joystick, two sticks, throttle, pedals, keyboard, mouse, controller) and never assumes what your pedals or second stick do.
-- **Binding you can check.** Each step names the flight action and the move, shows what it found, and waits for **Use This** or **Try Again**. **Check Your Bindings** ends the run.
+- **Binding you can check.** Each step names the flight action and the move, shows what it found, and waits for **Use This** or **Try Again**. **Check Your Bindings** ends the run and offers **Start From a Ship Layout**, which moves your bound widgets (sticks, or keyboard and mouse) into your ship's layout.
 - **Capture Cockpit**, one button with three ways in: **From OBS** (WebSocket), **Pick the Game Window** (Chrome or Edge) or **Paste a Screenshot**. After a capture, Stay On Target can recognize the ship and offer its layout.
 - **Layers** on the left (Shift+L), right-click menus, groups that move together, and the frame drawn on the input area itself.
 - **Keep-Clear Zones**, **Theme** window (T), **Review** heatmap, Undo / Redo.
@@ -33,10 +33,6 @@ OBS: **Tools → WebSocket Server Settings** → tick **Enable WebSocket server*
 - At most four game controllers show up in OBS.
 - After updating, refresh the Browser source's cache (or remove and re-add it).
 - Not verified on every PC: real sticks and pedals in every combination, inputs while the game has focus (see the README section "Inputs freeze while the game is in front").
-
-## Coming next
-- After binding, a choice: lay your widgets out yourself or start from a ship layout.
-- Ship layouts for keyboard and mouse pilots.
 
 ## Feedback
 - Quick notes and screenshots: Discord, https://discord.gg/TSrKTfAav

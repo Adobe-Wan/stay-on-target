@@ -1111,6 +1111,9 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #wizard h2 { margin: var(--vg-space-1) 0 var(--vg-space-1); font-size: var(--vg-text-2xl); line-height: var(--vg-leading-2xl); font-weight: var(--vg-weight-semibold); letter-spacing: -0.005em; }
 #wizard .lead { color: var(--vg-text-2); margin: 0 0 var(--vg-space-4); }
 #wizard .warn { color: var(--vg-status-warn); margin: var(--vg-space-2) 0; }
+#wizard .fork { display: grid; gap: var(--vg-space-1); margin: var(--vg-space-4) 0 0; padding: var(--vg-space-3) var(--vg-space-4); border: 1px solid var(--vg-line-accent); border-radius: var(--vg-radius-sm); background: var(--vg-accent-soft); }
+#wizard .fork b { font-weight: var(--vg-weight-semibold); font-size: var(--vg-text-md); color: var(--vg-text-accent); }
+#wizard .fork span { color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #wizard .types { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-3); margin: var(--vg-space-4) 0 var(--vg-space-1); }
 #wizard .types button { display: flex; flex-direction: column; align-items: center; gap: var(--vg-space-1); padding: var(--vg-space-4) var(--vg-space-2); font-weight: var(--vg-weight-semibold); font-size: var(--vg-text-md); letter-spacing: 0;
   background: var(--vg-surface-ink-1); border-color: var(--vg-line-default); border-radius: var(--vg-radius-md); }
@@ -2490,6 +2493,7 @@ const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv"];
 // under "a", so a throttle's binding moved onto a ship layout's THR bar (an axis) is renamed, and back.
 function copyBinding(src, w) {
   for (const k of BIND_FIELDS) if (src[k] !== undefined) w[k] = JSON.parse(JSON.stringify(src[k])); else delete w[k];
+  if (src.mouse) w.mouse = true; else delete w.mouse;   // the mouse is that widget's input
   if (src.type !== w.type && [src.type, w.type].includes("throttle")) {
     const a = src.type === "throttle" ? "t" : "a", b = w.type === "throttle" ? "t" : "a";
     for (const f of ["axes", "inv"]) if (isObj(w[f]) && a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; }
@@ -2591,6 +2595,8 @@ function addPreset(id, { look = SHIP_LOOK_DEFAULT } = {}) {
     else { profile.widgets = pr.widgets.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) })); rebuildAll(); placeTemplate(profile.widgets); }
     if (pr.reticle) alignToReticle(profile.widgets);
   } else layOutPresetGroups(pr);
+  // A first setup (the inputs picked on the welcome, onto an empty profile) ends by asking how to lay it out.
+  layoutFork = empty && !pr.ship && !pr.template && editing;
   const kept = empty ? 0 : inheritBindings(from);
   saveStep(); renderPanel();
   const made = (kept ? `Created ${activeLayout().name} with ${kept === 1 ? "1 binding" : kept + " bindings"} from ${fromName}` : `Created ${activeLayout().name}`)
@@ -2961,7 +2967,8 @@ const shipOf = e => e && e.preset && SHIP_TEMPLATES.find(t => t.id === e.preset)
 function lookRoles(ws) {
   const sticks = ws.filter(w => w.type === "stick" && !w.mouse);
   const roll = ws.find(w => w.type === "axis" && w.orient === "c");
-  return { strafe: sticks.find(w => w.axisNames === "strafe"), flight: sticks.find(w => w.axisNames === "flight"), roll,
+  // The mouse flies Pitch / Yaw when no stick does: its widget takes the flight stick's spot, still the mouse.
+  return { strafe: sticks.find(w => w.axisNames === "strafe"), flight: sticks.find(w => w.axisNames === "flight") || ws.find(w => w.type === "stick" && w.mouse), roll,
     thr: ws.find(w => w !== roll && (w.type === "throttle" || (w.type === "axis" && w.orient !== "c"))) };
 }
 const LOOK_ROLES = ["strafe", "flight", "roll", "thr"];
@@ -3552,10 +3559,22 @@ function noteWizOpener() {
   const a = document.activeElement;
   wizBack = a && a.closest && a.closest("#fab-menu") ? $("#fab") : a;
 }
+// After the first setup's bindings (AdobeWan, 2026-12-18: "After you map your inputs, it should ask you if you want to
+// start laying them out, or start the visual layout from a ship layout"): Check Your Bindings ends on that question,
+// and Start From a Ship Layout opens the Ships wizard in "mine" mode, which moves the pilot's own bound widgets into
+// the ship's layout.
+let layoutFork = false;
+function forkToShip() {
+  layoutFork = false; wiz = null; wizAdded = []; bindQueue = []; renderWiz(); wizBack = null;
+  openShips(); if (!$("#ships").classList.contains("open")) return;
+  shipsWiz.mine = true;
+  $("#ships-lead").textContent = "Pick your ship. Your bound widgets move into its layout, in its maker's colors; nothing needs binding again.";
+}
 function startDeviceWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "device", stage: "type" }; renderWiz(); }
 function startButtonWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "button", stage: "press" }; renderWiz(); }
 function closeWizard() {
   const was = !!wiz, finished = wiz && wiz.kind === "done";
+  layoutFork = false;
   const stopped = bindQueue.length > 0;
   wiz = null; wizAdded = []; bindQueue = []; renderWiz();
   if (stopped) setSelection([]);   // back to Setup, which has Bind Inputs on it
@@ -7240,7 +7259,7 @@ function lookPreview(pr, look) {
   return el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><image href="${encodeURI(shipShot(pr))}" width="1920" height="1080" opacity="0.8"/>${rects}</svg>` });
 }
 // Place is asked only when there is a choice: an empty profile simply becomes the ship's.
-const placeSteps = () => shipsWiz.had ?? profile.widgets.length > 0;
+const placeSteps = () => !shipsWiz.mine && (shipsWiz.had ?? profile.widgets.length > 0);
 function shipsGo(step) {
   // What the profile held before any preview: the Place step asks about that, not about the preview.
   if (step === "look" && shipsWiz.step === "ship") Object.assign(shipsWiz, { had: profile.widgets.length > 0, inUse: shipInUse(shipsPr()), here: activeLayout().name, place: shipInUse(shipsPr()) ? "replace" : "new" });
@@ -7255,7 +7274,7 @@ function shipsNext() {
   if (shipsWiz.step === "ship") return shipsGo("look");
   if (shipsWiz.step === "look" && placeSteps()) return shipsGo("place");
   endShipPreview();   // back to what was saved, then place it for real: one save, one Undo step
-  const place = placeSteps() ? shipsWiz.place : "new";
+  const place = shipsWiz.mine ? "mine" : placeSteps() ? shipsWiz.place : "new";
   closeShips(false);
   // Focus leaves the closed window, so the next key (Ctrl+Z, Delete, arrows) reaches the editor and the new group.
   if ($("#ships").contains(document.activeElement)) document.activeElement.blur();
@@ -7270,7 +7289,7 @@ function showShipPreview() {
     let ref = null; try { ref = localStorage.getItem(REF_KEY); } catch (e) {}
     shipPreview = { json: JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }), hist: JSON.stringify(hist), refImage, autoPicked, ref, sel: [...selected], zones: zonesShown };
   } else restoreShipPreview(true);
-  placeShipLayout(pr, shipsWiz.look, shipsWiz.inUse ? "replace" : "new");
+  placeShipLayout(pr, shipsWiz.look, shipsWiz.mine ? "mine" : shipsWiz.inUse ? "replace" : "new");
 }
 function restoreShipPreview(keepRef) {
   const s = shipPreview, was = JSON.parse(s.json), switched = was.layouts.active !== profile.layouts.active;
@@ -7288,7 +7307,8 @@ function endShipPreview() {
 // Places a ship layout: in a new profile (bindings carried over by job), on this profile beside the pilot's widgets,
 // or in place of the ship's own group. The ship's group is selected afterward.
 function placeShipLayout(pr, look, place) {
-  if (place === "replace" && shipInUse(pr)) setShipLook(look, { force: true });
+  if (place === "mine") placeMine(pr, look);
+  else if (place === "replace" && shipInUse(pr)) setShipLook(look, { force: true });
   else if (place === "here") {
     const e = activeLayout(); e.preset = pr.id; e.look = look;
     buildShipLook(pr, look, profile.widgets, {}); useShipShot(pr);
@@ -7297,13 +7317,58 @@ function placeShipLayout(pr, look, place) {
   const g = (lookRoles(profile.widgets).flight || {}).group;
   if (g) setSelection(profile.widgets.filter(w => w.group === g).map(w => w.id));   // its own toast stays: the Group hint waits for a click on the canvas
 }
+// "Mine": the pilot's own widgets, just bound, become the ship's layout on this profile. Sticks, Roll and Throttle (and
+// the mouse, which flies Pitch / Yaw) take the look's spots with their bindings; a spot the pilot has no control for is
+// left out; everything else (keys, mouse buttons, pedals) moves beside the layout as one block, in the ship's colors.
+function placeMine(pr, look) {
+  const old = lookRoles(profile.widgets), used = new Set(LOOK_ROLES.map(k => old[k]).filter(Boolean));
+  const extras = profile.widgets.filter(w => !used.has(w)), tc = shipColors(pr), e = activeLayout();
+  if (tc) {
+    Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });
+    for (const w of extras) Object.assign(w, { accent: tc.accent, text: tc.text, bg: tc.bg, border: tc.border || undefined, theme: tc.theme });
+  }
+  if (pr.zones) profile.settings.zones = JSON.parse(JSON.stringify(pr.zones));
+  setZonesShown(false);
+  e.preset = pr.id; e.look = look;
+  const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
+  const drop = new Set(LOOK_ROLES.filter(k => !old[k] && now[k]).map(k => now[k]));
+  if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets); rebuildAll(); }
+  const kept = fresh.filter(w => !drop.has(w));
+  // Keys take the strafe stick's side when there is no strafe stick (W A S D strafe and throttle).
+  if (extras.length) placeBeside(extras, kept.length ? unionBox(kept) : spot, !kept.length ? "center" : !old.strafe ? "left" : "right");
+  useShipShot(pr);
+  saveStep(); renderPanel();
+  toast(`Your widgets are in the ${pr.name} layout, in ${LOOK_NAMES[look]}. Look, on its group in Layers, switches it.`);
+}
+// Moves widgets beside a box as one block. Clusters that sat together (the W A S D keys, the mouse buttons) keep their
+// shape and close up into one row, bottoms level, 16 px apart. The block goes on the side asked ("left", "right" or
+// "center" on the box), else the other side, else above it; on the 4 px grid and on the screen.
+function placeBeside(ws, U, side = "right") {
+  const C = canvasSize(), m = profile.settings.margin || 0, gap = 2 * LOOK_GAP;
+  const items = ws.map(w => ({ w, b: boxOf(w) })).sort((a, b) => a.b.x - b.b.x), clusters = [];
+  for (const it of items) {
+    const c = clusters.at(-1);
+    if (c && it.b.x <= c.r + 24 && it.b.y < c.y2 + 24 && it.b.y + it.b.h > c.y1 - 24) { c.ws.push(it.w); c.r = Math.max(c.r, it.b.x + it.b.w); c.y1 = Math.min(c.y1, it.b.y); c.y2 = Math.max(c.y2, it.b.y + it.b.h); }
+    else clusters.push({ ws: [it.w], r: it.b.x + it.b.w, y1: it.b.y, y2: it.b.y + it.b.h });
+  }
+  let cx = 0; const floor = Math.max(...clusters.map(c => c.y2));
+  for (const c of clusters) { const cb = unionBox(c.ws); moveWidgets(c.ws, cx - cb.x, floor - cb.y - cb.h); cx += cb.w + gap; }
+  const B = unionBox(ws), right = U.x + U.w + gap, left = U.x - gap - B.w;
+  let x = side === "center" ? U.x + (U.w - B.w) / 2 : side === "left" ? left : right, y = U.y + U.h - B.h;
+  if (side !== "center" && (x < m || x + B.w > C.w - m)) {
+    x = side === "left" ? right : left;
+    if (x < m || x + B.w > C.w - m) { x = U.x + (U.w - B.w) / 2; y = U.y - gap - B.h; }
+  }
+  x = clamp(Math.round(x / 4) * 4, 0, Math.max(0, C.w - B.w)); y = clamp(Math.round(y / 4) * 4, 0, Math.max(0, C.h - B.h));
+  moveWidgets(ws, x - B.x, y - B.y);
+}
 function openShips(here = null) {
   if (!editing) return;
   closeFab(); closeBgMenu();
   $("#coach").classList.remove("open");   // a tip waits: it is not marked seen, and comes back the next time it would
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
   shipsFor = here;
-  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false });
+  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, mine: false });
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
     // made from, and not yet proven on other fields of view.
@@ -8669,7 +8734,14 @@ function renderWiz() {
         w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, isUnbound(w) ? "Bind" : "Rebind")));
     }
     b.append(list);
-    actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
+    if (layoutFork) {
+      // The first setup ends on the layout question, here where the bindings are checked: Done keeps the widgets where
+      // setup put them, to place by hand; Start From a Ship Layout moves them into the ship's layout, still bound.
+      const n = ws.length;
+      b.append(el("div", { class: "fork", id: "wiz-fork" }, el("b", {}, "Next, Lay Them Out"),
+        el("span", {}, `Start from your ship's layout: pick the ship and a look, and your ${n === 1 ? "widget moves" : n + " widgets move"} into it in its maker's colors, still bound. Or press Done and place them yourself; Ship Layouts in the toolbar is there any time.`)));
+      actions(el("button", { onclick: closeWizard }, "Done"), el("button", { class: "primary", "data-autofocus": "", "data-fork": "ship", onclick: forkToShip }, "Start From a Ship Layout"));
+    } else actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
   } else if (wiz.stage === "bcheck") {
     head(...st(2, wiz.label || "Button/Key"), "Is This the Right Button?", wiz.key ? "Use This, or Try Again to pick another key." : "Press it again: the state below should follow it.");
     b.append(el("dl", { class: "found" }, ...(wiz.key ? [el("dt", {}, "Key"), el("dd", {}, keyLabel(wiz.key))]

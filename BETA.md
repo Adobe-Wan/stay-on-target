@@ -9,7 +9,7 @@ It takes about 15 minutes. You need Windows, OBS Studio and whatever you fly wit
 2. In OBS, add a **Browser** source. Tick **Local file** and pick `StayOnTarget.html` in that folder.
 3. Set **Width** and **Height** to your canvas size (usually 1920 × 1080). Tick **Use custom frame rate** and set **60**. Leave **Shutdown source when not visible** unticked.
 4. Right-click the source and choose **Interact**. The welcome opens.
-5. Pick every input you fly with and press **Set Up These Inputs**, or press **Start With a Ship Layout** and pick your ship. Then **Bind Inputs**: move the control each step asks for, check what it found, and press **Use This** or **Try Again**.
+5. Pick every input you fly with and press **Set Up These Inputs**, or press **Start With a Ship Layout** and pick your ship. Then **Bind Inputs**: move the control each step asks for, check what it found, and press **Use This** or **Try Again**. At the end, **Check Your Bindings** offers **Done** (place the widgets yourself) or **Start From a Ship Layout** (your bound widgets move into your ship's layout).
 
 The README's **Set up in OBS** has pictures of each step, and **Capture your cockpit** shows where OBS keeps its WebSocket port and password.
 
@@ -34,10 +34,6 @@ Please include your version and build (top of Help, for example `2.0.0-beta.1 ·
 - **Widgets stop moving while the game is in front.** That's an OBS setting. The README section "Inputs freeze while the game is in front" has the fix.
 - **At most four controllers.** OBS's browser shows the overlay up to four game controllers.
 - **Switching profiles clears Review** for that session.
-
-## Coming next (already planned)
-- After you bind your inputs, a choice: **lay them out yourself** or **start from a ship layout**.
-- Ship layouts for **keyboard and mouse** pilots, not only sticks.
 
 ## Keep your layout
 Before you update to a later beta, open **Profile → Download profile.js** and save it next to `StayOnTarget.html`. Never send anyone your `profile.js`. To share a layout, use **Download .json** instead.

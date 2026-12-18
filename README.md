@@ -72,7 +72,7 @@ Pick every input you use and press **Set Up These Inputs**, or press **Start Wit
 
 <p align="center"><img src="docs/setup/setup-2-ship-layouts.jpg" width="720" alt="Which Ship Do You Fly? 71 ships grouped by maker, each with a cockpit thumbnail"></p>
 
-**3. Bind and place.** A ship layout puts four widgets (Roll, Strafe, Pitch / Yaw and THR) around that cockpit's screens. Press **Bind Inputs** and move each control when it asks. Drag widgets anywhere; the cockpit picture is only in the editor, never on stream.
+**3. Bind and place.** Move each control when **Bind Inputs** asks. At the end, **Check Your Bindings** offers **Done**, to place the widgets yourself, or **Start From a Ship Layout**, which moves your bound widgets around that cockpit's screens. Starting from a ship instead puts four widgets (Roll, Strafe, Pitch / Yaw and THR) there first; then press **Bind Inputs**. Drag widgets anywhere; the cockpit picture is only in the editor, never on stream.
 
 <p align="center"><img src="docs/setup/setup-3-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Layers on the left, the cockpit behind the widgets, Bind Inputs and Make It Yours on the right"></p>
 
