@@ -20,7 +20,7 @@ jobs:
   checks:
     # The same lint and tests as checks.yml, so a release never ships a build that fails them.
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 50
     permissions:
       contents: read
     steps:

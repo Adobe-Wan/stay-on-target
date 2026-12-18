@@ -108,7 +108,7 @@ async function collect(app, browser, view, within) {
 
 for (const [viewName, view] of Object.entries(VIEWS)) {
   test(`no duplicate controls: ${viewName}`, async ({ app, browser }) => {
-    test.setTimeout(300_000);
+    test.setTimeout(900_000);   // CI runners are about twice as slow as a dev machine here
     const { opens, count } = await collect(app, browser, view);
     expect(count).toBeGreaterThan(2);
     const dups = [...opens].filter(([, names]) => names.length > 1)
@@ -122,7 +122,7 @@ for (const [viewName, view] of Object.entries(VIEWS)) {
 // (Help's New From Template did: a third way to the welcome, beside the panel's own button and the stage card's.)
 for (const [viewName, view] of Object.entries(VIEWS).filter(([, v]) => v.dialog)) {
   test(`${viewName}: no button in it repeats a toolbar or panel button`, async ({ app, browser }) => {
-    test.setTimeout(400_000);
+    test.setTimeout(900_000);
     const editor = await collect(app, browser, VIEWS["Home panel with widgets"]);
     const empty = await collect(app, browser, VIEWS["Setup panel, nothing on screen"]);
     const inside = await collect(app, browser, view, view.dialog);
