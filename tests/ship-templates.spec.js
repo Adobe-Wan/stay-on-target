@@ -209,6 +209,29 @@ test.describe("a ship layout and the profiles a pilot already has", () => {
       old: { widgets: [["Strafe", "#4fd1ff", 400, 300]], zones: undefined, accent: "#4fd1ff" } });
   });
 
+  // AdobeWan, 2026-12-18: "after I map my controls and switch to a ship layout, it clears out my binding for
+  // throttle." A ship's THR bar matched neither a Throttle widget nor a "Throttle" bar, so its binding was dropped.
+  for (const [kind, thr] of [["a Throttle widget", { type: "throttle", label: "Throttle", axes: { t: 2 }, inv: { t: true } }],
+    ["a Throttle bar", { type: "axis", label: "Throttle", axes: { a: 2 }, inv: { a: true } }]]) {
+    test(`a ship layout keeps the binding of ${kind} on its THR bar, through New Profile and every Look`, async ({ app, page }) => {
+      const before = { ver: 3, savedAt: 1, settings: {}, widgets: [{ id: "t1", x: 400, y: 300, match: VID, nth: 0, ...thr },
+        { id: "s1", type: "stick", x: 600, y: 300, label: "Pitch / Yaw", axisNames: "flight", match: VID, nth: 0, axes: { x: 0, y: 1 }, inv: {} }] };
+      await app.open({ profile: before, devices: [h.DEV.virpil()], query: "?edit" });
+      await page.evaluate(() => addPreset("ship-aegis-gladius"));
+      const thrOf = () => page.evaluate(() => { const w = profile.widgets.find(o => o.label === "THR"); return w && { match: w.match, axes: w.axes, inv: w.inv, unbound: isUnbound(w) }; });
+      const want = { match: VID, axes: { a: 2 }, inv: { a: true }, unbound: false };
+      expect(await thrOf()).toEqual(want);
+      for (const look of ["panel", "minimal", "proj"]) {
+        await page.evaluate(l => setShipLook(l, { force: true }), look);
+        const got = await thrOf();
+        if (got) expect(got, look).toEqual(want);
+        else expect(await page.evaluate(() => { const r = lookRoles(profile.widgets).thr; return { match: r.match, unbound: isUnbound(r) }; }), look).toEqual({ match: VID, unbound: false });
+      }
+      await page.evaluate(() => resetToShipLayout(profile.widgets));
+      expect(await thrOf()).toEqual(want);
+    });
+  }
+
   test("a ship layout survives Download and Import unchanged", async ({ app, page }) => {
     await app.open({ profile: empty(), query: "?edit" });
     await page.evaluate(() => { closeWelcome(); addPreset("ship-rsi-scorpius"); closeWizard(); });

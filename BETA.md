@@ -30,11 +30,14 @@ Already used an older version? Remove the Browser source and add it again: OBS k
 Please include your version and build (top of Help, for example `2.0.0-beta.1 · build 7a1244`), what you fly with, and the ship if it's about a ship layout. The form asks for each.
 
 ## Known issues (no need to report these)
-- **E does nothing while you choose a ship's Look.** Press **Place Layout** (or **Next**) at the bottom of that window to finish; then E leaves the editor as usual.
 - **Keep-Clear Zones follow the window, not the cockpit.** After changing aspect ratio or field of view, check the boxes again.
 - **Widgets stop moving while the game is in front.** That's an OBS setting. The README section "Inputs freeze while the game is in front" has the fix.
 - **At most four controllers.** OBS's browser shows the overlay up to four game controllers.
 - **Switching profiles clears Review** for that session.
+
+## Coming next (already planned)
+- After you bind your inputs, a choice: **lay them out yourself** or **start from a ship layout**.
+- Ship layouts for **keyboard and mouse** pilots, not only sticks.
 
 ## Keep your layout
 Before you update to a later beta, open **Profile → Download profile.js** and save it next to `StayOnTarget.html`. Never send anyone your `profile.js`. To share a layout, use **Download .json** instead.

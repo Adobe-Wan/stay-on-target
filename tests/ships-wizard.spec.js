@@ -126,9 +126,9 @@ test("the Look step moves to the left and previews each look live on the cockpit
   await next(page);
   await expect(page.locator("#ships")).toHaveClass(/side/);
   await expect(page.locator("#ships-list")).toBeHidden();
-  const box = await page.locator("#ships .dialog").boundingBox();
-  expect(box.x).toBeLessThan(40);
-  expect(box.x + box.width).toBeLessThan(400);
+  const box = await page.locator("#ships .dialog").boundingBox(), drawer = await page.evaluate(() => document.body.classList.contains("layers-closed") ? 0 : document.querySelector("#layers").getBoundingClientRect().right);
+  expect(box.x).toBeGreaterThanOrEqual(drawer); expect(box.x).toBeLessThan(drawer + 40);   // beside the Layers drawer
+  expect(box.x + box.width).toBeLessThan(drawer + 400);
   const shown = () => page.evaluate(() => [activeLayout().name, activeLayout().look, profile.widgets.length]);
   expect(await shown()).toEqual(["Aegis Avenger Titan", "proj", 4]);
   await page.click('#ships-step [data-look="minimal"]');
@@ -149,4 +149,72 @@ test("the Look step moves to the left and previews each look live on the cockpit
   expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().look])).toEqual([2, "panel"]);
   await page.keyboard.press("Control+z");
   expect(await page.evaluate(() => [profile.layouts.list.length, profile.widgets.map(w => w.id)])).toEqual([1, ["m1"]]);
+});
+
+// AdobeWan, 2026-12-18: "When it was having me choose between styles, I tried pressing 'E' because I thought it was
+// done and it didn't work." E on the Look step places the layout as chosen and leaves Edit Mode, as E does elsewhere.
+test("E on the Look step places the layout in the look shown and leaves Edit Mode", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await next(page);
+  await expect(page.locator("#ships [data-ships=next] kbd")).toHaveText("E");
+  await expect(page.locator("#ships [data-ships=next]")).toHaveAttribute("aria-keyshortcuts", "E Enter");
+  await page.click('#ships-step [data-look="panel"]');
+  await page.keyboard.press("e");
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => [editing, activeLayout().name, activeLayout().look, profile.widgets.length])).toEqual([false, "Aegis Gladius", "panel", 4]);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem(STORE_KEY)).widgets.length)).toBe(4);
+});
+
+test("E presses the main button on every step: Ship, Look, then Place on a profile with widgets", async ({ app, page }) => {
+  await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [{ id: "m1", type: "button", x: 100, y: 100, w: 64, h: 64, label: "Mine" }] }, query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  await page.fill("#ships-find", "gladius");
+  await page.keyboard.press("e");   // typing in the search box stays typing
+  await expect(page.locator("#ships-find")).toHaveValue("gladiuse");
+  await page.fill("#ships-find", "gladius");
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await page.keyboard.press("e");
+  await expect(page.locator("#ships-title")).toHaveText("Choose a Look for the Gladius");
+  await expect(page.locator("#ships [data-ships=next]")).toContainText("Next");
+  await page.keyboard.press("E");
+  await expect(page.locator("#ships-title")).toHaveText("Place the Layout");
+  await expect(page.locator("#ships [data-ships=next]")).toContainText("Place Layout");
+  await page.keyboard.press("e");
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => [editing, activeLayout().name, profile.widgets.length])).toEqual([false, "Aegis Gladius", 4]);   // New Profile is the default place
+});
+
+// AdobeWan, 2026-12-18: "the different border radii for selected state are distracting." The selected and focus rings
+// are traced from the tile's own maker frame, so there is one shape, never the button's rounded box around it.
+test("a picked ship tile's rings follow its maker frame, with no box ring or outline of their own", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  const b = page.locator('#ships-list [data-ship-pick="ship-aegis-avenger-titan"]');
+  await b.click(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowLeft");
+  await expect(b).toBeFocused();
+  const st = el => el.evaluate(b => { const c = getComputedStyle(b); return { shadow: c.boxShadow, outline: c.outlineStyle, filter: getComputedStyle(b.querySelector(".wframe")).filter }; });
+  expect(await st(b)).toEqual({ shadow: "none", outline: "none", filter: 'url("#ring-sel-focus")' });
+  await page.locator("#ships-find").focus();
+  expect((await st(b)).filter).toBe('url("#ring-sel")');
+  expect(await page.evaluate(() => ["ring-sel", "ring-focus", "ring-sel-focus"].every(id => document.getElementById(id) instanceof SVGFilterElement))).toBe(true);
+});
+
+// AdobeWan, 2026-12-18: "the tutorial and the style selection are blocking each other here" (the Edit Widgets
+// Together tip over the Look window, and the Look window over the Layers drawer).
+test("no tip over the Ships window, and the Look window sits beside the Layers drawer", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); tipsSeen.tour = true; addPreset("hosas"); closeWizard(); });
+  await page.evaluate(() => { $("#coach").classList.add("open"); openShips(); });
+  await expect(page.locator("#coach")).not.toHaveClass(/open/);
+  await page.evaluate(() => maybeTip("groups"));
+  await expect(page.locator("#coach")).not.toHaveClass(/open/);
+  await page.click('#ships-list [data-ship-pick="ship-anvil-arrow"]');
+  await next(page);
+  await expect(page.locator("#ships")).toHaveClass(/side/);
+  const r = await page.evaluate(() => [document.querySelector("#layers").getBoundingClientRect().right, document.querySelector("#ships .dialog").getBoundingClientRect().left, document.body.classList.contains("layers-closed")]);
+  expect(r[2]).toBe(false);
+  expect(r[1]).toBeGreaterThanOrEqual(r[0]);
 });

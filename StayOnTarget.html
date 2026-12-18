@@ -1015,12 +1015,25 @@ body.panel-hidden #coach::after { display: none; }
 .ship-groups .sg button .thumb.none { display: none; }
 .ship-groups .sg button .inuse { margin-left: var(--vg-space-1); padding: 0 var(--vg-space-1); border: 1px solid currentColor; border-radius: var(--vg-radius-xs); font-size: var(--vg-text-xs); font-weight: var(--vg-weight-medium); }
 .ship-groups .sg button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--vg-accent-default); }
+/* One shape per tile (AdobeWan, 2026-12-18: "the different border radii for selected state are distracting"): the
+   selected and focus rings are traced from the maker frame itself (SVG dilate, #ship-rings), so they follow its
+   corners, chamfers and bars. Selected is the accent 2 px around the frame; keyboard focus adds the focus color 2 px
+   around that. No box-shadow or outline, which would draw the button's own rounded box. */
+.ship-groups .sg button.mk[aria-pressed=true], .ship-groups .sg button.mk:focus-visible { box-shadow: none; outline: none; }
+.ship-groups .sg button.mk[aria-pressed=true] .wframe { filter: url(#ring-sel); }
+.ship-groups .sg button.mk:focus-visible .wframe { filter: url(#ring-focus); }
+.ship-groups .sg button.mk[aria-pressed=true]:focus-visible .wframe { filter: url(#ring-sel-focus); }
+#ship-rings { position: absolute; width: 0; height: 0; overflow: hidden; }
+#ship-rings .acc { flood-color: var(--vg-accent-default); }
+#ship-rings .foc { flood-color: var(--vg-focus-ring); }
 #ships-step { display: grid; gap: var(--vg-space-3); }
 /* After the ship is picked (AdobeWan, 2026-12-18: "open the 'type' on a new window off to the left, with the preview
    showing what the types look like"), the window moves to the left edge with no scrim, and the cockpit shows the real
    layout in the look being chosen. Clicks outside the window do nothing while it is open. */
 #ships.side { justify-content: flex-start; background: transparent; }
 #ships.side .dialog { width: 20rem; margin-left: var(--vg-space-4); max-height: calc(100vh - 8rem); }
+/* Beside the Layers drawer, not over it: the drawer is where the Look lives after placing. */
+body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--vg-space-4)); }
 #ships.side .looks { grid-template-columns: 1fr; gap: var(--vg-space-2); }
 #ships.side .looks svg { display: none; }
 #ships.side .foot { flex-wrap: wrap; }
@@ -1034,6 +1047,7 @@ body.panel-hidden #coach::after { display: none; }
 #ships .looks span, #ships .places span { color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #ships .places { display: grid; gap: var(--vg-space-2); }
 #ships .foot .btns { display: flex; gap: var(--vg-space-2); }
+#ships [data-ships=next] kbd { margin-left: var(--vg-space-1); background: transparent; color: inherit; border-color: currentColor; opacity: 0.8; }
 #ships .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-4); color: var(--vg-text-2); font-size: var(--vg-text-sm); }
 /* The Look switch on the ship's group in Layers, and the Advanced HUD do / don't for Minimalist */
 #theme-win .tw-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-1); }
@@ -1271,6 +1285,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     </div>
   </div>
 </div>
+<svg id="ship-rings" aria-hidden="true" focusable="false"><defs><filter id="ring-sel" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="foc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-sel-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMorphology in="a" operator="dilate" radius="4" result="d1"/><feFlood class="foc" result="c1"/><feComposite in="c1" in2="d1" operator="in" result="k1"/><feComposite in="k1" in2="a" operator="out" result="r1"/><feMerge><feMergeNode in="r1"/><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
 <div id="ships" role="dialog" aria-modal="true" aria-labelledby="ships-title">
   <div class="dialog paper pinned">
     <div class="head"><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p>
@@ -2471,21 +2486,29 @@ function regrowInPlace(w, was, now) {
   positionWidget(w);
 }
 const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv"];
+// Copies one widget's binding onto another doing the same job. A Throttle keeps its axis under "t" and a single axis
+// under "a", so a throttle's binding moved onto a ship layout's THR bar (an axis) is renamed, and back.
+function copyBinding(src, w) {
+  for (const k of BIND_FIELDS) if (src[k] !== undefined) w[k] = JSON.parse(JSON.stringify(src[k])); else delete w[k];
+  if (src.type !== w.type && [src.type, w.type].includes("throttle")) {
+    const a = src.type === "throttle" ? "t" : "a", b = w.type === "throttle" ? "t" : "a";
+    for (const f of ["axes", "inv"]) if (isObj(w[f]) && a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; }
+  }
+}
+// The names a forward / back control goes by: a Throttle widget, a "Throttle" or "Rev / Fwd" bar, and a ship
+// layout's "THR" bar. Any one binds any other (AdobeWan, 2026-12-18: a ship layout cleared the throttle binding,
+// because "THR" matched none of them).
+const isFwdControl = o => o.type === "throttle" || (o.type === "axis" && o.orient !== "c" && /^(rev \/ fwd|throttle|thr)$/i.test(String(o.label || "").trim()));
 function inheritBindings(from) {
   const job = w => w.type + "|" + (w.type === "stick" ? w.axisNames || "" : String(w.label || "").trim().toLowerCase());
   const got = [];
   for (const w of profile.widgets) {
     if (!isUnbound(w) || !["stick", "axis", "throttle", "pedals"].includes(w.type)) continue;
-    // A Throttle and a "Rev / Fwd" axis are the same control under two names: either one binds the other.
-    const fwd = o => o.type === "throttle" || (o.type === "axis" && /^(rev \/ fwd|throttle)$/i.test(String(o.label || "").trim()));
+    const fwd = isFwdControl;
     const usable = o => !isUnbound(o) && !o.mouse && !o.key;
     const src = from.find(o => usable(o) && job(o) === job(w)) || (fwd(w) ? from.find(o => usable(o) && fwd(o)) : null); if (!src) continue;
     got.push([w, boxOf(w)]);
-    for (const k of BIND_FIELDS) if (src[k] !== undefined) w[k] = JSON.parse(JSON.stringify(src[k]));
-    if (src.type !== w.type) {   // throttle keeps its axis under "t", a single axis under "a"
-      const a = src.type === "throttle" ? "t" : "a", b = w.type === "throttle" ? "t" : "a";
-      for (const f of ["axes", "inv"]) if (isObj(w[f]) && a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; }
-    }
+    copyBinding(src, w);
   }
   if (!got.length) return 0;
   rebuildAll();
@@ -2981,9 +3004,9 @@ function resetToShipLayout(ws) {
   const tpl = lookRoles(shipLookWidgets(r.pr, r.look)), C = canvasSize();
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
-    const keep = { id: w.id, group: w.group }; for (const f of BIND_FIELDS) if (w[f] !== undefined) keep[f] = w[f];
+    const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group };
     for (const f of Object.keys(w)) delete w[f];
-    Object.assign(w, newWidgetBase(), t, keep);
+    Object.assign(w, newWidgetBase(), t, keep); copyBinding(was, w);
     refreshWidget(w);
     const p = lookSpot(w, box); w.x = p.x; w.y = p.y; positionWidget(w);
     if (aim) aimBaseAt(w, aim.x * C.w / DESIGN_W, aim.y * C.h / DESIGN_H);
@@ -3002,7 +3025,7 @@ function buildShipLook(pr, look, extras = [], old = {}) {
   for (const w of ws) { delete w._b; delete w._aim; }
   const fresh = ws.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) }));
   const now = lookRoles(fresh);
-  for (const k of LOOK_ROLES) if (old[k] && now[k]) for (const f of BIND_FIELDS) { if (old[k][f] !== undefined) now[k][f] = JSON.parse(JSON.stringify(old[k][f])); else delete now[k][f]; }
+  for (const k of LOOK_ROLES) if (old[k] && now[k]) copyBinding(old[k], now[k]);
   // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
   const g = LOOK_ROLES.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
   const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
@@ -3546,7 +3569,8 @@ function closeWizard() {
 const TIPS_KEY = "joi.tips";
 let tipsSeen = {}; try { tipsSeen = JSON.parse(localStorage.getItem(TIPS_KEY) || "{}"); } catch (e) {} if (!isObj(tipsSeen)) tipsSeen = {};
 function maybeTip(id) {
-  if (tipsSeen[id] || !editing || $("#tour").classList.contains("open")) return;
+  // Never over the Ships window (AdobeWan, 2026-12-18: "the tutorial and the style selection are blocking each other").
+  if (tipsSeen[id] || !editing || $("#tour").classList.contains("open") || $("#ships").classList.contains("open")) return;
   if (id === "groups" && profile.widgets.filter(w => w.type !== "label").length < 2) return;
   $("#coach").classList.add("open");
   setTimeout(() => $("#coach [data-coach=show]").focus(), 0);
@@ -7182,7 +7206,7 @@ function renderShips() {
     if (first) first.tabIndex = 0;   // the grid is one tab stop; arrow keys move in it
     requestAnimationFrame(() => paintShipFrames(list));
     $("#ships-count").textContent = n === SHIP_TEMPLATES.length ? `${n} ships` : n ? `${n} of ${SHIP_TEMPLATES.length} ships` : "No ship by that name. Try the maker, such as Drake or Aegis.";
-    next.textContent = "Next"; next.disabled = !pr;
+    setShipsNext(next, "Next"); next.disabled = !pr;
     $("#ships-title").textContent = shipsFor ? "Which Ship Is This?" : "Which Ship Do You Fly?";
     return;
   }
@@ -7193,15 +7217,21 @@ function renderShips() {
     $("#ships-lead").textContent = "The cockpit shows each look as you pick it. Each is a set of the widget settings you can change later; Look, on the ship's group in Layers, switches it.";
     step.append(el("div", { class: "looks", role: "group", "aria-label": "Look" }, ...["proj", "panel", "minimal"].map(k => el("button", { type: "button", "data-look": k, "aria-pressed": String(shipsWiz.look === k) },
       lookPreview(pr, k), el("b", {}, LOOK_NAMES[k], k === "proj" ? el("i", { class: "rec" }, " Recommended") : null), el("span", {}, LOOK_SETS[k])))));
-    next.textContent = placeSteps() ? "Next" : "Place Layout"; next.disabled = false;
+    setShipsNext(next, placeSteps() ? "Next" : "Place Layout"); next.disabled = false;
   } else {
     $("#ships-title").textContent = "Place the Layout";
     $("#ships-lead").textContent = `The ${short} in ${LOOK_NAMES[shipsWiz.look]}: four widgets in one group named ${short}, in ${(MFG_THEMES.find(t => t.id === pr.theme) || {}).name || "its maker"}'s colors.`;
     const opts = [["here", "This Profile", `Adds the ${short} group to ${shipsWiz.here}. Your widgets stay.`], ["new", "New Profile", `Starts a profile named ${pr.name}. Bindings come along by job.`]];
     if (shipsWiz.inUse) opts.unshift(["replace", `Replace the ${short} Group`, `Rebuilds the ${short} group in ${LOOK_NAMES[shipsWiz.look]}, keeping its bindings. Your other widgets stay.`]);
     step.append(el("div", { class: "places", role: "group", "aria-label": "Place in" }, ...opts.map(([k, t, d]) => el("button", { type: "button", "data-place": k, "aria-pressed": String(shipsWiz.place === k) }, el("b", {}, t), el("span", {}, d)))));
-    next.textContent = "Place Layout"; next.disabled = false;
+    setShipsNext(next, "Place Layout"); next.disabled = false;
   }
+}
+// The wizard's main button carries its key (AdobeWan, 2026-12-18: pressed E on the Look step "because I thought it was
+// done and it didn't work"). E, the editor's own Done key, and Enter both press it on every step.
+function setShipsNext(b, label) {
+  b.replaceChildren(label + " ", el("kbd", { "aria-hidden": "true" }, "E"));
+  b.setAttribute("aria-keyshortcuts", "E Enter");
 }
 // A look's widgets drawn as boxes on the ship's cockpit, for the Look cards.
 function lookPreview(pr, look) {
@@ -7270,6 +7300,7 @@ function placeShipLayout(pr, look, place) {
 function openShips(here = null) {
   if (!editing) return;
   closeFab(); closeBgMenu();
+  $("#coach").classList.remove("open");   // a tip waits: it is not marked seen, and comes back the next time it would
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
   shipsFor = here;
   Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false });
@@ -7321,6 +7352,20 @@ $("#ships-find").addEventListener("keydown", e => {
   if (tiles.length === 1) { e.preventDefault(); shipsWiz.ship = tiles[0].dataset.shipPick; shipsNext(); }
   else if (shipsWiz.ship) { e.preventDefault(); shipsNext(); }
 });
+// E presses the main button on every step (not while typing in the search box); on the last step it also leaves
+// Edit Mode, as E does in the editor, so the pilot lands on the finished overlay.
+const isShipsE = e => (e.key === "e" || e.key === "E") && !e.ctrlKey && !e.metaKey && !e.altKey && !shipsFor;
+function shipsPressE(e) {
+  const nb = $("#ships [data-ships=next]"); e.preventDefault(); e.stopPropagation();
+  if (nb.hidden || nb.disabled) return;
+  const last = shipsWiz.step === "place" || (shipsWiz.step === "look" && !placeSteps());
+  shipsNext(); if (last && !$("#ships").classList.contains("open")) setEditing(false);
+}
+// A step change redraws the cards, and until the new card takes focus a key lands on the page, where E would switch
+// Edit Mode instead of pressing Next (the E test failed that way under load): catch it there too.
+document.addEventListener("keydown", e => {
+  if ($("#ships").classList.contains("open") && (e.target === document.body || e.target === document.documentElement) && isShipsE(e)) shipsPressE(e);
+}, true);
 $("#ships").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopPropagation(); closeShips(); return; }
   e.stopPropagation();
@@ -7339,6 +7384,7 @@ $("#ships").addEventListener("keydown", e => {
     return;
   }
   if (tile && e.key === "Enter" && !shipsFor) { e.preventDefault(); tile.click(); shipsNext(); return; }
+  if (isShipsE(e) && !e.target.closest("input, textarea")) return shipsPressE(e);
   trapTab(e, $("#ships"), "button:not([hidden]):not([disabled]):not([tabindex='-1']), input:not([hidden])");
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
@@ -8475,7 +8521,7 @@ const TOUR = [
 let tourAt = -1, tourBack = null;
 function maybeTour() {
   if (tipsSeen.tour || !editing || !profile.widgets.length || $("#tour").classList.contains("open")) return false;
-  if ($("#welcome").classList.contains("open") || $("#help").classList.contains("open") || wiz) return false;
+  if ($("#welcome").classList.contains("open") || $("#help").classList.contains("open") || $("#ships").classList.contains("open") || wiz) return false;
   startTour(); return true;
 }
 function startTour() {

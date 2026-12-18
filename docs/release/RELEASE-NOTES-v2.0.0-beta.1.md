@@ -14,7 +14,7 @@ Both run the same `StayOnTarget.html`. Extract, then follow **Set up in OBS** in
 
 ## What's new in 2.0
 - **Stay On Target** is the new name (it was JOI). Saved layouts and settings load as before.
-- **71 Ship Layouts.** Pick your ship and its widgets sit around that cockpit's HUD, MFDs and radar, in its maker's colors. Three looks for each: **Projection** (default), **Instrument Panel** and **Minimalist**, chosen in the Look window beside the ship list with a live preview.
+- **71 Ship Layouts.** Pick your ship and its widgets sit around that cockpit's HUD, MFDs and radar, in its maker's colors. Three looks for each: **Projection** (default), **Instrument Panel** and **Minimalist**, chosen in the Look window beside the ship list with a live preview. E or Enter moves through each step.
 - **Inputs first.** The welcome asks what you fly with (joystick, two sticks, throttle, pedals, keyboard, mouse, controller) and never assumes what your pedals or second stick do.
 - **Binding you can check.** Each step names the flight action and the move, shows what it found, and waits for **Use This** or **Try Again**. **Check Your Bindings** ends the run.
 - **Capture Cockpit**, one button with three ways in: **From OBS** (WebSocket), **Pick the Game Window** (Chrome or Edge) or **Paste a Screenshot**. After a capture, Stay On Target can recognize the ship and offer its layout.
@@ -26,7 +26,6 @@ Both run the same `StayOnTarget.html`. Extract, then follow **Set up in OBS** in
 OBS: **Tools → WebSocket Server Settings** → tick **Enable WebSocket server** → **Server Port** is the port (4455 unless changed) → **Show Connect Info** shows **Server Password** → **Apply**. Paste both into Stay On Target's Capture Your Cockpit dialog. Pictures in the README under *Capture your cockpit*.
 
 ## Known issues
-- While choosing a ship's Look, E does nothing: press **Place Layout** (or **Next**) to finish.
 - Keep-Clear Zones follow the window, not the cockpit: check them again after changing aspect ratio or field of view.
 - Ship layouts are drawn for a straight-ahead view; with head tracking the cockpit moves and the widgets stay put.
 - Ship layouts are a starting point: on some ships the group may need a nudge to clear a screen. Drag the group, or press **Reset to Ship Layout** to start again.
@@ -34,6 +33,10 @@ OBS: **Tools → WebSocket Server Settings** → tick **Enable WebSocket server*
 - At most four game controllers show up in OBS.
 - After updating, refresh the Browser source's cache (or remove and re-add it).
 - Not verified on every PC: real sticks and pedals in every combination, inputs while the game has focus (see the README section "Inputs freeze while the game is in front").
+
+## Coming next
+- After binding, a choice: lay your widgets out yourself or start from a ship layout.
+- Ship layouts for keyboard and mouse pilots.
 
 ## Feedback
 - Quick notes and screenshots: Discord, https://discord.gg/TSrKTfAav
