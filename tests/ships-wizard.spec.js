@@ -195,6 +195,7 @@ test("a picked ship tile's rings follow its maker frame, with no box ring or out
   const b = page.locator('#ships-list [data-ship-pick="ship-aegis-avenger-titan"]');
   await b.click(); await page.keyboard.press("ArrowRight"); await page.keyboard.press("ArrowLeft");
   await expect(b).toBeFocused();
+  await expect(b.locator(".wframe")).toHaveCount(1);   // the frame is painted on the next frame after a redraw
   const st = el => el.evaluate(b => { const c = getComputedStyle(b); return { shadow: c.boxShadow, outline: c.outlineStyle, filter: getComputedStyle(b.querySelector(".wframe")).filter }; });
   expect(await st(b)).toEqual({ shadow: "none", outline: "none", filter: 'url("#ring-sel-focus")' });
   await page.locator("#ships-find").focus();
