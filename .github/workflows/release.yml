@@ -88,10 +88,12 @@ jobs:
             fi
             # A release made by hand on GitHub for this tag: attach the zip to it.
             gh release upload "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt
-          elif [[ "$TAG" == *-* ]]; then
-            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
-              --title "Stay On Target $TAG" --generate-notes --prerelease --latest=false
           else
+            # Release notes: docs/release/RELEASE-NOTES-<version>.md (for example RELEASE-NOTES-v2.0.0-beta.3.md) becomes the
+            # release's text. Without that file, GitHub writes notes from the commit list instead.
+            NOTES="docs/release/RELEASE-NOTES-$TAG.md"
+            if [ -f "$NOTES" ]; then echo "Using $NOTES as the release notes"; BODY=(--notes-file "$NOTES"); else echo "No $NOTES: using GitHub's automatic notes"; BODY=(--generate-notes); fi
+            if [[ "$TAG" == *-* ]]; then KIND=(--prerelease --latest=false); else KIND=(--latest); fi
             gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
-              --title "Stay On Target $TAG" --generate-notes --latest
+              --title "Stay On Target $TAG" "${BODY[@]}" "${KIND[@]}"
           fi

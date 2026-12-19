@@ -10,6 +10,10 @@ The download link in the README (`releases/latest/download/StayOnTarget.zip`) al
 
 Use `v` + three numbers: bump the last number for fixes (v1.0.1), the middle one for new features (v1.1.0), the first for a big change (v2.0.0).
 
+## Release notes
+
+Before you run the workflow, add `docs/release/RELEASE-NOTES-<version>.md` (for example `docs/release/RELEASE-NOTES-v2.0.0-beta.3.md`) in the same commit. The workflow uses it as the text of the release, so nothing needs pasting on GitHub. If the file is missing, the release gets GitHub's automatic notes (the list of commits) instead.
+
 ## Betas and release candidates
 
 Add a suffix to test a version with a few people before everyone gets it: `v2.0.0-beta.1`, then `v2.0.0-beta.2` for fixes, then `v2.0.0-rc.1`, and finally plain `v2.0.0`.
