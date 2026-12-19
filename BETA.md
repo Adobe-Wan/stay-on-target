@@ -5,7 +5,7 @@ Thanks for trying this before anyone else. Stay On Target shows your sticks, thr
 It takes about 15 minutes. You need Windows, OBS Studio and whatever you fly with (keyboard and mouse is fine).
 
 ## Install (5 minutes)
-1. Download from the [v2.0.0-beta.1 release page](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.0.0-beta.1): `StayOnTarget.zip` (Lite) or `StayOnTarget-Full.zip` (adds a cockpit screenshot of every ship). Right-click it and choose **Extract All…**. Put the folder somewhere it can stay, such as `Documents\Stay On Target`.
+1. Download from the [v2.0.0-beta.2 release page](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.0.0-beta.2): `StayOnTarget.zip` (Lite) or `StayOnTarget-Full.zip` (adds a cockpit screenshot of every ship). Right-click it and choose **Extract All…**. Put the folder somewhere it can stay, such as `Documents\Stay On Target`.
 2. In OBS, add a **Browser** source. Tick **Local file** and pick `StayOnTarget.html` in that folder.
 3. Set **Width** and **Height** to your canvas size (usually 1920 × 1080). Tick **Use custom frame rate** and set **60**. Leave **Shutdown source when not visible** unticked.
 4. Right-click the source and choose **Interact**. The welcome opens.
@@ -27,9 +27,10 @@ Already used an older version? Remove the Browser source and add it again: OBS k
 - **Quick thoughts, screenshots, "this confused me":** post in the Discord channel: https://discord.gg/TSrKTfAav
 - **Something broken that needs fixing:** **Help → Send Feedback** opens a short form with your version already filled in (it needs a GitHub account that can see this repository; while it is private, ask AdobeWan to add you, or post in Discord instead). Inside OBS it gives you the link to paste into your browser.
 
-Please include your version and build (top of Help, for example `2.0.0-beta.1 · build 7a1244`), what you fly with, and the ship if it's about a ship layout. The form asks for each.
+Please include your version and build (top of Help, for example `2.0.0-beta.2 · build b1a3ea`), what you fly with, and the ship if it's about a ship layout. The form asks for each.
 
 ## Known issues (no need to report these)
+- **An orange ! on a widget** (editor only) means it isn't bound yet, or its device hasn't been seen since the page opened. Browsers hide a controller until you use it: press a button or move it once.
 - **Keep-Clear Zones follow the window, not the cockpit.** After changing aspect ratio or field of view, check the boxes again.
 - **Widgets stop moving while the game is in front.** That's an OBS setting. The README section "Inputs freeze while the game is in front" has the fix.
 - **At most four controllers.** OBS's browser shows the overlay up to four game controllers.

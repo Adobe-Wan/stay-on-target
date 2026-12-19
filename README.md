@@ -23,7 +23,7 @@ A layout you build in one will work in the other: both read the same profile fil
 
 ## Download
 
-> **2.0 beta.** The first release in this repository is a beta: get it from the [v2.0.0-beta.1 release page](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.0.0-beta.1). Pick **StayOnTarget.zip** (Lite, about 3 MB: the app with 16:9 and 21:9 sample cockpits) or **StayOnTarget-Full.zip** (about 18 MB: adds a cockpit screenshot of every ship in Ship Layouts). Testers, read `BETA.md` in the zip first. The link below starts working with the first full release.
+> **2.0 beta.** The first release in this repository is a beta: get it from the [v2.0.0-beta.2 release page](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.0.0-beta.2). Pick **StayOnTarget.zip** (Lite, about 3 MB: the app with 16:9 and 21:9 sample cockpits) or **StayOnTarget-Full.zip** (about 18 MB: adds a cockpit screenshot of every ship in Ship Layouts). Testers, read `BETA.md` in the zip first. The link below starts working with the first full release.
 
 **[Download StayOnTarget.zip (latest version)](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)**
 
@@ -72,7 +72,7 @@ Pick every input you use and press **Set Up These Inputs**, or press **Start Wit
 
 <p align="center"><img src="docs/setup/setup-2-ship-layouts.jpg" width="720" alt="Which Ship Do You Fly? 71 ships grouped by maker, each with a cockpit thumbnail"></p>
 
-**3. Bind and place.** Move each control when **Bind Inputs** asks. At the end, **Check Your Bindings** offers **Done**, to place the widgets yourself, or **Start From a Ship Layout**, which moves your bound widgets around that cockpit's screens. Starting from a ship instead puts four widgets (Roll, Strafe, Pitch / Yaw and THR) there first; then press **Bind Inputs**. Drag widgets anywhere; the cockpit picture is only in the editor, never on stream.
+**3. Bind and place.** Move each control when **Bind Inputs** asks. At the end, **Check Your Bindings** offers **Done**, to place the widgets yourself, or **Start From a Ship Layout**, which moves your bound widgets around that cockpit's screens. Starting from a ship instead puts four widgets (Roll, Strafe, Pitch / Yaw and THR) there first; then press **Bind Inputs**. Drag widgets anywhere; the cockpit picture is only in the editor, never on stream. In the editor, an orange **!** on a widget means it isn't bound yet or its device hasn't been seen since the page opened (press a button on it to wake it). The **!** never shows on stream.
 
 <p align="center"><img src="docs/setup/setup-3-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Layers on the left, the cockpit behind the widgets, Bind Inputs and Make It Yours on the right"></p>
 

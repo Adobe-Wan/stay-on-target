@@ -16,8 +16,21 @@ const RADARS = {
   "Mirai Guardian": [960, 838, 167, 133],
   "Crusader Intrepid": [960, 688, 110, 42],
   "MISC Starlancer Max": [960, 738, 110, 58],
-  "MISC Hull B": [960, 730, 110, 58]
+  "MISC Hull B": [960, 730, 110, 58],
+  // AdobeWan, 2026-12-19: "the 890 and the esperia blade's are right on top of their respective radars"
+  "Origin 890 Jump": [962, 862, 200, 115],
+  "Esperia Blade": [962, 838, 100, 55]
 };
+// Where a box comes nearest an ellipse's center, in units of the ellipse (under 1: the box covers part of the disc).
+const ellipseHit = ([x, y, w, h], [cx, cy, rx, ry]) => { const px = Math.max(x, Math.min(cx, x + w)), py = Math.max(y, Math.min(cy, y + h)); return ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2; };
+
+test("no ship layout widget sits on the ship's radar, in Instrument Panel or Projection", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const boxes = await page.evaluate(() => Object.fromEntries(SHIP_TEMPLATES.map(pr => [pr.name, ["panel", "proj"].flatMap(look => shipLookWidgets(pr, look).map(w => [look, w.label, [w._b.x, w._b.y, w._b.w, w._b.h]]))])));
+  const bad = [];
+  for (const [name, disc] of Object.entries(RADARS)) for (const [look, label, b] of boxes[name]) if (ellipseHit(b, disc) < 1) bad.push(`${name} ${look}: ${label} at ${b.map(Math.round).join(", ")} is on the radar`);
+  expect(bad).toEqual([]);
+});
 
 test("no Projection beam starts inside a ship's radar", async ({ app, page }) => {
   await app.open({ query: "?edit" });

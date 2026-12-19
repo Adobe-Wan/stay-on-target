@@ -385,7 +385,10 @@ test.describe("the Ship Layouts window", () => {
     await page.click('#ships-list button[aria-label="Drake Cutlass Black"]');
     await page.click("#ships [data-ships=next]");
     await page.click("#ships [data-ships=next]");
-    // The profile has widgets, so Place asks where; a ship not in use defaults to a new profile
+    // The profile has widgets, so Place asks where. It holds another ship's layout, so replacing that one is the
+    // default (AdobeWan, 2026-12-19: two ship layouts stacked); New Profile is still there.
+    await expect(page.locator('#ships-step [data-place="swap"]')).toHaveAttribute("aria-pressed", "true");
+    await page.click('#ships-step [data-place="new"]');
     await expect(page.locator('#ships-step [data-place="new"]')).toHaveAttribute("aria-pressed", "true");
     await page.click("#ships [data-ships=next]");
     await expect(page.locator("#ships")).not.toHaveClass(/open/);

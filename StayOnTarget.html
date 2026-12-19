@@ -151,7 +151,16 @@ body.preview:not(.editing).has-widgets #preview-chip { display: flex; }
   font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
   margin-bottom: 8px; white-space: nowrap;
 }
-.widget.offline { opacity: 0.45; }
+/* A widget whose device isn't seen (or isn't bound yet) keeps its full look (AdobeWan, 2026-12-19: "all of the overlays
+   seem really transparent?"): the old 45% dim stacked on Projection's 12-16% glass, and OBS only lists a device after
+   its first press, so every widget started dim on stream. Edit Mode says why with the note below and in Layers. */
+/* In Edit Mode a "!" badge marks it at its top right corner, amber when it isn't bound yet, red when its device isn't
+   seen. Never on stream, and not in the Ships window's live previews, which show the look as it will fly. */
+.widget > .wbadge { display: none; }
+body.editing:not(.ship-preview) .widget.offline > .wbadge { display: flex; align-items: center; justify-content: center; position: absolute; top: -8px; right: -8px;
+  width: 16px; height: 16px; border-radius: 50%; background: var(--hot); color: #fff; font: 700 12px/1 var(--vg-font-ui, sans-serif); z-index: 3; pointer-events: none;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
+body.editing .widget.offline.unbound > .wbadge { background: #ffb547; color: #1a1000; }
 /* The note sits above the title, outside the layout, so a device coming or going never resizes the widget.
    It is an editor note: only while editing, never on stream (OBS, or Edit Mode off), where the dimmed widget says enough. */
 .widget.offline .title { position: relative; }
@@ -3027,6 +3036,7 @@ const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => reset
 // doing its job, from old), then extras as they are. The four are one group named after the ship (AdobeWan,
 // 2026-12-17: "put all the widgets into a Group named after the ship"). Projection aims each Projector at the ship's
 // emitter once the widgets are on screen.
+const shipShort = pr => pr.name.replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
 function buildShipLook(pr, look, extras = [], old = {}) {
   const ws = shipLookWidgets(pr, look), boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
   for (const w of ws) { delete w._b; delete w._aim; }
@@ -3036,7 +3046,7 @@ function buildShipLook(pr, look, extras = [], old = {}) {
   // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
   const g = LOOK_ROLES.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
   const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
-  names[g] = (profile.settings.groupNames || {})[g] || pr.name.replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
+  names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
   profile.settings.groupNames = names;
   profile.widgets = [...fresh, ...extras];
   delete profile.settings.emitters;   // the light comes from each widget's own Projector
@@ -3144,7 +3154,7 @@ const SHIP_LOOKS = [
   { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 664, S: 56}, drow: 1} },
   { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
   { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {light: "#f2be8f", sh: 0.48, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
-  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {light: "#f29071", sh: 0.78, gs: 2.5, glass: 0.8, hw: "#614139", pj: {y: 808, S: 64}, em: {k: "real", at: [960, 1014], a: 0.3}} },
+  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {light: "#f29071", sh: 0.78, gs: 2.5, glass: 0.8, hw: "#614139", row: {y: 696, S: 80}, em: {k: "real", at: [960, 1014], a: 0.3}} },   // above its radar (disc 962, 838, 100 x 55; AdobeWan, 2026-12-19)
   { id: "ship-esperia-prowler", name: "Esperia Prowler", theme: "esperia", look: {light: "#f29071", sh: 0.52, row: {y: 976, S: 48}} },
   { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {light: "#b88cfa", sh: 0.32, row: {y: 616, S: 64}} },
   { id: "ship-esperia-talon", name: "Esperia Talon", theme: "esperia", look: {cy: 427, S: 80, light: "#f29071", sh: 0.51, gs: 2.5, hw: "#292f37", pj: {y: 846}, em: {k: "real", at: [961, 930]}} },
@@ -3156,7 +3166,7 @@ const SHIP_LOOKS = [
   { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, light: "#8bcff2", sh: 0.33, gs: 1.7, hw: "#10191c", pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
   { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {light: "#8bcff2", sh: 0.42, row: {y: 572, S: 64}} },
   { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {light: "#66b3f2", sh: 0.26, row: {y: 1000, S: 56}} },
-  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, light: "#66b3f2", sh: 0.21, hw: "#14171a", cols: {lx: 776, rx: 1144, sy: 984, S: 56}} },   // split pairs below the radar, lit from below the viewport
+  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, light: "#66b3f2", sh: 0.21, hw: "#14171a", row: {y: 600, S: 80}} },   // one Row above the radar (pairs below it sat on the radar rim)
   { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {light: "#66b3f2", sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
   { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {light: "#55ede3", sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
   { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {light: "#55ede3", sh: 0.49, row: {y: 980, S: 56}} },
@@ -3167,19 +3177,19 @@ const SHIP_LOOKS = [
   { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {light: "#55ede3", sh: 0.52, row: {y: 960, S: 56}} },
   { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {light: "#55ede3", sh: 0.53, row: {y: 980, S: 56, ev: [960, 946]}} },
   { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {light: "#77a2d4", sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
-  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#77a2d4", sh: 0.37, cols: {lx: 720, rx: 1200, sy: 860, S: 48}} },   // no beam: the only light in reach is inside the radar
+  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#77a2d4", sh: 0.37, row: {y: 556, S: 80}} },   // one Row above the speed and boost readouts, no beam: the only light in reach is inside the radar
   { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
   { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 880, S: 56, ev: [960, 790]}} },
   { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {light: "#77a2d4", sh: 0.45, row: {y: 1024, S: 48, ev: [960, 870]}} },
-  { id: "ship-origin-890-jump", name: "Origin 890 Jump", theme: "origin", look: {light: "#77a2d4", sh: 0.62, cols: {lx: 680, rx: 1240, sy: 880, S: 56}} },
+  { id: "ship-origin-890-jump", name: "Origin 890 Jump", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 656, S: 80}} },   // above its radar (disc 962, 862, 200 x 115; AdobeWan, 2026-12-19)
   { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {light: "#77a2d4", sh: 0.41, row: {y: 564, S: 64}} },
   { id: "ship-origin-m80", name: "Origin M80", theme: "origin", look: {S: 80, light: "#77a2d4", sh: 0.62, gs: 2.5, hw: "#2b1b29", pj: {y: 930, S: 56}, em: {k: "real", at: [960, 1006]}} },
   { id: "ship-rsi-aurora-mk-i-mr", name: "RSI Aurora Mk I MR", theme: "rsi", gen: "legacy", look: {light: "#98abce", sh: 0.31, row: {y: 1024, S: 48}} },
   { id: "ship-rsi-aurora-mk-ii", name: "RSI Aurora Mk II", theme: "rsi", look: {light: "#93abd0", sh: 0.33, row: {y: 1024, S: 48}} },
   { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, light: "#90a2f2", sh: 0.26, gs: 1.7, hw: "#161a26", row: {y: 668, S: 80}} },
   { id: "ship-rsi-hermes", name: "RSI Hermes", theme: "rsi", look: {light: "#93adcb", sh: 0.31, row: {y: 1024, S: 48}} },
-  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {light: "#8799cc", sh: 0.62, gs: 1.7, hw: "#15171a", row: {y: 976, S: 64, ev: [960, 1052]}} },
-  { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {light: "#91c0f2", sh: 0.59, gs: 1.7, hw: "#222930", cols: {lx: 690, rx: 1230, sy: 972, S: 56, ev: [960, 1052]}} },
+  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {light: "#8799cc", sh: 0.62, gs: 1.7, hw: "#15171a", row: {y: 680, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar
+  { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {light: "#91c0f2", sh: 0.59, gs: 1.7, hw: "#222930", row: {y: 688, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar
   { id: "ship-rsi-salvation", name: "RSI Salvation", theme: "rsi", look: {light: "#93adcb", sh: 0.25, row: {y: 1024, S: 48}} },
   { id: "ship-rsi-scorpius", name: "RSI Scorpius", theme: "rsi", gen: "classic", look: {S: 80, light: "#7884f2", sh: 0.25, gs: 2.5, hw: "#171b26", pj: {y: 948, S: 56}, em: {k: "real", at: [960, 1032]}} },
   { id: "ship-rsi-zeus-mk-ii-cl", name: "RSI Zeus Mk II CL", theme: "rsi", gen: "legacy", look: {light: "#aeb4d3", sh: 0.33, row: {y: 1024, S: 48}} }
@@ -4728,6 +4738,7 @@ function buildWidget(w, grow) {
   // own, see .widget.radar).
   if (isRadar(w)) { root.classList.add("radar"); root.classList.toggle("rscan", root.classList.contains("scan")); root.classList.remove("scan"); }
   if (selected.has(w.id)) root.classList.add("selected");
+  warnBadge(w, rt);   // last: building replaces the root's content
   return root;
 }
 // The tier that actually runs: reduced motion and Intensity 0 both mean Static, and a session that proved too
@@ -5323,7 +5334,10 @@ function drawBar(c, v, accent, vertical, zero, rt, key, ink, holo, glow) {
   g.clearRect(0, 0, W, H);
   g.save();
   if (vertical) { g.translate(0, H); g.rotate(-Math.PI / 2); }
-  g.fillStyle = hexA(ink, 0.14); roundRect(g, 0, 0, L, T, 5); g.fill();
+  // The track's outer ends are rounded and everything on it is clipped to that shape: the fill is square where it
+  // starts (the center, or the empty end) and at its tip, and only takes the round corner where it reaches an outer end
+  // (AdobeWan, 2026-12-19: "Border Radius on the outer edges", not in the middle).
+  g.fillStyle = hexA(ink, 0.14); roundRect(g, 0, 0, L, T, 5); g.fill(); g.clip();
   // Projector: heat cells stay source-over so their colors read; the fill, tip and glow add up as light.
   const lightUp = () => { if (holo) g.globalCompositeOperation = "lighter"; };
   if (showHeat && rt.heat1[key]) {
@@ -5338,7 +5352,7 @@ function drawBar(c, v, accent, vertical, zero, rt, key, ink, holo, glow) {
   } else {
     const from = zero ? 0 : L / 2, to = t * L;
     lightUp(); g.fillStyle = accent;
-    roundRect(g, Math.min(from, to), 0, Math.max(2, Math.abs(to - from)), T, 5); g.fill();
+    g.fillRect(Math.min(from, to), 0, Math.max(2, Math.abs(to - from)), T);
   }
   lightUp();
   if (!zero) { g.fillStyle = hexA(ink, 0.5); g.fillRect(L / 2 - 0.5, 0, 1, T); }
@@ -5397,14 +5411,22 @@ function drawHalfDial(c, v, accent, zero, rt, key, ink, holo, glow) {
   const ray = (a, r0, r1) => { g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); };
   g.clearRect(0, 0, W, H);
   g.save();
-  g.lineCap = "butt";
+  // Round outer ends (AdobeWan, 2026-12-19: "Border Radius on the outer edges"); the sweep is square where it leaves
+  // the center: it is drawn with round caps and clipped to the value's side of the center line.
+  g.lineCap = "round";
   g.lineWidth = tr; g.strokeStyle = hexA(accent, 0.55); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
   if (holo) g.globalCompositeOperation = "lighter";
   g.lineWidth = sw;
   if (showHeat && rt.heat1[key]) {
     const h = rt.heat1[key], lut = heatLUT(accent), step = Math.PI / HEAT1; let mx = 0; for (const q of h) mx = Math.max(mx, q);
     if (mx > 0) for (let i = 0; i < HEAT1; i++) if (h[i]) { g.strokeStyle = lut[Math.round(Math.sqrt(h[i] / mx) * 255)]; g.beginPath(); g.arc(cx, cy, r, a0 + i * step, a0 + (i + 1) * step + 0.004); g.stroke(); }
-  } else if (Math.abs(at - from) > 0.002) { g.strokeStyle = accent; g.beginPath(); g.arc(cx, cy, r, Math.min(from, at), Math.max(from, at)); g.stroke(); }
+  } else if (Math.abs(at - from) > 0.002) {
+    g.save();
+    if (!zero) { g.beginPath(); if (at < from) g.rect(0, 0, cx, H); else g.rect(cx, 0, W - cx, H); g.clip(); }
+    g.strokeStyle = accent; g.beginPath(); g.arc(cx, cy, r, Math.min(from, at), Math.max(from, at)); g.stroke();
+    g.restore();
+  }
+  g.lineCap = "butt";
   if (!zero) { g.strokeStyle = hexA(ink, 0.5); g.lineWidth = 1; g.beginPath(); ray(1.5 * Math.PI, r - sw / 2 - 1, r + sw / 2 + 1); g.stroke(); }   // the center mark
   if (holo) { const s = Math.max(16, sw * 4), tx = cx + Math.cos(at) * r, ty = cy + Math.sin(at) * r; g.drawImage(holoSprite(rt, glow), tx - s / 2, ty - s / 2, s, s); }
   g.strokeStyle = ink; g.lineWidth = 2 * k; g.beginPath(); ray(at, r - sw / 2 - 2, r + sw / 2 + (flush ? 0 : 2)); g.stroke();   // the needle
@@ -5597,7 +5619,10 @@ function frame(now, timed) {
       const rt = runtime[w.id]; if (!rt || !rt.root || w.type === "label") continue;
       try {
         const pad = w.key ? null : padOf(w, rt), off = !pad && !w.key;   // a keyboard key is never "not connected"
-        if (rt._off !== off) { rt._off = off; rt.root.classList.toggle("offline", off); rt.root.classList.toggle("unbound", off && !w.match); queueLayers(); }
+        if (rt._off !== off) {
+          rt._off = off; rt.root.classList.toggle("offline", off); rt.root.classList.toggle("unbound", off && !w.match); queueLayers();
+          warnBadge(w, rt);
+        }
         // Only repaint a widget's canvases when its input (or the visible heatmap) changed.
         // A still stick costs no drawing at all, which keeps OBS's browser source light.
         const changed = inputChanged(w, rt, pad);
@@ -5735,6 +5760,13 @@ function ungroupSelected() {
 // changes which widget sits in front. It takes the place of the home panel's On Screen list: one way in.
 const layersClosed = new Set();   // groups folded shut, for this visit
 let layerAnchor = null, layerDrag = null;
+// The warning badge on a widget that isn't bound or whose device isn't seen (AdobeWan, 2026-12-19: "keep them full
+// strength with a warning exclamation point"). CSS shows it only in Edit Mode, outside the Ships previews.
+function warnBadge(w, rt) {
+  let bd = rt.root.querySelector(":scope > .wbadge");
+  if (rt._off && !bd) rt.root.append(bd = el("span", { class: "wbadge", "aria-hidden": "true" }, "!"));
+  if (bd) bd.title = !w.match ? "Not bound yet" : "Not connected";
+}
 function layerState(w) { if (w.type === "label") return ""; if (isUnbound(w)) return "unbound"; const rt = runtime[w.id]; return rt && rt._off ? "offline" : "bound"; }
 const LAYER_STATE_WORDS = { bound: "bound", unbound: "not bound yet", offline: "not connected", "": "" };
 // Rows in list order: { w } for a widget, { group, ms } for a group's own row. The widget drawn last is in front, so the list runs backwards.
@@ -7212,6 +7244,9 @@ const LOOK_SETS = {
 };
 const shipsPr = () => SHIP_TEMPLATES.find(t => t.id === shipsWiz.ship) || null;
 const shipInUse = pr => !!pr && activeLayout().preset === pr.id && lookRoles(profile.widgets).flight;
+// Another ship's layout already on this profile: picking a ship swaps it by default (AdobeWan, 2026-12-19: "when I
+// switched to the wolf layout it didn't delete the old one. So I had 2 uis stacked").
+const otherShipHere = pr => { const cur = shipOf(activeLayout()); return cur && pr && cur.id !== pr.id && lookRoles(profile.widgets).flight ? cur : null; };
 function renderShips() {
   const list = $("#ships-list"), step = $("#ships-step"), st = shipsFor ? "ship" : shipsWiz.step, pr = shipsPr();
   $("#ships").classList.toggle("side", st !== "ship");
@@ -7241,6 +7276,7 @@ function renderShips() {
     $("#ships-title").textContent = "Place the Layout";
     $("#ships-lead").textContent = `The ${short} in ${LOOK_NAMES[shipsWiz.look]}: four widgets in one group named ${short}, in ${(MFG_THEMES.find(t => t.id === pr.theme) || {}).name || "its maker"}'s colors.`;
     const opts = [["here", "This Profile", `Adds the ${short} group to ${shipsWiz.here}. Your widgets stay.`], ["new", "New Profile", `Starts a profile named ${pr.name}. Bindings come along by job.`]];
+    if (shipsWiz.other) { const was = shipsWiz.other.name.replace(/^\S+\s+/, ""); opts.unshift(["swap", `Replace the ${was} Layout`, `The ${was} widgets become the ${short}'s, keeping their bindings, in its colors. Widgets you added stay where they are.`]); }
     if (shipsWiz.inUse) opts.unshift(["replace", `Replace the ${short} Group`, `Rebuilds the ${short} group in ${LOOK_NAMES[shipsWiz.look]}, keeping its bindings. Your other widgets stay.`]);
     step.append(el("div", { class: "places", role: "group", "aria-label": "Place in" }, ...opts.map(([k, t, d]) => el("button", { type: "button", "data-place": k, "aria-pressed": String(shipsWiz.place === k) }, el("b", {}, t), el("span", {}, d)))));
     setShipsNext(next, "Place Layout"); next.disabled = false;
@@ -7262,7 +7298,7 @@ function lookPreview(pr, look) {
 const placeSteps = () => !shipsWiz.mine && (shipsWiz.had ?? profile.widgets.length > 0);
 function shipsGo(step) {
   // What the profile held before any preview: the Place step asks about that, not about the preview.
-  if (step === "look" && shipsWiz.step === "ship") Object.assign(shipsWiz, { had: profile.widgets.length > 0, inUse: shipInUse(shipsPr()), here: activeLayout().name, place: shipInUse(shipsPr()) ? "replace" : "new" });
+  if (step === "look" && shipsWiz.step === "ship") Object.assign(shipsWiz, { had: profile.widgets.length > 0, inUse: shipInUse(shipsPr()), other: otherShipHere(shipsPr()), here: activeLayout().name, place: shipInUse(shipsPr()) ? "replace" : otherShipHere(shipsPr()) ? "swap" : "new" });
   if (step === "ship") shipsWiz.had = null;
   shipsWiz.step = step;
   if (step === "ship") endShipPreview(); else showShipPreview();
@@ -7289,7 +7325,8 @@ function showShipPreview() {
     let ref = null; try { ref = localStorage.getItem(REF_KEY); } catch (e) {}
     shipPreview = { json: JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }), hist: JSON.stringify(hist), refImage, autoPicked, ref, sel: [...selected], zones: zonesShown };
   } else restoreShipPreview(true);
-  placeShipLayout(pr, shipsWiz.look, shipsWiz.mine ? "mine" : shipsWiz.inUse ? "replace" : "new");
+  document.body.classList.add("ship-preview");
+  placeShipLayout(pr, shipsWiz.look, shipsWiz.mine ? "mine" : shipsWiz.inUse ? "replace" : shipsWiz.other ? "swap" : "new");
 }
 function restoreShipPreview(keepRef) {
   const s = shipPreview, was = JSON.parse(s.json), switched = was.layouts.active !== profile.layouts.active;
@@ -7303,11 +7340,13 @@ function restoreShipPreview(keepRef) {
 function endShipPreview() {
   if (!shipPreview) return;
   restoreShipPreview(false); shipPreview = null;   // the flag stays up while restoring, so nothing is saved halfway
+  document.body.classList.remove("ship-preview");
 }
 // Places a ship layout: in a new profile (bindings carried over by job), on this profile beside the pilot's widgets,
 // or in place of the ship's own group. The ship's group is selected afterward.
 function placeShipLayout(pr, look, place) {
   if (place === "mine") placeMine(pr, look);
+  else if (place === "swap") placeMine(pr, look, { keepExtras: true });
   else if (place === "replace" && shipInUse(pr)) setShipLook(look, { force: true });
   else if (place === "here") {
     const e = activeLayout(); e.preset = pr.id; e.look = look;
@@ -7320,7 +7359,7 @@ function placeShipLayout(pr, look, place) {
 // "Mine": the pilot's own widgets, just bound, become the ship's layout on this profile. Sticks, Roll and Throttle (and
 // the mouse, which flies Pitch / Yaw) take the look's spots with their bindings; a spot the pilot has no control for is
 // left out; everything else (keys, mouse buttons, pedals) moves beside the layout as one block, in the ship's colors.
-function placeMine(pr, look) {
+function placeMine(pr, look, { keepExtras = false } = {}) {
   const old = lookRoles(profile.widgets), used = new Set(LOOK_ROLES.map(k => old[k]).filter(Boolean));
   const extras = profile.widgets.filter(w => !used.has(w)), tc = shipColors(pr), e = activeLayout();
   if (tc) {
@@ -7329,13 +7368,16 @@ function placeMine(pr, look) {
   }
   if (pr.zones) profile.settings.zones = JSON.parse(JSON.stringify(pr.zones));
   setZonesShown(false);
+  const was = shipOf(e);
   e.preset = pr.id; e.look = look;
+  if (was && e.name === was.name) e.name = uniqueLayoutName(pr.name);   // a profile named for the old ship takes the new one's name
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
+  if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
   const drop = new Set(LOOK_ROLES.filter(k => !old[k] && now[k]).map(k => now[k]));
   if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets); rebuildAll(); }
   const kept = fresh.filter(w => !drop.has(w));
   // Keys take the strafe stick's side when there is no strafe stick (W A S D strafe and throttle).
-  if (extras.length) placeBeside(extras, kept.length ? unionBox(kept) : spot, !kept.length ? "center" : !old.strafe ? "left" : "right");
+  if (extras.length && !keepExtras) placeBeside(extras, kept.length ? unionBox(kept) : spot, !kept.length ? "center" : !old.strafe ? "left" : "right");
   useShipShot(pr);
   saveStep(); renderPanel();
   toast(`Your widgets are in the ${pr.name} layout, in ${LOOK_NAMES[look]}. Look, on its group in Layers, switches it.`);
@@ -7368,7 +7410,7 @@ function openShips(here = null) {
   $("#coach").classList.remove("open");   // a tip waits: it is not marked seen, and comes back the next time it would
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
   shipsFor = here;
-  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, mine: false });
+  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, other: null, mine: false });
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
     // made from, and not yet proven on other fields of view.
@@ -7454,7 +7496,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "2.0.0-beta.1";
+const JOI_VERSION = "2.0.0-beta.2";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build.

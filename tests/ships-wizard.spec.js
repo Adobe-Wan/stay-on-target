@@ -219,3 +219,28 @@ test("no tip over the Ships window, and the Look window sits beside the Layers d
   expect(r[2]).toBe(false);
   expect(r[1]).toBeGreaterThanOrEqual(r[0]);
 });
+
+// AdobeWan, 2026-12-19: "when I switched to the wolf layout it didn't delete the old one. So I had 2 uis stacked."
+// Picking another ship on a profile that has a ship layout replaces that layout by default, bindings kept.
+test("picking another ship replaces the current ship's layout by default, keeping bindings; nothing stacks", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); tipsSeen.tour = true; addPreset("ship-aegis-gladius"); closeWizard();
+    let i = 0; for (const w of profile.widgets) { w.match = "Dev (Vendor: 0001 Product: 0002)"; w.nth = 0; w.axes = w.type === "stick" ? { x: i++, y: i++ } : { a: i++ }; }
+    profile.widgets.push({ id: "mine", type: "button", x: 100, y: 100, label: "Mine", key: "KeyF", shape: "keycap" }); save(); rebuildAll(); openShips(); });
+  await page.click('#ships-list [data-ship-pick="ship-kruger-l-22-alpha-wolf"]');
+  await next(page);
+  expect(await page.evaluate(() => profile.widgets.length)).toBe(5);   // the preview shows the Wolf alone, plus the pilot's own
+  await next(page);
+  await expect(page.locator("#ships-title")).toHaveText("Place the Layout");
+  await expect(page.locator("#ships-step [data-place]")).toHaveCount(3);
+  await expect(page.locator('#ships-step [data-place="swap"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#ships-step [data-place="swap"] b')).toHaveText("Replace the Gladius Layout");
+  await next(page);
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  const got = await page.evaluate(() => ({ n: profile.widgets.length, layouts: profile.layouts.list.length, preset: activeLayout().preset, name: activeLayout().name,
+    unbound: profile.widgets.filter(isUnbound).length, mine: (({ x, y }) => [x, y])(profile.widgets.find(w => w.id === "mine")),
+    groups: [...new Set(profile.widgets.filter(w => w.group).map(w => profile.settings.groupNames[w.group]))] }));
+  expect(got).toEqual({ n: 5, layouts: 1, preset: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", unbound: 0, mine: [100, 100], groups: ["L-22 Alpha Wolf"] });
+  await page.keyboard.press("Control+z");
+  expect(await page.evaluate(() => [activeLayout().preset, profile.widgets.length])).toEqual(["ship-aegis-gladius", 5]);
+});
