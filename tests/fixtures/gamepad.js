@@ -71,6 +71,15 @@ async function firstRunToType(page) {
 }
 const chooseType = (page, name) => page.click(`#wiz-body .types button:has-text("${name}")`);
 const clickAction = (page, text) => page.click(`#wiz-body .actions button:has-text("${text}")`);
+// Leave Check Your Bindings the way the pilot would. On a first setup it is Step 1 of 2: Next opens Look and Feel,
+// and Arrange My Own keeps the widgets where setup put them (what Done does outside first setup). Before
+// 2026-12-20 first setup with more than one widget wrongly ended on Done here, so tests clicked Done.
+async function finishReview(page) {
+  if (await page.locator('#wiz-body [data-fork="next"]').count()) {
+    await page.click('#wiz-body [data-fork="next"]');
+    await page.click("#wiz-body [data-look=own]");
+  } else await clickAction(page, "Done");
+}
 // Pedals first ask what they do in the game; job picks the answer (the neutral "Something Else" by default).
 const chooseJob = (page, job = "rudder") => page.click(`#wiz-body [data-job="${job}"]`);
 const toType = async (page, name, job) => { await firstRunToType(page); await chooseType(page, name); if (name === "Pedals") await chooseJob(page, job); };
@@ -83,4 +92,4 @@ const widgets = page => page.evaluate(() => JSON.parse(JSON.stringify(profile.wi
 const resolve = page => page.evaluate(() => profile.widgets.map(w => { const p = padFor(w, connectedPads()); return { label: w.label, slot: p ? p.index : null }; }));
 
 module.exports = { frames, play, DEV, AX, HAT_IDLE, ms, move, hold, btn, press, plug, unplug, noise, throwAxis, stickXY,
-  firstRunToType, chooseType, chooseJob, clickAction, toType, wizState, widgets, resolve };
+  firstRunToType, chooseType, chooseJob, clickAction, finishReview, toType, wizState, widgets, resolve };

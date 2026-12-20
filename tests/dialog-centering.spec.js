@@ -15,7 +15,7 @@ for (const vp of [{ width: 1920, height: 1080 }, { width: 1280, height: 720 }]) 
       expect(Math.abs(r.y + r.height / 2 - vp.height / 2), name + " down").toBeLessThanOrEqual(2);
     };
     await centre("#welcome .dialog", "welcome");
-    await page.click("#welcome-ships-go");
+    await page.evaluate(() => { closeWelcome(); openShips(); });
     await centre("#ships .dialog", "Ships");
     await page.evaluate(() => closeShips());
     await page.evaluate(() => openHelp());

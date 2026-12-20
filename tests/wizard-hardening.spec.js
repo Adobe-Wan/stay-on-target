@@ -92,7 +92,7 @@ test.describe("binding wizard hardening", () => {
     await app.play(hold(P, 2, 20, { [AX.rudder]: 0.5 }), 5);
     await expect(page.locator('#wiz-review li:has-text("Pedals") .rv')).toHaveText("F/B +50%");
     await expect(page.locator('#wiz-review li:has-text("Pitch / Yaw") .rv')).toHaveText(/YAW 0%/);
-    await h.clickAction(page, "Done");
+    await h.finishReview(page);
     expect(await stage(page)).toBe(null);
   });
 
@@ -113,7 +113,7 @@ test.describe("binding wizard hardening", () => {
       await capture(app, page, R, AX.x, 0, 1); await use(page);
       await capture(app, page, R, AX.y, 0, -1); await use(page);
       await waitStage(page, undefined);
-      await h.clickAction(page, "Done");
+      await h.finishReview(page);
       const ws = await page.evaluate(() => profile.widgets.map(w => { const r = runtime[w.id].root.getBoundingClientRect(), cs = getComputedStyle(runtime[w.id].root);
         return { label: w.label, bound: !isUnbound(w), axes: w.axes, r: { l: r.left, t: r.top, rt: r.right, b: r.bottom, w: r.width, h: r.height }, vis: cs.visibility !== "hidden" && cs.display !== "none" && +cs.opacity > 0 }; }));
       expect(ws.map(w => w.label)).toEqual(["Strafe", "Roll", "Pedals", "Pitch / Yaw"]);
@@ -419,7 +419,7 @@ for (const seed of [11, 23, 37, 41, 59, 73]) {
       const s = await stage(page);
       if (!s) break;
       expect(["device", "button", "review", "done"]).toContain(s.kind);
-      if (s.kind === "review") { await h.clickAction(page, "Done"); break; }
+      if (s.kind === "review") { await h.finishReview(page); break; }
       if (s.stage === "job") { await page.click(`#wiz-body [data-job="${pick(["yaw", "roll", "strafe-lr", "fwd", "rudder"])}"]`); continue; }
       if (s.stage === "check") {
         const r = rnd();

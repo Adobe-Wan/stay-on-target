@@ -1,4 +1,8 @@
-# Runs the checks, builds StayOnTarget.zip and publishes a GitHub Release.
+# Runs the checks, builds every download and publishes a GitHub Release:
+#   StayOnTarget.zip (Lite) and StayOnTarget-Full.zip   Stay On Target for OBS
+#   StayOnTarget-InGame.zip                             Stay On Target In-Game (ingame/, built on Windows)
+#   StayOnTarget-Link.zip                               Stay On Target Link (link/, built on Windows)
+#   SHA256SUMS.txt                                      checksums for all four
 # Runs when a version tag (v1.0.0, v1.1.0, ...) is pushed, or by hand from the Actions tab
 # ("Release" → "Run workflow", type the version), which creates the tag for you.
 # A version with a suffix (v2.0.0-beta.1, v2.0.0-rc.1) is published as a Pre-release:
@@ -34,8 +38,69 @@ jobs:
         env:
           CI: "true"
 
+  link:
+    # Stay On Target Link, the tray helper for Ship Detection (link/): built on Windows, shipped as StayOnTarget-Link.zip.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: protoc 29.3 (checked by SHA-256)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip
+          if ((Get-FileHash protoc.zip -Algorithm SHA256).Hash -ne "57EA59E9F551AD8D71FFAA9B5CFBE0CA1F4E720972A1DB7EC2D12AB44BFF9383") { throw "protoc.zip checksum mismatch" }
+          Expand-Archive protoc.zip -DestinationPath "$env:RUNNER_TEMP\protoc"
+          "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
+      - run: rustup toolchain install stable --profile minimal
+      - name: Build
+        working-directory: link
+        run: cargo build --release --locked
+      - name: Zip
+        shell: pwsh
+        run: link/package.ps1 -Exe link/target/release/StayOnTarget-Link.exe -Out dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: StayOnTarget-Link
+          path: dist/StayOnTarget-Link.zip
+          if-no-files-found: error
+
+  ingame:
+    # Stay On Target In-Game, the standalone overlay (ingame/): built on Windows with MSVC, which links the WebView2
+    # loader into the exe, so the zip needs no WebView2Loader.dll. Shipped as StayOnTarget-InGame.zip.
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: protoc 29.3 (checked by SHA-256)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip
+          if ((Get-FileHash protoc.zip -Algorithm SHA256).Hash -ne "57EA59E9F551AD8D71FFAA9B5CFBE0CA1F4E720972A1DB7EC2D12AB44BFF9383") { throw "protoc.zip checksum mismatch" }
+          Expand-Archive protoc.zip -DestinationPath "$env:RUNNER_TEMP\protoc"
+          "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
+      - run: rustup toolchain install stable --profile minimal
+      - name: Build
+        working-directory: ingame
+        run: cargo build --release --locked
+      - name: Zip
+        shell: pwsh
+        run: ingame/package.ps1 -Exe ingame/target/release/StayOnTarget-InGame.exe -Out dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: StayOnTarget-InGame
+          path: dist/StayOnTarget-InGame.zip
+          if-no-files-found: error
+
   release:
-    needs: checks
+    needs: [checks, link, ingame]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the release and upload its files
@@ -63,6 +128,16 @@ jobs:
           # The toolbar chip and Help show JOI_VERSION, and testers quote it in reports: it must match the tag.
           grep -q "const JOI_VERSION = \"${TAG#v}\";" StayOnTarget.html || { echo "StayOnTarget.html has $(grep -o 'const JOI_VERSION = "[^"]*"' StayOnTarget.html), expected ${TAG#v}. Update it and release again."; exit 1; }
 
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: StayOnTarget-Link
+          path: dist
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: StayOnTarget-InGame
+          path: dist
+
       - name: Build StayOnTarget.zip
         run: |
           mkdir -p "dist/Stay On Target"
@@ -76,7 +151,7 @@ jobs:
           cd dist && zip -r -X StayOnTarget-Full.zip "Stay On Target"
           rm -rf "Stay On Target/Background Images for Edit Mode/Ships"
           zip -r -X StayOnTarget.zip "Stay On Target"
-          sha256sum StayOnTarget.zip StayOnTarget-Full.zip > SHA256SUMS.txt
+          sha256sum StayOnTarget.zip StayOnTarget-Full.zip StayOnTarget-InGame.zip StayOnTarget-Link.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish release
@@ -87,13 +162,13 @@ jobs:
               echo "$TAG already has StayOnTarget.zip. Publish a new version (for example the next beta) instead of replacing it."; exit 1
             fi
             # A release made by hand on GitHub for this tag: attach the zip to it.
-            gh release upload "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt
+            gh release upload "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/StayOnTarget-InGame.zip dist/StayOnTarget-Link.zip dist/SHA256SUMS.txt
           else
             # Release notes: docs/release/RELEASE-NOTES-<version>.md (for example RELEASE-NOTES-v2.0.0-beta.3.md) becomes the
             # release's text. Without that file, GitHub writes notes from the commit list instead.
             NOTES="docs/release/RELEASE-NOTES-$TAG.md"
             if [ -f "$NOTES" ]; then echo "Using $NOTES as the release notes"; BODY=(--notes-file "$NOTES"); else echo "No $NOTES: using GitHub's automatic notes"; BODY=(--generate-notes); fi
             if [[ "$TAG" == *-* ]]; then KIND=(--prerelease --latest=false); else KIND=(--latest); fi
-            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/StayOnTarget-InGame.zip dist/StayOnTarget-Link.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
               --title "Stay On Target $TAG" "${BODY[@]}" "${KIND[@]}"
           fi

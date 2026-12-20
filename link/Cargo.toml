@@ -1,0 +1,54 @@
+[package]
+name = "stay-on-target-link"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+description = "Stay On Target Link: a windowless tray helper that tells the Stay On Target overlay which Star Citizen ship and seat you are in, read from the game's own telemetry on this PC."
+license = "MIT AND LicenseRef-StarCitizen-Developer-Terms"
+
+[[bin]]
+name = "StayOnTarget-Link"
+path = "src/main.rs"
+
+[dependencies]
+# Star Citizen SDK crates from RSI's StarDeck repository, pinned to one commit. Covered by the Star Citizen Developer
+# Terms and Licence (LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt). Used unchanged.
+sc-telemetry-client = { git = "https://github.com/cig-oss/sc-stardeck-plugin", rev = "8e7c47f9f8834e31eb4363d9aff0d7fbd1ffc78b" }
+sc-telemetry-proto = { git = "https://github.com/cig-oss/sc-stardeck-plugin", rev = "8e7c47f9f8834e31eb4363d9aff0d7fbd1ffc78b" }
+tonic = { version = "0.14", default-features = false }
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "macros"] }
+tokio-tungstenite = { version = "0.24", default-features = false, features = ["handshake"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde_json = "1"
+quick-xml = "0.42"
+# Finds the running game's folder, to read the passphrase it saved. `system` alone covers the process list.
+sysinfo = { version = "0.40", default-features = false, features = ["system"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Shell",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_System_LibraryLoader",
+  "Win32_System_Threading",
+  "Win32_System_Registry",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_Security_Credentials",
+  "Win32_Graphics_Gdi",
+] }
+
+[dev-dependencies]
+sc-telemetry-mock = { git = "https://github.com/cig-oss/sc-stardeck-plugin", rev = "8e7c47f9f8834e31eb4363d9aff0d7fbd1ffc78b" }
+tokio = { version = "1", features = ["full"] }
+tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "handshake"] }
+
+# Small and quick: the helper runs beside the game all session.
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

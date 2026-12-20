@@ -209,10 +209,10 @@ test.describe("home panel and template picker", () => {
     await expect(page.locator("#welcome")).toHaveClass(/open/);
     await expect(page.locator("#welcome-title")).toHaveText("New Profile From a Template");
     expect(await page.locator("#welcome").innerText()).toContain("Select the flight inputs that you use");
-    // Ship Layouts took the place of Cockpit Layouts (AdobeWan, 2026-12-17).
-    expect(await page.locator("#welcome").innerText()).toContain("Ship Layouts");
+    // No Cockpit Layouts (AdobeWan, 2026-12-17), and no Start With a Ship Layout either: ship layouts come after
+    // binding, in Look and Feel, or from Ship Layouts in the toolbar (AdobeWan said go, 2026-12-20).
     expect(await page.locator("#welcome").innerText()).not.toContain("Cockpit Layouts");
-    await expect(page.locator("#welcome-ships-go")).toBeVisible();
+    expect(await page.locator("#welcome-ships-go").count()).toBe(0);
     await app.pickInputs({ keyboard: true });
     await page.evaluate(() => closeWizard());
     const after = await page.evaluate(() => ({ n: profile.layouts.list.length, ids: profile.layouts.list.map(e => e.id), active: activeLayout().id }));

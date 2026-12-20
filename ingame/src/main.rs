@@ -1,0 +1,554 @@
+//! Stay On Target In-Game. One window over the game: borderless, transparent, always on top, and click-through, so
+//! the game keeps the mouse, the keyboard and focus. It shows StayOnTarget.html from this app's folder in WebView2,
+//! the same page the OBS version uses. Nothing is injected into the game and the game process is never opened.
+//!
+//! - Ctrl+Alt+E (or the tray's Edit Layout) makes the window take the mouse and keyboard and opens the editor over the
+//!   live game. Leaving the editor gives the game its focus back.
+//! - Ctrl+Alt+H (or the tray) hides the overlay. Hidden means the window is gone, so Windows stops composing it.
+//! - Keycap widgets: the window never has focus while you fly, so it reads just the keys the page's widgets show.
+//! - Ship detection: Stay On Target Link's telemetry reader runs inside this app unless Link is already running.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+#[cfg(not(windows))]
+fn main() {
+    eprintln!("Stay On Target In-Game {} runs on Windows 10 and 11.", stay_on_target_ingame::VERSION);
+}
+
+#[cfg(windows)]
+fn main() {
+    app::run();
+}
+
+#[cfg(windows)]
+mod app {
+    use std::path::{Path, PathBuf};
+    use std::ptr::{null, null_mut};
+    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::{Arc, Mutex};
+    use std::time::Duration;
+
+    use stay_on_target_ingame::*;
+    use stay_on_target_link::{keys, passphrase, server, Hub, Status, GAME_ADDR, PORT};
+    use tao::dpi::{PhysicalPosition, PhysicalSize};
+    use tao::event::{Event, StartCause, WindowEvent};
+    use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
+    use tao::monitor::MonitorHandle;
+    use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
+    use tao::window::{Window, WindowBuilder};
+    use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
+    use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
+    use windows_sys::Win32::Foundation::*;
+    use windows_sys::Win32::Security::Credentials::*;
+    use windows_sys::Win32::System::DataExchange::*;
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows_sys::Win32::System::Threading::{AttachThreadInput, CreateMutexW, GetCurrentThreadId};
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    use windows_sys::Win32::UI::Shell::ShellExecuteW;
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+    use wry::{BackgroundThrottlingPolicy, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
+
+    const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-32.rgba");
+    /// The same Credential Manager entry Stay On Target Link uses, so a passphrase pasted in either app works in both.
+    const CRED_TARGET: &str = "StayOnTargetLink/TelemetryPassphrase";
+    const CF_UNICODETEXT: u32 = 13;
+    /// Chromium inside WebView2: Xbox-style pads through XInput (Windows.Gaming.Input only reads them while the window
+    /// has focus, which this one never has while you fly); no throttling of a window that is never focused or that
+    /// Windows thinks is covered; wry's own defaults (no mini menu, no SmartScreen lookups) kept.
+    const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,EnableWindowsGamingInputDataFetcher,CalculateNativeWinOcclusion \
+        --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
+
+    enum Ev {
+        Page(FromPage),
+        Hotkey(Action),
+        Keys(Vec<(String, bool)>),
+        Menu(MenuId),
+        Link(Status),
+    }
+
+    fn w(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    fn message(text: &str) {
+        unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Stay On Target In-Game").as_ptr(), MB_OK | MB_ICONINFORMATION) };
+    }
+
+    fn key_down(vk: u16) -> bool {
+        unsafe { (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0 }
+    }
+
+    fn data_dir() -> PathBuf {
+        let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_else(std::env::temp_dir);
+        base.join("StayOnTarget").join("InGame")
+    }
+
+    fn saved_monitor() -> Option<usize> {
+        let s = std::fs::read_to_string(data_dir().join("settings.json")).ok()?;
+        serde_json::from_str::<serde_json::Value>(&s).ok()?.get("monitor")?.as_u64().map(|v| v as usize)
+    }
+
+    fn save_monitor(i: usize) {
+        let _ = std::fs::create_dir_all(data_dir());
+        let _ = std::fs::write(data_dir().join("settings.json"), serde_json::json!({ "monitor": i }).to_string());
+    }
+
+    fn open(path: &Path) {
+        let f = w(&path.display().to_string());
+        unsafe { ShellExecuteW(null_mut(), w("open").as_ptr(), f.as_ptr(), null(), null(), SW_SHOWNORMAL) };
+    }
+
+    /// Windows lets only the app the pilot last typed into change which window is in front. The hotkey went to the
+    /// game, so this joins the game's input queue for a moment to hand focus over (and later back).
+    fn bring_to_front(h: HWND) {
+        unsafe {
+            if h.is_null() || IsWindow(h) == 0 {
+                return;
+            }
+            let fg = GetForegroundWindow();
+            let them = GetWindowThreadProcessId(fg, null_mut());
+            let me = GetCurrentThreadId();
+            let joined = them != 0 && them != me && AttachThreadInput(them, me, 1) != 0;
+            SetForegroundWindow(h);
+            BringWindowToTop(h);
+            if joined {
+                AttachThreadInput(them, me, 0);
+            }
+        }
+    }
+
+    /// Reads the hotkeys always, and the page's keys while the overlay shows and the editor is closed. A few cheap
+    /// key-state reads, 30 times a second (60 while keycap widgets are watched).
+    fn start_keys(proxy: EventLoopProxy<Ev>, watch: Arc<Mutex<KeyWatch>>, active: Arc<AtomicBool>) {
+        std::thread::Builder::new()
+            .name("keys".into())
+            .spawn(move || {
+                let mut chords = Chords::default();
+                loop {
+                    for a in chords.poll(key_down) {
+                        let _ = proxy.send_event(Ev::Hotkey(a));
+                    }
+                    let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
+                    if watching {
+                        let ch = watch.lock().unwrap().poll(key_down);
+                        if !ch.is_empty() {
+                            let _ = proxy.send_event(Ev::Keys(ch));
+                        }
+                    }
+                    std::thread::sleep(Duration::from_millis(if watching { 16 } else { 33 }));
+                }
+            })
+            .expect("the key thread starts");
+    }
+
+    /// Runs Stay On Target Link's server and telemetry reader in this app. Returns None when Link is already running
+    /// (its port is taken): the page then talks to Link itself, and nothing changes for the pilot.
+    fn start_link(proxy: EventLoopProxy<Ev>) -> Option<Arc<Hub>> {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().ok()?;
+        let listeners = rt.block_on(server::bind(PORT)).ok()?;
+        let hub = Hub::new(GAME_ADDR);
+        *hub.pasted.lock().unwrap() = read_pasted();
+        let h = hub.clone();
+        std::thread::Builder::new()
+            .name("link".into())
+            .spawn(move || {
+                rt.block_on(async move {
+                    let mut status = h.status.subscribe();
+                    tokio::spawn(server::serve(h.clone(), listeners));
+                    tokio::spawn(stay_on_target_link::run_game(h.clone(), Arc::new(passphrase::lookup)));
+                    tokio::spawn(keys::watch(h.clone(), key_down));
+                    loop {
+                        let s = *status.borrow_and_update();
+                        let _ = proxy.send_event(Ev::Link(s));
+                        if status.changed().await.is_err() {
+                            return;
+                        }
+                    }
+                })
+            })
+            .ok()?;
+        Some(hub)
+    }
+
+    fn clipboard_text() -> Option<String> {
+        unsafe {
+            if OpenClipboard(null_mut()) == 0 {
+                return None;
+            }
+            let mut out = None;
+            let h = GetClipboardData(CF_UNICODETEXT);
+            if !h.is_null() {
+                let p = GlobalLock(h) as *const u16;
+                if !p.is_null() {
+                    let mut n = 0;
+                    while n < 4096 && *p.add(n) != 0 {
+                        n += 1;
+                    }
+                    out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));
+                    GlobalUnlock(h);
+                }
+            }
+            CloseClipboard();
+            out
+        }
+    }
+
+    fn save_pasted(text: &str) {
+        let target = w(CRED_TARGET);
+        let user = w("Stay On Target Link");
+        let blob = text.as_bytes();
+        unsafe {
+            let cred = CREDENTIALW {
+                Type: CRED_TYPE_GENERIC,
+                TargetName: target.as_ptr() as *mut u16,
+                CredentialBlobSize: blob.len() as u32,
+                CredentialBlob: blob.as_ptr() as *mut u8,
+                Persist: CRED_PERSIST_LOCAL_MACHINE,
+                UserName: user.as_ptr() as *mut u16,
+                ..std::mem::zeroed()
+            };
+            CredWriteW(&cred, 0);
+        }
+    }
+
+    fn read_pasted() -> Option<sc_telemetry_client::Passphrase> {
+        let target = w(CRED_TARGET);
+        let mut p: *mut CREDENTIALW = null_mut();
+        unsafe {
+            if CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut p) == 0 || p.is_null() {
+                return None;
+            }
+            let c = &*p;
+            let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize);
+            let out = std::str::from_utf8(bytes).ok().and_then(|s| sc_telemetry_client::Passphrase::parse(s).ok().flatten());
+            CredFree(p as *const _);
+            out
+        }
+    }
+
+    struct Items {
+        edit: MenuItem,
+        hide: MenuItem,
+        monitor: MenuItem,
+        paste: MenuItem,
+        folder: MenuItem,
+        readme: MenuItem,
+        quit: MenuItem,
+    }
+
+    struct App {
+        window: Window,
+        webview: WebView,
+        tray: TrayIcon,
+        items: Items,
+        monitors: Vec<MonitorHandle>,
+        monitor: usize,
+        editing: bool,
+        hidden: bool,
+        prev_front: isize,
+        watch: Arc<Mutex<KeyWatch>>,
+        active: Arc<AtomicBool>,
+        hub: Option<Arc<Hub>>,
+        dir: PathBuf,
+    }
+
+    impl App {
+        fn hwnd(&self) -> HWND {
+            self.window.hwnd() as HWND
+        }
+
+        fn eval(&self, js: &str) {
+            let _ = self.webview.evaluate_script(js);
+        }
+
+        fn sync_active(&self) {
+            self.active.store(!self.editing && !self.hidden, Ordering::Relaxed);
+        }
+
+        fn release_keys(&self) {
+            let up = self.watch.lock().unwrap().release_all();
+            if !up.is_empty() {
+                self.eval(&keys_script(&up));
+            }
+        }
+
+        /// Opens or closes the editor. `from_page`: the page already did it (its own switch, E, Done, first setup).
+        fn set_edit(&mut self, on: bool, from_page: bool) {
+            if self.editing == on {
+                return;
+            }
+            if on && self.hidden {
+                self.set_hidden(false);
+            }
+            self.editing = on;
+            self.sync_active();
+            self.release_keys();
+            if on {
+                self.prev_front = unsafe { GetForegroundWindow() } as isize;
+                let _ = self.window.set_ignore_cursor_events(false);
+                self.window.set_focusable(true);
+                bring_to_front(self.hwnd());
+                let _ = self.webview.focus();
+                if !from_page {
+                    self.eval("window.sotInGame&&sotInGame.edit(true)");
+                }
+            } else {
+                if !from_page {
+                    self.eval("window.sotInGame&&sotInGame.edit(false)");
+                }
+                let _ = self.window.set_ignore_cursor_events(true);
+                self.window.set_focusable(false);
+                let back = self.prev_front as HWND;
+                if back != self.hwnd() {
+                    bring_to_front(back);
+                }
+            }
+            self.items.edit.set_text(if on { "Done Editing\tCtrl+Alt+E" } else { "Edit Layout\tCtrl+Alt+E" });
+        }
+
+        /// Hidden means the window itself is hidden, not just see-through, and the page stops drawing.
+        fn set_hidden(&mut self, on: bool) {
+            if self.hidden == on {
+                return;
+            }
+            if on && self.editing {
+                self.set_edit(false, false);
+            }
+            self.hidden = on;
+            self.sync_active();
+            unsafe {
+                if on {
+                    self.release_keys();
+                    let _ = self.webview.set_visible(false);
+                    ShowWindow(self.hwnd(), SW_HIDE);
+                } else {
+                    ShowWindow(self.hwnd(), SW_SHOWNOACTIVATE);
+                    let _ = self.webview.set_visible(true);
+                }
+            }
+            self.items.hide.set_text(if on { "Show Overlay\tCtrl+Alt+H" } else { "Hide Overlay\tCtrl+Alt+H" });
+        }
+
+        fn cover(&self) {
+            if let Some(m) = self.monitors.get(self.monitor) {
+                let p = m.position();
+                let s = m.size();
+                self.window.set_outer_position(PhysicalPosition::new(p.x, p.y));
+                self.window.set_inner_size(PhysicalSize::new(s.width, s.height));
+            }
+        }
+
+        fn next_monitor(&mut self) {
+            if self.monitors.len() < 2 {
+                return;
+            }
+            self.monitor = (self.monitor + 1) % self.monitors.len();
+            save_monitor(self.monitor);
+            self.cover();
+            // A monitor with another scale moves the window in two steps; the second sets the exact size.
+            self.cover();
+        }
+
+        fn tooltip(&self, link: Option<Status>) {
+            let mut t = format!("Stay On Target In-Game {VERSION}");
+            if let Some(s) = link {
+                t.push_str(" \u{00b7} ");
+                t.push_str(s.text());
+            }
+            let _ = self.tray.set_tooltip(Some(t.chars().take(120).collect::<String>()));
+        }
+
+        fn paste(&self) {
+            let Some(hub) = &self.hub else {
+                message("Stay On Target Link is running on its own, so paste the passphrase from its tray icon.");
+                return;
+            };
+            let text = clipboard_text().unwrap_or_default();
+            match sc_telemetry_client::Passphrase::parse(&text) {
+                Ok(Some(p)) => {
+                    save_pasted(text.trim());
+                    *hub.pasted.lock().unwrap() = Some(p);
+                    hub.retry.notify_one();
+                    message("Passphrase saved in Windows Credential Manager. Connecting to Star Citizen.");
+                }
+                _ => message("Copy the passphrase in Star Citizen first: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry Passphrase."),
+            }
+        }
+
+        fn handle(&mut self, ev: Ev, cf: &mut ControlFlow) {
+            match ev {
+                Ev::Page(FromPage::Edit(on)) => self.set_edit(on, true),
+                Ev::Page(FromPage::Keys(k)) => {
+                    let mut wt = self.watch.lock().unwrap();
+                    let up = wt.release_all();
+                    wt.set(k);
+                    drop(wt);
+                    if !up.is_empty() {
+                        self.eval(&keys_script(&up));
+                    }
+                }
+                Ev::Page(FromPage::Ready) => {
+                    if self.editing {
+                        self.eval("window.sotInGame&&sotInGame.edit(true)");
+                    }
+                }
+                Ev::Hotkey(Action::Edit) => self.set_edit(!self.editing, false),
+                Ev::Hotkey(Action::Hide) => self.set_hidden(!self.hidden),
+                Ev::Keys(k) => {
+                    if !self.editing && !self.hidden {
+                        self.eval(&keys_script(&k));
+                    }
+                }
+                Ev::Link(s) => self.tooltip(Some(s)),
+                Ev::Menu(id) => {
+                    if id == *self.items.edit.id() {
+                        self.set_edit(!self.editing, false);
+                    } else if id == *self.items.hide.id() {
+                        self.set_hidden(!self.hidden);
+                    } else if id == *self.items.monitor.id() {
+                        self.next_monitor();
+                    } else if id == *self.items.paste.id() {
+                        self.paste();
+                    } else if id == *self.items.folder.id() {
+                        open(&self.dir);
+                    } else if id == *self.items.readme.id() {
+                        open(&self.dir.join("README.txt"));
+                    } else if id == *self.items.quit.id() {
+                        *cf = ControlFlow::Exit;
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn run() {
+        // One copy at a time.
+        unsafe {
+            let mutex = CreateMutexW(null(), 0, w("Local\\StayOnTargetInGame").as_ptr());
+            if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+                message("Stay On Target In-Game is already running. Its icon is in the tray by the clock.");
+                return;
+            }
+        }
+        let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) else { return };
+        let html = dir.join("StayOnTarget.html");
+        if !html.is_file() {
+            message("StayOnTarget.html isn't next to this app. Unzip the whole folder and run the app from there.");
+            return;
+        }
+
+        let event_loop = EventLoopBuilder::<Ev>::with_user_event().build();
+        let proxy = event_loop.create_proxy();
+        let monitors: Vec<MonitorHandle> = event_loop.available_monitors().collect();
+        let primary = event_loop.primary_monitor().and_then(|p| monitors.iter().position(|m| m.position() == p.position())).unwrap_or(0);
+        let monitor = pick_monitor(monitors.len(), primary, saved_monitor());
+        let (pos, size) = monitors.get(monitor).map(|m| (m.position(), m.size())).unwrap_or((PhysicalPosition::new(0, 0), PhysicalSize::new(1920, 1080)));
+
+        // Shown without taking focus, never in the taskbar, never focusable until the editor opens.
+        let window = match WindowBuilder::new()
+            .with_title("Stay On Target In-Game")
+            .with_decorations(false)
+            .with_transparent(true)
+            .with_always_on_top(true)
+            .with_resizable(false)
+            .with_focused(false)
+            .with_focusable(false)
+            .with_skip_taskbar(true)
+            .with_undecorated_shadow(false)
+            .with_position(pos)
+            .with_inner_size(size)
+            .build(&event_loop)
+        {
+            Ok(win) => win,
+            Err(e) => {
+                message(&format!("The overlay window couldn't be made: {e}"));
+                return;
+            }
+        };
+        let _ = window.set_ignore_cursor_events(true);
+
+        let _ = std::fs::create_dir_all(data_dir());
+        let mut context = WebContext::new(Some(data_dir().join("WebView2")));
+        let ipc = proxy.clone();
+        let webview = match WebViewBuilder::new_with_web_context(&mut context)
+            .with_url(page_url(&html))
+            .with_transparent(true)
+            .with_focused(false)
+            .with_devtools(std::env::var_os("SOT_DEVTOOLS").is_some())
+            .with_background_throttling(BackgroundThrottlingPolicy::Disabled)
+            .with_additional_browser_args(BROWSER_ARGS)
+            .with_default_context_menus(false)
+            .with_browser_accelerator_keys(false)
+            .with_ipc_handler(move |req| {
+                if let Some(m) = parse_page(req.body()) {
+                    let _ = ipc.send_event(Ev::Page(m));
+                }
+            })
+            .build(&window)
+        {
+            Ok(v) => v,
+            Err(e) => {
+                message(&format!(
+                    "The overlay needs Microsoft Edge WebView2, which comes with Windows 10 and 11. If it was removed, install the \"Evergreen\" WebView2 Runtime from Microsoft, then start this app again.\n\n({e})"
+                ));
+                return;
+            }
+        };
+
+        let items = Items {
+            edit: MenuItem::new("Edit Layout\tCtrl+Alt+E", true, None),
+            hide: MenuItem::new("Hide Overlay\tCtrl+Alt+H", true, None),
+            monitor: MenuItem::new("Move to Next Monitor", monitors.len() > 1, None),
+            paste: MenuItem::new("Paste Telemetry Passphrase", true, None),
+            folder: MenuItem::new("Open Folder", true, None),
+            readme: MenuItem::new("Read Me", true, None),
+            quit: MenuItem::new("Quit", true, None),
+        };
+        let menu = Menu::new();
+        let _ = menu.append_items(&[
+            &items.edit,
+            &items.hide,
+            &items.monitor,
+            &PredefinedMenuItem::separator(),
+            &items.paste,
+            &items.folder,
+            &items.readme,
+            &PredefinedMenuItem::separator(),
+            &items.quit,
+        ]);
+        let menu_proxy = Mutex::new(proxy.clone());
+        MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {
+            let _ = menu_proxy.lock().unwrap().send_event(Ev::Menu(e.id));
+        })));
+        let icon = Icon::from_rgba(TRAY_ICON.to_vec(), 32, 32).ok();
+        let mut tb = TrayIconBuilder::new().with_menu(Box::new(menu)).with_tooltip(format!("Stay On Target In-Game {VERSION}"));
+        if let Some(i) = icon {
+            tb = tb.with_icon(i);
+        }
+        let tray = match tb.build() {
+            Ok(t) => t,
+            Err(e) => {
+                message(&format!("The tray icon couldn't be added: {e}"));
+                return;
+            }
+        };
+
+        let watch = Arc::new(Mutex::new(KeyWatch::default()));
+        let active = Arc::new(AtomicBool::new(true));
+        start_keys(proxy.clone(), watch.clone(), active.clone());
+        let hub = start_link(proxy.clone());
+
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir };
+        app.tooltip(None);
+        let _keep = context;
+        event_loop.run(move |event, _, cf| {
+            *cf = ControlFlow::Wait;
+            match event {
+                Event::NewEvents(StartCause::Init) => {}
+                Event::UserEvent(ev) => app.handle(ev, cf),
+                // Alt+F4 in the editor closes the editor, not the app: Quit is in the tray.
+                Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => app.set_edit(false, false),
+                _ => {}
+            }
+        });
+    }
+}

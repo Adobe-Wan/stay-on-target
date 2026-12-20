@@ -11,7 +11,10 @@ for (const [w, h, dpr] of [[1920, 1080, 1], [1366, 768, 1], [1280, 720, 1], [256
       [...document.querySelectorAll("#toolbar, #panel, #theme-win, .paper")].filter(e => e.offsetWidth).map(e => { const r = e.getBoundingClientRect(); return [tag + " " + (e.id || e.parentElement.id + " " + e.className), r.x * dpr, r.y * dpr]; })
         .filter(([, x, y]) => Math.abs(x - Math.round(x)) > 0.02 || Math.abs(y - Math.round(y)) > 0.02).map(([n, x, y]) => `${n} at ${x.toFixed(2)}, ${y.toFixed(2)}`))))), [tag, dpr]);
     const bad = [...await off("welcome")];
-    await page.click("#welcome-ships-go"); bad.push(...await off("Ship Layouts"));
+    // Measured once the window has settled: its snap onto whole pixels runs a frame after the resize that opening causes.
+    await page.evaluate(() => { closeWelcome(); openShips(); });
+    await page.waitForTimeout(150);
+    bad.push(...await off("Ship Layouts"));
     await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
     await page.evaluate(() => toggleThemeWin(true)); bad.push(...await off("Theme"));
     expect(bad).toEqual([]);

@@ -1,0 +1,1871 @@
+{
+"source": "Star Citizen Wiki vehicle API (api.star-citizen.wiki/api/v2/vehicles), fetched 2026-12-20; class_name, game_name, manufacturer, is_spaceship",
+"rows": [
+[
+"AEGS_Avenger_Stalker",
+"Aegis Avenger Stalker",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Avenger_Stalker_Display",
+"Aegis Avenger Stalker",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Avenger_Titan",
+"Aegis Avenger Titan",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Avenger_Titan_Renegade",
+"Aegis Avenger Titan Renegade",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Avenger_Warlock",
+"Aegis Avenger Warlock",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Eclipse",
+"Aegis Eclipse",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Eclipse_BIS2950",
+"Aegis Eclipse",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Gladius",
+"Aegis Gladius",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Gladius_PIR",
+"Aegis Gladius Pirate",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Gladius_Valiant",
+"Aegis Gladius Valiant",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Hammerhead_GS",
+"Aegis Hammerhead",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Idris_M",
+"Aegis Idris-M",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Idris_P",
+"Aegis Idris-P",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Idris_P_Collector_Military",
+"Aegis Idris-P Wikelo War Special",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Idris_P_FW_25",
+"Aegis Idris-P",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Idris_P_TSG",
+"Aegis Idris-P",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Javelin",
+"Aegis Javelin",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Reclaimer",
+"Aegis Reclaimer",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Reclaimer_Showdown",
+"Aegis Reclaimer 2949 Best In Show Edition",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Redeemer",
+"Aegis Redeemer",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Retaliator",
+"Aegis Retaliator",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre",
+"Aegis Sabre",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Comet",
+"Aegis Sabre Comet",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Firebird",
+"Aegis Sabre Firebird",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Firebird_Collector_Milt",
+"Aegis Sabre Firebird Wikelo War Special",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Peregrine",
+"Aegis Sabre Peregrine",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Peregrine_Collector_Competition",
+"Aegis Sabre Peregrine Wikelo Speedy Special",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Raven",
+"Aegis Sabre Raven",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Sabre_Raven_EX",
+"Aegis Sabre Raven EX",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Tiburon",
+"Aegis Tiburon",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Vanguard",
+"Aegis Vanguard Warden",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Vanguard_Harbinger",
+"Aegis Vanguard Harbinger",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Vanguard_Hoplite",
+"Aegis Vanguard Hoplite",
+"Aegis Dynamics",
+1
+],
+[
+"AEGS_Vanguard_Sentinel",
+"Aegis Vanguard Sentinel",
+"Aegis Dynamics",
+1
+],
+[
+"ANVL_Arrow",
+"Anvil Arrow",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Asgard",
+"Anvil Asgard",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Asgard_Collector_Military",
+"Anvil Asgard Wikelo War Special",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Ballista",
+"Anvil HM6 Ballista",
+"Anvil Aerospace",
+0
+],
+[
+"ANVL_Ballista_Dunestalker",
+"Anvil HM6 Ballista Dunestalker",
+"Anvil Aerospace",
+0
+],
+[
+"ANVL_Ballista_Snowblind",
+"Anvil HM6 Ballista Snowblind",
+"Anvil Aerospace",
+0
+],
+[
+"ANVL_C8R_Pisces",
+"Anvil C8R Pisces Rescue",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_C8X_Pisces_Expedition",
+"Anvil C8X Pisces Expedition",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_C8_Pisces",
+"Anvil C8 Pisces",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Carrack",
+"Anvil Carrack",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Carrack_BIS2950",
+"Anvil Carrack",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Carrack_Expedition",
+"Anvil Carrack Expedition",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Centurion",
+"Anvil HM6 Centurion",
+"Anvil Aerospace",
+0
+],
+[
+"ANVL_Gladiator",
+"Anvil Gladiator",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hawk",
+"Anvil Hawk",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7A_Mk1",
+"Anvil F7A Hornet Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7A_Mk2",
+"Anvil F7A Hornet Mk II",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7A_Mk2_Exec_Military",
+"Hornet F7A Mk II PYAM Exec",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7A_Mk2_Exec_Stealth",
+"Hornet F7A Mk II PYAM Exec",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7C",
+"Anvil F7C Hornet Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CM",
+"Anvil F7C-M Super Hornet Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CM_Heartseeker",
+"Anvil F7C-M Hornet Heartseeker Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CM_Mk2",
+"Anvil F7C-M Super Hornet Mk II",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CM_Mk2_Heartseeker",
+"Anvil F7C-M Hornet Heartseeker Mk II",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CR",
+"Anvil F7C-R Hornet Tracker Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CR_Mk2",
+"Anvil F7C-R Hornet Tracker Mk II",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CS",
+"Anvil F7C-S Hornet Ghost Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7CS_Mk2",
+"Anvil F7C-S Hornet Ghost Mk II",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7C_Mk2",
+"Anvil F7C Hornet Mk II",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7C_Wildfire",
+"Anvil F7C Hornet Wildfire Mk I",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hornet_F7_Mk2_Collector_Mod",
+"Anvil F7 Hornet Mk Wikelo",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Hurricane",
+"Anvil Hurricane",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Liberator",
+"Anvil Liberator",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8",
+"Anvil F8A Lightning",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C",
+"Anvil F8C Lightning",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C_Collector_Military",
+"Anvil F8C Lightning Wikelo War Special",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C_Collector_Stealth",
+"Anvil F8C Lightning Wikelo Sneak Special",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C_Exec",
+"Anvil F8C Lightning Executive Edition",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C_Exec_Military",
+"F8C Lightning PYAM Exec",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C_Exec_Stealth",
+"F8C Lightning PYAM Exec",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Lightning_F8C_Plat",
+"Anvil F8C Lightning",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Paladin",
+"Anvil Paladin",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Spartan",
+"Anvil HM6 Spartan",
+"Anvil Aerospace",
+0
+],
+[
+"ANVL_Terrapin",
+"Anvil Terrapin",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Terrapin_Medic",
+"Anvil Terrapin Medic",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Terrapin_Medic_Collector_Medic",
+"Anvil Terrapin Medic Wikelo Savior Special",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Valkyrie",
+"Anvil Valkyrie",
+"Anvil Aerospace",
+1
+],
+[
+"ANVL_Valkyrie_BIS2950",
+"Anvil Valkyrie",
+"Anvil Aerospace",
+1
+],
+[
+"ARGO_ATLS",
+"Argo ATLS",
+"Argo Astronautics",
+0
+],
+[
+"ARGO_ATLS_GEO",
+"Argo ATLS GEO",
+"Argo Astronautics",
+0
+],
+[
+"ARGO_ATLS_GEO_Collector_Grad01",
+"ATLS Snowland Color",
+"Argo Astronautics",
+0
+],
+[
+"ARGO_ATLS_GEO_Collector_Grad02",
+"ATLS Orange Line",
+"Argo Astronautics",
+0
+],
+[
+"ARGO_ATLS_GEO_Collector_Grad03",
+"ATLS Cool Metal Color",
+"Argo Astronautics",
+0
+],
+[
+"ARGO_ATLS_GEO_IKTI",
+"Argo ATLS GEO IKTI",
+"Banu Souli",
+0
+],
+[
+"ARGO_ATLS_GEO_IKTI_NTLS",
+"Argo ATLS IKTI Akuma",
+"Unknown",
+0
+],
+[
+"ARGO_ATLS_IKTI",
+"Argo ATLS IKTI",
+"Banu Souli",
+0
+],
+[
+"ARGO_ATLS_IKTI_ARGOS",
+"Argo ATLS IKTI Rad",
+"Banu Souli",
+0
+],
+[
+"ARGO_CSV_Cargo",
+"Argo CSV-SM",
+"Argo Astronautics",
+0
+],
+[
+"ARGO_MOLE",
+"Argo MOLE",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_MOLE_BTALA",
+"ARGO MOLE Alliance",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_MOTH",
+"Argo MOTH",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_MPUV",
+"Argo MPUV Cargo",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_MPUV_1T",
+"Argo MPUV Tractor",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_MPUV_Transport",
+"Argo MPUV Personnel",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_RAFT",
+"Argo RAFT",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_RAFT_Collector_Indust",
+"Argo RAFT Wikelo Work Special",
+"Argo Astronautics",
+1
+],
+[
+"ARGO_SRV",
+"Argo SRV",
+"Argo Astronautics",
+1
+],
+[
+"BANU_Defender",
+"Banu Defender",
+"Banu Souli",
+1
+],
+[
+"CNOU_HoverQuad",
+"C.O. HoverQuad",
+"Consolidated Outland",
+0
+],
+[
+"CNOU_Mustang_Alpha",
+"C.O. Mustang Alpha",
+"Consolidated Outland",
+1
+],
+[
+"CNOU_Mustang_Alpha_CitizenCon2018",
+"C.O. Mustang CitizenCon 2948 Edition",
+"Consolidated Outland",
+1
+],
+[
+"CNOU_Mustang_Beta",
+"C.O. Mustang Beta",
+"Consolidated Outland",
+1
+],
+[
+"CNOU_Mustang_Delta",
+"C.O. Mustang Delta",
+"Consolidated Outland",
+1
+],
+[
+"CNOU_Mustang_Gamma",
+"C.O. Mustang Gamma",
+"Consolidated Outland",
+1
+],
+[
+"CNOU_Mustang_Omega",
+"C.O. Mustang Omega",
+"Consolidated Outland",
+1
+],
+[
+"CNOU_Nomad",
+"C.O. Nomad",
+"Consolidated Outland",
+1
+],
+[
+"CRUS_Intrepid",
+"Crusader Intrepid",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Intrepid_Collector_Indust",
+"Crusader Intrepid Wikelo Work Special",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Spirit_A1",
+"Crusader A1 Spirit",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Spirit_C1",
+"Crusader C1 Spirit",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Spirit_C1_Civilian",
+"Crusader C1 Spirit Wikelo Special",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Star_Runner",
+"Crusader Mercury Star Runner",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starfighter_Inferno",
+"Crusader Ares Star Fighter Inferno",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starfighter_Inferno_Collector_Military",
+"Crusader Ares Star Fighter Inferno Wikelo War Special",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starfighter_Ion",
+"Crusader Ares Star Fighter Ion",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starfighter_Ion_Collector_Stealth",
+"Crusader Ares Star Fighter Ion Wikelo Sneak Special",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starlifter_A2",
+"Crusader A2 Hercules Starlifter",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starlifter_A2_Collector_Military",
+"Crusader A2 Hercules Starlifter Wikelo War Special",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starlifter_C2",
+"Crusader C2 Hercules Starlifter",
+"Crusader Industries",
+1
+],
+[
+"CRUS_Starlifter_M2",
+"Crusader M2 Hercules Starlifter",
+"Crusader Industries",
+1
+],
+[
+"DRAK_Buccaneer",
+"Drake Buccaneer",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Caterpillar",
+"Drake Caterpillar",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Caterpillar_Boarded_ShatteredBlade",
+"Drake Caterpillar",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Caterpillar_Pirate",
+"Drake Caterpillar Pirate",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Clipper",
+"Drake Clipper",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Clipper_Collector_Military",
+"Drake Clipper Wikelo War Special",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Command_Module",
+"Drake Command Module",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Corsair",
+"Drake Corsair",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Corsair_Exec_Military",
+"Corsair PYAM Exec",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Corsair_Exec_StealthIndustrial",
+"Corsair PYAM Exec",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Black",
+"Drake Cutlass Black",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Black_BIS2950",
+"Drake Cutlass Black",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Black_Exec_Military",
+"Cutlass Black PYAM Exec",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Black_Exec_Stealth",
+"Cutlass Black PYAM Exec",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Blue",
+"Drake Cutlass Blue",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Blue_BIS2950",
+"Drake Cutlass Blue",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Red",
+"Drake Cutlass Red",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Red_BIS2950",
+"Drake Cutlass Red",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutlass_Steel",
+"Drake Cutlass Steel",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutter",
+"Drake Cutter",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutter_Rambler",
+"Drake Cutter Rambler",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Cutter_Scout",
+"Drake Cutter Scout",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Dragonfly",
+"Drake Dragonfly",
+"Drake Interplanetary",
+0
+],
+[
+"DRAK_Dragonfly_Pink",
+"Drake Dragonfly Star Kitten",
+"Drake Interplanetary",
+0
+],
+[
+"DRAK_Dragonfly_Yellow",
+"Drake Dragonfly Yellowjacket",
+"Drake Interplanetary",
+0
+],
+[
+"DRAK_Golem",
+"Drake Golem",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Golem_BTALA",
+"Drake Golem Alliance",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Golem_Collector_Indust",
+"Drake Golem Wikelo Work Special",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Golem_OX",
+"Drake Golem OX",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Herald",
+"Drake Herald",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Ironclad",
+"Drake Ironclad",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Ironclad_Assault",
+"Drake Ironclad Assault",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Marauder",
+"Drake Marauder",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Mule",
+"Drake Mule",
+"Drake Interplanetary",
+0
+],
+[
+"DRAK_Pitbull",
+"Drake Pitbull",
+"Drake Interplanetary",
+1
+],
+[
+"DRAK_Vulture",
+"Drake Vulture",
+"Drake Interplanetary",
+1
+],
+[
+"ESPR_Prowler",
+"Esperia Prowler",
+"Esperia",
+1
+],
+[
+"ESPR_Prowler_Utility",
+"Esperia Prowler Utility",
+"Esperia",
+1
+],
+[
+"ESPR_Prowler_Utility_Collector_Indust",
+"Esperia Prowler Utility Wikelo Work Special",
+"Esperia",
+1
+],
+[
+"ESPR_Talon",
+"Esperia Talon",
+"Esperia",
+1
+],
+[
+"ESPR_Talon_Shrike",
+"Esperia Talon Shrike",
+"Esperia",
+1
+],
+[
+"GAMA_Hyun",
+"Gatac Hyun",
+"Gatac Manufacture",
+1
+],
+[
+"GAMA_Railen",
+"Gatac Railen",
+"Gatac Manufacture",
+1
+],
+[
+"GAMA_Syulen",
+"Gatac Syulen",
+"Gatac Manufacture",
+1
+],
+[
+"GAMA_Syulen_Exec_Military",
+"Syulen PYAM Exec",
+"Gatac Manufacture",
+1
+],
+[
+"GAMA_Syulen_Exec_Stealth",
+"Syulen PYAM Exec",
+"Gatac Manufacture",
+1
+],
+[
+"GAMA_Tyilui",
+"Gatac Tyilui",
+"Gatac Manufacture",
+1
+],
+[
+"GLSN_Basher",
+"Grey's Basher",
+"Grey's Market",
+1
+],
+[
+"GLSN_Shiv",
+"Grey's Shiv",
+"Grey's Market",
+1
+],
+[
+"GRIN_MDC",
+"Greycat MDC",
+"Greycat Industrial",
+0
+],
+[
+"GRIN_MTC",
+"Greycat MTC",
+"Greycat Industrial",
+0
+],
+[
+"GRIN_PTV",
+"Greycat PTV",
+"Greycat Industrial",
+0
+],
+[
+"GRIN_ROC",
+"Greycat ROC",
+"Greycat Industrial",
+0
+],
+[
+"GRIN_ROC_DS",
+"Greycat ROC-DS",
+"Greycat Industrial",
+0
+],
+[
+"GRIN_STV",
+"Greycat STV",
+"Greycat Industrial",
+0
+],
+[
+"GRIN_UTV",
+"Greycat UTV",
+"Greycat Industrial",
+0
+],
+[
+"KRIG_L21_Wolf",
+"Kruger L-21 Wolf",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_L21_Wolf_Collector_Military",
+"Kruger L-21 Wolf Wikelo War Special",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_L21_Wolf_Collector_Stealth",
+"Kruger L-21 Wolf Wikelo Sneak Special",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_L22_AlphaWolf",
+"Kruger L-22 Alpha Wolf",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_L22_AlphaWolf_Collector_Military",
+"Kruger L-22 Alpha Wolf Wikelo War Special",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_P52_Merlin",
+"Kruger P-52 Merlin",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_P72_Archimedes",
+"Kruger P-72 Archimedes",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_P72_Archimedes_Emerald",
+"Kruger P-72 Archimedes Emerald",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_S65_Stingray",
+"Kruger S-65 Stingray",
+"Kruger Intergalactic",
+1
+],
+[
+"KRIG_S65_Stingray_BALLISTIC",
+"Kruger S-65 Stingray",
+"Kruger Intergalactic",
+1
+],
+[
+"MISC_Fortune",
+"MISC Fortune",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Fortune_Collector_Industrial",
+"MISC Fortune Wikelo Special",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Freelancer",
+"MISC Freelancer",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Freelancer_DUR",
+"MISC Freelancer DUR",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Freelancer_MAX",
+"MISC Freelancer MAX",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Freelancer_MIS",
+"MISC Freelancer MIS",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Fury",
+"Mirai Fury",
+"Mirai",
+1
+],
+[
+"MISC_Fury_LX",
+"Mirai Fury LX",
+"Mirai",
+1
+],
+[
+"MISC_Fury_Miru",
+"Mirai Fury MX",
+"Mirai",
+1
+],
+[
+"MISC_Hull_A",
+"MISC Hull A",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Hull_B",
+"MISC Hull B",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Hull_C",
+"MISC Hull C",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Prospector",
+"MISC Prospector",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Prospector_BTALA",
+"MISC Prospector Alliance",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Prospector_Collector_Indust",
+"MISC Prospector Wikelo Work Special",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Razor",
+"Mirai Razor",
+"Mirai",
+1
+],
+[
+"MISC_Razor_EX",
+"Mirai Razor EX",
+"Mirai",
+1
+],
+[
+"MISC_Razor_LX",
+"Mirai Razor LX",
+"Mirai",
+1
+],
+[
+"MISC_Reliant",
+"MISC Reliant Kore",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Reliant_Mako",
+"MISC Reliant Mako",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Reliant_Sen",
+"MISC Reliant Sen",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Reliant_Tana",
+"MISC Reliant Tana",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starfarer",
+"MISC Starfarer",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starfarer_Gemini",
+"MISC Starfarer Gemini",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starlancer_Max",
+"MISC Starlancer MAX",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starlancer_Max_Collector_Indust",
+"MISC Starlancer MAX Wikelo Work Special",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starlancer_TAC",
+"MISC Starlancer TAC",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starlancer_TAC_Collector_Military",
+"MISC Starlancer TAC Wikelo War Special",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MISC_Starlite",
+"MISC Starlite",
+"Musashi Industrial and Starflight Concern",
+1
+],
+[
+"MRAI_Guardian",
+"Mirai Guardian",
+"Mirai",
+1
+],
+[
+"MRAI_Guardian_MX",
+"Mirai Guardian MX",
+"Mirai",
+1
+],
+[
+"MRAI_Guardian_MX_Collector_Military",
+"Mirai Guardian MX Wikelo War Special",
+"Mirai",
+1
+],
+[
+"MRAI_Guardian_Military",
+"Mirai Guardian Wikelo War Special",
+"Mirai",
+1
+],
+[
+"MRAI_Guardian_QI",
+"Mirai Guardian QI",
+"Mirai",
+1
+],
+[
+"MRAI_Guardian_QI_Collector_Indust",
+"Mirai Guardian QI Wikelo Special",
+"Mirai",
+1
+],
+[
+"MRAI_Pulse",
+"Mirai Pulse",
+"Mirai",
+0
+],
+[
+"MRAI_Pulse_LX",
+"Mirai Pulse LX",
+"Mirai",
+0
+],
+[
+"ORIG_100i",
+"Origin 100i",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_125a",
+"Origin 125a",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_135c",
+"Origin 135c",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_300i",
+"Origin 300i",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_315p",
+"Origin 315p",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_325a",
+"Origin 325a",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_350r",
+"Origin 350r",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_400i",
+"Origin 400i",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_600i",
+"Origin 600i",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_600i_BIS2951",
+"Origin 600i 2951 BIS",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_600i_Executive_Edition",
+"Origin 600i Executive Edition",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_600i_Touring",
+"Origin 600i Touring",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_85X",
+"Origin 85X Limited",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_890Jump",
+"Origin 890 Jump",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_X1",
+"Origin X1",
+"Origin Jumpworks",
+0
+],
+[
+"ORIG_X1_Force",
+"Origin X1 Force",
+"Origin Jumpworks",
+0
+],
+[
+"ORIG_X1_Velocity",
+"Origin X1 Velocity",
+"Origin Jumpworks",
+0
+],
+[
+"ORIG_m50",
+"Origin M50 Interceptor",
+"Origin Jumpworks",
+1
+],
+[
+"ORIG_m80",
+"Origin M80",
+"Origin Jumpworks",
+1
+],
+[
+"RSI_Apollo_Medivac",
+"RSI Apollo Medivac",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Apollo_Triage",
+"RSI Apollo Triage",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Apollo_Triage_Collector_Stealth",
+"RSI Apollo Triage Wikelo Sneak Special",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_GS_CL",
+"RSI Aurora Mk I CL",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_GS_ES",
+"RSI Aurora Mk I ES",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_GS_LN",
+"RSI Aurora Mk I LN",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_GS_LX",
+"RSI Aurora Mk I  LX",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_GS_MR",
+"RSI Aurora Mk I MR",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_GS_SE",
+"RSI Aurora Mk I SE",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Aurora_Mk2",
+"RSI Aurora Mk II",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Andromeda_GS",
+"RSI Constellation Mk IV Andromeda",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Andromeda_GS_Display",
+"RSI Constellation Mk IV Andromeda",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Aquila_GS",
+"RSI Constellation Mk IV Aquila",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Mk5_Centaurus",
+"RSI Constellation Mk V Centaurus",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Mk5_Centaurus_Display",
+"RSI Constellation Mk V Centaurus",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Phoenix",
+"RSI Constellation Mk IV Phoenix",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Phoenix_GS",
+"RSI Constellation Mk IV Phoenix",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Taurus",
+"RSI Constellation Mk IV Taurus",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Taurus_GS",
+"RSI Constellation Mk IV Taurus",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Constellation_Taurus_GS_Military",
+"RSI Constellation Mk IV Taurus Wikelo War Special",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Galaxy",
+"RSI Galaxy",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Galaxy_TEMP_Cargo",
+"RSI Galaxy",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Galaxy_TEMP_Medical",
+"RSI Galaxy",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Hermes",
+"RSI Hermes",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Lynx",
+"RSI Lynx",
+"Roberts Space Industries",
+0
+],
+[
+"RSI_Mantis",
+"RSI Mantis",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Meteor",
+"RSI Meteor",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Meteor_Collector_Military",
+"RSI Meteor PYAM Exec",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Meteor_Collector_Stealth",
+"RSI Meteor Wikelo Sneak Special",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Perseus",
+"RSI Perseus",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Polaris",
+"RSI Polaris",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Polaris_Collector_Military",
+"RSI Polaris",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Salvation",
+"RSI Salvation",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Scorpius",
+"RSI Scorpius",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Scorpius_Antares",
+"RSI Scorpius Antares",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Scorpius_Stealth",
+"RSI Scorpius Wikelo Sneak Special",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Skylark",
+"RSI Skylark",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Skylark_Display",
+"RSI Skylark",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Ursa_Medivac",
+"RSI Ursa Medivac",
+"Roberts Space Industries",
+0
+],
+[
+"RSI_Ursa_Medivac_Stealth",
+"RSI Ursa Medivac Wikelo Special",
+"Roberts Space Industries",
+0
+],
+[
+"RSI_Ursa_Rover",
+"RSI Ursa",
+"Roberts Space Industries",
+0
+],
+[
+"RSI_Ursa_Rover_Emerald",
+"RSI Ursa Fortuna",
+"Roberts Space Industries",
+0
+],
+[
+"RSI_Zeus_CL",
+"RSI Zeus Mk II CL",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Zeus_CL_Collector_Indust",
+"RSI Zeus Mk II CL",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Zeus_ES",
+"RSI Zeus Mk II ES",
+"Roberts Space Industries",
+1
+],
+[
+"RSI_Zeus_ES_Collector_Indust",
+"RSI Zeus Mk II ES Wikelo Work Special",
+"Roberts Space Industries",
+1
+],
+[
+"TMBL_Cyclone",
+"Tumbril Cyclone",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Cyclone_AA",
+"Tumbril Cyclone AA",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Cyclone_MT",
+"Tumbril Cyclone MT",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Cyclone_RC",
+"Tumbril Cyclone RC",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Cyclone_RN",
+"Tumbril Cyclone RN",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Cyclone_TR",
+"Tumbril Cyclone TR",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Nova",
+"Tumbril Nova",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Storm",
+"Tumbril Storm",
+"Tumbril Land Systems",
+0
+],
+[
+"TMBL_Storm_AA",
+"Tumbril Storm AA",
+"Tumbril Land Systems",
+0
+],
+[
+"VNCL_Blade",
+"Esperia Blade",
+"Esperia",
+1
+],
+[
+"VNCL_Glaive",
+"Esperia Glaive",
+"Esperia",
+1
+],
+[
+"VNCL_Mauler",
+"Vanduul Mauler Destroyer",
+"Vanduul Clans",
+1
+],
+[
+"VNCL_Scythe",
+"Vanduul Scythe",
+"Esperia",
+1
+],
+[
+"VNCL_Stinger",
+"Esperia Stinger",
+"Esperia",
+1
+],
+[
+"XIAN_Nox",
+"Aopoa Nox",
+"Aopoa",
+0
+],
+[
+"XIAN_Nox_Collector_Mod",
+"Aopoa Nox Wikelo Special",
+"Aopoa",
+0
+],
+[
+"XIAN_Nox_Kue",
+"Aopoa Nox Kue",
+"Aopoa",
+0
+],
+[
+"XIAN_Scout",
+"Aopoa Khartu-al",
+"Aopoa",
+1
+],
+[
+"XNAA_SanTokYai",
+"Aopoa San'tok.y\u0101i",
+"Aopoa",
+1
+]
+]
+}

@@ -196,7 +196,7 @@ test.describe("presets", () => {
     // The end of Bind Inputs lists every binding to check.
     await expect.poll(() => page.evaluate(() => wiz && wiz.kind)).toBe("review");
     await expect(page.locator("#wiz-review li")).toHaveCount(6);
-    await page.click('#wiz-body .actions button:has-text("Done")');
+    await h.finishReview(page);
     await expect.poll(() => page.evaluate(() => !!wiz)).toBe(false);
     const ws = await h.widgets(page);
     const s = ws.find(w => w.label === "Strafe");
