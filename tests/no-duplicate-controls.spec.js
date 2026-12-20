@@ -7,8 +7,21 @@
 // The right-click menu is treated like the keyboard (AdobeWan's yes, 2026-12-16): it shows only on right-click, and
 // every item repeats a control or a key the editor already has. The last test here holds it to that.
 // A pair that must stay goes in ALLOWED with the reason; there are none today.
-const { test, expect, APP_BUILD } = require("./fixtures/app");
+const { test: base, expect, APP_BUILD, APP_PATH } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+
+// Each view is scanned once per worker and kept: the view's own test and its dialog test read the same scan, and
+// the two editor views every dialog is compared with are scanned once, not once for each dialog. (Before, the same
+// views were clicked through up to seven times a run, which was most of the suite's time.)
+// One worker runs this file's tests in order, so each view is scanned once in all. Tests still pass or fail on their
+// own: one failure doesn't skip the rest.
+base.describe.configure({ mode: "default" });
+const test = base.extend({
+  scan: [async ({ browser }, use) => {
+    const memo = new Map();
+    await use(name => { if (!memo.has(name)) memo.set(name, collect({ path: APP_PATH }, browser, VIEWS[name])); return memo.get(name); });
+  }, { scope: "worker" }]
+});
 
 const ALLOWED = [];   // [viewName, controlA, controlB, reason]
 // A dialog button that may repeat an editor button, with the reason. [dialog view, dialog button, reason]
@@ -45,10 +58,16 @@ const VIEWS = {
 // card on an empty editor and the dialogs' buttons count too (each shows only in the views where it is visible).
 const CONTROLS = "#toolbar button, #panel button, #bg-menu button, #fab-menu button, #layers [role=option], #empty-edit button, #welcome button, #help button, #obs-dlg button, #ships button, #theme-win button";
 
+// Clicks run this many at a time, each on its own page. A slow or busy machine only makes each one wait longer:
+// every wait below also waits for the page to finish its work and paint twice (settled), so nothing is read early.
+const POOL = Number(process.env.NODUP_POOL) || 3;
+const settled = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(r, 0)))));
+
 async function reach(app, page, view) {
   await view.open(app);
   if (view.then) await view.then(page);
   await page.waitForTimeout(150);
+  await settled(page);
   // Probes: file pickers and web pages opened, the toast cleared.
   await page.evaluate(() => {
     window.__opened = [];
@@ -66,20 +85,40 @@ const state = page => page.evaluate(() => ({
 const visibleControls = page => page.evaluate(sel => [...document.querySelectorAll(sel)].map((b, i) => {
   const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
   const name = (b.getAttribute("aria-label") || b.textContent || b.title || "").replace(/\s+/g, " ").trim();
-  return { i, name, shown: r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !b.disabled && !b.closest("[hidden], [inert]"),
+  const shown = r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !b.disabled && !b.closest("[hidden], [inert]");
+  return { i, name, shown, covered: shown && !reachable(b),
     inside: Object.fromEntries(["#welcome", "#help", "#obs-dlg", "#ships", "#theme-win"].map(d => [d, !!b.closest(d)])) };
+  // Whether a click can land on it: the same hit test Playwright makes before it clicks, tried at the same scroll
+  // positions it tries. A button behind an open dialog fails it, and Playwright would only wait out its timeout there.
+  function reachable(el) {
+    for (const block of ["center", "end", "start", "nearest"]) {
+      el.scrollIntoView({ block, inline: "nearest" });
+      const q = el.getBoundingClientRect(), x = q.left + q.width / 2, y = q.top + q.height / 2;
+      const hit = x >= 0 && y >= 0 && x < innerWidth && y < innerHeight ? document.elementFromPoint(x, y) : null;
+      if (hit && (hit === el || el.contains(hit))) return true;
+    }
+    return false;
+  }
 }).filter(c => c.shown), CONTROLS);
 
-// Clicks each visible control of a view (only those inside `within`, when given), each on a fresh page, and returns
-// what each one opened: a Map from "what opened" to the names of the controls that opened it.
-async function collect(app, browser, view, within) {
+// Clicks each visible control of a view, each on a fresh page, and records what each one opened. Returns
+// opens(within): a Map from "what opened" to the names of the controls that opened it (only controls inside the
+// dialog `within`, when given), and count(within), how many visible controls there were.
+// A control that a click can't reach (covered by an open dialog) is listed in `covered` and not clicked: a click
+// there opens nothing, so it can't be a second way in.
+async function collect(app, browser, view) {
   const ctx0 = await browser.newContext({ viewport: { width: 1600, height: 900 } }), page = await ctx0.newPage();
   const app0 = { ...app, page, open: o => openOn(app, page, o) };
   await reach(app0, page, { ...view, open: () => view.open(app0) });
-  const controls = (await visibleControls(page)).filter(c => !within || c.inside[within]);
+  const controls = await visibleControls(page);
   await ctx0.close();
-  const opens = new Map();   // what it opened -> control names
-  for (const c of controls) {
+  const keys = new Array(controls.length).fill("");
+  // A few clicks run side by side, each on its own page (most of a click is waiting for the page to settle).
+  const queue = controls.map((c, n) => n).filter(n => !controls[n].covered);
+  const clicker = async () => { for (let n; (n = queue.shift()) !== undefined;) keys[n] = await clickOne(controls[n]); };
+  await Promise.all(Array.from({ length: POOL }, clicker));
+  const results = controls.map((c, n) => ({ c, key: keys[n] })).filter(r => r.key);
+  async function clickOne(c) {
     // A fresh page in a fresh context for each click, so nothing one control did carries into the next.
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const p2 = await ctx.newPage();
@@ -88,9 +127,10 @@ async function collect(app, browser, view, within) {
       await reach(app2, p2, { ...view, open: () => view.open(app2) });
       const before = await state(p2);
       const target = p2.locator(CONTROLS).nth(c.i);
-      if (!(await target.isVisible())) continue;
+      if (!(await target.isVisible())) return "";
       await target.click({ timeout: 2000 }).catch(() => {});
       await p2.waitForTimeout(250);
+      await settled(p2);
       const after = await state(p2), extra = await p2.evaluate(() => window.__opened || []);
       const what = [
         ...after.open.filter(id => !before.open.includes(id)).map(id => "#" + id),
@@ -99,21 +139,29 @@ async function collect(app, browser, view, within) {
         ...(after.zone && !before.zone ? ["zone drawing"] : []), ...(after.wiz && !before.wiz ? ["wizard: " + after.wiz] : []), ...extra
       ];
       // Opening the side panel's own home page from another page is "back", not a second way in.
-      const key = what.filter(w => !/^panel home$/.test(w)).sort().join(" + ");
-      if (key) { if (!opens.has(key)) opens.set(key, []); opens.get(key).push(c.name); }
+      return what.filter(w => !/^panel home$/.test(w)).sort().join(" + ");
     } finally { await ctx.close(); }
   }
-  return { opens, count: controls.length };
+  const pick = within => c => !within || c.inside[within];
+  return {
+    count: within => controls.filter(pick(within)).length,
+    covered: controls.filter(c => c.covered).map(c => c.name),
+    opens: within => {
+      const opens = new Map();   // what it opened -> control names
+      for (const { c, key } of results.filter(r => pick(within)(r.c))) { if (!opens.has(key)) opens.set(key, []); opens.get(key).push(c.name); }
+      return opens;
+    }
+  };
 }
 
-for (const [viewName, view] of Object.entries(VIEWS)) {
-  test(`no duplicate controls: ${viewName}`, async ({ app, browser }) => {
-    test.setTimeout(900_000);
-    const { opens, count } = await collect(app, browser, view);
+for (const viewName of Object.keys(VIEWS)) {
+  test(`no duplicate controls: ${viewName}`, async ({ scan }) => {
+    test.setTimeout(300_000);
+    const s = await scan(viewName), opens = s.opens(), count = s.count();
     expect(count).toBeGreaterThan(2);
     const dups = [...opens].filter(([, names]) => names.length > 1)
       .filter(([, names]) => !ALLOWED.some(([v, a, b]) => v === viewName && names.includes(a) && names.includes(b)));
-    console.log(`${viewName}:\n` + [...opens].map(([k, n]) => `  ${k} <- ${n.join(" | ")}`).join("\n"));
+    console.log(`${viewName}:\n` + [...opens].map(([k, n]) => `  ${k} <- ${n.join(" | ")}`).join("\n") + (s.covered.length ? `\n  (behind the dialog, not clickable: ${s.covered.length})` : ""));
     expect(dups.map(([k, n]) => `${n.join(" and ")} all open ${k}`)).toEqual([]);
   });
 }
@@ -121,11 +169,11 @@ for (const [viewName, view] of Object.entries(VIEWS)) {
 // A dialog is no way round the one-way-in rule: none of its buttons may open what a toolbar or panel button opens.
 // (Help's New From Template did: a third way to the welcome, beside the panel's own button and the stage card's.)
 for (const [viewName, view] of Object.entries(VIEWS).filter(([, v]) => v.dialog)) {
-  test(`${viewName}: no button in it repeats a toolbar or panel button`, async ({ app, browser }) => {
-    test.setTimeout(900_000);
-    const editor = await collect(app, browser, VIEWS["Home panel with widgets"]);
-    const empty = await collect(app, browser, VIEWS["Setup panel, nothing on screen"]);
-    const inside = await collect(app, browser, view, view.dialog);
+  test(`${viewName}: no button in it repeats a toolbar or panel button`, async ({ scan }) => {
+    test.setTimeout(300_000);
+    const editor = { opens: (await scan("Home panel with widgets")).opens() };
+    const empty = { opens: (await scan("Setup panel, nothing on screen")).opens() };
+    const s = await scan(viewName), inside = { opens: s.opens(view.dialog), count: s.count(view.dialog) };
     expect(inside.count, "the dialog is open and has buttons").toBeGreaterThan(0);
     const repeats = [];
     for (const [k, names] of inside.opens) for (const other of [editor.opens, empty.opens])
@@ -185,4 +233,5 @@ async function openOn(app, page, o) {
   await page.goto(pathToFileURL(app.path).href + (o.query || ""));
   await page.waitForLoadState("load");
   await page.waitForTimeout(100);
+  await settled(page);
 }

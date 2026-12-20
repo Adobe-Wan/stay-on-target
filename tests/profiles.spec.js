@@ -17,7 +17,7 @@ const SLOT = { "Left Stick": 0, "Right Stick": 1, Throttle: 2, Pedals: 3, Mining
 
 test("there is a profile fixture for every release tag that exists locally", () => {
   let tags = [];
-  try { tags = require("child_process").execFileSync("git", ["tag", "--list", "v*"], { cwd: path.resolve(__dirname, ".."), encoding: "utf8" }).split("\n").filter(Boolean); } catch (e) { /* no git */ }
+  try { tags = require("child_process").execFileSync("git", ["tag", "--list", "v*"], { cwd: path.resolve(__dirname, ".."), encoding: "utf8" }).split("\n").filter(t => /^v\d+\.\d+\.\d+$/.test(t)); } catch (e) { /* no git */ }   // releases only: a beta (v2.0.0-beta.1) has no fixture of its own
   for (const t of tags) expect(FIXTURES, `fixture for ${t} (run node tests/tools/make-old-profiles.js ${t})`).toContain(t + ".json");
   expect(FIXTURES.length).toBeGreaterThan(0);
 });

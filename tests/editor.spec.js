@@ -62,7 +62,8 @@ test.describe("undo / redo", () => {
   test.setTimeout(180_000);
 
   for (const [name, edits] of [["200 random edits, then undo everything", 200], ["random edits up to the history limit return exactly to the start", "max"]]) {
-    test(name, async ({ app, page }) => {
+    // Long random runs: full gate only (docs/TESTING.md). Every pull request still runs the golden undo / redo tests.
+    test(name, { tag: "@full" }, async ({ app, page }) => {
       await app.open({ profile: VALID, query: "?edit" });
       const max = await page.evaluate(() => HISTORY_MAX);
       const n = edits === "max" ? max : edits;

@@ -65,7 +65,8 @@ async function sweep(page, ship, look, label, projector) {
   }, [ship, look, label, projector]);
 }
 
-for (const look of ["proj", "panel"]) for (const projector of [false, true]) test(`every control on the Sabre Raven EX's ${look === "proj" ? "Projection" : "Instrument Panel"} widgets, ${projector ? "Projector" : "Flat"}`, async ({ app, page }) => {
+// Instrument Panel, Flat (the default look) runs on every pull request; the other three in the full gate (docs/TESTING.md).
+for (const look of ["proj", "panel"]) for (const projector of [false, true]) test(`every control on the Sabre Raven EX's ${look === "proj" ? "Projection" : "Instrument Panel"} widgets, ${projector ? "Projector" : "Flat"}`, { tag: look === "panel" && !projector ? [] : ["@full"] }, async ({ app, page }) => {
   test.setTimeout(300_000);
   await app.open({ profile: { ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets: [] }, query: "?edit", storage: { "joi.sections": ALL_SECTIONS } });
   await page.evaluate(() => closeWelcome());
