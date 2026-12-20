@@ -28,10 +28,14 @@ test("HOSAS: the review's Next asks how to lay out; a ship layout takes the four
   await setUp(page, "hosas");
   await bindAll(page);
   await expect(page.locator("#wiz-review")).toBeVisible();
-  await expect(page.locator("#wiz-fork")).toContainText("Next, Lay Them Out");
-  await expect(page.locator("#wizard .actions button")).toHaveText(["Done", "Start From a Ship Layout"]);
+  // Two-step first setup (AdobeWan, 2026-12-20): Check Your Bindings ends step 1 with Next; step 2 is Look and Feel.
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 \u00b7 Bind Your Inputs");
+  await expect(page.locator("#wizard .actions button")).toHaveText(["Next"]);
   const before = await page.evaluate(() => Object.fromEntries(Object.entries(lookRoles(profile.widgets)).map(([k, w]) => [k, w && JSON.stringify([w.match, w.axes])])));
-  await page.click('#wizard [data-fork="ship"]');
+  await page.click('#wizard [data-fork="next"]');
+  await expect(page.locator("#wiz-title")).toHaveText("How Should Your Overlay Look?");
+  await expect(page.locator("#wiz-body [data-look] b")).toHaveText(["Let Telemetry Pick My Ship", "Choose My Ship", "Arrange My Own"]);
+  await page.click('#wiz-body [data-look="ship"]');
   await expect(page.locator("#ships")).toHaveClass(/open/);
   await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await page.keyboard.press("e");
@@ -42,7 +46,7 @@ test("HOSAS: the review's Next asks how to lay out; a ship layout takes the four
   const got = await page.evaluate(() => ({ n: profile.widgets.length, layouts: profile.layouts.list.length, look: activeLayout().look, preset: activeLayout().preset, unbound: profile.widgets.filter(isUnbound).length,
     roles: Object.fromEntries(Object.entries(lookRoles(profile.widgets)).map(([k, w]) => [k, w && JSON.stringify([w.match, w.axes])])) }));
   // The THR bar keeps the throttle axis under its own key.
-  expect(got).toEqual({ n: 4, layouts: 1, look: "proj", preset: "ship-aegis-gladius", unbound: 0, roles: { ...before, thr: got.roles.thr } });
+  expect(got).toEqual({ n: 4, layouts: 1, look: "panel", preset: "ship-aegis-gladius", unbound: 0, roles: { ...before, thr: got.roles.thr } });
   expect(JSON.parse(got.roles.thr)[0]).toBe(VID);
 });
 
@@ -50,7 +54,8 @@ test("WASD + mouse: the mouse flies the ship layout's Pitch / Yaw spot, the keys
   await app.open({ profile: empty(), query: "?edit" });
   await setUp(page, "wasd-mouse");
   await expect(page.locator("#wiz-review")).toBeVisible();
-  await page.click('#wizard [data-fork="ship"]');
+  await page.click('#wizard [data-fork="next"]');
+  await page.click('#wiz-body [data-look="ship"]');
   await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await page.click("#ships [data-ships=next]");
   await page.click("#ships [data-ships=next]");
@@ -63,13 +68,14 @@ test("WASD + mouse: the mouse flies the ship layout's Pitch / Yaw spot, the keys
   expect(got).toEqual({ mouseIsFlight: true, styled: true, keys: 10, unbound: 0, overlap: false, keysLeft: true, theme: "aegis" });
 });
 
-test("Done leaves the widgets where setup put them, to lay out by hand", async ({ app, page }) => {
+test("Arrange My Own leaves the widgets where setup put them, to lay out by hand", async ({ app, page }) => {
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await setUp(page, "hotas");
   await bindAll(page);
   const at = () => page.evaluate(() => profile.widgets.map(w => [w.id, w.x, w.y]));
   const was = await at();
-  await page.click('#wizard .actions button:has-text("Done")');
+  await page.click('#wizard [data-fork="next"]');
+  await page.click('#wiz-body [data-look="own"]');
   await expect(page.locator("#wizard")).toBeHidden();
   expect(await at()).toEqual(was);
   expect(await page.evaluate(() => [layoutFork, activeLayout().preset])).toEqual([false, "hotas"]);
@@ -82,11 +88,12 @@ test("a later Bind Inputs or a ship layout does not ask again", async ({ app, pa
   await expect(page.locator("#wizard")).toBeHidden();
 });
 
-test("a later Check Your Bindings has only Done", async ({ app, page }) => {
+test("a later Check Your Bindings has only Done, and no step labels", async ({ app, page }) => {
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await setUp(page, "hotas");
   await bindAll(page);
-  await page.click('#wizard .actions button:has-text("Done")');
+  await page.click('#wizard [data-fork="next"]');
+  await page.click('#wiz-body [data-look="own"]');
   await page.evaluate(() => openReview());
   await expect(page.locator("#wiz-fork")).toHaveCount(0);
   await expect(page.locator("#wizard .actions button")).toHaveText(["Done"]);

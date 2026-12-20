@@ -121,20 +121,21 @@ async function finishShips(page) {
 }
 
 test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replace the Cockpit Layouts)", () => {
-  test("the welcome has Ship Layouts with Start With a Ship Layout, no Cockpit Layouts, and the button opens the Ships window", async ({ app, page }) => {
+  // Since 2026-12-20 (AdobeWan said go to the two-step first setup) the welcome has no Start With a Ship Layout:
+  // ship layouts come after binding, in Look and Feel, or from Ship Layouts in the toolbar, as here.
+  test("the welcome has no ship button and no Cockpit Layouts; Ship Layouts in the toolbar opens the Ships window", async ({ app, page }) => {
     await app.open({ query: "?edit" });
     await expect(page.locator("#welcome")).toHaveClass(/open/);
     await expect(page.locator("#welcome-title")).toHaveText("Welcome to Stay On Target");
     expect(await page.locator("#welcome-templates, #welcome-templates-title").count()).toBe(0);
     expect(await page.locator("#welcome").innerText()).not.toContain("Cockpit Layouts");
-    await expect(page.locator("#welcome-ships-title")).toHaveText("Ship Layouts");
-    await expect(page.locator("#welcome-ships-go")).toHaveText("Start With a Ship Layout");
+    expect(await page.locator("#welcome-ships-go, #welcome-ships-title").count()).toBe(0);
     // The flight inputs are a list of their own: no template among them.
     expect(await page.evaluate(() => [...document.querySelectorAll("#welcome-presets [data-input]")].map(b => b.dataset.input)))
       .toEqual(["joystick", "throttle", "pedals", "keyboard", "mouse", "controller"]);
     expect(await page.locator("#welcome [data-welcome-preset]").count()).toBe(0);
-    await page.click("#welcome-ships-go");
-    await expect(page.locator("#welcome")).not.toHaveClass(/open/);
+    await page.evaluate(() => closeWelcome());
+    await page.click("#ships-btn");
     await expect(page.locator("#ships")).toHaveClass(/open/);
     await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
     await page.click("#ships-list [data-ship-pick=ship-aegis-gladius]");
@@ -142,7 +143,7 @@ test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replac
     expect(await page.evaluate(() => [activeLayout().name, profile.widgets.length])).toEqual(["Aegis Gladius", 4]);
   });
 
-  test("New From Template in Profiles shows the same Ship Layouts; a ship becomes a new profile", async ({ app, page }) => {
+  test("New From Template in Profiles has no ship button; a ship from the toolbar becomes a new profile", async ({ app, page }) => {
     await app.open({ query: "?edit" });
     await page.evaluate(() => closeWelcome());
     await page.click("#toolbar [data-act=profiles]");
@@ -150,7 +151,8 @@ test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replac
     await expect(page.locator("#welcome-title")).toHaveText("New Profile From a Template");
     await expect(page.locator("#welcome-hw-title")).toHaveText("Select the flight inputs that you use");
     await expect(page.locator('#welcome .foot button:visible')).toHaveText(["Import a Profile", "Cancel", "Blank Profile"]);
-    await page.click("#welcome-ships-go");
+    await page.click('#welcome .foot button:has-text("Cancel")');
+    await page.click("#ships-btn");
     await page.click("#ships-list [data-ship-pick=ship-drake-cutlass-black]");
     await finishShips(page);
     expect(await page.evaluate(() => profile.layouts.list.map(e => e.name))).toContain("Drake Cutlass Black");

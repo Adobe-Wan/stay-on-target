@@ -52,9 +52,9 @@ test("arrow keys move in the ship grid, which is one tab stop; Enter picks and g
   expect(await page.locator('#ships-list [data-ship-pick][tabindex="0"]').count()).toBe(1);
   await page.keyboard.press("Enter");
   await expect(page.locator("#ships-step [data-look]")).toHaveCount(3);
-  await expect(page.locator('#ships-step [data-look="proj"]')).toBeFocused();
-  await page.keyboard.press("ArrowDown");
   await expect(page.locator('#ships-step [data-look="panel"]')).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator('#ships-step [data-look="proj"]')).toBeFocused();
 });
 
 test("Cancel saves nothing, at any step", async ({ app, page }) => {
@@ -87,7 +87,7 @@ test("the Look on the ship's group in Layers switches the look and keeps the gro
   const group = () => page.evaluate(() => [[...new Set(profile.widgets.map(w => w.group))], profile.settings.groupNames]);
   const before = await group();
   expect(before[0].length).toBe(1);
-  await expect(page.locator('#layers [data-look-set="proj"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#layers [data-look-set="panel"]')).toHaveAttribute("aria-pressed", "true");
   await page.click('#layers [data-look-set="minimal"]');
   await expect(page.locator('#layers [data-look-set="minimal"]')).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => activeLayout().look)).toBe("minimal");
@@ -130,11 +130,11 @@ test("the Look step moves to the left and previews each look live on the cockpit
   expect(box.x).toBeGreaterThanOrEqual(drawer); expect(box.x).toBeLessThan(drawer + 40);   // beside the Layers drawer
   expect(box.x + box.width).toBeLessThan(drawer + 400);
   const shown = () => page.evaluate(() => [activeLayout().name, activeLayout().look, profile.widgets.length]);
-  expect(await shown()).toEqual(["Aegis Avenger Titan", "proj", 4]);
+  expect(await shown()).toEqual(["Aegis Avenger Titan", "panel", 4]);
   await page.click('#ships-step [data-look="minimal"]');
   expect(await shown()).toEqual(["Aegis Avenger Titan", "minimal", 4]);
   await page.keyboard.press("ArrowUp");
-  expect(await shown()).toEqual(["Aegis Avenger Titan", "panel", 4]);
+  expect(await shown()).toEqual(["Aegis Avenger Titan", "proj", 4]);
   await page.waitForTimeout(300);
   expect(await stored()).toBe(1);
   // Back to the ships: the pilot's own profile comes back, and the window is centered again.
@@ -146,7 +146,7 @@ test("the Look step moves to the left and previews each look live on the cockpit
   await page.click('#ships-step [data-place="new"]');
   await next(page);
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
-  expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().look])).toEqual([2, "panel"]);
+  expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().look])).toEqual([2, "proj"]);   // the look last previewed
   await page.keyboard.press("Control+z");
   expect(await page.evaluate(() => [profile.layouts.list.length, profile.widgets.map(w => w.id)])).toEqual([1, ["m1"]]);
 });

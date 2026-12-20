@@ -4,83 +4,216 @@
 
 **Flight input overlays and a coach for your habits.**
 
-An input overlay for Star Citizen pilots. It shows your sticks, throttle, pedals and buttons live, so you, your viewers or a coach can see what your hands and feet are doing.
-
-## Two ways to use Stay On Target
+Stay On Target shows your sticks, throttle, pedals, keys and mouse live over Star Citizen, so you, your viewers or a coach can see what your hands and feet are doing. It comes in two versions that share the same editor and the same layouts:
 
 | | **Stay On Target for OBS** | **Stay On Target In-Game** |
 |---|---|---|
-| What it is | An HTML overlay you add to OBS as a Browser source | A native Windows app that draws the same overlays over Star Citizen while you fly |
-| You see it | On your stream and in OBS recordings | On your own screen, in real time |
-| Status | **Available now.** This download, and everything below | **In development.** Not in a release yet |
-| Install | Unzip, add one file to OBS ([Set up in OBS](#set-up-in-obs)). No installer, no internet needed | Will be a second download on the same release page |
+| **What it is** | One HTML file you add to OBS as a Browser source | A small Windows app that draws the overlay on top of the game |
+| **Who sees it** | Your stream and your OBS recordings | You, on your own screen, while you fly |
+| **Install** | Unzip, add one file to OBS | Unzip, run one `.exe` |
+| **Download** | `StayOnTarget.zip` (or `StayOnTarget-Full.zip`) | `StayOnTarget-InGame.zip` |
 
-A layout you build in one will work in the other: both read the same profile files.
-
-**Recordings and screen shares with Stay On Target In-Game (not verified yet).** Stay On Target for OBS is part of your OBS scene, so OBS always records and streams it. The in-game app is a separate window over the game, and tools that capture only the game's own picture, such as NVIDIA ShadowPlay or a Discord stream of the Star Citizen window, may leave it out. Sharing your whole screen in Discord is expected to show it. We'll test each and say here what works. Until then, to coach or be coached over Discord with the overlay visible, use Stay On Target for OBS: in OBS, right-click the preview, choose **Windowed Projector (Preview)**, and share that window in Discord.
+Free and open source (MIT). No account, no ads, no telemetry about you, and nothing is sent over the internet.
 
 ![Stay On Target widgets over the Star Citizen HUD](docs/overlay.png)
 
+## Contents
+
+- [Download](#download)
+- [Stay On Target for OBS](#stay-on-target-for-obs): [features](#features-in-obs), [set up in OBS](#set-up-in-obs), [updating](#updating)
+- [Stay On Target In-Game](#stay-on-target-in-game): [features](#features-in-game), [install](#install-stay-on-target-in-game), [hotkeys](#hotkeys-and-tray-menu), [known limits](#known-limits-in-game)
+- [G-Sync, FreeSync and other overlays (please read)](#g-sync-freesync-and-other-overlays-please-read)
+- [Ship Detection with Star Citizen telemetry](#ship-detection-with-star-citizen-telemetry)
+- [Feedback and help](#feedback-and-help)
+- [Full guide](#full-guide): positioning, capture, profiles, themes, keys, troubleshooting
+- [Privacy, license and credits](#privacy)
+
 ## Download
 
-> **2.0 beta.** The first release in this repository is a beta: get it from the [v2.0.0-beta.2 release page](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.0.0-beta.2). Pick **StayOnTarget.zip** (Lite, about 3 MB: the app with 16:9 and 21:9 sample cockpits) or **StayOnTarget-Full.zip** (about 18 MB: adds a cockpit screenshot of every ship in Ship Layouts). Testers, read `BETA.md` in the zip first. The link below starts working with the first full release.
+Every file is on the **[latest release page](https://github.com/Adobe-Wan/stay-on-target/releases/latest)**. Pick what you need:
 
-**[Download StayOnTarget.zip (latest version)](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)**
+| File | Size | What it is |
+|---|---|---|
+| **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)** | about 3 MB | **Stay On Target for OBS.** The app, this guide with its pictures, and 16:9 and 21:9 sample cockpits |
+| [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Full.zip) | about 18 MB | The same, plus a cockpit screenshot of every ship in Ship Layouts, so the editor shows your ship even when the game isn't running |
+| **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip)** | about 2 MB | **Stay On Target In-Game.** The overlay app for your own screen, no OBS needed. Ship Detection is built in |
+| [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Link.zip) | about 1 MB | **Stay On Target Link**, a tray helper that tells the OBS version which ship you're in. Only needed for [Ship Detection](#ship-detection-with-star-citizen-telemetry) in OBS |
+| SHA256SUMS.txt | | Checksums for every zip |
 
-1. Click the link above. Your browser saves `StayOnTarget.zip`.
-2. Right-click the zip and choose **Extract All…** Put the folder somewhere permanent, for example `Documents\Stay On Target`. Don't run it from inside the zip or from your Downloads folder if you clean that out.
-3. Follow **Set up in OBS** below.
+**Requirements:** Windows 10 or 11, and any joystick, throttle, pedals, button box or gamepad that Windows sees as a game controller. The OBS version needs OBS Studio 28 or later. The In-Game version needs Microsoft Edge WebView2, which comes with Windows 10 and 11.
 
-Every version, with its change notes, is on the [Releases page](https://github.com/Adobe-Wan/stay-on-target/releases).
+**Windows may warn about the download.** The apps aren't code-signed yet, so Windows SmartScreen can say they're from an unknown publisher. Choose **More info → Run anyway**. To check a file is the one we published, compare it with `SHA256SUMS.txt`: in PowerShell, `Get-FileHash .\StayOnTarget-InGame.zip`.
 
-**Requirements:** Windows, a recent OBS Studio, and any joystick, throttle, pedals or button box that Windows sees as a game controller. Nothing else to install.
+---
 
-### Updating
-1. In the version you have, open **Profiles** and press **Download profile.js**. That is your backup.
-2. Download the new zip and replace `StayOnTarget.html` in your folder (same folder, same name), next to your `profile.js`.
-3. In OBS, open the Browser source's properties and press **Refresh cache of current page**, so OBS reads the new file.
-4. Open **Interact**. The welcome and **Help** show the version and a **build** id (for example `2.0.0-beta.1 · build 78a303`). A new file has a new build id: if it hasn't changed, OBS is still showing the old file, so restart OBS.
-5. The first time a new build opens, **Stay On Target Was Updated** asks whether to **Keep My Layout** or **Start Fresh**. Start Fresh opens the welcome for a new profile and binds your inputs again; your old profiles stay in **Profiles** either way.
+# Stay On Target for OBS
 
-**Why "Refresh cache" doesn't reset your settings.** Your profiles are not in `StayOnTarget.html`. They are saved in OBS's browser storage, and OBS keeps one storage for every local page, whatever folder the file is in. Refreshing the cache reloads the file; it doesn't touch that storage. So a new copy always opens with the profiles the last one saved. To truly start from nothing, use **Settings, Reset All** (after downloading `profile.js` if you want a backup).
+## Features in OBS
 
-**Coming from JOI (Joystick Overlay Inputs)?** The app is called Stay On Target again, and its file is now `StayOnTarget.html`. Put `StayOnTarget.html` in your existing folder next to your `profile.js`, then in OBS open the Browser source's properties and pick `StayOnTarget.html` as the local file. Your saved layout and settings carry over on their own, and a `profile.js` saved by JOI (or by the older Stay On Target) still loads.
+- **Every input you fly with.** Joysticks (one, or two for HOSAS), throttles, pedals with toe brakes, keyboard keys, mouse movement and buttons, gamepads and button boxes. Two identical sticks are told apart.
+- **Setup that asks, never guesses.** First setup asks what you fly with, then names each flight action (pitch, yaw, roll, strafe left / right, strafe up / down, throttle) and lets you show which control does it. Each move shows what it found and waits for **Use This** or **Try Again**. Nothing assumes what your pedals or second stick do.
+- **71 Ship Layouts.** Pick your ship and your widgets move around that cockpit's MFDs and radar, in its maker's colors. Three looks for each ship: **Instrument Panel** (default), **Projection** and **Minimalist**. With Ship Detection on, ships that don't have a layout yet get a safe one along the bottom of the screen.
+- **Ship Detection (optional).** With [Stay On Target Link](#ship-detection-with-star-citizen-telemetry), Star Citizen's own telemetry tells the overlay which ship you're in. Your layout for that ship loads by itself, and the overlay hides on foot, in menus and in turrets.
+- **Capture Cockpit.** Put a picture of your real cockpit behind the editor (from OBS, from the game window, or a pasted screenshot) and place widgets around your HUD. It never shows on stream.
+- **A real editor.** Drag, snap, align and distribute, groups, Layers, right-click menus, Undo / Redo, Keep-Clear Zones for your MFDs and radar.
+- **Make it look like your ship.** Manufacturer color themes, a floating Theme window, borders, Tilt and Light, Projector effects (all effects start off).
+- **Review.** A heatmap of where your sticks spent the flight, to spot habits.
+- **Profiles.** One per ship or setup. Back up to `profile.js`, share a layout as `.json`.
+- **Sharp at any size.** Laid out at 1920 × 1080 and scaled to 1440p, 4K and ultrawide.
+- **Light on your PC.** Draws only when an input changes, with a 30 FPS option.
 
 ## Set up in OBS
 
-### Quick setup (5 minutes)
+About five minutes the first time.
 
-**1. Add a Browser source.** In OBS, under **Sources**, press **+** and choose **Browser**. Name it *Stay On Target* and press **OK**. In its properties:
+**1. Download and unzip.** Download [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip), right-click it and choose **Extract All…**. Put the folder somewhere it can stay, such as `Documents\Stay On Target`. Keep everything in the folder together.
+
+**2. Add a Browser source.** In OBS, under **Sources**, press **+**, choose **Browser**, name it *Stay On Target* and press **OK**. In its properties:
 
 <p align="center"><img src="docs/setup/obs-browser-source.png" width="560" alt="Browser source properties: Local file ticked, StayOnTarget.html picked, Width 1920, Height 1080, Use custom frame rate ticked, FPS 60, Shutdown source when not visible unticked"></p>
 
-| # | Field | Set it to |
-|---|---|---|
-| 1 | **Local file** | Ticked |
-| 2 | **Local file** (path) | **Browse** to `StayOnTarget.html` in the folder you extracted |
-| 3 | **Width / Height** | Your canvas size (**Settings → Video → Base (Canvas) Resolution**), usually 1920 × 1080 |
-| 4 | **Use custom frame rate / FPS** | Ticked, **60** |
-| 5 | **Shutdown source when not visible**, **Refresh browser when scene becomes active** | Both unticked, so your layout and live inputs stay loaded |
+| Field | Set it to |
+|---|---|
+| **Local file** | Ticked, then **Browse** to `StayOnTarget.html` in your folder |
+| **Width / Height** | Your canvas size (**Settings → Video → Base (Canvas) Resolution**), usually 1920 × 1080 |
+| **Use custom frame rate** | Ticked, **60** |
+| **Shutdown source when not visible**, **Refresh browser when scene becomes active** | Both unticked, so your layout and live inputs stay loaded |
 
-The picture above is a diagram of the fields to fill in, not a screenshot of OBS: OBS's own window looks a little different on each version and theme.
+The picture is a diagram of the fields, not a screenshot of OBS: OBS looks a little different on each version and theme.
 
-**2. Open the editor.** Right-click the source and choose **Interact**. The welcome asks what you fly with:
+**3. Open the editor.** Right-click the source and choose **Interact**. The welcome asks what kind of game you fly (**Space Sim**), then which inputs you use. Pick each one, for example two joysticks for HOSAS, and press **Set Up These Inputs**.
 
-<p align="center"><img src="docs/setup/setup-1-welcome.jpg" width="720" alt="Welcome to Stay On Target: Select the flight inputs that you use, with Joystick, Throttle, Pedals, Keyboard, Mouse and Controller, and Start With a Ship Layout"></p>
+<p align="center"><img src="docs/setup/setup-1-welcome.jpg" width="720" alt="Welcome to Stay On Target, Step 1 of 2: Select the flight inputs that you use, with 2 Joysticks picked"></p>
 
-Pick every input you use and press **Set Up These Inputs**, or press **Start With a Ship Layout** to begin from your ship:
+**4. Bind your inputs.** Start with your hands off the controls. Each step names a flight action and a direction, for example *Strafe toward the target on the right of the box*. Make that move with whatever control you fly it with. The dialog then shows the device and axis it found, with a live meter. Press **Use This**, or **Try Again**. If nothing happens, wiggle the device once: the browser only lists a controller after it moves.
 
-<p align="center"><img src="docs/setup/setup-2-ship-layouts.jpg" width="720" alt="Which Ship Do You Fly? 71 ships grouped by maker, each with a cockpit thumbnail"></p>
+<p align="center"><img src="docs/setup/setup-2-check-control.jpg" width="720" alt="Is This the Right Control? The dialog shows Move: Strafe right, Device: VPC Alpha Prime R #1 of 2, Control: Axis 1 (X), a live meter, and Try Again and Use This"></p>
 
-**3. Bind and place.** Move each control when **Bind Inputs** asks. At the end, **Check Your Bindings** offers **Done**, to place the widgets yourself, or **Start From a Ship Layout**, which moves your bound widgets around that cockpit's screens. Starting from a ship instead puts four widgets (Roll, Strafe, Pitch / Yaw and THR) there first; then press **Bind Inputs**. Drag widgets anywhere; the cockpit picture is only in the editor, never on stream. In the editor, an orange **!** on a widget means it isn't bound yet or its device hasn't been seen since the page opened (press a button on it to wake it). The **!** never shows on stream.
+**Check Your Bindings** ends Step 1: every widget, what it listens to and its live value. Move each control once, **Rebind** any row that's wrong, then press **Next**.
 
-<p align="center"><img src="docs/setup/setup-3-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Layers on the left, the cockpit behind the widgets, Bind Inputs and Make It Yours on the right"></p>
+**5. Choose how it looks.** Step 2 offers three ways to lay out your widgets. You can change your mind any time.
 
-**4. Go live.** Switch **Edit Mode** off (or press **E**) and close the Interact window. Then save a backup: **Profile → Download profile.js**, next to `StayOnTarget.html`.
+<p align="center"><img src="docs/setup/setup-3-look-and-feel.jpg" width="720" alt="Step 2 of 2, How Should Your Overlay Look? Automatic: Let Telemetry Pick My Ship. Manual: Choose My Ship. Manual: Arrange My Own."></p>
 
-To place widgets against *your* view, set up **Capture Cockpit** next (see [Capture your cockpit](#capture-your-cockpit), which covers the OBS port and password).
+- **Let Telemetry Pick My Ship** (automatic): needs [Stay On Target Link](#ship-detection-with-star-citizen-telemetry). A checklist walks you through it.
+- **Choose My Ship** (manual): pick the maker and ship yourself. Your bound widgets move into its layout.
+- **Arrange My Own** (manual): your widgets stay where setup put them, for you to drag into place.
 
-### Every step in detail
+<p align="center"><img src="docs/setup/setup-4-ships.jpg" width="720" alt="Which Ship Do You Fly? Ships grouped by maker, each with a cockpit thumbnail"></p>
+
+**6. Place and tweak.** Drag widgets anywhere. Click one to change it in the side panel (**Layout**, **Style**, **Input**). The cockpit picture behind the editor is only there to place against: it never shows on stream. An orange **!** on a widget means it isn't bound yet, or its device hasn't moved since the page opened; it never shows on stream either.
+
+<p align="center"><img src="docs/setup/setup-5-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Layers on the left, the cockpit behind the widgets, Bind Inputs and Make It Yours on the right"></p>
+
+**7. Go live and back up.** Switch **Edit Mode** off (or press **E**) and close the Interact window. Then open **Profile → Download profile.js** and save it next to `StayOnTarget.html`, so your setup survives if OBS clears its cache. Inside OBS the Download button shows the file's text instead: press **Copy**, paste it into Notepad and save it as `profile.js` with **Save as type: All files**.
+
+To place widgets against your own view, set up [Capture your cockpit](#capture-your-cockpit) next. Every step in more detail is in [Set up in OBS, step by step](#set-up-in-obs-step-by-step).
+
+## Updating
+
+1. In the version you have, open **Profiles** and press **Download profile.js**. That's your backup.
+2. Download the new zip and replace `StayOnTarget.html` in your folder (same folder, same name).
+3. In OBS, open the Browser source's properties and press **Refresh cache of current page**.
+4. Open **Interact**. The welcome and **Help** show the version and a build id (for example `2.0.0 · build 4f2c1a`). If the build id hasn't changed, OBS is still showing the old file: restart OBS.
+5. The first time a new build opens, it asks whether to **Keep My Layout** or **Start Fresh**. Your old profiles stay in **Profiles** either way.
+
+Your profiles live in OBS's browser storage, not in the HTML file, so refreshing the cache never resets them. To start from nothing, use **Settings → Reset All** (after backing up).
+
+**Coming from JOI (Joystick Overlay Inputs) or a 2.0 beta?** Put `StayOnTarget.html` in your folder next to your `profile.js` and point the Browser source at it. Your layouts and settings carry over, and an older `profile.js` still loads.
+
+---
+
+# Stay On Target In-Game
+
+Stay On Target In-Game puts the same overlay on **your own screen**, over Star Citizen, without OBS. Use it to watch your own inputs while you practice, or while a coach watches your screen share.
+
+## Features in-game
+
+- **The same app as the OBS version.** Same editor, same widgets, Ship Layouts, themes and Review. It runs the same `StayOnTarget.html`.
+- **Stays out of your way.** One see-through window over the game. Clicks go through to the game, and the window never takes focus while you fly.
+- **Edit over the live game.** **Ctrl+Alt+E** opens the editor right on top of your cockpit, so you place widgets against exactly what you see. Press it again to hand the mouse and keyboard back to the game.
+- **Hide it in one key.** **Ctrl+Alt+H** removes the window completely, and Windows stops drawing it.
+- **Ship Detection built in.** Your layout changes with your ship, and the overlay hides on foot. No separate Link app needed.
+- **Crisp at any resolution.** Widgets snap to your screen's pixels at 1080p, 1440p, 4K, 3440 × 1440 and 5120 × 1440. On ultrawide, ship layouts stay on the cockpit instead of stretching.
+- **Light.** Capped at 60 FPS, and it redraws only when an input changes.
+
+## Install Stay On Target In-Game
+
+1. **Set Star Citizen to Borderless.** In the game: **Graphics → Window Mode → Borderless**. No overlay can show over exclusive Fullscreen.
+2. **Download and unzip.** Download [StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip), right-click it, choose **Extract All…**, and put the folder somewhere it can stay.
+3. **Run `StayOnTarget-InGame.exe`.** If Windows SmartScreen warns about an unknown publisher, choose **More info → Run anyway**. Its icon appears in the tray by the clock (click **^** if it's hidden).
+4. **First setup.** The first time, the editor opens for the same two-step setup as the OBS version: pick your inputs, bind them, then choose how it looks. See steps 3 to 6 of [Set up in OBS](#set-up-in-obs).
+5. **Fly.** Press **Ctrl+Alt+E** (or **Done**) to leave the editor and give the game its mouse back.
+
+**If Star Citizen or the RSI Launcher runs as administrator,** run Stay On Target In-Game as administrator too. Otherwise Windows hides your sticks from it while the game has focus.
+
+**Already built a layout in OBS?** In OBS's Interact window, open **Profiles → Download profile.js** and save it in the Stay On Target In-Game folder, next to `StayOnTarget.html`. It loads the next time the app starts. The app keeps its own copy of your layouts in `%LOCALAPPDATA%\StayOnTarget\InGame`.
+
+## Hotkeys and tray menu
+
+| Keys | What it does |
+|---|---|
+| **Ctrl+Alt+E** | Edit Layout: the overlay takes the mouse and keyboard and the editor opens over the game. Press again, or **Done**, to hand them back |
+| **Ctrl+Alt+H** | Hide or show the overlay |
+
+Both work while the game has focus. Right-click the tray icon for **Edit Layout**, **Hide Overlay**, **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Open Folder**, **Read Me** and **Quit**.
+
+## Known limits in-game
+
+- **Mouse movement widgets don't move in-game yet.** Mouse buttons do. Use the OBS version to show mouse movement.
+- **Keep-Clear Zones stretch on ultrawide** rather than staying on the cockpit. Check them after changing aspect ratio.
+- **Recordings and screen shares (not tested yet).** The overlay is its own window over the game. Tools that record only the game's picture, such as NVIDIA ShadowPlay or a Discord stream of the Star Citizen window, will likely leave it out. Sharing your whole screen should include it. To stream the overlay, use Stay On Target for OBS.
+- **One monitor at a time.** Use **Move to Next Monitor** in the tray to pick which.
+
+---
+
+## G-Sync, FreeSync and other overlays (please read)
+
+Any window that stays on top of a game, from any app, can make Windows switch off variable refresh (G-Sync or FreeSync) for that game on some PCs. You'd see it as tearing or stutter, or your monitor's refresh counter sitting at its maximum instead of following your frame rate.
+
+- **Stay On Target for OBS can't cause this:** it lives inside OBS, not on top of the game.
+- **Stay On Target In-Game is an on-top window.** On our test PC it kept G-Sync working (Windows 11, a recent NVIDIA driver, Windows' *Optimizations for windowed games* on). Earlier tests on the same PC lost G-Sync with any on-top window, including Windows' own Game Bar widgets. Between those tests the NVIDIA driver and Windows were updated, and the Tobii eye-tracking app was no longer running; we don't know which of those made the difference. Your PC may differ.
+- **How to check:** turn on your monitor's own refresh-rate counter (in its on-screen menu) and fly with the overlay showing, then hidden (**Ctrl+Alt+H**). If the number follows your frame rate both times, you're fine. If it's pinned at the maximum only while the overlay shows, keep it hidden while you fly, or use the OBS version. `Check-GSync.ps1` in the In-Game folder measures it for you (it needs Intel PresentMon).
+- **Tobii users, a public service announcement:** the Tobii eye-tracking software keeps its own tiny always-on-top window. On our test PC that window alone switched G-Sync off, with or without Stay On Target. If you use Tobii and see tearing, quit the Tobii app and check again.
+
+Hiding the overlay (**Ctrl+Alt+H**) removes its window completely, so variable refresh comes back straight away.
+
+## Ship Detection with Star Citizen telemetry
+
+Ship Detection is **optional and off until you turn it on.** It uses Star Citizen's official Game Telemetry, on your own PC, to tell Stay On Target which ship and seat you're in. Your layout for that ship loads by itself, and the overlay hides on foot, in menus and in gunner or crew seats.
+
+**What it shares:** only the ship's name, maker and type, and your seat. Only between the game and Stay On Target on the same PC (`127.0.0.1`). Nothing goes on the internet, and nothing is ever pressed in the game.
+
+**Set it up (once):**
+
+1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes** (and, if your game shows *Local Services Access*, **Local Only**).
+2. **Start the reader.**
+   - **In-Game version:** nothing to start, it's built in.
+   - **OBS version:** download [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Link.zip), unzip it, and run `StayOnTarget-Link.exe`. It has no window, only a tray icon. To have it start with Windows, right-click the tray icon and tick **Start With Windows**.
+3. **Turn it on in Stay On Target:** in the editor, **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**. During first setup, the **Let Telemetry Pick My Ship** tile does the same and shows a checklist that ticks itself as each part connects.
+4. **Passphrase (usually automatic).** Link reads the telemetry passphrase the game saves. If the tray says it needs one, copy **Game Telemetry Passphrase** from the same game options page, then right-click the tray icon → **Paste Passphrase** (In-Game: **Paste Telemetry Passphrase**). It's kept in Windows Credential Manager, for your user only.
+
+**Modes:** **Auto** switches layouts and hides the overlay when you're not piloting. **Custom** lets you pick what happens in each situation. **Controls** in the same settings give one key or button each to **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**. Edit Mode never switches or hides under you: it shows a note and offers the ship instead.
+
+Telemetry has no head-tracking or camera data, so with head tracking on, the cockpit moves and ship layouts stay put. That's why **Instrument Panel** is the default look.
+
+This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games. The Star Citizen SDK parts are used under RSI's developer terms, included in each zip.
+
+## Feedback and help
+
+- **Something broke, confused you, or could be better?** In the app, open **Help → Send Feedback**. It opens a form on the [Issues tab](https://github.com/Adobe-Wan/stay-on-target/issues/new?template=beta-feedback.yml) with your version filled in. In OBS, it gives you the link to paste into your browser.
+- **Quick questions and screenshots:** [Discord](https://discord.gg/TSrKTfAav).
+- **Security problem?** Please report it privately, as [SECURITY.md](SECURITY.md) describes.
+
+Please include your version and build (top of **Help**), whether you use OBS or In-Game, and what you fly with. To share a layout, attach the `.json` from **Profiles → Download .json**. Never attach `profile.js`.
+
+---
+
+# Full guide
+
+Everything below covers the editor in detail. It applies to both versions; where something works only in OBS, it says so.
+
+## Set up in OBS, step by step
 1. [Download](#download) and extract the zip. The folder holds `StayOnTarget.html`, the `Background Images for Edit Mode` sample screenshots, this README with its images and the license. Keep them together.
 2. In OBS, add a **Browser** source, check **Local file** and pick `StayOnTarget.html`.
    - **Width / Height:** use your OBS canvas size (Settings → Video → Base Canvas, usually **1920 × 1080**). The overlay then maps 1:1 to your screen, and you position widgets by dragging them in step 4 rather than by moving the source.
@@ -92,7 +225,7 @@ To place widgets against *your* view, set up **Capture Cockpit** next (see [Capt
    3. **Pedals** first ask what they do in your game (Yaw, Roll, Strafe Left / Right, Forward / Back or something else), so the move is asked in your words and the widget is labeled for it.
    4. A stick widget's two moves can be on two devices (pitch on the stick, yaw on the pedals): choose **It's on Another Device** and it becomes two widgets, one per device.
    5. **Skip for Now** leaves a widget for later; **I Don't Use This** takes a job you don't fly with a control off the layout (Ctrl+Z brings it back). **Bind Inputs** on the home panel (or in **Profiles**) finishes the rest.
-   6. **Check Your Bindings** ends the run: every widget, what it listens to, and its live value. Move each control once and **Rebind** any row that looks wrong; a control two widgets share is marked.
+   6. **Check Your Bindings** ends Step 1: every widget, what it listens to, and its live value. Move each control once and **Rebind** any row that looks wrong; a control two widgets share is marked. On a first setup, **Next** opens Step 2, **How Should Your Overlay Look?**: **Let Telemetry Pick My Ship**, **Choose My Ship** or **Arrange My Own** (see [Set up in OBS](#set-up-in-obs), step 5).
 
    Prefer to build it yourself? **Add Devices One by One** opens the same wizard for a single Stick, Pedals, Button/Key, Throttle, Single Axis or Label, and asks you to **Name It**. **+ Add** in the top bar (or **A**) adds more at any time.
 5. Drag the widgets where you want them (see *Positioning* below). **Capture Cockpit** in the top bar puts a picture of your game behind the editor, so you can place widgets around this ship's radar and MFDs instead of on top of them; it never shows on stream (see *Capture your cockpit* below). The arrow beside it has the sample cockpits and your own screenshots. Click a widget to change it: the side panel has three tabs, **Layout** (position, size and what it shows), **Style** (colors, effects, and tilt and light) and **Input** (its device and binding). **Theme** in the top bar opens a small window you can drag anywhere, to recolor every widget or only the selected ones. The first time, a seven-step tour points at each of these; **Help → Take the Tour** replays it.
@@ -127,7 +260,7 @@ Layouts are designed on a 1920×1080 canvas and **fit to the screen size** autom
 - Grid size, safe margin, and turning guides or the grid off are in **Settings**.
 
 ## Capture your cockpit
-**Capture Cockpit** in the top bar (or **C** in the editor) puts a picture of your game behind the editor, so you line widgets up against exactly what you see. It is the one capture button: Stay On Target keeps **one way in** to each feature (one visible control; a hotkey may repeat it), so there is never a second button that opens the same thing. The first time, it asks how to get the picture and remembers your answer:
+**Capture Cockpit** in the top bar (or **C** in the editor) puts a picture of your game behind the editor, so you line widgets up against exactly what you see. It is the one capture button. The first time, it asks how to get the picture and remembers your answer:
 
 - **Pick the Game Window** (in Chrome or Edge, not in OBS). Your browser asks which window to share: pick Star Citizen. Stay On Target takes one picture and stops sharing. If it comes back black, set the game to **Borderless Windowed**, or pick **Entire Screen**: then it counts down 5 seconds while you switch to the game.
 - **From OBS.** Stay On Target asks OBS for a picture of the source that shows your game, over OBS's WebSocket server. Choosing it connects straight away; it asks for the password only if your OBS has one, and only once.
@@ -144,10 +277,11 @@ First time, set up OBS's WebSocket server (built into OBS 28 and later). It lets
 
 <p align="center"><img src="docs/setup/obs-websocket-settings.png" width="560" alt="WebSocket Server Settings: Enable WebSocket server ticked, Server Port 4455, Enable Authentication ticked, Server Password, Show Connect Info and Apply highlighted"></p>
 
-(A diagram of the fields, not a screenshot of OBS.) Then in Stay On Target, choose **From OBS**. If OBS isn't answering yet, the dialog shows the same steps, with **Port** and **Password** to fill in:
+(A diagram of the fields, not a screenshot of OBS.) If OBS isn't answering yet, the Capture dialog shows the same steps, with **Port** and **Password** to fill in:
 
 <p align="center"><img src="docs/setup/capture-from-obs.png" width="400" alt="Capture Your Cockpit with From OBS chosen: the five steps to turn on OBS's WebSocket server, then Port 4455, Password, and Remember the Password on This PC"></p>
 
+Step by step:
 1. In OBS's top menu, open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server** (built into OBS 28 and later).
 2. **Server Port** in that window is the port: 4455 unless you changed it.
 3. Press **Show Connect Info** in the same window: **Server Password** is there. Copy it. (With **Enable Authentication** unticked, OBS has no password and Stay On Target won't ask for one.) Press **Apply**.
@@ -221,7 +355,7 @@ For movement keys, press **Add W, A, S and D Keys** in the same step. It adds th
 
 ![Circular displays, WASD keycaps (W held) and the Circle, Pill and Rounded Square shapes](docs/keys-and-dials.png)
 
-**The catch in OBS:** a Browser source only receives key presses while it has keyboard focus, which in OBS means while its **Interact** window is open and focused. With the game in front, Windows sends the keys to the game, not to OBS, so the keycaps won't light during play from the browser source alone. Showing keys while you play needs a helper that listens to the keyboard system-wide; the planned in-game companion app is where that fits. Device buttons and axes normally keep working with the game in front; if they freeze too, see [Inputs freeze while the game is in front](#inputs-freeze-while-the-game-is-in-front).
+**The catch in OBS:** a Browser source only receives key presses while it has keyboard focus, which in OBS means while its **Interact** window is open and focused. With the game in front, Windows sends the keys to the game, not to OBS, so the keycaps won't light during play from the browser source alone. To see your keycaps light up while you play, use Stay On Target In-Game: it checks the keys your keycap widgets show, even while the game has focus (not yet verified on every PC). Device buttons and axes normally keep working with the game in front; if they freeze too, see [Inputs freeze while the game is in front](#inputs-freeze-while-the-game-is-in-front).
 
 ## Profiles and templates
 Keep a layout for each ship or controller setup and swap between them. The **Profile** button in the top bar shows the name of the profile on screen; click it for one panel with your profiles, sharing and the `profile.js` backup. With nothing selected, the side panel is the profile's home: its name, a one-line status (widgets, bindings, theme) and the list of what is on screen.
@@ -260,9 +394,9 @@ Any other mix works too (a joystick and a keyboard, a throttle and pedals): the 
 
 Every flight template covers all six ways a ship moves: pitch, yaw, roll, strafe left / right, strafe up / down, and throttle forward / back. Widgets are named for what they fly. **Roll** is a dial (a circular Single Axis): bind it to the axis you roll with, usually a stick's twist. **Throttle** is a bar for forward / back, bound to whatever you fly it with. Rename or rebind any of them to match your own bindings. Keyboard keys and the mouse work straight away. Sticks, throttles, pedals and hat directions can't be guessed (every pilot's devices differ), so they start **not bound yet** and **Bind Inputs** opens: it asks you to move each device or press each button in turn, with the same steps as **+ Add**. A single axis a template made names its control and the way to move it ("Push the control you use for Up / Down all the way up"), so it is never bound upside down. **Skip for Now** leaves one for later, and the **Bind Inputs** button on the home panel and in **Profiles** picks up the rest.
 
-**Ship Layouts** (under the flight inputs in the same picker) start you from a finished screen for your ship instead of a row: **Start With a Ship Layout** opens the Ship Layouts window, with every Star Citizen cockpit grouped by maker, and each places its widgets around that ship's own screens in its maker's colors. **Ship Layouts** on the toolbar (or **S**) opens the same list later. Pick a ship, then its look (**Projection**, **Instrument Panel** or **Minimalist**), then, if your profile already has widgets, where it goes: this profile, a new profile, or in place of that ship's group. The ship's widgets arrive as one group named for the ship; its row in **Layers** says how many are left to bind and has the look switch. **Layers** is the drawer on the left: its handle or **Shift+L** opens and closes it.
+**Ship Layouts** start you from a finished screen for your ship instead of a row: **Choose My Ship** in Step 2 of first setup, or **Ship Layouts** on the toolbar (or **S**) at any time, opens the list of Star Citizen cockpits grouped by maker, and each places its widgets around that ship's own screens in its maker's colors. Pick a ship, then its look (**Instrument Panel**, **Projection** or **Minimalist**), then, if your profile already has widgets, where it goes: this profile, a new profile, or in place of that ship's group. The ship's widgets arrive as one group named for the ship; its row in **Layers** says how many are left to bind and has the look switch. **Layers** is the drawer on the left: its handle or **Shift+L** opens and closes it.
 
-The mouse **Pitch / Yaw** widget is a stick that shows which way and how fast the mouse moves, easing back to center when it stops. Like keys, the mouse reaches a Browser source only while its OBS **Interact** window has focus (see the catch under Keyboard keys), so it shows during play only with the planned in-game companion app. **Use a Device Instead** in its **Input** section turns it into a normal stick.
+The mouse **Pitch / Yaw** widget is a stick that shows which way and how fast the mouse moves, easing back to center when it stops. Like keys, the mouse reaches a Browser source only while its OBS **Interact** window has focus (see the catch under Keyboard keys), so in OBS it shows only while you're in the Interact window. (Stay On Target In-Game doesn't show mouse movement yet either; mouse buttons work there.) **Use a Device Instead** in its **Input** section turns it into a normal stick.
 
 ## Color themes
 Match your widgets to your ship's MFDs. Click **Theme** in the top bar (or press **T**) for the Theme window. It floats over the editor: drag it by its title bar wherever it's out of the way, and it stays there the next time you open it. **All Widgets** colors every widget (new widgets then use it too); **Selected** colors only the widgets you've selected. **Edit Colors** opens the Style tab for fine-tuning, where each widget's own **Color Theme** section also lives.
@@ -385,9 +519,15 @@ In **Profiles**, click **Download .json** under **This Profile** and send that f
 
 Don't send your `profile.js`, and never use one someone else sent you. It's a personal backup that sits next to your own `StayOnTarget.html`, and it runs as a script when the overlay loads (see `SECURITY.md`). A `.json` is only data.
 
+## Privacy
+
+- **Stay On Target for OBS** is one HTML file. It uses no libraries, web fonts, analytics or online services, and it makes no network requests. Its only connections are on your own PC, and only when you turn them on: OBS's WebSocket server for **Capture Cockpit → From OBS**, and Stay On Target Link for **Ship Detection**.
+- **Stay On Target In-Game** and **Stay On Target Link** never connect to the internet. They read your controllers through Windows like any game does. Nothing is injected into Star Citizen, no driver or hook is installed, and the game's memory and files are not read (apart from the telemetry passphrase in your game profile, for Ship Detection). Keys are checked only for the keys your widgets show, and nothing is saved or sent.
+- Your profiles stay on your PC: in OBS's browser storage, in `%LOCALAPPDATA%\StayOnTarget\InGame` for the In-Game app, and in any `profile.js` or `.json` you save.
+
 ## License and credits
 - **License:** MIT (see `LICENSE`). Anyone can use, share and modify Stay On Target for free, as long as the license notice stays with it.
-- **Third-party code:** none. Stay On Target uses no libraries, frameworks, web fonts, analytics or online services. It's one HTML file using built-in browser features (Gamepad API, Canvas, CSS), and text uses the fonts already on the viewer's computer. Nothing is downloaded and nothing about you or your inputs leaves your PC.
+- **Third-party code:** none in `StayOnTarget.html`, which uses only built-in browser features (Gamepad API, Canvas, CSS) and the fonts already on your PC. The two Windows apps are written in Rust and use open-source libraries, listed with their licenses in `THIRD-PARTY-NOTICES.txt` in each zip. The Star Citizen SDK parts are used under RSI's developer terms (`LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt`).
 - **Design:** the editor's layout borrows from Material Design (MUI), re-created in plain CSS. No MUI code is included.
 - **Color themes:** fan-made approximations of in-game MFD colors. They're not official assets.
 - **Sample screenshots:** captured from Star Citizen. Game imagery belongs to Cloud Imperium.

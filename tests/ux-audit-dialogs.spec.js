@@ -50,7 +50,7 @@ test.describe("R01 bind steps name a direction", () => {
 
 test.describe("R04 the welcome fits a laptop screen", () => {
   for (const [w, hgt] of [[1366, 768], [1600, 900]]) {
-    test(`at ${w} x ${hgt} the foot and Start With a Ship Layout are on screen, inside the dialog`, async ({ app, page }) => {
+    test(`at ${w} x ${hgt} the foot buttons are on screen, inside the dialog`, async ({ app, page }) => {
       await page.setViewportSize({ width: w, height: hgt });
       await app.open({ query: "?edit" });
       await expect(page.locator("#welcome")).toHaveClass(/open/);
@@ -58,19 +58,19 @@ test.describe("R04 the welcome fits a laptop screen", () => {
         const R = e => { const b = e.getBoundingClientRect(); return { l: b.left, t: b.top, r: b.right, b: b.bottom, name: e.textContent.trim().slice(0, 30) }; };
         const d = document.querySelector("#welcome .dialog");
         return { vw: innerWidth, vh: innerHeight, dialog: R(d), whole: [d.scrollHeight, d.clientHeight], mid: R(document.getElementById("welcome-mid")),
-          items: [...document.querySelectorAll("#welcome .foot button"), ...document.querySelectorAll("#welcome-ships-go")].filter(e => e.offsetParent).map(R) };
+          items: [...document.querySelectorAll("#welcome .foot button")].filter(e => e.offsetParent).map(R) };
       });
       expect(m.whole[0], "the dialog itself never scrolls").toBeLessThanOrEqual(m.whole[1]);
-      expect(m.items.length).toBe(4);   // Import a Profile, Explore on My Own, Add Devices One by One, Start With a Ship Layout
+      expect(m.items.length).toBe(3);   // Import a Profile, Explore on My Own, Add Devices One by One (Start With a Ship Layout left, 2026-12-20)
       for (const r of m.items) {
         expect(r.l, r.name).toBeGreaterThanOrEqual(Math.max(0, m.dialog.l)); expect(r.r, r.name).toBeLessThanOrEqual(Math.min(m.vw, m.dialog.r));
         expect(r.t, r.name).toBeGreaterThanOrEqual(Math.max(0, m.dialog.t)); expect(r.b, r.name).toBeLessThanOrEqual(Math.min(m.vh, m.dialog.b));
       }
-      for (const r of m.items.slice(3)) { expect(r.t, r.name + " not scrolled away").toBeGreaterThanOrEqual(m.mid.t); expect(r.b, r.name).toBeLessThanOrEqual(m.mid.b + 0.5); }
     });
   }
   test("on a shorter screen only the middle scrolls, with a scrollbar, and the foot stays in view", async ({ app, page }) => {
-    await page.setViewportSize({ width: 1280, height: 560 });
+    // 560 until 2026-12-20: the welcome lost its Ship Layouts row and fits 560 now
+    await page.setViewportSize({ width: 1280, height: 480 });
     await app.open({ query: "?edit" });
     const m = await page.evaluate(() => {
       const mid = document.getElementById("welcome-mid"), d = document.querySelector("#welcome .dialog"), f = document.querySelector("#welcome .foot").getBoundingClientRect();

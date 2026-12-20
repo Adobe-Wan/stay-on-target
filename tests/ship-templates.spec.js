@@ -27,9 +27,9 @@ test.describe("ship layout tiles", () => {
   test("the Ships window lists every ship once, grouped by maker, makers and ships A to Z; the welcome only points to it", async ({ app, page }) => {
     await app.open({ query: "?edit" });
     await expect(page.locator("#welcome")).toHaveClass(/open/);
-    // AdobeWan, 2026-12-17: one list of ships, in the Ships window. The home screen's Start With a Ship Layout opens it.
-    await expect(page.locator("#welcome-ships-title")).toHaveText("Ship Layouts");
-    await expect(page.locator("#welcome-ships-hint")).toContainText("Ship Layouts on the toolbar (S) opens the same list");
+    // AdobeWan, 2026-12-17: one list of ships, in the Ships window. Since 2026-12-20 the welcome has no button for it:
+    // Look and Feel (after binding) and Ship Layouts in the toolbar open it.
+    expect(await page.locator("#welcome-ships-go, #welcome-ships-title").count()).toBe(0);
     expect(await page.locator("#welcome [data-welcome-preset^=ship-], #welcome [data-ship-pick]").count()).toBe(0);
     await page.evaluate(() => { closeWelcome(); openShips(); });
     const got = await page.evaluate(() => ({
@@ -77,31 +77,33 @@ test.describe("ship layout tiles", () => {
 test.describe("building a ship layout", () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
   for (const [id, name, theme, zones] of SHIPS) {
-    test(`${name}: four unbound widgets in one group named for the ship, where its Projection look puts them, ${zones} zones, in ${theme} colors`, async ({ app, page }) => {
+    test(`${name}: four unbound widgets in one group named for the ship, where its default look, Instrument Panel, puts them, ${zones} zones, in ${theme} colors`, async ({ app, page }) => {
       await app.open({ profile: empty(), query: "?edit" });
       await page.evaluate(() => { closeWelcome(); openShips(); });
       // Ship, Look, then done: an empty profile has nothing to place beside, so Place is skipped (spec, 2026-12-18)
       await page.click(`#ships-list button[data-ship-pick="${id}"]`);
       await page.click("#ships [data-ships=next]");
-      await expect(page.locator('#ships-step [data-look="proj"]')).toHaveAttribute("aria-pressed", "true");
+      // Instrument Panel is the default and the recommended look (AdobeWan, 2026-12-19: head tracking moves Projection)
+      await expect(page.locator('#ships-step [data-look="panel"]')).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator('#ships-step [data-look="panel"] .rec')).toHaveText(" Recommended");
       await page.click("#ships [data-ships=next]");
       await expect(page.locator("#ships")).not.toHaveClass(/open/);
       // No Bind Inputs after placing: the Group says how many are left to bind
       await expect(page.locator("#wizard")).toBeHidden();
       await expect(page.locator("#layers .tobind").first()).toHaveText("4 to bind");
       const got = await page.evaluate(id => {
-        const pr = SHIP_TEMPLATES.find(s => s.id === id), C = canvasSize(), boxes = shipLookWidgets(pr, "proj").map(w => w._b);
+        const pr = SHIP_TEMPLATES.find(s => s.id === id), C = canvasSize(), boxes = shipLookWidgets(pr, "panel").map(w => w._b);
         return { name: activeLayout().name, look: activeLayout().look, layouts: profile.layouts.list.length, canvas: [C.w, C.h], labels: profile.widgets.map(w => w.label), theme: profile.settings.theme,
           unbound: profile.widgets.every(isUnbound), zones: (profile.settings.zones || []).length,
           // each widget's box is centered where the look's box is (to the pixel), whatever its own size
           placed: profile.widgets.every((w, i) => { const b = boxOf(w), t = boxes[i]; return Math.abs(b.x + b.w / 2 - (t.x + t.w / 2)) <= 1 && Math.abs(b.y + b.h / 2 - (t.y + t.h / 2)) <= 1; }),
           framed: profile.widgets.every(w => !!w.frame && w.bgFit === "widget"),
-          // Projection is the app's own Projector (AdobeWan, 2026-12-17), so Cockpit Look reads Projector
-          projector: profile.widgets.every(w => holoOf(w).on), group: new Set(profile.widgets.map(w => w.group)).size === 1 && profile.settings.groupNames[profile.widgets[0].group],
+          // Instrument Panel is flat: no Projector on any widget
+          projector: profile.widgets.some(w => holoOf(w).on), group: new Set(profile.widgets.map(w => w.group)).size === 1 && profile.settings.groupNames[profile.widgets[0].group],
           inside: profile.widgets.every(w => { const b = boxOf(w); return b.x >= 0 && b.y >= 0 && b.x + b.w <= C.w && b.y + b.h <= C.h; }),
           overlap: profile.widgets.some((a, i) => profile.widgets.some((b, j) => { if (j <= i) return false; const p = boxOf(a), q = boxOf(b); return p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; })) };
       }, id);
-      expect(got).toEqual({ name, look: "proj", layouts: 1, canvas: [1920, 1080], labels: LABELS, theme, unbound: true, zones, placed: true, framed: true, projector: true, group: name.replace(/^\S+\s+/, ""), inside: true, overlap: false });
+      expect(got).toEqual({ name, look: "panel", layouts: 1, canvas: [1920, 1080], labels: LABELS, theme, unbound: true, zones, placed: true, framed: true, projector: false, group: name.replace(/^\S+\s+/, ""), inside: true, overlap: false });
     });
   }
   test("the Look switch rebuilds the layout in each look and keeps the bindings", async ({ app, page }) => {
@@ -124,7 +126,7 @@ test.describe("building a ship layout", () => {
   });
   test("Projection aims each widget's Projector at the ship's own emitter, with no base disc drawn, and it survives a reload", async ({ app, page }) => {
     await app.open({ profile: empty(), query: "?edit" });
-    await page.evaluate(() => { closeWelcome(); addPreset("ship-anvil-f7a-hornet-mk-ii"); closeWizard(); });
+    await page.evaluate(() => { closeWelcome(); addPreset("ship-anvil-f7a-hornet-mk-ii", { look: "proj" }); closeWizard(); });
     await page.waitForTimeout(300);
     const aimed = () => page.evaluate(() => { const C = canvasSize(), aims = shipLookWidgets(shipOf(activeLayout()), "proj").map(w => w._aim);
       return profile.widgets.map((w, i) => { const rt = runtime[w.id], h = holoOf(w), bx = w.x + rt.holoBase0.x + h.base.dx, by = w.y + rt.holoBase0.y + h.base.dy;
@@ -153,7 +155,7 @@ test.describe("the Look switch keeps the pilot's work (Fable review, 2026-12-17)
   });
   test("if the pilot moved a look's widget, the switch asks first; Cancel changes nothing, Switch Look puts it back and Undo restores", async ({ app, page }) => {
     await app.open({ profile: empty(), query: "?edit" });
-    await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius"); closeWizard(); const s = profile.widgets.find(w => w.label === "Strafe"); s.x -= 200; positionWidget(s); saveStep(); });
+    await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius", { look: "proj" }); closeWizard(); const s = profile.widgets.find(w => w.label === "Strafe"); s.x -= 200; positionWidget(s); saveStep(); });
     const moved = await spot(page);
     page.evaluate(() => { window.lookDone = setShipLook("minimal"); });
     await expect(page.locator("#confirm")).toHaveClass(/open/);
@@ -175,7 +177,7 @@ test.describe("the Look switch keeps the pilot's work (Fable review, 2026-12-17)
 test.describe("a new profile after a ship layout", () => {
   test("starts with no projector rigs, no emitter hardware and no group names from the ship", async ({ app, page }) => {
     await app.open({ profile: empty(), query: "?edit" });
-    await page.evaluate(() => { closeWelcome(); addPreset("ship-drake-cutlass-black"); closeWizard(); });
+    await page.evaluate(() => { closeWelcome(); addPreset("ship-drake-cutlass-black", { look: "proj" }); closeWizard(); });
     expect(await page.evaluate(() => document.querySelectorAll(".holo-rig").length)).toBe(4);
     await page.evaluate(() => addBlankLayout());
     await page.waitForTimeout(200);

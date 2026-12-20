@@ -114,6 +114,9 @@ html, body {
   -webkit-font-smoothing: antialiased; user-select: none;
 }
 body.editing { background-color: #11161d; background-size: contain; background-repeat: no-repeat; background-position: center; }   /* contain: a 21:9 sample on a 16:9 screen shows its real shape, not a crop that looks like the 16:9 one */
+/* In-game: the live game is the background, in the editor too, so there is no cockpit picture to capture or show. */
+body.ingame, body.ingame.editing { background: transparent !important; }
+body.ingame .tb-pair:has(#capture-btn), body.ingame #preview-chip { display: none !important; }
 body.bg-solid:not(.editing) { background: var(--bgcolor, #00ff00); }
 /* Opened in a normal browser (not OBS): dark preview instead of a blank white page. */
 body.preview:not(.editing):not(.bg-solid) { background: #0b1016; }
@@ -1066,8 +1069,38 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .hud-dd { display: grid; grid-template-columns: 1fr 1fr; gap: var(--vg-space-2); margin: 0; }
 .hud-dd figure { margin: 0; display: grid; gap: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-2); }
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
-#welcome-ships-wrap[hidden] { display: none; }
+#welcome .wstep { margin: 0 0 var(--vg-space-3); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
+#welcome .wstep[hidden] { display: none; }
+#wizard .look-tiles { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-4) 0 0; }
+#wizard .look-tile { display: grid; gap: var(--vg-space-1); text-align: left; padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-sm); white-space: normal; height: auto; }
+#wizard .look-tile b { font-size: var(--vg-text-md); }
+#wizard .look-tile .lt-tag { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-accent); }
+#wizard .look-tile span { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-2); font-weight: normal; }
+#wizard .look-tile[data-look=follow] { border-color: var(--vg-line-accent); background: var(--vg-accent-soft); }
+#ships .head p#ships-auto { margin: var(--vg-space-2) 0 var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-3); }
+#wizard .follow-list { list-style: none; padding: 0; margin: var(--vg-space-4) 0 var(--vg-space-2); display: grid; gap: var(--vg-space-2); }
+#wizard .follow-list li { display: grid; grid-template-columns: 24px 1fr; gap: var(--vg-space-2); align-items: start; }
+#wizard .follow-list .fl-m { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--vg-line-default); color: var(--vg-text-2); }
+#wizard .follow-list li.ok .fl-m { border-color: var(--vg-status-ok); color: var(--vg-status-ok); }
+#wizard .follow-list li.warn .fl-m { border-color: var(--vg-status-warn); color: var(--vg-status-warn); }
 /* The offer after a capture: a bar under the toolbar that blocks nothing */
+/* Ship Detection (telemetry): the Edit Mode status chip, the "hidden on stream" note, and the hide fade. A hidden
+   overlay fades out in 200 ms (none with reduced motion) and then draws nothing; Edit Mode never hides. */
+.link-chip { display: inline-flex; align-items: center; height: var(--vg-size-chip-h); padding: 0 var(--vg-space-3); border-radius: var(--vg-radius-pill);
+  border: 1px solid var(--vg-line-default); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); white-space: nowrap; max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
+.link-chip[hidden] { display: none; }
+.link-chip.warn { border-color: var(--vg-amber-300); color: var(--vg-amber-300); }
+#link-note { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 30; padding: var(--vg-space-2) var(--vg-space-4); color: var(--vg-amber-300);
+  font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+body:not(.editing) #link-note, #link-note[hidden] { display: none; }
+body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
+#stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
+body.link-hidden:not(.editing) #stage { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
+body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
+@media (prefers-reduced-motion: reduce) { #stage, body.link-hidden:not(.editing) #stage { transition: none; } }
+.link-bind { display: grid; gap: var(--vg-space-1); padding: var(--vg-space-2) 0; border-top: 1px solid var(--vg-line-subtle); }
+.link-bind .lb-l { display: grid; } .link-bind .lb-l small, .link-bind .lb-c { color: var(--vg-text-3); }
+.link-bind .lb-r { display: flex; align-items: center; gap: var(--vg-space-2); } .link-bind .lb-v { flex: 1; } .link-bind .lb-v.none { color: var(--vg-text-3); }
 #ship-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4);
   color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 body.editing #ship-offer.open { display: flex; }
@@ -1274,6 +1307,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       <p class="lead where" id="welcome-where" hidden>You're previewing in a browser. When the layout is ready, add <code>StayOnTarget.html</code> to OBS as a Browser source; it is transparent there.</p>
     </div>
     <div class="mid" id="welcome-mid">
+      <p class="wstep" id="welcome-step">Step 1 of 2 &middot; Bind Your Inputs</p>
       <div id="welcome-game">
         <h3 class="wq" id="welcome-game-title">What kind of game are you showing?</h3>
         <div class="presets games" id="welcome-games" role="group" aria-labelledby="welcome-game-title"></div>
@@ -1284,10 +1318,6 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       <div class="presets inputs" id="welcome-presets" role="group" aria-labelledby="welcome-hw-title"></div>
       <div class="go-row"><p class="wsub" id="welcome-hw-sub"><span id="welcome-sum" aria-live="polite"></span> <span id="welcome-game-picked" hidden><span id="welcome-game-now"></span> <button type="button" class="text" id="welcome-game-change" title="Pick another kind of game">Change</button></span></p>
         <button type="button" class="primary" id="welcome-go" disabled>Set Up These Inputs</button></div>
-      <div id="welcome-ships-wrap">
-      <div class="trow"><h3 class="wq" id="welcome-ships-title">Ship Layouts</h3><p class="wsub tsub" id="welcome-ships-hint"></p></div>
-      <div class="go-row"><button type="button" class="primary" id="welcome-ships-go" data-welcome="ships">Start With a Ship Layout</button></div>
-      </div>
       </div>
     </div>
     <div class="foot">
@@ -1300,7 +1330,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 <svg id="ship-rings" aria-hidden="true" focusable="false"><defs><filter id="ring-sel" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="foc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-sel-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMorphology in="a" operator="dilate" radius="4" result="d1"/><feFlood class="foc" result="c1"/><feComposite in="c1" in2="d1" operator="in" result="k1"/><feComposite in="k1" in2="a" operator="out" result="r1"/><feMerge><feMergeNode in="r1"/><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
 <div id="ships" role="dialog" aria-modal="true" aria-labelledby="ships-title">
   <div class="dialog paper pinned">
-    <div class="head"><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p>
+    <div class="head"><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p><p class="hint small" id="ships-auto" hidden></p>
       <input type="search" id="ships-find" placeholder="Find a ship or maker" aria-label="Find a ship or maker" autocomplete="off"></div>
     <div class="mid" id="ships-mid"><div class="ship-groups" id="ships-list" role="group" aria-labelledby="ships-title"></div><div id="ships-step"></div></div>
     <div class="foot"><span id="ships-count" role="status"></span><span class="btns"><button type="button" data-ships="close">Cancel</button><button type="button" data-ships="back" hidden>Back</button><button type="button" class="primary" data-ships="next" hidden>Next</button></span></div>
@@ -1372,6 +1402,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <div class="foot"><button data-confirm="no">Cancel</button><button class="danger solid" data-confirm="yes"></button></div>
   </div>
 </div>
+<div id="link-note" class="paper" role="status" hidden></div>
 <div id="ship-offer" class="paper" role="status"><span id="ship-offer-text"></span><button class="primary" data-offer="load" hidden>Load Layout</button><button class="primary" data-offer="choose">Choose Ship</button><button data-offer="no">Not Now</button></div>
 <div id="save-copy" role="dialog" aria-modal="true" aria-labelledby="save-copy-title" aria-describedby="save-copy-steps">
   <div class="dialog paper">
@@ -1437,6 +1468,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <span class="tb-pair"><button data-act="capture" id="capture-btn" title="Puts a picture of your game behind the editor: from the game window, OBS or a pasted screenshot (C)" aria-keyshortcuts="C">Capture<span class="wide">&nbsp;Cockpit</span></button><button data-act="bg-menu" id="bg-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="bg-menu" aria-label="Cockpit background options" title="Live view, sample cockpits and your own screenshot">▾</button></span>
     <button data-act="profiles" id="profile-btn" title="Switch profiles, start one from a template, share and back up"><span>Profile:</span><b id="profile-name"></b></button>
     <button data-act="review" id="heat-btn" title="Session heatmap and what it says about your flying">Review</button>
+    <span id="link-chip" class="link-chip" role="status" title="Ship Detection: what Star Citizen telemetry says now" hidden></span>
     <span class="divider"></span>
     <button data-act="settings" class="quiet" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg><span>Settings</span></button>
     <button data-act="help" class="quiet" title="Keyboard shortcuts and how-tos (?)" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01"/></svg><span>Help</span></button>
@@ -1683,6 +1715,9 @@ try {
 } catch (e) {}
 const SNAP_PX = 6;                            // smart-guide snap distance, screen pixels
 const DESIGN_W = 1920, DESIGN_H = 1080;       // the canvas layouts are designed on
+// Stay On Target In-Game (ingame/): the same page in a transparent, click-through window over the game, without OBS.
+// The app opens it with ?ingame and gives it window.ipc. var: read by functions that can run before the boot code.
+var IN_GAME = new URLSearchParams(location.search).has("ingame") && !!(window.ipc && window.ipc.postMessage);
 const BASE_FONT_PX = 16;                      // the editor's rem at 100% (html font-size in the CSS): Verseglass tokens are px ÷ 16
 const PLACE_GAP = 16, CASCADE = 24;           // px between placed widgets; offset for a copy or a widget on another's spot
 const DEFAULT_SETTINGS = { scaleMode: "auto", scale: 1, uiScale: "auto", background: "transparent", bgColor: "#00ff00",
@@ -1776,7 +1811,7 @@ const el = (tag, props = {}, ...kids) => {
 const uid = () => Math.random().toString(36).slice(2, 9);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function toast(msg, ms = 2200) {
-  if (shipPreview) return;
+  if (shipPreview || (linkQuiet && !editing)) return;
   const t = $("#toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
@@ -2585,7 +2620,7 @@ function setupWords(pr) {
   return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
 }
 function addPreset(id, { look = SHIP_LOOK_DEFAULT } = {}) {
-  let pr = typeof id === "object" ? id : [...PRESETS, ...SHIP_TEMPLATES].find(o => o.id === id); if (!pr) return;
+  let pr = typeof id === "object" ? id : [...PRESETS, ...ALL_SHIP_TEMPLATES].find(o => o.id === id); if (!pr) return;
   closeWizard();
   // A ship layout brings its own keep-clear zones, so it never takes over a profile whose zones the pilot drew.
   const empty = !profile.widgets.length && !(pr.zones && zonesOf().length), from = profile.widgets, fromName = activeLayout().name;
@@ -2673,7 +2708,6 @@ const PRESET_SUBTLE = { stick: { box: 72 }, throttle: { bw: 12, bh: 72, cd: 40 }
 // Only ships whose name was read from the game's own ship menu, or given by AdobeWan (Sabre Raven EX, Perseus), are here.
 // The home screen's Ship Layouts take the place of the old Cockpit Layouts (AdobeWan, 2026-12-17: "Start with a ship
 // layout"). Its button opens the one Ships window, the same list as Ship Layouts on the toolbar (S).
-const WELCOME_SHIPS_HINT = "Star Citizen cockpits, by maker, with the widgets already placed around each ship's own screens. Later, Ship Layouts on the toolbar (S) opens the same list.";
 const SHIPS_HINT = "Star Citizen cockpits, by maker. Each places its widgets around that ship's own screens, in its maker's colors and border. Switch its Look (Projection, Panel, Minimalist) on the ship's group in Layers.";
 // The formation (AdobeWan, 2026-12-15): a tight group read top to bottom: the Roll arc centered, the Strafe and
 // Pitch / Yaw sticks side by side, the Throttle bar centered under them, FORM_GAP between the input areas (the arc,
@@ -2732,9 +2766,10 @@ function dressFormation(ws) {
 // the sticks out to either side of the crosshair. Projection has its own boxes (shipProjBoxes).
 const LOOK_IDS = ["panel", "minimal", "proj"];
 const LOOK_NAMES = { panel: "Instrument Panel", minimal: "Minimalist", proj: "Projection" };
-// The look a ship layout starts in (AdobeWan, 2026-12-17: "Make Projection the default look as it looks more natural
-// in the cockpit"). The Look switch on the ship's group in Layers changes it.
-const SHIP_LOOK_DEFAULT = "proj";
+// The look a ship layout starts in. Instrument Panel since AdobeWan, 2026-12-19: with head tracking the cockpit moves
+// and Projection's widgets stay put, so they drift off their emitters (Projection was the default from 2026-12-17).
+// The Look switch on the ship's group in Layers changes it.
+const SHIP_LOOK_DEFAULT = "panel";
 const MIN_STICK = 80, MIN_SPREAD = 180;   // Minimalist: stick size, and each stick's center this far either side of the crosshair
 // The three arrangements of the ship layouts spec (2026-12-18), on the 1920 x 1080 baseline, 8 px between widgets:
 // Row: stick, Roll over Throttle in one plate (two rows of one box, the height of the sticks), stick. Sticks 64, the
@@ -2766,7 +2801,7 @@ function stackBoxes(cx, bottom, S = 56) {
 }
 function shipLookBoxes(pr, look) {
   const L = pr.look, cx = hudCx(pr), cy = L.cy ?? 540, B = L.B ?? 1056, b = { pos: { strafe: "l", flight: "r", roll: "c", thr: "c" } };
-  if (L.row) { const p = L.row; Object.assign(b, rowBoxes(cx, p.y + p.S, ROW, p.gap || 0)); }
+  if (L.row) { const p = L.row; Object.assign(b, rowBoxes(cx, p.y + p.S, p.size ? { S: p.size, W: p.size + 24 } : ROW, p.gap || 0)); }   // size: a smaller Row where the cockpit has less room (sticks size x size, plates size + 24 wide)
   else if (L.cols) { const p = L.cols; Object.assign(b, pairBoxes(p.lx, p.rx, p.sy + p.S)); b.pos.roll = "l"; b.pos.thr = "r"; }
   else if (L.bucc) { const p = L.bucc; Object.assign(b, rowBoxes(cx, look === "minimal" ? p.ry + 40 : p.y + 56)); }
   else if (L.split && L.native) { const p = L.split, S = p.stick; Object.assign(b, { strafe: [p.lx - S / 2, p.bottom - S, S, S], flight: [p.rx - S / 2, p.bottom - S, S, S] }); }   // the Corsair: sticks flank its gauges
@@ -2970,7 +3005,7 @@ function shipLookWidgets(pr, look) {
 // The Look switch (on the ship's group in Layers): the active ship layout's widgets in another look. Each widget of the new look takes
 // the binding of the one doing the same job (Strafe, Pitch / Yaw, Roll, Throttle), so nothing has to be bound again.
 // The pilot's own changes to the old widgets don't carry over; Undo puts them back.
-const shipOf = e => e && e.preset && SHIP_TEMPLATES.find(t => t.id === e.preset) || null;
+const shipOf = e => e && e.preset && ALL_SHIP_TEMPLATES.find(t => t.id === e.preset) || null;
 // The four widgets a ship look lays out, found by their job (not by the exact set, so a pilot's own added widgets
 // don't hide them). Anything else on the profile is the pilot's and a Look switch keeps it as it is.
 function lookRoles(ws) {
@@ -3017,7 +3052,7 @@ function shipRolesIn(ws) {
 }
 function resetToShipLayout(ws) {
   const r = shipRolesIn(ws); if (!r) return false;
-  const tpl = lookRoles(shipLookWidgets(r.pr, r.look)), C = canvasSize();
+  const tpl = lookRoles(shipLookWidgets(r.pr, r.look));
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
     const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group };
@@ -3025,7 +3060,7 @@ function resetToShipLayout(ws) {
     Object.assign(w, newWidgetBase(), t, keep); copyBinding(was, w);
     refreshWidget(w);
     const p = lookSpot(w, box); w.x = p.x; w.y = p.y; positionWidget(w);
-    if (aim) aimBaseAt(w, aim.x * C.w / DESIGN_W, aim.y * C.h / DESIGN_H);
+    if (aim) aimBaseAt(w, cockpitX(aim.x / DESIGN_W), cockpitY(aim.y / DESIGN_H));
   }
   saveStep(); renderPanel(); syncSelectionClasses();
   toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${r.pr.name} ${LOOK_NAMES[r.look]} layout.`);
@@ -3053,11 +3088,20 @@ function buildShipLook(pr, look, extras = [], old = {}) {
   rebuildAll(); placeShipLook(fresh, boxes, aims);
   return fresh;
 }
-// Where a look's box puts a widget on this canvas: the box's center scales with the screen, the widget's size stays,
-// and it stays on the screen.
+// Ship layouts, their emitters and beams are measured on 16:9 cockpit pictures at 1920 x 1080. On a wider screen
+// (3440 x 1440, 5120 x 1440) the game draws the cockpit the same height and shows more view at the sides, so a 16:9 spot
+// maps onto the 16:9 area in the middle of the canvas instead of being stretched across it (a screen taller than 16:9
+// gets the same area, centered up and down). On a 16:9 screen, any resolution, this is the 1920 x 1080 canvas itself.
+function cockpitArea() {
+  const C = canvasSize(), k = Math.min(C.w / DESIGN_W, C.h / DESIGN_H);
+  return { k, x: (C.w - DESIGN_W * k) / 2, y: (C.h - DESIGN_H * k) / 2, w: DESIGN_W * k, h: DESIGN_H * k };
+}
+const cockpitX = f => { const A = cockpitArea(); return A.x + f * A.w; }, cockpitY = f => { const A = cockpitArea(); return A.y + f * A.h; };
+// Where a look's box puts a widget on this canvas: the box's center maps onto the cockpit area, the widget's size
+// stays, and it stays on the screen.
 function lookSpot(w, t) {
-  const C = canvasSize(), fx = C.w / DESIGN_W, fy = C.h / DESIGN_H, r = boxOf(w), bw = r.w || t.w, bh = r.h || t.h;
-  return { x: Math.round(clamp((t.x + t.w / 2) * fx - bw / 2, 0, Math.max(0, C.w - bw))), y: Math.round(clamp((t.y + t.h / 2) * fy - bh / 2, 0, Math.max(0, C.h - bh))) };
+  const C = canvasSize(), A = cockpitArea(), r = boxOf(w), bw = r.w || t.w, bh = r.h || t.h;
+  return { x: Math.round(clamp(A.x + (t.x + t.w / 2) * A.k - bw / 2, 0, Math.max(0, C.w - bw))), y: Math.round(clamp(A.y + (t.y + t.h / 2) * A.k - bh / 2, 0, Math.max(0, C.h - bh))) };
 }
 // Puts a ship layout's widgets where its look's boxes are, on this canvas: each box's center scales with the screen,
 // its size stays, and it stays on the screen (a ship layout may sit below the safe margin, down to the edge).
@@ -3067,8 +3111,7 @@ function placeShipLook(ws, boxes, aims = []) {
     const p = lookSpot(w, t); w.x = p.x; w.y = p.y;
     positionWidget(w);
   });
-  const C = canvasSize();
-  ws.forEach((w, i) => { const a = aims[i]; if (a) aimBaseAt(w, a.x * C.w / DESIGN_W, a.y * C.h / DESIGN_H); });
+  ws.forEach((w, i) => { const a = aims[i]; if (a) aimBaseAt(w, cockpitX(a.x / DESIGN_W), cockpitY(a.y / DESIGN_H)); });
 }
 // Moves a projected widget's base (Projector > Move left or right, Move up or down) so its rays start at x, y on the
 // canvas: a ship's own emitter, or the one base a group shares.
@@ -3177,7 +3220,7 @@ const SHIP_LOOKS = [
   { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {light: "#55ede3", sh: 0.52, row: {y: 960, S: 56}} },
   { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {light: "#55ede3", sh: 0.53, row: {y: 980, S: 56, ev: [960, 946]}} },
   { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {light: "#77a2d4", sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
-  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#77a2d4", sh: 0.37, row: {y: 556, S: 80}} },   // one Row above the speed and boost readouts, no beam: the only light in reach is inside the radar
+  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#77a2d4", sh: 0.37, row: {y: 724, S: 64, size: 64}} },   // one smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons, no beam (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
   { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
   { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 880, S: 56, ev: [960, 790]}} },
   { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {light: "#77a2d4", sh: 0.45, row: {y: 1024, S: 48, ev: [960, 870]}} },
@@ -3194,7 +3237,7 @@ const SHIP_LOOKS = [
   { id: "ship-rsi-scorpius", name: "RSI Scorpius", theme: "rsi", gen: "classic", look: {S: 80, light: "#7884f2", sh: 0.25, gs: 2.5, hw: "#171b26", pj: {y: 948, S: 56}, em: {k: "real", at: [960, 1032]}} },
   { id: "ship-rsi-zeus-mk-ii-cl", name: "RSI Zeus Mk II CL", theme: "rsi", gen: "legacy", look: {light: "#aeb4d3", sh: 0.33, row: {y: 1024, S: 48}} }
 ];
-const SHIP_TEMPLATES = SHIP_LOOKS.map(o => {
+function shipTemplate(o) {
   const zones = (SHIP_ZONES[o.id] || []).map(([x, y, w, h]) => ({ x, y, w, h }));
   const pr = { ...o, template: true, ship: true, hint: (MFG_THEMES.find(t => t.id === o.theme) || {}).name || "", zones };
   pr.widgets = shipLookWidgets(pr, "panel");
@@ -3202,7 +3245,26 @@ const SHIP_TEMPLATES = SHIP_LOOKS.map(o => {
   pr.y = Math.max(...pr.boxes.map(b => b.y + b.h));   // the group's bottom edge, where Choose Ship puts a pilot's own widgets
   for (const w of pr.widgets) delete w._b;
   return pr;
-});
+}
+const SHIP_TEMPLATES = SHIP_LOOKS.map(shipTemplate);
+// Safe layouts for flyable ships we have no cockpit capture of yet (AdobeWan, 2026-12-20: "For now, can you assign them
+// 'safe' presets that just anchor the branded widgets to the bottom"): the maker's style, one Row on the bottom edge,
+// HUD center assumed at 960. Used by Ship Detection only; they stay out of the Ships window until a capture gives them
+// a real layout.
+const SAFE_ROW = { y: 1000, S: 48 }, SAFE_LIGHT = { aegis: "#57aef5", anvil: "#39bba9", argo: "#f4ec8b", drake: "#f2be8f", esperia: "#f29071", gatac: "#7fa2f2", kruger: "#8bcff2", misc: "#55ede3", rsi: "#aeb4d3" };
+const SAFE_SHIPS = [
+  ["aegis", "Aegis Eclipse"], ["aegis", "Aegis Retaliator"], ["aegis", "Aegis Redeemer"], ["aegis", "Aegis Idris"],
+  ["anvil", "Anvil Carrack"], ["anvil", "Anvil Terrapin"], ["anvil", "Anvil Gladiator"], ["anvil", "Anvil F8C Lightning"],
+  ["anvil", "Anvil C8 Pisces"], ["anvil", "Anvil Hawk"],
+  ["argo", "ARGO MPUV"], ["argo", "ARGO SRV"], ["argo", "ARGO MOTH"],
+  ["drake", "Drake Herald"], ["drake", "Drake Marauder"],
+  ["kruger", "Kruger P-52 Merlin"], ["rsi", "RSI Polaris"], ["rsi", "RSI Apollo"], ["esperia", "Esperia Glaive"],
+  // In the game's data but newer than the first list (checked against the Star Citizen Wiki's vehicle data, 2026-12-20).
+  ["anvil", "Anvil Liberator"], ["gatac", "Gatac Tyilui"], ["kruger", "Kruger S-65 Stingray"], ["misc", "MISC Starlite"],
+  ["rsi", "RSI Galaxy"], ["rsi", "RSI Skylark"], ["esperia", "Vanduul Scythe"]
+].map(([theme, name]) => shipTemplate({ id: "ship-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, theme, safe: true,
+  look: { light: SAFE_LIGHT[theme], sh: 0.45, row: SAFE_ROW } }));
+const ALL_SHIP_TEMPLATES = [...SHIP_TEMPLATES, ...SAFE_SHIPS];
 // Which ship is this? After Capture Cockpit, the picture is compared with a small fingerprint of each cockpit in
 // SHIP_TEMPLATES (AdobeWan, 2026-12-15: "determine what ship it is and create a preset layout"). Nothing leaves the
 // page. A fingerprint is the shape of the lower part of the view (dash, MFDs, struts) with lighting taken out, plus
@@ -3352,6 +3414,7 @@ const shipAsked = new Set();
 async function offerShip(src) {
   const id = activeLayout().id;
   if (!editing || wiz || (gameType || "space") !== "space" || zonesOf().length || shipAsked.has(id)) return;
+  if (linkOn() && link.status === "connected" && link.seat) return;   // the game itself says which ship it is
   let guess; try { guess = await guessShip(src); } catch (e) { return; }
   if (!guess.top.length || guess.top[0].score < SIG_ASK || activeLayout().id !== id || wiz) return;
   shipAsked.add(id);
@@ -3369,6 +3432,12 @@ function hideShipOffer() { shipOffer = null; $("#ship-offer").classList.remove("
 $("#ship-offer").addEventListener("click", e => {
   const a = e.target.closest("[data-offer]"); if (!a || !shipOffer) return;
   const o = shipOffer; hideShipOffer();
+  if (o.link) {   // a Ship Detection offer (telemetry): Load takes the pilot's own layout for that ship
+    link.offer = null;
+    if (a.dataset.offer === "load" && o.link.ship) linkSwitch(o.link.ship);
+    else if (a.dataset.offer === "choose") openShips();
+    return;
+  }
   if (activeLayout().id !== o.id || wiz) return;
   if (a.dataset.offer === "choose") openShips({ guess: o.guess.top.map(t => t.ship.id) });
   else if (a.dataset.offer === "load") openShipLook(o.guess.top[0].ship.id);
@@ -3455,7 +3524,11 @@ function nextBinding(rest) {
   if (rest) wiz.rest = rest;
   return true;
 }
-function skipBinding() { const rest = wiz && wiz.rest; bindQueue.shift(); if (!nextBinding(rest)) { closeWizard(); queueDone(); } }
+// closeWizard() ends a first setup's two-step flow (layoutFork). Moving from one widget to the next inside Bind Inputs
+// is not the end of it, so these keep the flag across the close: without that, a first setup with more than one
+// widget never reached Step 2, Look and Feel (found walking the first run, 2026-12-20).
+function keepFork(fn) { const fork = layoutFork; fn(); return fork; }
+function skipBinding() { const rest = wiz && wiz.rest; bindQueue.shift(); if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(); } }
 // I Don't Use This: a setup names flight jobs (Up / Down, Roll...), and not every pilot flies every one on a control.
 // The widget leaves the layout (Ctrl+Z brings it back) and Bind Inputs goes on with the next one.
 function dropBinding() {
@@ -3463,7 +3536,7 @@ function dropBinding() {
   if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
   const said = w ? `Removed ${w.label || "the widget"}. Ctrl+Z brings it back.` : "";
-  if (!nextBinding(rest)) { closeWizard(); queueDone(said); return; }
+  if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(said); return; }
   if (said) toast(said);
 }
 // The end of Bind Inputs: every binding in one list, live, to check before streaming (see the review stage).
@@ -3580,6 +3653,25 @@ function forkToShip() {
   shipsWiz.mine = true;
   $("#ships-lead").textContent = "Pick your ship. Your bound widgets move into its layout, in its maker's colors; nothing needs binding again.";
 }
+// Let Telemetry Pick My Ship turns Ship Detection on through the same disclosure as Settings (Auto mode), then shows the setup
+// checklist, which ticks itself as Link and the game answer.
+async function lookFollow() {
+  if (!linkOn()) await linkSetSource("telemetry");
+  if (!linkOn() || !wiz || wiz.kind !== "look") return;   // Cancel on the disclosure: stay on Look and Feel
+  linkCfg.mode = "auto"; saveLink();
+  wiz = { kind: "follow" }; renderWiz();
+}
+function syncFollow() {
+  const list = $("#wiz-follow"); if (!list || !wiz || wiz.kind !== "follow") return;
+  const running = LINK_STATUS.has(link.status) || link.status === "version", live = link.status === "connected";
+  const row = (done, warn, text) => el("li", { class: done ? "ok" : warn ? "warn" : "" }, el("span", { class: "fl-m", "aria-hidden": "true" }, done ? "\u2713" : warn ? "!" : "\u2022"),
+    el("span", {}, text, done ? el("span", { class: "sr-only" }, " (done)") : null));
+  list.replaceChildren(
+    row(running, false, IN_GAME ? "Link is built into Stay On Target In-Game: nothing to start." : "Start StayOnTarget-Link.exe from the Stay On Target Link folder of your download. It sits in the tray by the clock."),
+    row(live, false, "In Star Citizen, open Options \u203a Comms, FOIP, VR & Head Tracking and set Game Telemetry to Yes."),
+    row(live, link.status === "passphrase", `Link reads the passphrase from the game. If it asks, copy it from that same options page, then right-click the tray icon \u203a ${IN_GAME ? "Paste Telemetry Passphrase" : "Paste Passphrase"}.`));
+  const st = $("#wiz-follow-status"); if (st) { st.textContent = running ? linkStatusLine() : ""; st.hidden = !running; }   // not running: the first row already says it
+}
 function startDeviceWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "device", stage: "type" }; renderWiz(); }
 function startButtonWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "button", stage: "press" }; renderWiz(); }
 function closeWizard() {
@@ -3667,9 +3759,9 @@ function finishRemap() {
     save();
   }
   const queued = bindQueue[0] === wiz.remap ? bindQueue.slice(1) : null, rest = wiz.rest, review = wiz.review;
-  closeWizard();
-  if (queued) { bindQueue = queued; if (nextBinding(rest)) return; if (w) queueDone(); return; }
-  if (review) return openReview();
+  const fork = keepFork(closeWizard);
+  if (queued) { bindQueue = queued; layoutFork = fork; if (nextBinding(rest)) return; if (w) queueDone(); return; }
+  if (review) { layoutFork = fork; return openReview(); }   // Rebind from Check Your Bindings goes back to it, still Step 1 of 2
   if (w) setSelection([w.id]);
   if (w && (d || key)) toast(`${w.label || "Widget"} now uses ${key ? "the " + keyLabel(key) + " key" : devName(d)}`);
 }
@@ -4312,7 +4404,7 @@ function drawBeams() {
   let o = `<defs><filter id="bm-s" filterUnits="userSpaceOnUse" x="0" y="0" width="${Math.ceil(C.w)}" height="${Math.ceil(C.h)}"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="bm-b"><feGaussianBlur stdDeviation="1.2"/></filter></defs>`;
   let n = 0;
   for (const w of ws) {
-    const b = boxOf(w), ax = w.beam.x * C.w, ay = w.beam.y * C.h, a0 = (w.beam.a ?? 30) / 100, c = w.accent || profile.settings.accent;
+    const b = boxOf(w), ax = cockpitX(w.beam.x), ay = cockpitY(w.beam.y), a0 = (w.beam.a ?? 30) / 100, c = w.accent || profile.settings.accent;
     if (!b.w || a0 <= 0) continue;
     // The facing edge: the bottom when the emitter is below the widget's middle, the top when above, a side when the
     // emitter is level with it.
@@ -4324,7 +4416,7 @@ function drawBeams() {
     o += `<circle cx="${ax}" cy="${ay}" r="1.6" fill="${hexA(c, 0.9)}"/>`;
   }
   for (const e of es) {
-    const x = e.x * C.w, y = e.y * C.h, hw = e.hw || "#3a3d43", g = [shadeHex(hw, 0.42), hw, shadeHex(hw, 1.45)], c = e.c || profile.settings.accent;
+    const x = cockpitX(e.x), y = cockpitY(e.y), kw = cockpitArea().w, hw = e.hw || "#3a3d43", g = [shadeHex(hw, 0.42), hw, shadeHex(hw, 1.45)], c = e.c || profile.settings.accent;
     if (e.k === "knobs") {
       // The Avenger Titan's three cylinder emitters, copied from the ones under its speed bars.
       o += `<linearGradient id="kb${n}" x1="0" x2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset=".32" stop-color="${g[2]}"/><stop offset=".6" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[0]}"/></linearGradient><ellipse cx="${x}" cy="${y + 1}" rx="30" ry="3.5" fill="rgba(0,0,0,.45)"/>`;
@@ -4332,13 +4424,13 @@ function drawBeams() {
       n++;
     } else if (e.k === "grille") {
       // A flush slotted grille in the dash's own metal (the Cutlass Black's side pockets).
-      const w = (e.w || 0.02) * C.w, x0 = x - w / 2;
+      const w = (e.w || 0.02) * kw, x0 = x - w / 2;
       o += `<rect x="${x0}" y="${y - 3}" width="${w}" height="6" rx="1" fill="${g[1]}"/><path d="M${x0 + 1} ${y - 3}H${x0 + w - 1}" stroke="${g[2]}" stroke-width="1" opacity=".8"/><path d="M${x0 + 1} ${y + 3}H${x0 + w - 1}" stroke="${g[0]}" stroke-width="1"/>`;
       for (let i = x0 + 4; i < x0 + w - 6; i += 6) o += `<rect x="${i}" y="${y - 1.5}" width="4" height="3" fill="${g[0]}"/>`;
       o += `<rect x="${x - 9}" y="${y - 1.5}" width="18" height="3" fill="${hexA(c, 0.75)}" filter="url(#bm-b)"/>`;
     } else if (e.k === "vent") {
       // A ship's own vent, lit: a soft line of light along it (no hardware drawn).
-      const w = (e.w || 0.07) * C.w; o += `<path d="M${x - w / 2} ${y}H${x + w / 2}" stroke="${hexA(c, 0.55)}" stroke-width="3" filter="url(#bm-b)"/>`;
+      const w = (e.w || 0.07) * kw; o += `<path d="M${x - w / 2} ${y}H${x + w / 2}" stroke="${hexA(c, 0.55)}" stroke-width="3" filter="url(#bm-b)"/>`;
     }
   }
   svg.innerHTML = o;
@@ -4519,8 +4611,28 @@ function positionWidget(w, size) {
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
   if (w.beam || profile.settings.emitters) queueBeams();
   if (rt.rig) { rt.rig.style.left = (w.x + rt.holoBox.x) + "px"; rt.rig.style.top = (w.y + rt.holoBox.y) + "px"; }   // the rig's insides are relative to the widget
-  queueZoneCheck();
+  queueZoneCheck(); queueCrisp();
 }
+// Widgets' drawings sit on whole device pixels. Layouts are on a 1920 x 1080 canvas scaled to the screen, so at 1440p
+// (x 1.333), 3440 x 1440 or 5120 x 1440 a widget at a whole canvas pixel lands a third of a screen pixel off, and its
+// drawing (already as many bitmap pixels as screen pixels) was resampled, soft and smeared. After a widget moves or
+// the screen changes, each canvas is nudged (the translate property) onto the screen's pixel grid; nothing runs per
+// frame, and a canvas inside a tilted widget is left alone.
+let crispRaf = 0;
+function snapCanvases() {
+  crispRaf = 0;
+  const d = devicePixelRatio || 1, k = d * overlayScale();
+  for (const c of document.querySelectorAll("#stage canvas")) {
+    if (!c.offsetWidth) continue;
+    c.style.translate = "";
+    const r = c.getBoundingClientRect();
+    if (Math.abs(r.width * d - c.width) > 0.05) continue;   // tilted or scaled: not a 1:1 bitmap, nothing to line up
+    const dx = Math.round(r.x * d) - r.x * d, dy = Math.round(r.y * d) - r.y * d;
+    if (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01) c.style.translate = `${(dx / k).toFixed(4)}px ${(dy / k).toFixed(4)}px`;
+  }
+}
+function queueCrisp() { if (!crispRaf) crispRaf = requestAnimationFrame(snapCanvases); }
+window.addEventListener("resize", queueCrisp);
 
 // Inner container sizes per widget type, before the Size multiplier. Users can override each.
 // Drawn pixels at Size 100%, all on the 4 px scale, measured from AdobeWan's own layout over the Star Citizen cockpit
@@ -5048,7 +5160,8 @@ function rebuildAll() {
   updateOffscreenNote();
   hasInputs = profile.widgets.some(w => w.type !== "label");
   hasMouse = profile.widgets.some(w => w.mouse);
-  wake(true); queueFab();
+  if (IN_GAME) inGameKeys();
+  queueCrisp(); wake(true); queueFab();
 }
 // ---------- moving a layout between screen shapes ----------
 // Positions are saved together with the canvas they were arranged on (settings.layoutW/H). When the
@@ -5539,7 +5652,9 @@ const IDLE_MS = 500, POLL_MS = 16;
 let movePending = false, drawnAt = 0;
 let rafId = 0, tickT = 0, passDue = true, redrawAll = true, hasInputs = false, idleT = 0, checkAt = 0, movedAt = 0;
 const obsState = { visible: true, active: true };
-const loopPaused = () => document.hidden || (!editing && (!obsState.visible || !obsState.active));
+// Hidden by Ship Detection (on foot, in a menu): nothing is drawn at all until it shows again.
+let linkHidden = false;
+const loopPaused = () => document.hidden || (!editing && (!obsState.visible || !obsState.active || linkHidden));
 const loopNeeded = () => passDue || (hasInputs && padList.length > 0) || mouseBusy() || (editing && !!wiz) || textQueue.length > 0 || perfPending();
 // all: repaint every widget on the next pass, not only those whose input changed.
 function wake(all) {
@@ -5600,6 +5715,7 @@ function frame(now, timed) {
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
   heatClock += dt;
   const padMoved = pollPads(), moved = mouseTick(dt) || padMoved;
+  if (padMoved) linkPadCheck();   // a bound Ship Detection button, only when a pad changed
   if (editing && wiz) wizardTick(connectedPads());
   heatTick = Math.floor(now / 250);   // heatmap repaints at 4 Hz, which is plenty
   const heatDue = showHeat && heatTick !== heatShown;
@@ -5608,7 +5724,9 @@ function frame(now, timed) {
   const check = now - checkAt >= 250;
   // Draw rate 30: input seen between passes waits for the next one, so OBS gets at most 30 new frames a second.
   movePending = movePending || moved;
-  const gapOk = profile.settings.fps !== 30 || now - drawnAt >= 1000 / 30 - 2;
+  // In-game the overlay draws at most 60 frames a second on any monitor, so a 240 Hz screen costs no more than 60 Hz.
+  const cap = profile.settings.fps === 30 ? 30 : IN_GAME ? 60 : 0;
+  const gapOk = !cap || now - drawnAt >= 1000 / cap - 2;
   if ((movePending && gapOk) || passDue || heatDue || check) {
     movePending = false; drawnAt = now;
     if (stepT) stepHolo(now);
@@ -5815,7 +5933,7 @@ function shipLookRow(r) {
   if (!pr || !f || f.group !== r.group) return null;
   const look = LOOK_IDS.includes(e.look) ? e.look : "panel";
   return el("div", { class: "look", role: "group", "aria-label": "Look for the " + groupName(r.group, r.ms.length) },
-    el("div", { class: "segs" }, ...["proj", "panel", "minimal"].map(k => el("button", { type: "button", "data-look-set": k, "aria-pressed": String(look === k), title: LOOK_TIPS[k] }, k === "panel" ? "Panel" : LOOK_NAMES[k]))),
+    el("div", { class: "segs" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look-set": k, "aria-pressed": String(look === k), title: LOOK_TIPS[k] }, k === "panel" ? "Panel" : LOOK_NAMES[k]))),
     el("p", {}, LOOK_SETS[look]), look === "proj" ? el("p", {}, PROJ_NOTE) : null, look === "minimal" ? hudDoDont() : null);
 }
 // The drawer opens and closes with its handle or Shift+L, and remembers which.
@@ -6419,6 +6537,8 @@ function setEditing(on) {
   wake(); queueFab();
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(false); }
   else { fitToolbar(); setTimeout(maybeTour, 0); }
+  linkOnEdit(on);
+  if (IN_GAME) inGameSay({ t: "edit", on });   // the app makes its window take the mouse, or click-through again
 }
 function addLabel() {
   const s = profile.settings;
@@ -7120,7 +7240,6 @@ function renderWelcomeGame() {
   $("#welcome-hw").hidden = !gameType;
   renderWelcomeInputs();
   // The ships themselves are listed in one place only, the Ships window (AdobeWan, 2026-12-17): here a pointer to it.
-  $("#welcome-ships-wrap").hidden = (gameType || "space") !== "space";   // ship layouts are Star Citizen's: none for another kind of game
 }
 function renderWelcomeInputs() {
   const box = $("#welcome-presets"), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.input || "n" + document.activeElement.dataset.sticks : null;
@@ -7150,9 +7269,9 @@ function openWelcome(mode = "new") {
   $("#welcome-lead").textContent = first ? WELCOME_LEAD : "A template starts a new profile with its widgets in place. The profiles you already have stay as they are.";
   $("#welcome-import-q").textContent = first ? "Already have a setup?" : "Have a profile file?";
   $("#welcome-btns-first").hidden = !first; $("#welcome-btns-new").hidden = first;
+  $("#welcome-step").hidden = !first;   // first setup is two steps: this one binds, Look and Feel follows Check Your Bindings
   $("#welcome-where").hidden = !first || !document.body.classList.contains("preview");   // in OBS the page is already where it belongs
   renderWelcomeGame();
-  $("#welcome-ships-hint").textContent = WELCOME_SHIPS_HINT;
   $("#welcome").classList.add("open"); $("#welcome-mid").scrollTop = 0;
   setTimeout(() => (gameType ? $("#welcome-presets button") : $("#welcome-games button")).focus(), 0);
 }
@@ -7238,7 +7357,7 @@ let shipsBack = null, shipsFor = null;
 // what is left to bind). Choose Ship after a capture (shipsFor) is one step: a pick applies the ship to this profile.
 const shipsWiz = { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, place: "new" };
 const LOOK_SETS = {
-  proj: "Projector on each widget, lit from the cockpit's own hardware; glass matched to the cockpit; sticks tilted back up to 10°.",
+  proj: "Projector on each widget, lit from the cockpit's own hardware; glass matched to the cockpit; sticks tilted back up to 10°. Best with head tracking off.",
   panel: "Flat plates in the maker's glass and border, Roll and Throttle in one plate between the sticks.",
   minimal: "Sticks beside the crosshair as faint marks, Roll and Throttle low in the middle. Pairs with the game's HUD off."
 };
@@ -7262,15 +7381,20 @@ function renderShips() {
     $("#ships-count").textContent = n === SHIP_TEMPLATES.length ? `${n} ships` : n ? `${n} of ${SHIP_TEMPLATES.length} ships` : "No ship by that name. Try the maker, such as Drake or Aegis.";
     setShipsNext(next, "Next"); next.disabled = !pr;
     $("#ships-title").textContent = shipsFor ? "Which Ship Is This?" : "Which Ship Do You Fly?";
+    // Manual or Telemetry, said where the pilot picks by hand. Settings › Ship Detection stays the only switch.
+    const auto = $("#ships-auto"); auto.hidden = !!shipsFor;
+    auto.textContent = linkOn() ? "Telemetry is picking your layouts: each ship's layout loads when you sit in it. A ship you pick here shows until you sit in another."
+      : "You're picking by hand. Or let Telemetry pick the right layout each time you change ships: Settings \u203a Ship Detection \u203a Pick Layouts: With Telemetry.";
     return;
   }
   const short = pr.name.replace(/^\S+\s+/, "");
+  $("#ships-auto").hidden = true;
   step.innerHTML = ""; $("#ships-count").textContent = st === "look" ? "Step 2 of " + (placeSteps() ? 3 : 2) : "Step 3 of 3";
   if (st === "look") {
     $("#ships-title").textContent = "Choose a Look for the " + short;
     $("#ships-lead").textContent = "The cockpit shows each look as you pick it. Each is a set of the widget settings you can change later; Look, on the ship's group in Layers, switches it.";
-    step.append(el("div", { class: "looks", role: "group", "aria-label": "Look" }, ...["proj", "panel", "minimal"].map(k => el("button", { type: "button", "data-look": k, "aria-pressed": String(shipsWiz.look === k) },
-      lookPreview(pr, k), el("b", {}, LOOK_NAMES[k], k === "proj" ? el("i", { class: "rec" }, " Recommended") : null), el("span", {}, LOOK_SETS[k])))));
+    step.append(el("div", { class: "looks", role: "group", "aria-label": "Look" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look": k, "aria-pressed": String(shipsWiz.look === k) },
+      lookPreview(pr, k), el("b", {}, LOOK_NAMES[k], k === SHIP_LOOK_DEFAULT ? el("i", { class: "rec" }, " Recommended") : null), el("span", {}, LOOK_SETS[k])))));
     setShipsNext(next, placeSteps() ? "Next" : "Place Layout"); next.disabled = false;
   } else {
     $("#ships-title").textContent = "Place the Layout";
@@ -7496,7 +7620,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "2.0.0-beta.2";
+const JOI_VERSION = "2.0.0";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build.
@@ -8756,10 +8880,31 @@ function renderWiz() {
       el("span", { html: `<svg viewBox="0 0 24 24">${it.icon}</svg>`, style: "display:contents" }), it.name, el("small", {}, it.hint)));
     b.append(g, noPad());
     actions(el("button", { onclick: () => { closeWizard(); $("#file-in").click(); } }, "Import a Profile Instead"));
+  } else if (wiz.kind === "look") {
+    // Step 2 of first setup: how the overlay is laid out. Let Telemetry Pick My Ship is ship layouts that change with the game;
+    // it turns on the same setting as Settings › Ship Detection (AdobeWan said go on 2026-12-20 to the two ways in).
+    // AdobeWan, 2026-12-20: "Need to be clearer that you can manually select your manufacturer/ship OR just let
+    // Telemetry pick the right layout for you." Each tile says Automatic or Manual, and the lead names both.
+    head(0, "Step 2 of 2 \u00b7 Look and Feel", "How Should Your Overlay Look?",
+      "Your inputs are bound. Start from a ship layout, picked for you by Star Citizen's telemetry or picked by you, or arrange your own. You can change this any time.");
+    const tile = (k, tag, name, text, fn) => el("button", { type: "button", class: "look-tile", "data-look": k, ...(k === "follow" ? { "data-autofocus": "" } : {}), onclick: fn },
+      el("small", { class: "lt-tag" }, tag), el("b", {}, name), el("span", {}, text));
+    b.append(el("div", { class: "look-tiles", role: "group", "aria-label": "Look and feel" },
+      tile("follow", "Automatic", "Let Telemetry Pick My Ship", `Each time you take a pilot seat, Star Citizen tells Stay On Target which ship it is, and your layout for that ship loads. Hides when you're on foot, in menus or in a gunner seat. ${IN_GAME ? "Stay On Target In-Game reads it, with Link built in." : "Needs Stay On Target Link, a small tray app."}`, lookFollow),
+      tile("ship", "Manual", "Choose My Ship", "Pick the manufacturer and ship yourself. Your widgets move into its layout, in its maker's colors, still bound. Switch ships any time with Ship Layouts (S).", forkToShip),
+      tile("own", "Manual", "Arrange My Own", "No ship layout: your widgets stay where setup put them, for you to place.", closeWizard)));
+    actions(el("button", { onclick: () => { wiz = { kind: "review" }; renderWiz(); } }, "Back"));
+  } else if (wiz.kind === "follow") {
+    head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
+      "Link reads your ship and seat from Star Citizen on this PC. Until it sees you take a pilot seat, pick a ship to start with; it takes over from there.");
+    b.append(el("ol", { class: "follow-list", id: "wiz-follow", "aria-label": "Ship Detection setup" }), el("p", { class: "hint small", id: "wiz-follow-status", role: "status" }));
+    actions(el("button", { onclick: () => { wiz = { kind: "look" }; renderWiz(); } }, "Back"),
+      el("button", { class: "primary", "data-autofocus": "", onclick: forkToShip }, "Pick a Starting Ship"));
+    syncFollow();
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
     const anyKey = ws.some(w => w.key), anyPad = ws.some(w => !w.key && !w.mouse);
-    head(0, "Bind Inputs", "Check Your Bindings", (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
+    head(0, layoutFork ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", "Check Your Bindings", (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
       + ": its row shows what the widget reads. Rebind any that are wrong, or that you set differently in the game.");
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
       "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front, so they won't show while you fly. Sticks, throttles and pedals do."));
@@ -8777,12 +8922,9 @@ function renderWiz() {
     }
     b.append(list);
     if (layoutFork) {
-      // The first setup ends on the layout question, here where the bindings are checked: Done keeps the widgets where
-      // setup put them, to place by hand; Start From a Ship Layout moves them into the ship's layout, still bound.
-      const n = ws.length;
-      b.append(el("div", { class: "fork", id: "wiz-fork" }, el("b", {}, "Next, Lay Them Out"),
-        el("span", {}, `Start from your ship's layout: pick the ship and a look, and your ${n === 1 ? "widget moves" : n + " widgets move"} into it in its maker's colors, still bound. Or press Done and place them yourself; Ship Layouts in the toolbar is there any time.`)));
-      actions(el("button", { onclick: closeWizard }, "Done"), el("button", { class: "primary", "data-autofocus": "", "data-fork": "ship", onclick: forkToShip }, "Start From a Ship Layout"));
+      // First setup is two steps (AdobeWan, 2026-12-20: "Step 1: Bind Your Inputs, Step 2: Look and Feel where those
+      // branching paths are chosen from"). Check Your Bindings ends step 1; Next opens Look and Feel.
+      actions(el("button", { class: "primary", "data-autofocus": "", "data-fork": "next", onclick: () => { wiz = { kind: "look" }; renderWiz(); } }, "Next"));
     } else actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
   } else if (wiz.stage === "bcheck") {
     head(...st(2, wiz.label || "Button/Key"), "Is This the Right Button?", wiz.key ? "Use This, or Try Again to pick another key." : "Press it again: the state below should follow it.");
@@ -9616,6 +9758,9 @@ function renderSettingsPanel(p) {
   p.append(el("h3", {}, "Settings"));
   p.append(el("div", { class: "hint small" }, "Looking for colors? They're in Theme, in the toolbar (T)."));
   const scope = name => p.append(el("div", { class: "fam", role: "presentation" }, name));
+  // Ship Detection first (AdobeWan, 2026-12-20: at the bottom of Settings it "is going to not be intuitive").
+  scope("Star Citizen");
+  renderShipDetection(p);
   scope("Editor");
   const lay = section(p, "Editing", { key: "s-edit" });
   toggleRow(lay, "Center lines", s, "centerLines", applySettings);
@@ -9723,6 +9868,30 @@ function renderReviewPanel(p) {
   p.append(el("div", { class: "hint small" }, "Orange is time at the stops, grey is time at rest. If an axis lives at full deflection, fly the same fight again with half the input and compare the replays: smaller, earlier corrections are what keep a target centered."));
 }
 
+// ---------- Stay On Target In-Game ----------
+// The app's window never has focus while the pilot flies, so the page hears no keys of its own: the app reads only the
+// keys the page's widgets show (inGameKeys sends that list) and passes their changes to sotInGame.keys. Ctrl+Alt+E in
+// the app opens the editor over the live game (sotInGame.edit); leaving it, by any way, tells the app to give the game
+// its focus back. Sticks, throttles and pedals come through the browser's own gamepad reading, as in OBS.
+function inGameSay(m) { if (IN_GAME) try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) { /* the app is closing */ } }
+let inGameSent = "";
+function inGameKeys() {
+  const codes = [...new Set(profile.widgets.filter(w => w.key).map(w => w.key))].sort(), k = codes.join(" ");
+  if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
+}
+if (IN_GAME) window.sotInGame = {
+  edit(on) { if (editing !== !!on) setEditing(!!on); },
+  keys(list) {
+    let ch = false;
+    for (const it of Array.isArray(list) ? list : []) {
+      const [code, down] = Array.isArray(it) ? it : [];
+      if (typeof code !== "string") continue;
+      if (down && !keysDown.has(code)) { keysDown.add(code); ch = true; } else if (!down && keysDown.delete(code)) ch = true;
+    }
+    if (ch) wake();
+  }
+};
+
 // ---------- boot ----------
 // OBS exposes window.obsstudio; anywhere else the page shows a dark preview. Add ?transparent to the
 // URL for other streaming apps that support transparency but don't identify themselves.
@@ -9748,8 +9917,413 @@ function queueSnap() { if (!snapRaf) snapRaf = requestAnimationFrame(snapWindows
 const snapObserver = new ResizeObserver(queueSnap);
 document.querySelectorAll(SNAP_SEL).forEach(e => snapObserver.observe(e));
 snapObserver.observe(document.documentElement);
-const IN_OBS = !!window.obsstudio || new URLSearchParams(location.search).has("transparent");
+// ---------- Ship Detection from Star Citizen telemetry (Stay On Target Link) ----------
+// Opt-in, off by default (build plan, 2026-12-19: https://claude.ai/artifact/JvktfsvZqpUCaEqdCkS66m). A small Windows
+// tray helper, Stay On Target Link, reads the game's own telemetry on this PC and tells this page only the ship and
+// the seat, over a WebSocket on this PC (never the network). The page connects only while Pick Layouts is With
+// Telemetry. Nothing here runs per frame: the helper sends a message only when the ship, the seat or the link changes,
+// and every reaction below is a timer or an event.
+// Settings > Ship Detection is the only way in. Its settings are shared by every profile (not saved in a profile), so
+// they keep working whichever ship's profile is active.
+const LINK_KEY = "joi.shipDetect", LINK_PORT = 2943, LINK_PROTO = 1;
+const LINK_SETTLE_SHOW = 1000, LINK_SETTLE_HIDE = 2000;   // a new ship holds 1 s before a switch; leaving a seat waits 2 s before hiding
+// Each situation and its Custom choices; the first choice of each is what Auto does, except where noted in LINK_AUTO.
+const LINK_SITUATIONS = [
+  ["pilot", "Pilot seat, ship with a layout", [["switch", "Switch Automatically"], ["offer", "Offer in the Editor"], ["none", "Do Nothing"]]],
+  ["nolayout", "Ship with no layout yet", [["keep", "Keep Current Layout"], ["offer", "Offer in the Editor"]]],
+  ["foot", "On foot", [["hide", "Hide"], ["show", "Keep Showing"]]],
+  ["menu", "Menus and loading", [["hide", "Hide"], ["show", "Keep Showing"]]],
+  ["crew", "Gunner or crew seat", [["hide", "Hide"], ["show", "Keep Showing"]]],   // Auto hides here (AdobeWan, 2026-12-19)
+  ["ground", "Ground vehicles", [["show", "Keep Showing"], ["hide", "Hide"]]]
+];
+const LINK_AUTO = { pilot: "switch", nolayout: "keep", foot: "hide", menu: "hide", crew: "hide", ground: "show" };
+// The three bindable actions (AdobeWan, 2026-12-19). Show Anyway is Insert by default: unbound in every Star Citizen
+// 4.10.2 default action map, alone or with a modifier. Keys are heard by the helper, because OBS hears no keys while the
+// game has focus; controller buttons are read here, through the same Gamepad API as the widgets.
+const LINK_ACTIONS = [
+  ["show", "Show Anyway", "Shows a hidden overlay; pressed again, hides it."],
+  ["load", "Load Offered Layout", "Takes a waiting \u201cship detected\u201d offer without opening the editor."],
+  ["pause", "Pause Ship Detection", "Keeps the current layout and visibility until pressed again."]
+];
+// Keys no Star Citizen 4.10.2 default action map binds (checked in the game's defaultProfile.xml, 2026-12-19).
+const LINK_FREE_KEYS = new Set(["Insert", "ScrollLock", "Pause", ...Array.from({ length: 12 }, (_, i) => "F" + (13 + i))]);
+const LINK_KEY_RE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9A-Za-z]+|F([1-9]|1[0-9]|2[0-4])|Insert|Delete|Home|End|PageUp|PageDown|ScrollLock|Pause|PrintScreen|Arrow(Up|Down|Left|Right)|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash)$/;
+function linkDefaults() {
+  return { on: false, agreed: false, mode: "auto", custom: { ...LINK_AUTO }, binds: { show: { key: "Insert" }, load: null, pause: null } };
+}
+// Read with the same care as a profile: anything unexpected falls back to the default for that field.
+function normalizeLink(raw) {
+  const d = linkDefaults(); if (!isObj(raw)) return d;
+  const o = { on: raw.on === true, agreed: raw.agreed === true, mode: raw.mode === "custom" ? "custom" : "auto", custom: { ...LINK_AUTO }, binds: { ...d.binds } };
+  if (!o.agreed) o.on = false;   // never on without the disclosure seen
+  if (isObj(raw.custom)) for (const [k, , opts] of LINK_SITUATIONS) if (opts.some(c => c[0] === raw.custom[k])) o.custom[k] = raw.custom[k];
+  if (isObj(raw.binds)) for (const [a] of LINK_ACTIONS) if (Object.hasOwn(raw.binds, a)) o.binds[a] = normalizeLinkBind(raw.binds[a]);
+  return o;
+}
+function normalizeLinkBind(b) {
+  if (!isObj(b)) return null;
+  if (typeof b.key === "string" && LINK_KEY_RE.test(b.key)) return { key: b.key };
+  if (typeof b.pad === "string" && b.pad.length <= 200 && Number.isInteger(b.b) && b.b >= 0 && b.b < 128)
+    return { pad: b.pad, nth: Number.isInteger(b.nth) && b.nth >= 0 && b.nth < 8 ? b.nth : 0, b: b.b };
+  return null;
+}
+let linkCfg = linkDefaults();
+try { linkCfg = normalizeLink(JSON.parse(localStorage.getItem(LINK_KEY) || "null")); } catch (e) {}
+function saveLink() { try { localStorage.setItem(LINK_KEY, JSON.stringify(linkCfg)); } catch (e) {} }
+
+// The situation a seat message describes. Pure, so it is tested without a game.
+//   seat: { state: "seated" | "foot" | "eva" | "menu", role: "pilot" | "gunner" | "crew" | "", cls, name, maker, vtype }
+function linkSituation(seat) {
+  if (!isObj(seat)) return null;
+  if (seat.state === "menu") return "menu";
+  if (seat.state !== "seated") return "foot";   // on foot or floating outside
+  if (seat.role === "gunner" || seat.role === "crew") return "crew";
+  if (!seat.cls && !seat.name) return seat.role === "pilot" ? "nolayout" : "foot";   // a chair, a bed: nothing to fly
+  if (seat.vtype && seat.vtype !== "spaceship") return "ground";
+  return shipForSeat(seat) ? "pilot" : "nolayout";
+}
+// What to do for a seat with these settings. Pure. Auto is a fixed set of the Custom choices, so both run through here.
+//   -> { situation, ship, layout: "switch" | "offer" | "keep" | "none", visible }
+function linkDecide(seat, cfg) {
+  const situation = linkSituation(seat); if (!situation) return null;
+  const choice = (cfg.mode === "custom" ? cfg.custom : LINK_AUTO)[situation];
+  const ship = situation === "pilot" ? shipForSeat(seat) : null;
+  if (situation === "pilot") return { situation, ship, layout: choice, visible: true };
+  if (situation === "nolayout") return { situation, ship: null, layout: choice === "offer" ? "offer" : "keep", visible: true };
+  return { situation, ship: null, layout: "keep", visible: choice !== "hide" };
+}
+// The game's internal class names start with a maker code (AEGS_Gladius, RSI_Aurora_MR). With the localized name and
+// maker they find the ship layout; a variant (Avenger Stalker, Cutlass Blue) finds its family's cockpit.
+const LINK_MAKERS = { AEGS: "aegis", ANVL: "anvil", ARGO: "argo", BANU: "banu", CNOU: "co", CRUS: "crusader", DRAK: "drake", ESPR: "esperia",
+  GAMA: "gatac", GRIN: "greys", KRIG: "kruger", MISC: "misc", MRAI: "mirai", ORIG: "origin", RSI: "rsi", XIAN: "aopoa", XNAA: "aopoa", TMBL: "tumbril" };
+const linkWords = s => String(s || "").toLowerCase().replace(/['\u2019.]/g, "").replace(/[^a-z0-9]+/g, " ").trim().split(" ").filter(Boolean);
+const LINK_MAKER_WORDS = { "aegis dynamics": "aegis", "roberts space industries": "rsi", "musashi industrial and starflight concern": "misc", "consolidated outland": "co",
+  "crusader industries": "crusader", "drake interplanetary": "drake", "anvil aerospace": "anvil", "origin jumpworks": "origin", "argo astronautics": "argo",
+  "kruger intergalactic": "kruger", "greycat industrial": "greys", "gatac manufacture": "gatac", "esperia": "esperia", "mirai": "mirai", "aopoa": "aopoa", "banu": "banu" };
+let linkShipIndex = null;
+// Variants share their family's layout, and so one profile (AdobeWan, 2026-12-20: "For telemetry purposes, group ships
+// by their variants", e.g. L-21 and L-22 Wolf, F7C and F7A Hornet Mk II, Avenger Titan / Stalker / Warlock, Sabre /
+// Comet / Raven / Raven EX). Read after an exact match, so a variant with a layout of its own keeps it.
+const SHIP_FAMILIES = [
+  ["ship-kruger-l-22-alpha-wolf", /\bwolf\b/], ["ship-anvil-f7a-hornet-mk-ii", /\bhornet\b/], ["ship-aegis-avenger-titan", /\bavenger\b/],
+  ["ship-aegis-sabre-raven-ex", /\bsabre\b/], ["ship-rsi-aurora-mk-i-mr", /\baurora\b/], ["ship-origin-325a", /\b(300i|315p|325a|350r)\b/],
+  ["ship-origin-125a", /\b(100i|125a|135c)\b/], ["ship-co-mustang-alpha", /\bmustang\b/], ["ship-drake-cutlass-black", /\bcutlass\b/],
+  ["ship-crusader-c2-hercules", /\bhercules\b/], ["ship-crusader-c1-spirit", /\bspirit\b/], ["ship-crusader-ares-star-fighter", /\b(ares|star fighter)\b/],
+  ["ship-aegis-vanguard-harbinger", /\bvanguard\b/], ["ship-rsi-constellation-mk-iv-taurus", /\bconstellation\b/], ["ship-misc-freelancer", /\bfreelancer\b/],
+  ["ship-misc-reliant-tana", /\breliant\b/], ["ship-misc-starfarer", /\bstarfarer\b/], ["ship-misc-starlancer-max", /\bstarlancer\b/],
+  ["ship-rsi-zeus-mk-ii-cl", /\bzeus\b/], ["ship-mirai-fury", /\bfury\b/], ["ship-mirai-razor", /\brazor\b/], ["ship-esperia-talon", /\btalon\b/],
+  ["ship-aegis-gladius", /\bgladius\b/], ["ship-drake-cutter", /\bcutter\b/], ["ship-origin-600i", /\b600i\b/], ["ship-anvil-c8-pisces", /\bpisces\b/], ["ship-argo-mpuv", /\bmpuv\b/], ["ship-rsi-apollo", /\bapollo\b/],
+  // Same cockpits (AdobeWan, 2026-12-20): the Caterpillar uses the Ironclad's command module, the Fortune is the Prospector's,
+  // the Valkyrie and the Asgard are very close to the Paladin's.
+  ["ship-drake-ironclad-command-module", /\b(caterpillar|command module)\b/], ["ship-anvil-f8c-lightning", /\blightning\b/],
+  ["ship-misc-prospector", /\bfortune\b/], ["ship-anvil-paladin", /\b(valkyrie|asgard)\b/],
+  ["ship-aegis-hammerhead", /\btiburon\b/], ["ship-rsi-mantis", /\bmeteor\b/]   // AdobeWan, 2026-12-20: variants of the Hammerhead and the Mantis
+];
+function shipForSeat(seat) {
+  if (!isObj(seat)) return null;
+  linkShipIndex ||= ALL_SHIP_TEMPLATES.filter(t => t.ship).map(t => ({ t, w: linkWords(t.name) }));
+  const cls = String(seat.cls || ""), code = cls.split("_")[0].toUpperCase();
+  const maker = LINK_MAKERS[code] || LINK_MAKER_WORDS[linkWords(seat.maker).join(" ")] || linkWords(seat.maker)[0] || "";
+  const have = new Set([...linkWords(seat.name), ...linkWords(cls.split("_").slice(1).join(" ")), maker]);
+  const full = linkShipIndex.filter(o => o.w.every(x => have.has(x)));
+  if (full.length) return full.sort((a, b) => b.w.length - a.w.length)[0].t;
+  const words = [...linkWords(seat.name), ...linkWords(cls.replace(/_/g, " "))].join(" ");
+  for (const [id, re] of SHIP_FAMILIES) if (re.test(words)) { const t = linkShipIndex.find(o => o.t.id === id); if (t) return t.t; }
+  // A variant: the maker and the model's first word (Avenger, Cutlass), when exactly one layout has them.
+  const fam = linkShipIndex.filter(o => o.w[0] === maker && o.w[1] && have.has(o.w[1]));
+  return fam.length === 1 ? fam[0].t : null;
+}
+
+// ---- runtime ----
+const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
+  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0 };
+let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
+const linkOn = () => linkCfg.on && linkCfg.agreed;
+function linkConnect() {
+  clearTimeout(link.retryT);
+  if (!linkOn() || link.ws) return;
+  setLinkStatus("looking");
+  let ws;
+  try { ws = new WebSocket(`ws://localhost:${LINK_PORT}`); } catch (e) { linkRetry(); return; }
+  link.ws = ws;
+  ws.onopen = () => { link.retry = 0; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); };
+  ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onerror = () => {};   // onclose follows
+}
+// Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
+function linkRetry() {
+  clearTimeout(link.retryT);
+  if (!linkOn()) return;
+  const ms = Math.min(30000, 1000 * 2 ** Math.min(link.retry++, 5));
+  link.retryT = setTimeout(linkConnect, ms);
+}
+function linkDisconnect() {
+  clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
+  const ws = link.ws; link.ws = null; link.helper = "";
+  if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
+  link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
+  linkSetHidden(false); setLinkStatus("off");
+}
+function linkSendKeys() {
+  const ws = link.ws; if (!ws || ws.readyState !== 1) return;
+  const keys = {}; for (const [a] of LINK_ACTIONS) { const b = linkCfg.binds[a]; keys[a] = b && b.key ? b.key : ""; }
+  ws.send(JSON.stringify({ t: "keys", keys }));
+}
+const LINK_STATUS = new Set(["waiting", "passphrase", "connected", "changed", "locked"]);
+function linkMessage(text) {
+  if (typeof text !== "string" || text.length > 4096) return;
+  let m; try { m = JSON.parse(text); } catch (e) { return; }
+  if (!isObj(m)) return;
+  if (m.t === "hello") {
+    link.helper = typeof m.ver === "string" ? m.ver.slice(0, 20) : "";
+    if (m.v !== LINK_PROTO) { setLinkStatus("version"); return; }
+    if (link.status === "looking") setLinkStatus("waiting");
+  } else if (m.t === "status" && LINK_STATUS.has(m.s)) {
+    setLinkStatus(m.s);
+    if (m.s !== "connected") linkSeat(null, true);
+  } else if (m.t === "seat") linkSeat(cleanSeat(m));
+  else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
+}
+const seatText = (v, n = 80) => typeof v === "string" ? [...v].filter(c => c >= " ").join("").slice(0, n) : "";
+function cleanSeat(m) {
+  const pick = (v, set) => set.includes(v) ? v : "";
+  return { state: pick(m.state, ["seated", "foot", "eva", "menu"]) || "foot", role: pick(m.role, ["pilot", "gunner", "crew"]), cls: seatText(m.cls), name: seatText(m.name),
+    maker: seatText(m.maker), vtype: pick(m.vtype, ["spaceship", "ground", "gravlev", "boat"]) };
+}
+// A seat message. The same seat again does nothing; a new one waits to settle, so climbing between seats or a
+// one-frame gap never flashes the overlay.
+function linkSeat(seat, gone) {
+  const same = JSON.stringify(seat) === JSON.stringify(link.seat);
+  if (same && !gone) return;
+  link.seat = seat; clearTimeout(link.settleT);
+  if (!seat) { link.decided = null; if (gone) linkSetHidden(false); syncLinkUi(); return; }   // no game: never leave the overlay hidden
+  if (link.paused) { syncLinkUi(); return; }
+  const d = linkDecide(seat, linkCfg); if (!d) return;
+  if (d.situation === "pilot" || d.situation === "nolayout" || d.situation === "ground") link.forceShow = false;   // taking a seat ends Show Anyway
+  link.settleT = setTimeout(() => linkApply(d), d.visible ? LINK_SETTLE_SHOW : LINK_SETTLE_HIDE);
+  syncLinkUi();
+}
+function linkApply(d) {
+  link.decided = d;
+  if (d.layout === "switch" && d.ship) {
+    if (editing) linkQueueOffer(d);   // never change the layout under the pilot's hands: in the editor it is an offer
+    else linkSwitch(d.ship);
+  } else if (d.layout === "offer") linkQueueOffer(d);
+  linkSetHidden(!d.visible);
+  syncLinkUi();
+}
+// Switch means the pilot's own profile for that ship: the first time, one is made from the ship layout with the
+// current profile's bindings (the same path as the Ships window); after that it is reopened, so edits stay. A ship
+// layout never overwrites a profile the pilot didn't make for that ship.
+function linkProfileFor(ship) { return profile.layouts.list.find(e => e.preset === ship.id) || null; }
+function linkSwitch(ship) {
+  const e = linkProfileFor(ship);
+  if (e && e.id === profile.layouts.active) return true;
+  if (!e && !roomForLayout()) return false;
+  linkQuiet = true;
+  document.body.classList.add("link-swap");   // a short fade, never a note on stream
+  try {
+    if (e) { closeWizard(); stashActive(); openLayout(e.id); saveStep(); if (editing) renderPanel(); }
+    else addPreset(ship.id, { look: SHIP_LOOK_DEFAULT });
+  } finally { linkQuiet = false; }
+  setTimeout(() => document.body.classList.remove("link-swap"), 40);
+  hideShipOffer();
+  return true;
+}
+// Offer in the Editor: the bar waits for the next time Edit Mode opens, because a pilot can't click OBS mid-flight.
+function linkQueueOffer(d) {
+  if (d.ship && linkProfileFor(d.ship) && linkProfileFor(d.ship).id === profile.layouts.active) { link.offer = null; return; }
+  link.offer = { ship: d.ship, name: d.ship ? d.ship.name : (link.seat && (link.seat.name || link.seat.cls)) || "This ship", layout: activeLayout().id };
+  if (editing) linkShowOffer();
+}
+function linkShowOffer() {
+  const o = link.offer; if (!o || !editing) return;
+  shipOffer = { link: o, id: activeLayout().id };
+  const load = $("#ship-offer [data-offer=load]"), choose = $("#ship-offer [data-offer=choose]");
+  load.hidden = !o.ship; choose.textContent = o.ship ? "Choose Another" : "Choose Ship"; choose.classList.toggle("primary", !o.ship);
+  $("#ship-offer-text").textContent = o.ship ? `${o.ship.name} detected. Load this layout?` : `${o.name} detected. There's no ship layout for it yet.`;
+  $("#ship-offer").classList.add("open");
+}
+function linkSetHidden(on) {
+  const hide = !!on && !link.forceShow && linkOn();
+  if (hide === link.hidden) { syncLinkUi(); return; }
+  link.hidden = linkHidden = hide;
+  document.body.classList.toggle("link-hidden", hide);
+  if (hide) linkWatchPads(); else { clearTimeout(link.padT); wake(true); }
+  syncLinkUi();
+}
+function linkAction(a) {
+  if (!linkOn()) return;
+  if (a === "show") {
+    if (link.forceShow) { link.forceShow = false; if (link.decided) linkSetHidden(!link.decided.visible); }
+    else if (link.hidden) { link.forceShow = true; linkSetHidden(false); }
+  } else if (a === "load") {
+    const o = link.offer; if (o && o.ship) { link.offer = null; hideShipOffer(); linkSwitch(o.ship); }
+  } else if (a === "pause") {
+    link.paused = !link.paused;
+    if (!link.paused && link.seat) { const s = link.seat; link.seat = null; linkSeat(s); }
+  }
+  syncLinkUi();
+}
+// Controller buttons for the actions. While the overlay shows, the draw loop already reads the pads; this only looks
+// at the bound buttons when a pad reported a change. While hidden the draw loop sleeps (no drawing at all), so a slow
+// check, ten times a second, listens for the bound buttons alone.
+const linkPadBound = () => linkOn() && LINK_ACTIONS.some(([a]) => linkCfg.binds[a] && linkCfg.binds[a].pad);
+function linkPadCheck() {
+  if (!linkPadBound()) return;
+  const raw = navigator.getGamepads ? navigator.getGamepads() : [];
+  for (const [a] of LINK_ACTIONS) {
+    const b = linkCfg.binds[a]; if (!b || !b.pad) continue;
+    const d = padList.find(o => o.key === b.pad && o.nth === b.nth), p = d && raw[d.slot], btn = p && p.buttons[b.b];
+    const down = !!(btn && (btn.pressed || btn.value > 0.5));
+    if (down && !link.padPressed[a]) linkAction(a);
+    link.padPressed[a] = down;
+  }
+}
+function linkWatchPads() {
+  clearTimeout(link.padT);
+  if (!link.hidden || editing || !linkPadBound()) return;
+  link.padT = setTimeout(() => { pollPads(); linkPadCheck(); linkWatchPads(); }, 100);
+}
+
+// ---- what the pilot sees ----
+const LINK_STATUS_TEXT = {
+  off: "Off. Ship layouts are found from a cockpit picture (Capture Cockpit).",
+  looking: "Looking for Stay On Target Link on this PC. Start StayOnTarget-Link.exe; it sits in the tray by the clock.",
+  waiting: "Stay On Target Link is running. Waiting for Star Citizen.",
+  passphrase: "Stay On Target Link needs the game's telemetry passphrase. In Star Citizen: Options \u203a Comms, FOIP, VR & Head Tracking, set Game Telemetry to Yes and copy the passphrase. Then right-click the tray icon \u203a Paste Passphrase.",
+  locked: "Star Citizen refused the passphrase for a moment. Trying again.",
+  changed: "Star Citizen's telemetry changed in a game update. Get the newest Stay On Target Link. Capture Cockpit still finds ship layouts meanwhile.",
+  version: "This Stay On Target Link is a different version from this overlay. Download both again from the same release.",
+  connected: "Connected to Star Citizen."
+};
+function setLinkStatus(s) { link.status = s; syncLinkUi(); }
+function seatSummary() {
+  const s = link.seat, sit = linkSituation(s); if (!s) return "";
+  const ship = s.name || s.cls;
+  return { pilot: `Flying the ${ship}`, nolayout: `Flying the ${ship} (no ship layout yet)`, ground: `Driving the ${ship}`, crew: `In a ${s.role || "crew"} seat${ship ? " of the " + ship : ""}`,
+    foot: s.state === "eva" ? "Floating outside" : "On foot", menu: "In a menu or loading" }[sit] || "";
+}
+function linkChipText() {
+  if (!linkOn()) return "";
+  if (link.status !== "connected") return { looking: "Link Not Running", waiting: "Waiting for Star Citizen", passphrase: "Link Needs Passphrase", changed: "Telemetry Changed", version: "Link Version Differs", locked: "Waiting for Star Citizen" }[link.status] || "";
+  if (link.paused) return "Ship Detection Paused";
+  const s = link.seat; if (!s) return "Connected";
+  return linkSituation(s) === "pilot" ? shipForSeat(s).name : seatSummary();
+}
+const bindText = b => !b ? "Not bound" : b.key ? keyName(b.key) : `${prettyName(b.pad)} button ${b.b + 1}`;
+function keyName(code) {
+  return ({ ScrollLock: "Scroll Lock", PageUp: "Page Up", PageDown: "Page Down", PrintScreen: "Print Screen" })[code]
+    || code.replace(/^Key/, "").replace(/^Digit/, "").replace(/^Numpad/, "Numpad ").replace(/^Arrow/, "Arrow ");
+}
+// The Edit Mode chip says what the link sees (status only, never a control); the note says when the overlay would be
+// hidden on stream right now. Edit Mode itself never hides.
+function syncLinkUi() {
+  const chip = $("#link-chip"), note = $("#link-note");
+  if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && link.status !== "connected"); }
+  if (note) {
+    const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : "";
+    const key = linkCfg.binds.show ? ` ${bindText(linkCfg.binds.show)} (Show Anyway) shows it.` : "";
+    note.textContent = why ? `Hidden on stream: ${why}.${key}` : "";
+    note.hidden = !why;
+    document.body.classList.toggle("link-hidden-edit", !!why);
+  }
+  const st = $("#link-status"); if (st) st.textContent = linkStatusLine();
+  syncFollow();
+}
+function linkStatusLine() {
+  if (!linkOn()) return LINK_STATUS_TEXT.off;
+  const base = LINK_STATUS_TEXT[link.status] || "";
+  if (link.status !== "connected") return base;
+  return [base, seatSummary(), link.paused ? "Paused." : ""].filter(Boolean).join(" ");
+}
+function linkOnEdit(on) {
+  if (on) { if (link.offer) linkShowOffer(); clearTimeout(link.padT); }
+  else linkWatchPads();
+  syncLinkUi();
+}
+
+// ---- Settings › Ship Detection ----
+function renderShipDetection(p) {
+  const sec = section(p, "Ship Detection", { key: "s-link", open: false, summary: linkOn() ? "Telemetry" : "Manual" });
+  const src = { get v() { return linkOn() ? "telemetry" : "screenshot"; }, set v(x) { linkSetSource(x); } };
+  choiceRow(sec, "Pick Layouts", src, "v", [["screenshot", "Manually", "You pick the maker and ship in Ship Layouts (S). Capture Cockpit can also guess the ship from a picture of your cockpit."],
+    ["telemetry", "With Telemetry", "Star Citizen's telemetry says which ship you sit in, and that ship's layout loads by itself. Stay On Target Link reads it on this PC."]], () => renderPanel());
+  sec.append(el("div", { class: "hint small", id: "link-status", role: "status" }, linkStatusLine()));
+  if (!linkOn()) { sec.append(linkShared()); return; }
+  choiceRow(sec, "Mode", linkCfg, "mode", [["auto", "Auto", "Switches to your layout for each ship and hides on foot, in menus and in gunner or crew seats. No prompts."],
+    ["custom", "Custom", "Pick what happens in each situation. Starts from Auto's choices."]], () => { saveLink(); linkReplay(); renderPanel(); });
+  if (linkCfg.mode === "custom") for (const [k, label, opts] of LINK_SITUATIONS)
+    choiceRow(sec, label, linkCfg.custom, k, opts, () => { saveLink(); linkReplay(); }, { wrap: true });
+  sec.append(el("h4", {}, "Controls"));
+  for (const [a, label, hint] of LINK_ACTIONS) sec.append(linkBindRow(a, label, hint));
+  sec.append(el("div", { class: "hint small" }, "Keys are heard by Stay On Target Link, so they work while the game has focus. Controller buttons are read by this overlay."));
+  sec.append(linkShared());
+}
+function linkShared() {
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name and your seat, from the game to this overlay, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+    + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
+}
+// Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
+async function linkSetSource(x) {
+  if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
+  if (!linkCfg.agreed) {
+    const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name and your seat to this overlay. "
+        + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
+        + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
+        + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
+    if (!ok) { renderPanel(); return; }
+    linkCfg.agreed = true;
+  }
+  linkCfg.on = true; saveLink(); link.retry = 0; linkConnect(); renderPanel();
+}
+// After a settings change, the current seat is decided again (it waits to settle like any change).
+function linkReplay() { if (link.seat) { const s = link.seat; link.seat = null; linkSeat(s); } }
+let linkListen = null;   // { action, button, stop }
+function linkBindRow(a, label, hint) {
+  const b = linkCfg.binds[a], listening = linkListen && linkListen.action === a;
+  const clash = !b ? "" : b.key ? (LINK_FREE_KEYS.has(b.key) ? "Free in Star Citizen's default binds." : "Star Citizen may use this key.") : "Star Citizen may also use this button.";
+  const btn = el("button", { type: "button", "aria-label": `${listening ? "Cancel" : b ? "Change" : "Bind"} ${label}`, onclick: () => listening ? linkStopListen() : linkStartListen(a) }, listening ? "Cancel" : b ? "Change" : "Bind");
+  return el("div", { class: "link-bind" },
+    el("div", { class: "lb-l" }, el("b", {}, label), el("small", {}, hint)),
+    el("div", { class: "lb-r" }, el("span", { class: "lb-v" + (b ? "" : " none") }, listening ? "Press a key or a controller button. Delete clears it." : bindText(b)), btn),
+    clash && !listening ? el("small", { class: "lb-c" }, clash) : null);
+}
+function linkStartListen(a) {
+  linkStopListen(false);
+  const was = {};
+  pollPads(); for (const d of padList) was[d.slot] = Array.from(d.pad.buttons, x => x.pressed);
+  const onKey = e => {
+    e.preventDefault(); e.stopPropagation();
+    if (e.repeat) return;
+    if (e.key === "Escape") return linkStopListen();
+    if (e.code === "Delete" || e.code === "Backspace") return linkSetBind(a, null);
+    if (LINK_KEY_RE.test(e.code)) linkSetBind(a, { key: e.code });
+  };
+  const t = setInterval(() => {
+    pollPads();
+    for (const d of padList) {
+      const prev = was[d.slot] || [], now = Array.from(d.pad.buttons, x => x.pressed);
+      const i = now.findIndex((v, j) => v && !prev[j]); was[d.slot] = now;
+      if (i >= 0) return linkSetBind(a, { pad: d.key, nth: d.nth, b: i });
+    }
+  }, 50);
+  window.addEventListener("keydown", onKey, true);
+  linkListen = { action: a, stop: () => { clearInterval(t); window.removeEventListener("keydown", onKey, true); } };
+  renderPanel();
+}
+function linkStopListen(render = true) { if (linkListen) { linkListen.stop(); linkListen = null; if (render) renderPanel(); } }
+function linkSetBind(a, b) {
+  linkCfg.binds[a] = b; saveLink(); linkSendKeys(); linkStopListen();
+}
+if (linkOn()) linkConnect();
+
+const IN_OBS = IN_GAME || !!window.obsstudio || new URLSearchParams(location.search).has("transparent");
 document.body.classList.toggle("preview", !IN_OBS);
+document.body.classList.toggle("ingame", IN_GAME);
+if (IN_GAME) inGameSay({ t: "ready" });
 $("#preview-edit").addEventListener("click", () => setEditing(true));
 showPreviewChip();
 try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }
