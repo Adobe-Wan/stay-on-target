@@ -145,7 +145,8 @@ async function twoSticks(app, page) {
   await page.evaluate(() => {
     closeWizard();
     const s = profile.widgets.find(o => o.label === "Strafe"), p = profile.widgets.find(o => o.label === "Pitch / Yaw");
-    for (const w of [s, p]) { delete w.showTitle; delete w.showValues; }   // a setup starts with names and values hidden
+    for (const w of [s, p]) { delete w.showTitle; delete w.showValues; }   // names on, values beside the gates (the labels move the gates in their boxes)
+    for (const w of profile.widgets) delete w.valueIn;   // a setup now shows values inside the input areas (2026-12-21); these tests pin the outside placements
     delete s.valueLayout; p.valueSide = "left"; s.x = 400; s.y = 300; p.x = 800; p.y = 520;
     profile.settings.gridSnap = false; rebuildAll(); save();
   });
@@ -239,7 +240,7 @@ test.describe("a stick's values hang off its gate", () => {
   test("the up / down value is level with the gate's middle on the side picked, and the left / right value is centered under it", async ({ app, page }) => {
     await app.open({ devices: THREE });
     await app.pickInputs("hosas");
-    await page.evaluate(() => { closeWizard(); for (const w of profile.widgets) { delete w.showTitle; delete w.showValues; } rebuildAll(); });   // a setup starts with names and values hidden
+    await page.evaluate(() => { closeWizard(); for (const w of profile.widgets) { delete w.showTitle; delete w.showValues; delete w.valueIn; } rebuildAll(); });   // names on, values along the axes outside the gate (a setup shows them inside since 2026-12-21)
     const read = () => page.evaluate(() => {
       const w = profile.widgets.find(o => o.label === "Pitch / Yaw"), root = runtime[w.id].root, r = e => e.getBoundingClientRect();
       const g = r(runtime[w.id].canvas), y = r(root.querySelector(".ycol")), x = r(root.querySelector(".xval"));

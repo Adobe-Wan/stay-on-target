@@ -132,3 +132,36 @@ async fn no_game_running_is_waiting() {
         if m["t"] == "status" && m["s"] == "waiting" && *hub.status.borrow() == Status::Waiting { break; }
     }
 }
+
+// The keycap widgets' keys (AdobeWan, 2026-12-21): only the keys the overlay asks for, up / down changes only, with
+// or without the game, and nothing once the overlay leaves.
+static W_DOWN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+#[tokio::test]
+async fn watched_keys_go_to_the_overlay_as_changes_only() {
+    use std::sync::atomic::Ordering;
+    let hub = Hub::new("127.0.0.1:9");   // no game: keys don't need it
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    // W follows W_DOWN; S, Space and every other key are always held, to prove only the watched list is reported.
+    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), |vk| if vk == b'W' as u16 { W_DOWN.load(Ordering::Relaxed) } else { vk != 0x20 }));
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let _hello = next(&mut ws).await;
+    ws.send(Message::Text(r#"{"t":"watch","codes":["KeyW","Space","Bogus"]}"#.into())).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    W_DOWN.store(true, Ordering::Relaxed);
+    let mut kd = Vec::new();
+    while kd.is_empty() {
+        let m = next(&mut ws).await;
+        if m["t"] == "kd" { kd.push(m); }
+    }
+    assert_eq!((kd[0]["c"].as_str(), kd[0]["d"].as_bool()), (Some("KeyW"), Some(true)));
+    W_DOWN.store(false, Ordering::Relaxed);
+    loop {
+        let m = next(&mut ws).await;
+        if m["t"] == "kd" { assert_eq!((m["c"].as_str(), m["d"].as_bool()), (Some("KeyW"), Some(false))); break; }
+    }
+    assert_eq!(hub.watched().len(), 2);
+    ws.close(None).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), async { while !hub.watched().is_empty() { tokio::time::sleep(Duration::from_millis(50)).await; } }).await.expect("nothing watched after the overlay leaves");
+}
