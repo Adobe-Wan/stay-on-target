@@ -57,7 +57,7 @@ test("every ship as built: the two sticks draw one square size, Roll and Throttl
 // apart, and the group mirrored on the cockpit's own HUD center.
 test("every ship, every look: a Row's Roll and Throttle are one plate, 8 px gaps, the group mirrored on the ship's HUD center", async ({ app, page }) => {
   await app.open({ query: "?edit" });
-  const all = await page.evaluate(() => SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => ({ name: pr.name + " / " + look, cx: hudCx(pr), free: !!(pr.look.cols || pr.look.pcols || pr.look.native),
+  const all = await page.evaluate(() => SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => ({ name: pr.name + " / " + look, cx: hudCx(pr), free: !!(pr.look.cols || pr.look.pcols || pr.look.native || (pr.look.row && pr.look.row.cx != null)),
     b: Object.fromEntries(shipLookWidgets(pr, look).map(w => [w.label, { ...w._b, join: w.frame && w.frame.join }])) }))));
   const bad = [];
   for (const { name, cx, free, b } of all) {

@@ -140,13 +140,27 @@ test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 
   await app.open({ query: "?edit" });
   const ships = Object.fromEntries((await page.evaluate(SHIPS_LIT)).map(s => [s.name, s]));
   const aims = n => ships[n].beams.filter(w => w.aim).map(w => Math.round(w.aim[1]));
-  expect(aims("Drake Buccaneer")).toEqual([]);   // no beam out of the middle of its radar screen
-  expect(aims("Origin 600i")).toEqual([]);
-  expect(aims("Origin M50")).toEqual([]);
-  for (const n of ["RSI Constellation Mk IV Taurus", "RSI Mantis", "RSI Perseus"]) expect(aims(n), n).toEqual([]);   // their rows sit above the radar
+  // Moved to the dash at the bottom edge later that day ("avoid having the widgets obscuring any of the 'window'"):
+  // lit from below the screen, never out of the radar screen.
+  for (const n of ["Drake Buccaneer", "Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"]) expect(aims(n), n).toEqual([1080, 1080, 1080, 1080]);
+  expect(aims("RSI Perseus")).toEqual([]);   // its row sits on the crossbar above the radar
   expect(aims("MISC Starlancer Max")).toEqual([888, 888, 888, 888]);   // the lit yellow strip on the dash
   expect(aims("MISC Hull B")).toEqual([868, 868, 868, 868]);
   expect(aims("Origin 325a")).toEqual([683, 683, 683, 683]);   // the amber lamp on the frame over the row
-  expect(aims("Kruger P-72 Archimedes")).toEqual([690, 690, 690, 690]);
+  expect(aims("Kruger P-72 Archimedes")).toEqual([1080, 1080, 1080, 1080]);
   for (const n of ["RSI Aurora Mk I MR", "RSI Scorpius"]) expect(aims(n).length, n).toBe(4);   // AdobeWan: these "look good", unchanged
+});
+
+// AdobeWan, 2026-12-21: "The hurricane they're still up by the crosshair. We want to avoid having the widgets obscuring
+// any of the 'window' - especially near the cockpit where players need to aim." These ships had their row over the
+// window; it now sits on the dash (or, with no dash in view, on the screen's bottom edge), well below where the pilot aims.
+const OFF_WINDOW = ["Aegis Hammerhead", "Anvil Hurricane", "AopoA Khartu-al", "AopoA San'tok.yai", "ARGO RAFT", "Banu Defender",
+  "C.O. Mustang Alpha", "Drake Buccaneer", "Drake Clipper", "Drake Cutlass Black", "Drake Cutter", "Drake Golem", "Drake Vulture",
+  "Drake Ironclad Command Module", "Esperia Blade", "Esperia Stinger", "Grey's Shiv", "Kruger P-72 Archimedes", "Mirai Fury",
+  "Mirai Guardian", "MISC Prospector", "MISC Reliant Tana", "Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"];
+test("AdobeWan's window rule of 2026-12-21: the ships whose row sat over the window now keep it low, on the dash or the bottom edge", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const tops = await page.evaluate(names => names.map(n => { const pr = SHIP_TEMPLATES.find(t => t.name === n);
+    return [n, Math.min(...["panel", "proj"].flatMap(look => shipLookWidgets(pr, look).map(w => w._b.y)))]; }), OFF_WINDOW);
+  expect(tops.filter(([, y]) => y < 780).map(([n, y]) => `${n}: top at ${y}`)).toEqual([]);
 });
