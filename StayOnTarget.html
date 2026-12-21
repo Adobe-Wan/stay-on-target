@@ -117,6 +117,16 @@ body.editing { background-color: #11161d; background-size: contain; background-r
 /* In-game: the live game is the background, in the editor too, so there is no cockpit picture to capture or show. */
 body.ingame, body.ingame.editing { background: transparent !important; }
 body.ingame .tb-pair:has(#capture-btn), body.ingame #preview-chip { display: none !important; }
+/* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in OBS, never in the editor. */
+#ingame-hint {
+  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(720px, calc(100vw - 32px));
+  padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-md); background: var(--vg-surface-glass-menu);
+  color: var(--vg-text-1); font: var(--vg-text-sm)/20px var(--vg-font-ui); text-align: center; pointer-events: none;
+  opacity: 0; transition: opacity var(--vg-duration-base) var(--vg-ease-out);
+}
+#ingame-hint b { color: var(--vg-text-accent); white-space: nowrap; }
+#ingame-hint.show { opacity: 1; }
+body.editing #ingame-hint { display: none; }
 body.bg-solid:not(.editing) { background: var(--bgcolor, #00ff00); }
 /* Opened in a normal browser (not OBS): dark preview instead of a blank white page. */
 body.preview:not(.editing):not(.bg-solid) { background: #0b1016; }
@@ -1493,6 +1503,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <input type="file" id="ref-in" accept="image/png,image/jpeg,image/webp" hidden>
 </div>
 <div id="toast" class="paper" role="status" aria-live="polite"></div>
+<div id="ingame-hint" role="status" aria-live="polite" hidden></div>
 <div id="drag-hint" class="paper" aria-hidden="true"><span class="snap">Hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd> to move freely, without snapping</span><span class="nosnap">Moving freely</span> · Arrow keys nudge 1 px, <kbd>Shift</kbd> + Arrow 10 px</div>
 
 <script>
@@ -1718,6 +1729,15 @@ const DESIGN_W = 1920, DESIGN_H = 1080;       // the canvas layouts are designed
 // Stay On Target In-Game (ingame/): the same page in a transparent, click-through window over the game, without OBS.
 // The app opens it with ?ingame and gives it window.ipc. var: read by functions that can run before the boot code.
 var IN_GAME = new URLSearchParams(location.search).has("ingame") && !!(window.ipc && window.ipc.postMessage);
+// In-Game, the app reads the controllers itself and hands them over through sotInGame.pads (WebView2's own Gamepad
+// API didn't list sticks or pedals in this window). Until the app's first list arrives, and for any controller only
+// the browser sees, the browser's own list is used. Installed here so every getGamepads() call in the page goes through it.
+var inGamePads = null;
+if (IN_GAME && navigator.getGamepads) {
+  const browserPads = navigator.getGamepads.bind(navigator);
+  window.sotInGameBrowserPads = browserPads;
+  Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => inGameMerge(browserPads()) });
+}
 const BASE_FONT_PX = 16;                      // the editor's rem at 100% (html font-size in the CSS): Verseglass tokens are px ÷ 16
 const PLACE_GAP = 16, CASCADE = 24;           // px between placed widgets; offset for a copy or a widget on another's spot
 const DEFAULT_SETTINGS = { scaleMode: "auto", scale: 1, uiScale: "auto", background: "transparent", bgColor: "#00ff00",
@@ -6538,7 +6558,8 @@ function setEditing(on) {
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(false); }
   else { fitToolbar(); setTimeout(maybeTour, 0); }
   linkOnEdit(on);
-  if (IN_GAME) inGameSay({ t: "edit", on });   // the app makes its window take the mouse, or click-through again
+  if (IN_GAME) inGameSay({ t: "edit", on });
+  if (IN_GAME && on) inGameHintEdited();   // the app makes its window take the mouse, or click-through again
 }
 function addLabel() {
   const s = profile.settings;
@@ -9872,15 +9893,86 @@ function renderReviewPanel(p) {
 // The app's window never has focus while the pilot flies, so the page hears no keys of its own: the app reads only the
 // keys the page's widgets show (inGameKeys sends that list) and passes their changes to sotInGame.keys. Ctrl+Alt+E in
 // the app opens the editor over the live game (sotInGame.edit); leaving it, by any way, tells the app to give the game
-// its focus back. Sticks, throttles and pedals come through the browser's own gamepad reading, as in OBS.
+// its focus back. Sticks, throttles and pedals: the app reads them (Raw Input and XInput, numbered as Chromium numbers
+// them, so a layout bound in OBS finds the same device, axes and buttons) and sends them to sotInGame.pads.
 function inGameSay(m) { if (IN_GAME) try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) { /* the app is closing */ } }
 let inGameSent = "";
 function inGameKeys() {
   const codes = [...new Set(profile.widgets.filter(w => w.key).map(w => w.key))].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
+// The app's controllers first (slots 0-7), then any the browser lists that the app doesn't (slot 8 + the browser's
+// index). Xbox-style pads come from the app through XInput, so the browser's standard-mapping copies are left out.
+function inGameMerge(own) {
+  if (!inGamePads) return own;
+  let out = null;
+  const xinput = inGamePads.some(p => p && p.mapping === "standard");
+  for (const p of own || []) {
+    if (!p || p.connected === false || (xinput && p.mapping === "standard")) continue;
+    const k = devKey(p.id);
+    if (inGamePads.some(q => q && devKey(q.id) === k)) continue;
+    if (!out) out = inGamePads.slice();
+    while (out.length < 8 + p.index) out.push(null);
+    out[8 + p.index] = p;
+  }
+  return out || inGamePads;
+}
+// Pressed the way Chromium counts an XInput trigger (over 30 of 255); HID buttons are 0 or 1.
+const IN_GAME_PRESS = 30 / 255;
+function inGameSetPads(list) {
+  const prev = inGamePads, next = [];
+  for (const d of Array.isArray(list) ? list : []) {
+    if (!d || typeof d.id !== "string" || !Number.isInteger(d.i) || d.i < 0 || d.i > 7) continue;
+    const old = prev && prev[d.i], seq = d.n | 0;
+    next[d.i] = {
+      id: d.id.slice(0, 256), index: d.i, connected: true, mapping: d.m === "standard" ? "standard" : "", seq,
+      // A pad's timestamp moves only when its inputs did, as the browser's do: the draw loop skips unmoved pads.
+      timestamp: old && old.id === d.id && old.seq === seq ? old.timestamp : performance.now(),
+      axes: (Array.isArray(d.a) ? d.a : []).slice(0, 16).map(v => +v || 0),
+      buttons: (Array.isArray(d.b) ? d.b : []).slice(0, 128).map(v => { v = +v || 0; return { pressed: v > IN_GAME_PRESS, touched: v > 0, value: v }; })
+    };
+  }
+  for (let i = 0; i < next.length; i++) if (!next[i]) next[i] = null;
+  const changed = !prev || prev.length !== next.length || next.some((p, i) => (p && p.id) !== (prev[i] && prev[i].id));
+  inGamePads = next;
+  if (changed) window.dispatchEvent(new Event(prev && prev.filter(Boolean).length > next.filter(Boolean).length ? "gamepaddisconnected" : "gamepadconnected"));
+  wake();
+}
+// Tray › Controller Report: the browser's own list, for the app to put beside what it reads itself.
+function inGameReport() {
+  const own = window.sotInGameBrowserPads ? Array.from(window.sotInGameBrowserPads()).filter(p => p && p.connected !== false) : [];
+  const lines = own.length ? own.map(p => `- ${p.id}: ${p.axes.length} axes, ${p.buttons.length} buttons (browser slot ${p.index + 1})`) : ["Lists no controllers."];
+  lines.push(inGamePads ? `The overlay is using the app's list: ${inGamePads.filter(Boolean).length} controller(s).` : "The app hasn't sent a list yet, so the overlay is using the browser's.");
+  inGameSay({ t: "report", lines });
+}
+// At launch the window is click-through, so it says how to start: until the first time the editor opens, and for
+// 12 seconds at each later launch. Always while the layout has no widgets yet.
+let inGameHintT = 0;
+function inGameHint() {
+  const h = $("#ingame-hint");
+  if (!IN_GAME || !h) return;
+  let fresh = true;
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); } catch (e) { /* storage off: say it all */ }
+  const empty = !(profile && profile.widgets.length);
+  h.innerHTML = empty || fresh
+    ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
+    : "Stay On Target In-Game is running. <b>Ctrl+Alt+E</b> edits your layout, <b>Ctrl+Alt+H</b> hides it.";
+  h.hidden = false;
+  requestAnimationFrame(() => h.classList.add("show"));
+  clearTimeout(inGameHintT);
+  if (!empty && !fresh) inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
+}
+function inGameHintEdited() {
+  if (!IN_GAME) return;
+  try { localStorage.setItem("sot.ingame.edited", "1"); } catch (e) { /* storage full or off: the hint just shows again */ }
+  clearTimeout(inGameHintT);
+  const h = $("#ingame-hint");
+  if (h) { h.classList.remove("show"); h.hidden = true; }
+}
 if (IN_GAME) window.sotInGame = {
   edit(on) { if (editing !== !!on) setEditing(!!on); },
+  pads: inGameSetPads,
+  report: inGameReport,
   keys(list) {
     let ch = false;
     for (const it of Array.isArray(list) ? list : []) {
@@ -10330,6 +10422,7 @@ try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }
 resetHistory();
 if (new URLSearchParams(location.search).has("edit")) setEditing(true);
 wake(true);
+if (IN_GAME && !editing) inGameHint();
 // First run (no saved setup and no profile.js): open the editor with the getting-started dialog.
 window.addEventListener("load", () => { if (firstRun && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) { setEditing(true); openWelcome("first"); } });
 </script>

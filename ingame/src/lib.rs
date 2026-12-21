@@ -8,6 +8,10 @@
 use serde_json::Value;
 use std::path::Path;
 
+pub mod pads;
+#[cfg(windows)]
+pub mod hid_win;
+
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The most keys the page may ask to be watched. A layout has a few keycaps; this only guards against a bad message.
@@ -85,6 +89,8 @@ pub enum FromPage {
     Keys(Vec<(String, u16)>),
     /// The page has loaded and its in-game hooks are ready.
     Ready,
+    /// The page's half of the Controller Report: what WebView2's own Gamepad API lists, one line per controller.
+    Report(Vec<String>),
 }
 
 /// Reads one page message. Anything unexpected is ignored: the page is ours, but the check costs nothing.
@@ -96,6 +102,9 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
     match v.get("t")?.as_str()? {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "ready" => Some(FromPage::Ready),
+        "report" => Some(FromPage::Report(
+            v.get("lines")?.as_array()?.iter().filter_map(Value::as_str).take(64).map(|l| l.chars().take(300).collect()).collect(),
+        )),
         "keys" => {
             let mut out: Vec<(String, u16)> = Vec::new();
             for c in v.get("codes")?.as_array()?.iter().filter_map(Value::as_str) {
@@ -214,6 +223,7 @@ mod tests {
             parse_page(r#"{"t":"keys","codes":["KeyW","KeyW","Space","MouseLeft","Nope",3]}"#),
             Some(FromPage::Keys(vec![("KeyW".into(), 0x57), ("Space".into(), 0x20), ("MouseLeft".into(), 0x01)]))
         );
+        assert_eq!(parse_page(r#"{"t":"report","lines":["a",2,"b"]}"#), Some(FromPage::Report(vec!["a".into(), "b".into()])));
         assert_eq!(parse_page("not json"), None);
         assert_eq!(parse_page(r#"{"t":"other"}"#), None);
         let many: Vec<String> = (0..200).map(|i| format!("\"F{}\"", i % 24 + 1)).collect();

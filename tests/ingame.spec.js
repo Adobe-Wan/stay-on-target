@@ -96,3 +96,91 @@ test.describe("ultrawide ship layout", () => {
     }
   });
 });
+
+// AdobeWan, 2026-12-21, on the 2.0.0 In-Game app: "When the .exe launches, everything clicks through it. We need to
+// tell the users to press Control+Alt+E to begin. After that, my Pedals and joysticks were not being detected by the
+// .exe." The app now reads the controllers itself and sends them to sotInGame.pads; the page shows a launch hint.
+const hostPad = (over = {}) => ({ i: 0, id: "VKBsim Gladiator EVO R (Vendor: 231d Product: 0200)", m: "", a: [0.5, -1, 0], b: [1, 0, 0], n: 1, ...over });
+
+test("controllers from the app: getGamepads lists them, numbered as the app sends them, and a new one is announced", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame" });
+  // Before the app's first list the browser's own list is used (nothing plugged in here).
+  expect(await page.evaluate(() => navigator.getGamepads().filter(Boolean).length)).toBe(0);
+  await page.evaluate(() => { window.__connected = 0; addEventListener("gamepadconnected", () => window.__connected++); });
+  await page.evaluate(p => sotInGame.pads([p, { i: 2, id: "Pedals (Vendor: 044f Product: b679)", a: [0, 0, -1], b: [], n: 1 }, { i: 9, id: "bad slot", a: [], b: [] }, "junk"]), hostPad());
+  const pads = await page.evaluate(() => navigator.getGamepads().map(p => p && { id: p.id, index: p.index, axes: p.axes, pressed: p.buttons.map(b => b.pressed) }));
+  expect(pads).toEqual([
+    { id: "VKBsim Gladiator EVO R (Vendor: 231d Product: 0200)", index: 0, axes: [0.5, -1, 0], pressed: [true, false, false] },
+    null,
+    { id: "Pedals (Vendor: 044f Product: b679)", index: 2, axes: [0, 0, -1], pressed: [] }
+  ]);
+  expect(await page.evaluate(() => window.__connected)).toBe(1);
+  // Keyed by vendor and product like any device, so a layout bound in OBS finds it.
+  expect(await page.evaluate(() => connectedPads().map(d => d.key))).toEqual(["231d:0200", "044f:b679"]);
+  // The timestamp moves only when that pad's inputs did, so the draw loop skips the ones that didn't.
+  const t0 = await page.evaluate(() => navigator.getGamepads().map(p => p && p.timestamp));
+  await page.waitForTimeout(20);
+  await page.evaluate(p => sotInGame.pads([p, { i: 2, id: "Pedals (Vendor: 044f Product: b679)", a: [0, 0, -1], b: [], n: 1 }]), hostPad({ a: [0.25, -1, 0], n: 2 }));
+  const t1 = await page.evaluate(() => navigator.getGamepads().map(p => p && p.timestamp));
+  expect(t1[0]).toBeGreaterThan(t0[0]);
+  expect(t1[2]).toBe(t0[2]);
+  // An empty list still means the app is reading: no controllers.
+  await page.evaluate(() => sotInGame.pads([]));
+  expect(await page.evaluate(() => navigator.getGamepads().filter(Boolean).length)).toBe(0);
+});
+
+test("a controller only the browser lists is kept after the app's, and the browser's Xbox copy is dropped", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", devices: [{ id: "Button Box (Vendor: 16c0 Product: 05ba)", axes: [0, 0], buttons: 8 }, { id: "Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b13)", mapping: "standard", axes: [0, 0, 0, 0], buttons: 17 }] });
+  await page.evaluate(p => sotInGame.pads([p, { i: 1, id: "Xbox 360 Controller (XInput STANDARD GAMEPAD)", m: "standard", a: [0, 0, 0, 0], b: Array(17).fill(0), n: 1 }]), hostPad());
+  const ids = await page.evaluate(() => navigator.getGamepads().map((p, i) => p && `${i}:${p.id}`).filter(Boolean));
+  expect(ids).toEqual(["0:VKBsim Gladiator EVO R (Vendor: 231d Product: 0200)", "1:Xbox 360 Controller (XInput STANDARD GAMEPAD)", "8:Button Box (Vendor: 16c0 Product: 05ba)"]);
+  // A device the app also reads isn't listed twice.
+  await page.evaluate(p => sotInGame.pads([p]), hostPad({ id: "Button Box (Vendor: 16c0 Product: 05ba)" }));
+  expect(await page.evaluate(() => navigator.getGamepads().filter(Boolean).length)).toBe(2);
+});
+
+test("a stick bound to a controller from the app moves with it", async ({ app, page }) => {
+  await fakeIpc(page);
+  const id = hostPad().id;
+  await app.open({ query: "?ingame", profile: { widgets: [{ id: "s1", type: "stick", x: 400, y: 300, label: "Stick", match: id, nth: 0, axes: { x: 0, y: 1 }, inv: {} }] } });
+  const vals = () => page.locator('.widget[data-id="s1"] .readout .val').allTextContents();
+  await page.evaluate(p => sotInGame.pads([p]), hostPad({ a: [0, 0, 0] }));
+  await app.frames(3);
+  const before = await vals();
+  await page.evaluate(p => sotInGame.pads([p]), hostPad({ a: [1, 0, 0], n: 2 }));
+  await app.frames(3);
+  const after = await vals();
+  expect(after).not.toEqual(before);
+  await expect(page.locator('.widget[data-id="s1"]')).not.toHaveClass(/offline/);
+});
+
+test("launch hint: says Ctrl+Alt+E until the editor first opens, then briefly at each launch; never in OBS", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: { widgets: [{ id: "s1", type: "stick", x: 400, y: 300, label: "Stick", match: hostPad().id, nth: 0, axes: { x: 0, y: 1 }, inv: {} }] } });
+  const hint = page.locator("#ingame-hint");
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText("Press Ctrl+Alt+E to set up your layout");
+  // The window is click-through: the hint never takes a click either.
+  expect(await hint.evaluate(e => getComputedStyle(e).pointerEvents)).toBe("none");
+  await page.evaluate(() => sotInGame.edit(true));
+  await expect(hint).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem("sot.ingame.edited"))).toBe("1");
+  await page.evaluate(() => sotInGame.edit(false));
+  await expect(hint).toBeHidden();
+  await app.reload("?ingame");
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText("Ctrl+Alt+E edits your layout");
+  await app.reload("");
+  await expect(hint).toBeHidden();
+});
+
+test("Controller Report: the page sends the browser's own list to the app", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", devices: [{ id: "Pedals (Vendor: 044f Product: b679)", axes: [0, 0, 0], buttons: 0 }] });
+  await page.evaluate(() => sotInGame.report());
+  const r = (await said(page)).filter(m => m.t === "report").at(-1);
+  expect(r.lines[0]).toContain("Pedals (Vendor: 044f Product: b679): 3 axes, 0 buttons");
+  expect(r.lines.at(-1)).toContain("using the browser's");
+});

@@ -145,6 +145,10 @@ Stay On Target In-Game puts the same overlay on **your own screen**, over Star C
 4. **First setup.** The first time, the editor opens for the same two-step setup as the OBS version: pick your inputs, bind them, then choose how it looks. See steps 3 to 6 of [Set up in OBS](#set-up-in-obs).
 5. **Fly.** Press **Ctrl+Alt+E** (or **Done**) to leave the editor and give the game its mouse back.
 
+**The overlay is click-through, so press Ctrl+Alt+E to begin.** Your mouse and keyboard go to whatever is behind the overlay, so you can't click it until you press **Ctrl+Alt+E**. A note at the top of the screen says so each time the app starts.
+
+**A stick or pedal doesn't show?** Right-click the tray icon → **Controller Report**. It opens a text file listing every controller the app sees (it reads them itself, numbered the same way as in OBS) and what WebView2 sees. Include it in your feedback; it shows product names and USB ids only. HidHide users: add `StayOnTarget-InGame.exe` to HidHide's allowed apps.
+
 **If Star Citizen or the RSI Launcher runs as administrator,** run Stay On Target In-Game as administrator too. Otherwise Windows hides your sticks from it while the game has focus.
 
 **Already built a layout in OBS?** In OBS's Interact window, open **Profiles → Download profile.js** and save it in the Stay On Target In-Game folder, next to `StayOnTarget.html`. It loads the next time the app starts. The app keeps its own copy of your layouts in `%LOCALAPPDATA%\StayOnTarget\InGame`.
@@ -156,7 +160,7 @@ Stay On Target In-Game puts the same overlay on **your own screen**, over Star C
 | **Ctrl+Alt+E** | Edit Layout: the overlay takes the mouse and keyboard and the editor opens over the game. Press again, or **Done**, to hand them back |
 | **Ctrl+Alt+H** | Hide or show the overlay |
 
-Both work while the game has focus. Right-click the tray icon for **Edit Layout**, **Hide Overlay**, **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Open Folder**, **Read Me** and **Quit**.
+Both work while the game has focus. Right-click the tray icon for **Edit Layout**, **Hide Overlay**, **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Controller Report**, **Open Folder**, **Read Me** and **Quit**.
 
 ## Known limits in-game
 
