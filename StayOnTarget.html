@@ -262,10 +262,10 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .trow { display: flex; align-items: center; gap: 8px; width: 100%; }
 .trow > .title { flex: 1; margin: 0; line-height: 16px; text-align: left; }
 .trow > canvas, .trow > .dial { margin: 0; }
-.widget.tp-top > .holo-in, .widget.tp-left > .holo-in, .widget.tp-above > .holo-in { align-self: stretch; }
+.widget.tp-top > .holo-in, .widget.tp-left > .holo-in, .widget.tp-above > .holo-in, .widget.tp-flush > .holo-in { align-self: stretch; }
 /* "above": the name centered over its gauge on a 12 px line, 2 px above it (a ship layout's plate rows). */
 .widget.tp-above > .title, .widget.tp-above > .holo-in > .title { align-self: center; text-align: center; line-height: 12px; margin: 0 0 2px; }
-.widget.tp-above > .holo-in { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.widget.tp-above > .holo-in, .widget.tp-flush > .holo-in { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .widget.tp-top > .title, .widget.tp-top > .holo-in > .title { align-self: flex-start; text-align: left; line-height: 16px; margin-bottom: 4px; }
 .dial.half > .dial-title { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); margin: 0; line-height: 1; }
 .dial > .dial-val { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap;
@@ -1625,7 +1625,11 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       // The panel stays a plain rectangle; only the bars slant, and they stay clear of it.
       const s = 6, g = 3 + w / 2;
       if (p !== "r") o += P(`M${-g} -2L${-g - s} ${H + 2}`);
-      if (p !== "l") o += P(`M${W + g + s} -2L${W + g} ${H + 2}`);
+      // On the right the bar leans the other way, mirroring the left one (AdobeWan, 2026-12-21, on the San'tok.yai: "Make the
+      // right stick 'borders' tilt the other way so it lines up with the dash below"); centered, the two bars lean apart
+      // too, a trapezoid wider at the bottom ("make both sides ... lean the same way so it continues the trapezoidal
+      // shape from below").
+      if (p !== "l") o += P(`M${W + g} -2L${W + g + s} ${H + 2}`);
       o += P(`M${W * 0.18} ${H + 3}H${W * 0.42}M${W * 0.58} ${H + 3}H${W * 0.82}`, 1, 0.55, ink);
     } else if (k === "tag") o = P(path("tag", W, H, p)) + P(`M6 ${H + 3}H${W - 6}`, 1.5, 0.85, f.accent2 || "#FE9988");
     else if (k === "bar-brackets") {
@@ -2679,8 +2683,8 @@ function addPreset(id, { look = SHIP_LOOK_DEFAULT } = {}) {
   // A ship layout brings its own keep-clear zones, so it never takes over a profile whose zones the pilot drew.
   const empty = !profile.widgets.length && !(pr.zones && zonesOf().length), from = profile.widgets, fromName = activeLayout().name;
   if (!empty && !roomForLayout()) return;
-  if (empty) { const e = activeLayout(); if (e.name === FIRST_LAYOUT_NAME || /^New Profile( \d+)?$/.test(e.name)) e.name = uniqueLayoutName(pr.name); e.preset = pr.id; }   // an empty profile takes the preset in place
-  else newLayout(pr.name).preset = pr.id;
+  if (empty) { const e = activeLayout(); if (e.name === FIRST_LAYOUT_NAME || /^New Profile( \d+)?$/.test(e.name)) e.name = uniqueLayoutName(shipLabel(pr)); e.preset = pr.id; }   // an empty profile takes the preset in place
+  else newLayout(shipLabel(pr)).preset = pr.id;
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
@@ -2862,7 +2866,10 @@ function stackBoxes(cx, bottom, S = 56) {
 }
 function shipLookBoxes(pr, look) {
   const L = pr.look, cx = hudCx(pr), cy = L.cy ?? 540, B = L.B ?? 1056, b = { pos: { strafe: "l", flight: "r", roll: "c", thr: "c" } };
-  if (L.row) { const p = L.row; Object.assign(b, rowBoxes(cx, p.y + p.S, p.size ? { S: p.size, W: p.size + 24 } : ROW, p.gap || 0)); }   // size: a smaller Row where the cockpit has less room (sticks size x size, plates size + 24 wide)
+  if (L.row) { const p = L.row; Object.assign(b, rowBoxes(p.cx ?? cx, p.y + p.S, p.size ? { S: p.size, W: p.size + 24 } : ROW, p.gap || 0));
+    // sticks: the two sticks apart from the plate, centered on two points of the dash, mirrored on the HUD center like
+    // the Corsair's (AdobeWan, 2026-12-21, on the Hurricane: "Move Left stick here, right stick opposite (symmetrical)")
+    if (p.sticks) { const S = b.strafe[2], { lx, y } = p.sticks, rx = 2 * (p.cx ?? cx) - lx; b.strafe = [lx - S / 2, y - S / 2, S, S]; b.flight = [rx - S / 2, y - S / 2, S, S]; } }   // size: a smaller Row where the cockpit has less room (sticks size x size, plates size + 24 wide); cx: off center, onto a dash beside the radar or screens (AdobeWan, 2026-12-21: no widget over the window)
   else if (L.cols) { const p = L.cols; Object.assign(b, pairBoxes(p.lx, p.rx, p.sy + p.S)); b.pos.roll = "l"; b.pos.thr = "r"; }
   else if (L.bucc) { const p = L.bucc; Object.assign(b, rowBoxes(cx, look === "minimal" ? p.ry + 40 : p.y + 56)); }
   else if (L.split && L.native) { const p = L.split, S = p.stick; Object.assign(b, { strafe: [p.lx - S / 2, p.bottom - S, S, S], flight: [p.rx - S / 2, p.bottom - S, S, S] }); }   // the Corsair: sticks flank its gauges
@@ -2911,17 +2918,28 @@ function shipProjBoxes(pr) {
   return b;
 }
 // Where a ship layout's light comes from (design spec, 2026-12-18): real hardware of the cockpit (a vent, slot strip,
-// lens or console lip) when it is within 64 px of the group, or one the spec names (far); otherwise a faint rise from
-// just below each widget, with no origin mark. Never a drawn emitter.
-const LIGHT_REACH = 64;
+// lens or console lip) when it is within 64 px of the group, or one the spec names (far). Never a drawn emitter.
+// Otherwise (AdobeWan, 2026-12-21: "these ones seem sub-optimal since they aren't emitting from a dash"; the crosshair
+// "should be a definite no-no zone"; "If they need to shrink or emit from 'below (off screen)' that is fine"), never a
+// point in mid-air: lit (the ship's look) names where the light comes from instead:
+//   lit: { y }    a lit strip or dash edge at y, under or over the group: each widget is lit straight from it
+//   lit: "below"  from below the screen's bottom edge, straight up into each widget
+//   lit: 0        no beam (the space below holds the radar, a screen or the crosshair)
+// A ship that names none is lit from below the screen when its group sits on the bottom edge (bottom at LIT_LOW or
+// lower) and gets no beam when it sits higher, since what lies under a higher group is the radar, a screen or the
+// crosshair, never open dash.
+const LIGHT_REACH = 64, LIT_LOW = 960, LIT_EDGE = 1080;
 function shipLight(b, pr) {
   const ks = ["strafe", "roll", "thr", "flight"], xs = ks.flatMap(k => [b[k][0], b[k][0] + b[k][2]]), ys = ks.flatMap(k => [b[k][1], b[k][1] + b[k][3]]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), far = (pr.look.em || {}).far;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), far = (pr.look.em || {}).far, lit = pr.look.lit;
   const reach = ([x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) <= LIGHT_REACH;
+  const below = lit === "below" || (lit === undefined && y1 >= LIT_LOW);
   for (const k of ks) {
-    const e = b.beam[k];
+    const e = b.beam[k], mid = b[k][0] + b[k][2] / 2;
     if (e && (far || reach(e))) continue;
-    b.beam[k] = [b[k][0] + b[k][2] / 2, y1 + 40, 18];   // rises from below the group, straight up into this widget
+    if (lit && lit.y != null) b.beam[k] = [mid, lit.y, lit.a ?? 26];   // straight from the ship's lit strip or dash edge
+    else if (below) b.beam[k] = [mid, LIT_EDGE, 18];   // from below the screen, straight up into this widget
+    else delete b.beam[k];
   }
   b.emitters = [];
   return b;
@@ -2946,7 +2964,7 @@ const SHIP_GROUND = {
   "Kruger P-72 Archimedes": [8, 14], "MISC Freelancer": [56, 57], "MISC Hull A": [6, 4], "MISC Hull B": [20, 12], "MISC Hull C": [20, 20],
   "MISC Prospector": [6, 22], "MISC Reliant Tana": [9, 5], "MISC Starfarer": [36, 35], "MISC Starlancer Max": [32, 31], "Mirai Fury": [6, 8],
   "Mirai Guardian": [8, 4], "Mirai Razor": [7, 32], "Origin 125a": [25, 89], "Origin 325a": [7, 10], "Origin 400i": [548, 918],
-  "Origin 600i": [375, 526], "Origin 85X": [55, 430], "Origin 890 Jump": [186, 35], "Origin M50": [13, 24], "Origin M80": [47, 34],
+  "Origin 600i": [375, 526], "Origin 85X": [55, 430], "Origin 890 Jump": [186, 35], "Origin M50": [13, 24], "Origin M60": [13, 24], "Origin M80": [47, 34],
   "RSI Aurora Mk I MR": [22, 63], "RSI Aurora Mk II": [14, 89], "RSI Constellation Mk IV Taurus": [9, 9], "RSI Hermes": [26, 97],
   "RSI Mantis": [115, 810], "RSI Perseus": [912, 10], "RSI Salvation": [13, 80], "RSI Scorpius": [8, 5], "RSI Zeus Mk II CL": [12, 74]
 };
@@ -2963,7 +2981,7 @@ function shipLookColors(pr, look) {
   const tc = shipColors(pr) || themeColors(FEATURED_THEMES[0]), mf = shipFrame(pr) || {}, g = mf.glass;
   let bg = tc.bg, alpha = g ? g.alpha : LOOK_GLASS;
   if (pr.theme === "drake") { bg = DRAKE_GLASS.color.toLowerCase(); alpha = DRAKE_GLASS.alpha; }
-  if (pr.look.glass) alpha = Math.round(pr.look.glass * 100);   // the Blade over its lamps: darker on AdobeWan's word
+  if (pr.look.glass) alpha = Math.round(pr.look.glass * 100);   // darker glass on AdobeWan's word: the Blade over its lamps, the Stinger over its lit dash
   if (look === "minimal") alpha = Math.round(alpha * 0.7);
   return { accent: tc.accent, text: (mf.ink || tc.text).toLowerCase(), bg, bgAlpha: alpha, theme: tc.theme };
 }
@@ -3002,8 +3020,9 @@ function fitRowSticks(b, pr) {
     // (The template list is built before the frame renderer loads; its copy is replaced when a ship is placed.)
     const f = mf ? makerFrame(mf, b.pos[k]).frame : null, pad = S => { try { return Math.max(1, f ? frameOutset(f, S, S) : 0); } catch (e) { return 1; } };
     let S = H - 2; for (let i = 0; i < 4; i++) S = H - 2 * pad(S);
-    const p = pad(S), x = k === "strafe" ? px - ROW_GAP - p - S : px + pw + ROW_GAP + p;
-    b[k] = [x, py + p, S, S];
+    const p = pad(S), x = k === "strafe" ? px - ROW_GAP - p - S : px + pw + ROW_GAP + p, sp = pr.look.row && pr.look.row.sticks;
+    // Split sticks (row.sticks) keep their own centers on the dash; only their size follows the plate.
+    b[k] = sp ? [b[k][0] + b[k][2] / 2 - S / 2, b[k][1] + b[k][3] / 2 - S / 2, S, S] : [x, py + p, S, S];
     if (b.tilt) delete b.tilt[k];
   }
   return b;
@@ -3052,9 +3071,14 @@ function shipLookWidgets(pr, look) {
   const plate = (k, o, join) => {
     const [, , w, h] = b[k], fr = frame(b.pos[k], k);
     if (b.join && fr.frame) fr.frame.join = join;
-    return at(k, { ...TEMPLATE_W({ ...o, ...formQuiet(), showTitle: true, titlePos: "above", pad: 8, boxW: w, boxH: h, ...c, ...fr }, litOf(k)), ...pj(k) });
+    return at(k, { ...TEMPLATE_W({ ...o, ...formQuiet(), showTitle: named, titlePos: "above", pad: 8, boxW: w, boxH: h, ...c, ...fr }, litOf(k)), ...pj(k) });
   };
-  const cell = k => { const [, , w, h] = b[k]; return { g: (w - 20) & ~3, room: h - 4 - 14 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, a 12 px name and 2 px under it, and 2 px spare
+  // A small Row (rows under 32 px, AdobeWan, 2026-12-21: Drake's rows "short enough that they line up with the panel
+  // right before the glass", the Archimedes' "between the 0 m/s and afterburner widgets") has no room for the 12 px
+  // names, so its plate shows the gauges alone, as tall as the sticks. (Names at the left of the gauges were tried: they
+  // squeeze the gauges to a few pixels.) Every larger plate keeps its names (AdobeWan, 2026-12-16).
+  const named = b.roll[3] >= 32 && b.thr[3] >= 32 || !b.join;
+  const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - 14 - 2 } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, a 12 px name and 2 px under it, and 2 px spare
   const R = cell("roll"), T = cell("thr"), cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
   return [
     plate("roll", { type: "axis", label: "Roll", orient: "c", arc: "half", dims: { cd } }, "b"),
@@ -3100,7 +3124,7 @@ function setShipLook(look, { force = false } = {}) {
   e.look = look;
   saveStep(); renderPanel(); if (themeWin.open) renderThemeWin();
   const kept = extras.length ? ` Your ${extras.length} other widget${extras.length > 1 ? "s stay" : " stays"} where ${extras.length > 1 ? "they are" : "it is"}.` : "";
-  if (look === "minimal") toast(`${pr.name}: ${LOOK_NAMES[look]}.${kept} ${HUD_OFF_NOTE}`, 12000); else toast(`${pr.name}: ${LOOK_NAMES[look]}.${kept}`);
+  if (look === "minimal") toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept} ${HUD_OFF_NOTE}`, 12000); else toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept}`);
   return true;
 }
 // Reset to Ship Layout (design spec, 2026-12-18: "so trying a setting is safe"): the look's widgets among ws go back to
@@ -3124,7 +3148,7 @@ function resetToShipLayout(ws) {
     if (aim) aimBaseAt(w, cockpitX(aim.x / DESIGN_W), cockpitY(aim.y / DESIGN_H));
   }
   saveStep(); renderPanel(); syncSelectionClasses();
-  toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${r.pr.name} ${LOOK_NAMES[r.look]} layout.`);
+  toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${shipLabel(r.pr)} ${LOOK_NAMES[r.look]} layout.`);
   return true;
 }
 const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => resetToShipLayout(ws), title: "Put back what the ship layout set: colors, border, size, light and spot. The binding stays." }, "Reset to Ship Layout") : null;
@@ -3132,7 +3156,7 @@ const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => reset
 // doing its job, from old), then extras as they are. The four are one group named after the ship (AdobeWan,
 // 2026-12-17: "put all the widgets into a Group named after the ship"). Projection aims each Projector at the ship's
 // emitter once the widgets are on screen.
-const shipShort = pr => pr.name.replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
+const shipShort = pr => shipLabel(pr).replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
 function buildShipLook(pr, look, extras = [], old = {}) {
   const ws = shipLookWidgets(pr, look), boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
   for (const w of ws) { delete w._b; delete w._aim; }
@@ -3228,82 +3252,97 @@ const SHIP_ZONES = {
 const SHIP_LOOKS = [
   { id: "ship-aegis-avenger-titan", name: "Aegis Avenger Titan", theme: "aegis", look: {light: "#57aef5", sh: 0.42, hw: "#19232a", pj: {y: 972}} },   // no emitter in reach: its light bar is 250 px away (design spec, 2026-12-18)
   { id: "ship-aegis-gladius", name: "Aegis Gladius", theme: "aegis", look: {cy: 527, S: 80, light: "#57aef5", sh: 0.41, gs: 1.7, hw: "#111820", pcols: {lx: 820, rx: 1100, sy: 960, S: 64, ev: [956, 846]}} },
-  { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {light: "#57aef5", sh: 0.37, row: {y: 960, S: 56}} },
+  { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {light: "#57aef5", sh: 0.37, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-aegis-reclaimer", name: "Aegis Reclaimer", theme: "aegis", look: {light: "#57aef5", sh: 0.54, row: {y: 1024, S: 48}} },
   { id: "ship-aegis-sabre-raven-ex", name: "Aegis Sabre Raven EX", theme: "aegis", look: {S: 80, light: "#57aef5", sh: 0.35, gs: 1.7, hw: "#151c1e", pj: {y: 982, S: 56, compact: 1}, em: {k: "real", at: [960, 948]}} },
   { id: "ship-aegis-vanguard-harbinger", name: "Aegis Vanguard Harbinger", theme: "aegis", look: {S: 80, light: "#57aef5", sh: 0.62, gs: 1.7, hw: "#1b2029", pj: {y: 1000, S: 56}, em: {k: "real", at: [958, 866], a: 0.26}} },
   { id: "ship-anvil-arrow", name: "Anvil Arrow", theme: "anvil", gen: "legacy", look: {light: "#7fe9d2", sh: 0.62, gs: 2.5, hw: "#324e50", row: {S: 48, y: 1028, ev: [960, 1004]}} },
   { id: "ship-anvil-f7a-hornet-mk-ii", name: "Anvil F7A Hornet Mk II", theme: "anvil", gen: "legacy", look: {S: 80, light: "#7fe9d2", sh: 0.26, gs: 2.5, hw: "#10191a", pj: {y: 968}, em: {k: "real", at: [958, 819], a: 0.13, far: 1}} },   // the spec keeps the lens, its light fading within 64 px
-  { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {light: "#7fe9d2", sh: 0.46, row: {y: 616, S: 80}} },
+  { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {light: "#7fe9d2", sh: 0.46, row: {y: 992, S: 64, size: 64, sticks: {lx: 688, y: 916}}, lit: "below"} },   // Roll and THR on the lower edge of its screens; the sticks on the dash's edge either side, mirrored (AdobeWan, 2026-12-21)
   { id: "ship-anvil-paladin", name: "Anvil Paladin", theme: "anvil", look: {light: "#39bba9", sh: 0.45, row: {y: 1020, S: 48}} },
-  { id: "ship-aopoa-khartu-al", name: "AopoA Khartu-al", theme: "aopoa", look: {light: "#22dcfe", sh: 0.35, row: {y: 860, S: 48}} },
-  { id: "ship-aopoa-san-tok-yai", name: "AopoA San'tok.yai", theme: "aopoa", look: {light: "#22dcfe", sh: 0.62, row: {y: 580, S: 64}} },
+  { id: "ship-aopoa-khartu-al", name: "AopoA Khartu-al", theme: "aopoa", look: {light: "#22dcfe", sh: 0.35, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-aopoa-san-tok-yai", name: "AopoA San'tok.yai", theme: "aopoa", look: {light: "#22dcfe", sh: 0.62, row: {y: 616, S: 48, size: 48}, lit: {y: 692}} },   // back over the lit well, smaller (AdobeWan, 2026-12-21: "Restore to where it was but make it smaller"), lit from the dash's lit edge
   { id: "ship-argo-mole", name: "ARGO MOLE", theme: "argo", look: {light: "#f4ec8b", sh: 0.42, row: {y: 1024, S: 48}} },
-  { id: "ship-argo-raft", name: "ARGO RAFT", theme: "argo", look: {light: "#f4ec8b", sh: 0.39, row: {y: 732, S: 64}} },
-  { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {light: "#fb9a5b", sh: 0.51, row: {y: 600, S: 64, ev: [961, 668]}} },
-  { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {light: "#ddeff0", sh: 0.62, row: {y: 580, S: 64}} },
+  { id: "ship-argo-raft", name: "ARGO RAFT", theme: "argo", look: {light: "#f4ec8b", sh: 0.39, row: {y: 992, S: 64, size: 64, cx: 692}, lit: "below"} },   // the bottom edge left of its console screen (AdobeWan, 2026-12-21: "Move to the bottom left of the MFD. Out of the way.")
+  { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {light: "#fb9a5b", sh: 0.51, row: {y: 992, S: 64, size: 64, cx: 540}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {light: "#ddeff0", sh: 0.62, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-co-nomad", name: "C.O. Nomad", theme: "consolidated", look: {light: "#ddeff0", sh: 0.62, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-ares-star-fighter", name: "Crusader Ares Star Fighter", theme: "crusader", look: {light: "#3fb4f0", sh: 0.62, row: {y: 1028, S: 48, ev: [965, 930]}} },
   { id: "ship-crusader-c1-spirit", name: "Crusader C1 Spirit", theme: "crusader", look: {light: "#3fb4f0", sh: 0.42, row: {y: 920, S: 48}} },
   { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {light: "#3fb4f0", sh: 0.47, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {light: "#3fb4f0", sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
   { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {light: "#3fb4f0", sh: 0.46, row: {y: 1024, S: 48}} },
-  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", bucc: {S: 40, lx: 866, rx: 1014, sy: 814, ry: 758, vent: 748, y: 741, xs: [773, 874, 974, 1075]}} },
-  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {light: "#f2be8f", sh: 0.23, fa: 0.24, row: {y: 700, S: 56}, drow: 1} },
-  { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", split: {lx: 848, rx: 1072, bottom: 708, stick: 56, stackY: 716}, native: 1, sbs: 744} },
-  { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", split: {cx: 958, edge: 728, ev: [958, 738]}} },
-  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {light: "#f2be8f", sh: 0.37, fa: 0.24, row: {y: 660, S: 56}, drow: 1} },
-  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {light: "#f2be8f", sh: 0.22, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
-  { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {light: "#f2be8f", sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1} },
-  { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 664, S: 56}, drow: 1} },
+  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 748, S: 48, size: 48}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
+  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {light: "#f2be8f", sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
+  { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
+  { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
+  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {light: "#f2be8f", sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
+  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {light: "#f2be8f", sh: 0.22, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {light: "#f2be8f", sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
+  { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
   { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
-  { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {light: "#f2be8f", sh: 0.48, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
-  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {light: "#f29071", sh: 0.78, gs: 2.5, glass: 0.8, hw: "#614139", row: {y: 696, S: 80}, em: {k: "real", at: [960, 1014], a: 0.3}} },   // above its radar (disc 962, 838, 100 x 55; AdobeWan, 2026-12-19)
+  { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {light: "#f2be8f", sh: 0.48, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 300}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {light: "#f29071", sh: 0.78, gs: 2.5, glass: 0.92, hw: "#614139", row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the bottom center, over its nose lamps, its glass darker so the lamps don't wash it out (AdobeWan, 2026-12-21: "Move to the bottom center and make them a little more opaque")
   { id: "ship-esperia-prowler", name: "Esperia Prowler", theme: "esperia", look: {light: "#f29071", sh: 0.52, row: {y: 976, S: 48}} },
-  { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {light: "#b88cfa", sh: 0.32, row: {y: 616, S: 64}} },
+  { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {light: "#b88cfa", sh: 0.32, glass: 0.88, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window; darker glass so it reads over the lit dash (AdobeWan, 2026-12-21: "increase opacity so they are clearly visible")
   { id: "ship-esperia-talon", name: "Esperia Talon", theme: "esperia", look: {cy: 427, S: 80, light: "#f29071", sh: 0.51, gs: 2.5, hw: "#292f37", pj: {y: 846}, em: {k: "real", at: [961, 930]}} },
-  { id: "ship-gatac-hyun", name: "Gatac Hyun", theme: "gatac", look: {cy: 526, light: "#7fa2f2", sh: 0.33, hw: "#17171c", row: {S: 48, y: 1020, gap: 180}} },
-  { id: "ship-gatac-railen", name: "Gatac Railen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.38, row: {y: 1020, S: 48, gap: 260}} },
+  { id: "ship-gatac-hyun", name: "Gatac Hyun", theme: "gatac", look: {cy: 526, light: "#7fa2f2", sh: 0.33, hw: "#17171c", row: {S: 64, y: 1012, gap: 180, size: 64}} },   // a smaller Row on the bottom edge, off the radar's rim
+  { id: "ship-gatac-railen", name: "Gatac Railen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.38, row: {y: 1012, S: 64, gap: 260, size: 64}} },   // a smaller Row on the bottom edge, off the radar (disc bottom 1010)
   { id: "ship-gatac-syulen", name: "Gatac Syulen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.36, row: {y: 1024, S: 48}} },
   { id: "ship-greys-basher", name: "Grey's Basher", theme: "greys", look: {light: "#9cf57a", sh: 0.62, row: {y: 1024, S: 48}} },
-  { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {light: "#9cf57a", sh: 0.28, row: {y: 680, S: 48}} },
+  { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {light: "#9cf57a", sh: 0.28, row: {y: 784, S: 48, size: 48, sticks: {lx: 804, y: 808}}, lit: {y: 784}} },   // the Clipper's layout (AdobeWan, 2026-12-21: "follow the same adjusted layout as Drake"): sticks either side of the center console, Roll and THR on it
   { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, light: "#8bcff2", sh: 0.33, gs: 1.7, hw: "#10191c", pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
-  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {light: "#8bcff2", sh: 0.42, row: {y: 572, S: 64}} },
-  { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {light: "#66b3f2", sh: 0.26, row: {y: 1000, S: 56}} },
-  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, light: "#66b3f2", sh: 0.21, hw: "#14171a", row: {y: 600, S: 80}} },   // one Row above the radar (pairs below it sat on the radar rim)
+  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {light: "#8bcff2", sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
+  { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {light: "#66b3f2", sh: 0.26, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, light: "#66b3f2", sh: 0.21, hw: "#14171a", row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {light: "#66b3f2", sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
   { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {light: "#55ede3", sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
   { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {light: "#55ede3", sh: 0.49, row: {y: 980, S: 56}} },
-  { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {light: "#55ede3", sh: 0.39, row: {y: 920, S: 56, ev: [960, 1004]}} },
+  { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {light: "#55ede3", sh: 0.39, row: {y: 956, S: 56}, lit: {y: 868}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash")
   { id: "ship-misc-hull-c", name: "MISC Hull C", theme: "misc", look: {light: "#55ede3", sh: 0.62, row: {y: 1020, S: 48}} },
-  { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, light: "#55ede3", sh: 0.27, gs: 2.5, hw: "#161811", em: {k: "none"}, pj: {y: 392, S: 80}} },
-  { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {light: "#55ede3", sh: 0.3, row: {y: 392, S: 80}} },
+  { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, light: "#55ede3", sh: 0.27, gs: 2.5, hw: "#161811", em: {k: "none"}, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {light: "#55ede3", sh: 0.3, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {light: "#55ede3", sh: 0.52, row: {y: 960, S: 56}} },
-  { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {light: "#55ede3", sh: 0.53, row: {y: 980, S: 56, ev: [960, 946]}} },
+  { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {light: "#55ede3", sh: 0.53, row: {y: 980, S: 56}, lit: {y: 888}} },   // lit from the dash's lit yellow strip over it (AdobeWan, 2026-12-21)
   { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {light: "#77a2d4", sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
-  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#77a2d4", sh: 0.37, row: {y: 724, S: 64, size: 64}} },   // one smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons, no beam (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
+  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#77a2d4", sh: 0.37, row: {y: 724, S: 64, size: 64, ev: [962, 683]}} },   // lit from the amber lamp on the frame over it, not from the MFD buttons under it (2026-12-21). One smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
   { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
-  { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 880, S: 56, ev: [960, 790]}} },
-  { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {light: "#77a2d4", sh: 0.45, row: {y: 1024, S: 48, ev: [960, 870]}} },
+  { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 992, S: 64, size: 64, cx: 300}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {light: "#77a2d4", sh: 0.45, row: {y: 1024, S: 48}} },   // lit from below the screen (it was lit from the radar's readout)
   { id: "ship-origin-890-jump", name: "Origin 890 Jump", theme: "origin", look: {light: "#77a2d4", sh: 0.62, row: {y: 656, S: 80}} },   // above its radar (disc 962, 862, 200 x 115; AdobeWan, 2026-12-19)
-  { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {light: "#77a2d4", sh: 0.41, row: {y: 564, S: 64}} },
+  { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {light: "#77a2d4", sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-origin-m60", name: "Origin M60", shot: "Origin M50", theme: "origin", look: {light: "#77a2d4", sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the M50's layout (AdobeWan, 2026-12-21: "make the M60 have the same configuration as the M50. New ship, don't have a screenshot but its cockpit is very similar.")
   { id: "ship-origin-m80", name: "Origin M80", theme: "origin", look: {S: 80, light: "#77a2d4", sh: 0.62, gs: 2.5, hw: "#2b1b29", pj: {y: 930, S: 56}, em: {k: "real", at: [960, 1006]}} },
   { id: "ship-rsi-aurora-mk-i-mr", name: "RSI Aurora Mk I MR", theme: "rsi", gen: "legacy", look: {light: "#98abce", sh: 0.31, row: {y: 1024, S: 48}} },
-  { id: "ship-rsi-aurora-mk-ii", name: "RSI Aurora Mk II", theme: "rsi", look: {light: "#93abd0", sh: 0.33, row: {y: 1024, S: 48}} },
-  { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, light: "#90a2f2", sh: 0.26, gs: 1.7, hw: "#161a26", row: {y: 668, S: 80}} },
-  { id: "ship-rsi-hermes", name: "RSI Hermes", theme: "rsi", look: {light: "#93adcb", sh: 0.31, row: {y: 1024, S: 48}} },
-  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {light: "#8799cc", sh: 0.62, gs: 1.7, hw: "#15171a", row: {y: 680, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar
-  { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {light: "#91c0f2", sh: 0.59, gs: 1.7, hw: "#222930", row: {y: 688, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar
-  { id: "ship-rsi-salvation", name: "RSI Salvation", theme: "rsi", look: {light: "#93adcb", sh: 0.25, row: {y: 1024, S: 48}} },
+  { id: "ship-rsi-aurora-mk-ii", name: "RSI Aurora Mk II", theme: "rsi", look: {light: "#93abd0", sh: 0.33, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
+  { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, light: "#90a2f2", sh: 0.26, gs: 1.7, hw: "#161a26", row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-rsi-hermes", name: "RSI Hermes", theme: "rsi", look: {light: "#93adcb", sh: 0.31, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
+  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {light: "#8799cc", sh: 0.62, gs: 1.7, hw: "#15171a", row: {y: 992, S: 64, size: 64, cx: 690}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {light: "#91c0f2", sh: 0.59, gs: 1.7, hw: "#222930", row: {y: 688, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar (AdobeWan, 2026-12-21: it did)
+  { id: "ship-rsi-salvation", name: "RSI Salvation", theme: "rsi", look: {light: "#93adcb", sh: 0.25, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
   { id: "ship-rsi-scorpius", name: "RSI Scorpius", theme: "rsi", gen: "classic", look: {S: 80, light: "#7884f2", sh: 0.25, gs: 2.5, hw: "#171b26", pj: {y: 948, S: 56}, em: {k: "real", at: [960, 1032]}} },
-  { id: "ship-rsi-zeus-mk-ii-cl", name: "RSI Zeus Mk II CL", theme: "rsi", gen: "legacy", look: {light: "#aeb4d3", sh: 0.33, row: {y: 1024, S: 48}} }
+  { id: "ship-rsi-zeus-mk-ii-cl", name: "RSI Zeus Mk II CL", theme: "rsi", gen: "legacy", look: {light: "#aeb4d3", sh: 0.33, row: {y: 1012, S: 64, size: 64}} }   // a smaller Row on the bottom edge, under the radar and its contacts
 ];
+// What the app calls a ship (AdobeWan, 2026-12-21: "Generalize the labels both in the app and in the collage. E.g. just
+// call it the 'Aurora Mk I' and don't specify variants, 'RSI Zeus Mk II'"): the ship's family, without the variant its
+// cockpit was captured in. A Mk generation stays (Aurora Mk I and Mk II are different cockpits). name stays the ship's
+// key: the tables above, its cockpit picture, its fingerprint and Ship Detection all go by it.
+const SHIP_LABELS = {
+  "Aegis Avenger Titan": "Aegis Avenger", "Aegis Sabre Raven EX": "Aegis Sabre", "Aegis Vanguard Harbinger": "Aegis Vanguard",
+  "Anvil F7A Hornet Mk II": "Anvil Hornet Mk II", "C.O. Mustang Alpha": "C.O. Mustang", "Crusader C1 Spirit": "Crusader Spirit",
+  "Crusader C2 Hercules": "Crusader Hercules", "Drake Cutlass Black": "Drake Cutlass", "Kruger L-22 Alpha Wolf": "Kruger Wolf",
+  "MISC Reliant Tana": "MISC Reliant", "MISC Starlancer Max": "MISC Starlancer", "Origin 125a": "Origin 100 Series",
+  "Origin 325a": "Origin 300 Series", "RSI Aurora Mk I MR": "RSI Aurora Mk I", "RSI Constellation Mk IV Taurus": "RSI Constellation Mk IV",
+  "RSI Zeus Mk II CL": "RSI Zeus Mk II", "Anvil F8C Lightning": "Anvil Lightning", "Anvil C8 Pisces": "Anvil Pisces"
+};
+const shipLabel = pr => (pr && SHIP_LABELS[pr.name]) || (pr && pr.name) || "";
 function shipTemplate(o) {
   const zones = (SHIP_ZONES[o.id] || []).map(([x, y, w, h]) => ({ x, y, w, h }));
   const pr = { ...o, template: true, ship: true, hint: (MFG_THEMES.find(t => t.id === o.theme) || {}).name || "", zones };
   pr.widgets = shipLookWidgets(pr, "panel");
   pr.boxes = pr.widgets.map(w => w._b);
   pr.y = Math.max(...pr.boxes.map(b => b.y + b.h));   // the group's bottom edge, where Choose Ship puts a pilot's own widgets
+  if (o.look.row && o.look.row.cx != null) pr.cx = (Math.min(...pr.boxes.map(b => b.x)) + Math.max(...pr.boxes.map(b => b.x + b.w))) / 2;   // and its center, when off center
   for (const w of pr.widgets) delete w._b;
   return pr;
 }
@@ -3435,8 +3474,9 @@ async function guessShip(src) {
   const top = [...byShip].map(([ship, score]) => ({ ship, score })).sort((a, b) => b.score - a.score).slice(0, 3);
   return { top, sure: top.length > 0 && top[0].score >= SIG_SURE && (top.length < 2 || top[0].score - top[1].score >= SIG_LEAD) };
 }
-// Where a ship's group goes: its bottom edge as a part of the screen's height. It is always centered.
-const shipSpot = pr => ({ bottom: (pr.y || DESIGN_H - 24) / DESIGN_H });
+// Where a ship's group goes: its bottom edge and its center as parts of the screen. Centered, unless the ship's own
+// Row sits beside its radar or screens (row.cx: AdobeWan, 2026-12-21, no widget over the window).
+const shipSpot = pr => ({ bottom: (pr.y || DESIGN_H - 24) / DESIGN_H, cx: (pr.cx ?? DESIGN_W / 2) / DESIGN_W });
 // A ship for the profile on screen: its keep-clear zones and maker colors, and the widgets already here moved as
 // one group to where they fit that cockpit. The widgets, their bindings and their sizes stay. One Ctrl+Z undoes it.
 // An empty profile gets the ship's own four-widget layout instead.
@@ -3453,7 +3493,7 @@ function applyShipHere(pr) {
   const C = canvasSize(), m = profile.settings.margin, g = TEMPLATE_GRID, spot = shipSpot(pr), ws = profile.widgets, fs = ws.map(footprintOf);
   const x0 = Math.min(...fs.map(f => f.x)), x1 = Math.max(...fs.map(f => f.x + f.w)), y1 = Math.max(...fs.map(f => f.y + f.h));
   // On the 4 px grid before anything is checked, so the place that was found clear is the place the group lands.
-  const dx = Math.round((C.w / 2 - (x0 + x1) / 2) / g) * g, y0 = Math.min(...fs.map(f => f.y));
+  const dx = Math.round((spot.cx * C.w - (x0 + x1) / 2) / g) * g, y0 = Math.min(...fs.map(f => f.y));
   let dy = Math.floor((Math.min(spot.bottom * C.h, C.h - m) - y1) / g) * g;
   // The pilot's own widgets can be bigger than the ship's formation. Off the bottom (where a small overlap is the
   // rule), a group that still covers a zone moves up in small steps until it is clear, or stays where the ship's sits.
@@ -3467,7 +3507,7 @@ function applyShipHere(pr) {
   const mx = fit(dx, m - x0, C.w - m - x1), my = fit(dy, m - y0, C.h - m - y1);   // one move for the whole group, so its spacing stays
   for (const w of ws) { w.x += mx; w.y += my; }
   rebuildAll(); saveStep(); renderPanel();
-  toast(`${pr.name}: ${pr.zones.length} keep-clear zones${mfg ? ", " + mfg.name + " colors" : ""}, and your widgets moved to fit. Ctrl+Z puts it back.`, 8000);
+  toast(`${shipLabel(pr)}: ${pr.zones.length} keep-clear zones${mfg ? ", " + mfg.name + " colors" : ""}, and your widgets moved to fit. Ctrl+Z puts it back.`, 8000);
 }
 // Offered once per profile after a capture, and only where it can help: in the editor, a Space profile with no
 // keep-clear zones yet (a profile with zones already knows its cockpit), and never in the middle of Bind Inputs.
@@ -3485,7 +3525,7 @@ async function offerShip(src) {
   // Layout opens the Look window with the live preview. Otherwise Choose Ship opens the picker with the guesses marked.
   const sure = !!guess.sure, load = $("#ship-offer [data-offer=load]"), choose = $("#ship-offer [data-offer=choose]");
   load.hidden = !sure; choose.textContent = sure ? "Choose Another" : "Choose Ship"; choose.classList.toggle("primary", !sure);
-  $("#ship-offer-text").textContent = sure ? `${guess.top[0].ship.name} detected. Load this layout?` : `Set this profile up for your ship? Closest guess: ${guess.top[0].ship.name}.`;
+  $("#ship-offer-text").textContent = sure ? `${shipLabel(guess.top[0].ship)} detected. Load this layout?` : `Set this profile up for your ship? Closest guess: ${shipLabel(guess.top[0].ship)}.`;
   $("#ship-offer").classList.add("open");
 }
 let shipOffer = null;
@@ -4701,7 +4741,7 @@ window.addEventListener("resize", queueCrisp);
 // to 96 px (4 x 24) for the gate and a bar's or rudder's length. The brakes beside the rudder follow its thickness (rh).
 // cd is the diameter of the Circular display (orient "c"), a dial that throttles, axes and the rudder can use instead.
 const DIMS = { stick: { box: 96 }, throttle: { bw: 12, bh: 96, cd: 48 }, axis: { bw: 12, bh: 96, cd: 48 }, pedals: { rw: 96, rh: 12, cd: 48 } };
-const BAR_PX = [20, 240], STICK_PX = [40, 300], DIAL_PX = [16, 240];   // a ship layout's half dial is as small as 24   // the Width / Height slider ranges
+const BAR_PX = [20, 240], STICK_PX = [24, 300], DIAL_PX = [16, 240];   // a ship layout's half dial is as small as 24, and a small Row's stick input as small as 28 (AdobeWan, 2026-12-21: the Archimedes and Shiv rows shrunk)   // the Width / Height slider ranges
 const THICK_MIN = 2, isThick = k => k === "bw" || k === "rh";   // a bar's or rudder's thickness can go thinner than its length
 const isDial = w => w.orient === "c" && (isBar(w) || w.type === "pedals");
 // A horizontal throttle or axis is drawn like the pedals' rudder bar, so the two come out the same size side by side.
@@ -4780,6 +4820,7 @@ function buildWidget(w, grow) {
   const title = showTitle ? styled(el("div", { class: "title" }, w.label || ""), "title") : null;
   if (title && w.fonts && w.fonts.title && w.fonts.title.s <= 10) title.style.marginBottom = "4px";
   if (title && w.titlePos && w.type !== "stick") root.classList.add("tp-" + w.titlePos);
+  else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
   // A name beside its gauge: the two share one row (.trow).
   const beside = g => title && w.titlePos === "left" ? el("div", { class: "trow" }, title, g) : null;   // a small name sits close to its bar
   const span = key => (rt.spans[key] = styled(el("span", { class: "val" }, "0%"), "values"));
@@ -5608,7 +5649,7 @@ function drawHalfDial(c, v, accent, zero, rt, key, ink, holo, glow) {
   // On a named plate (a ship layout's Roll over Throttle) the arc fills its column edge to edge, so it is as wide as
   // the Throttle track under it and lines up with it (AdobeWan, 2026-12-18: "stacked but they are different sizes"); the
   // needle then stops at the arc's outer edge.
-  const flush = !!(rt && rt.root && rt.root.matches(".tp-left, .tp-top, .tp-above"));
+  const flush = !!(rt && rt.root && rt.root.matches(".tp-left, .tp-top, .tp-above, .tp-flush"));
   const g = c._g, W = c._w, H = c._h, k = clamp(W / 40, 0.5, 1.5), tr = 2 * k, sw = 4 * k, r = Math.max(2, Math.min(W / 2, H - 2) - sw / 2 - (flush ? 0 : 2)), cx = W / 2, cy = H - 2;
   const a0 = Math.PI, a1 = 2 * Math.PI, at = halfAngle(v), from = zero ? a0 : 1.5 * Math.PI;
   const ray = (a, r0, r1) => { g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); };
@@ -6697,7 +6738,8 @@ let refImage = null, autoSample = true, autoPicked = false;   // autoPicked: the
 // (a base64 data URL, nothing that can close the quotes) or one of the shipped samples is accepted.
 const okReference = v => typeof v === "string" && (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]*$/.test(v) || SAMPLES.some(sm => v === SAMPLE_DIR + sm.file) || SHIP_TEMPLATES.some(t => v === shipShot(t)));
 // A ship's own cockpit screenshot, shipped in the Full download only (Background Images for Edit Mode/Ships).
-const shipShot = pr => SAMPLE_DIR + "Ships/" + pr.name + ".jpg";
+// shot: a ship with no screenshot of its own shows a near-identical cockpit (the M60 shows the M50's, AdobeWan, 2026-12-21).
+const shipShot = pr => SAMPLE_DIR + "Ships/" + (pr.shot || pr.name) + ".jpg";
 // Picking a ship layout puts that ship's cockpit behind the editor, for reference (AdobeWan, 2026-12-17), when the
 // download has it: the Lite download has no Ships folder, and then the background stays as it was.
 // The pilot's own capture (a data URL) and a live OBS feed are never replaced: a ship pick only swaps out a
@@ -7397,7 +7439,7 @@ function nearly(a, b) {   // at most one edit between a and b (optimal string al
   return d[a.length][b.length] <= 1;
 }
 function findsShip(q, pr, maker) {
-  const hay = findKey(pr.name + " " + maker); if (!q || hay.includes(q)) return true;
+  const hay = findKey(pr.name + " " + shipLabel(pr) + " " + maker); if (!q || hay.includes(q)) return true;
   return q.length >= 4 && [q.length - 1, q.length, q.length + 1].some(n => { for (let i = 0; i + n <= hay.length; i++) if (nearly(q, hay.slice(i, i + n))) return true; return false; });
 }
 function shipGroups(box, attr, find = "", guess = [], picked = null) {
@@ -7412,14 +7454,14 @@ function shipGroups(box, attr, find = "", guess = [], picked = null) {
   let n = 0;
   for (const m of [...groups.keys()].sort((a, b) => a.localeCompare(b))) {
     const id = "sg-" + box.id + "-" + m.replace(/[^a-z0-9]+/gi, "-").toLowerCase(), g = el("div", { class: "sg", role: "group", "aria-labelledby": id });
-    for (const pr of groups.get(m).sort((a, b) => a.name.localeCompare(b.name))) {
-      const short = pr.name.replace(/^\S+\s+/, "");
+    for (const pr of groups.get(m).sort((a, b) => shipLabel(a).localeCompare(shipLabel(b)))) {
+      const short = shipLabel(pr).replace(/^\S+\s+/, "");
       const gi = guess.indexOf(pr.id);
       const inUse = !guess.length && pr.id === cur;
       const img = shipThumb(pr);
-      g.append(el("button", { type: "button", [attr]: pr.id, class: (gi >= 0 ? "guess " : "") + (shipFrame(pr) ? "mk" : ""), "aria-label": pr.name + (gi >= 0 ? ", closest guess " + (gi + 1) : "") + (inUse ? ", in use" : ""), "aria-current": String(inUse),
+      g.append(el("button", { type: "button", [attr]: pr.id, class: (gi >= 0 ? "guess " : "") + (shipFrame(pr) ? "mk" : ""), "aria-label": shipLabel(pr) + (gi >= 0 ? ", closest guess " + (gi + 1) : "") + (inUse ? ", in use" : ""), "aria-current": String(inUse),
         ...(picked !== null ? { "aria-pressed": String(pr.id === picked) } : {}), tabindex: "-1",
-        title: guess.length ? (gi >= 0 ? "Closest guess " + (gi + 1) + ": " : "") + pr.name : pr.name + (inUse ? ", in use: " + activeLayout().name : "") }, img, el("span", {}, short, inUse ? el("i", { class: "inuse" }, "In Use") : null)));
+        title: guess.length ? (gi >= 0 ? "Closest guess " + (gi + 1) + ": " : "") + shipLabel(pr) : shipLabel(pr) + (inUse ? ", in use: " + activeLayout().name : "") }, img, el("span", {}, short, inUse ? el("i", { class: "inuse" }, "In Use") : null)));
       n++;
     }
     const mf = VGF.forMaker(groups.get(m)[0].theme);
@@ -7493,7 +7535,7 @@ function renderShips() {
       : "You're picking by hand. Or let Telemetry pick the right layout each time you change ships: Settings \u203a Ship Detection \u203a Pick Layouts: With Telemetry.";
     return;
   }
-  const short = pr.name.replace(/^\S+\s+/, "");
+  const short = shipLabel(pr).replace(/^\S+\s+/, "");
   $("#ships-auto").hidden = true;
   step.innerHTML = ""; $("#ships-count").textContent = st === "look" ? "Step 2 of " + (placeSteps() ? 3 : 2) : "Step 3 of 3";
   if (st === "look") {
@@ -7506,8 +7548,8 @@ function renderShips() {
   } else {
     $("#ships-title").textContent = "Place the Layout";
     $("#ships-lead").textContent = `The ${short} in ${LOOK_NAMES[shipsWiz.look]}: four widgets in one group named ${short}, in ${(MFG_THEMES.find(t => t.id === pr.theme) || {}).name || "its maker"}'s colors.`;
-    const opts = [["here", "This Profile", `Adds the ${short} group to ${shipsWiz.here}. Your widgets stay.`], ["new", "New Profile", `Starts a profile named ${pr.name}. Bindings come along by job.`]];
-    if (shipsWiz.other) { const was = shipsWiz.other.name.replace(/^\S+\s+/, ""); opts.unshift(["swap", `Replace the ${was} Layout`, `The ${was} widgets become the ${short}'s, keeping their bindings, in its colors. Widgets you added stay where they are.`]); }
+    const opts = [["here", "This Profile", `Adds the ${short} group to ${shipsWiz.here}. Your widgets stay.`], ["new", "New Profile", `Starts a profile named ${shipLabel(pr)}. Bindings come along by job.`]];
+    if (shipsWiz.other) { const was = shipLabel(shipsWiz.other).replace(/^\S+\s+/, ""); opts.unshift(["swap", `Replace the ${was} Layout`, `The ${was} widgets become the ${short}'s, keeping their bindings, in its colors. Widgets you added stay where they are.`]); }
     if (shipsWiz.inUse) opts.unshift(["replace", `Replace the ${short} Group`, `Rebuilds the ${short} group in ${LOOK_NAMES[shipsWiz.look]}, keeping its bindings. Your other widgets stay.`]);
     step.append(el("div", { class: "places", role: "group", "aria-label": "Place in" }, ...opts.map(([k, t, d]) => el("button", { type: "button", "data-place": k, "aria-pressed": String(shipsWiz.place === k) }, el("b", {}, t), el("span", {}, d)))));
     setShipsNext(next, "Place Layout"); next.disabled = false;
@@ -7585,7 +7627,7 @@ function placeShipLayout(pr, look, place) {
   else if (place === "here") {
     const e = activeLayout(); e.preset = pr.id; e.look = look;
     buildShipLook(pr, look, profile.widgets, {}); useShipShot(pr);
-    saveStep(); renderPanel(); toast(`Added the ${pr.name} layout to ${e.name}.`);
+    saveStep(); renderPanel(); toast(`Added the ${shipLabel(pr)} layout to ${e.name}.`);
   } else addPreset(pr.id, { look });
   const g = (lookRoles(profile.widgets).flight || {}).group;
   if (g) setSelection(profile.widgets.filter(w => w.group === g).map(w => w.id));   // its own toast stays: the Group hint waits for a click on the canvas
@@ -7604,7 +7646,7 @@ function placeMine(pr, look, { keepExtras = false } = {}) {
   setZonesShown(false);
   const was = shipOf(e);
   e.preset = pr.id; e.look = look;
-  if (was && e.name === was.name) e.name = uniqueLayoutName(pr.name);   // a profile named for the old ship takes the new one's name
+  if (was && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
   if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
   const drop = new Set(LOOK_ROLES.filter(k => !old[k] && now[k]).map(k => now[k]));
@@ -7614,7 +7656,7 @@ function placeMine(pr, look, { keepExtras = false } = {}) {
   if (extras.length && !keepExtras) placeBeside(extras, kept.length ? unionBox(kept) : spot, !kept.length ? "center" : !old.strafe ? "left" : "right");
   useShipShot(pr);
   saveStep(); renderPanel();
-  toast(`Your widgets are in the ${pr.name} layout, in ${LOOK_NAMES[look]}. Look, on its group in Layers, switches it.`);
+  toast(`Your widgets are in the ${shipLabel(pr)} layout, in ${LOOK_NAMES[look]}. Look, on its group in Layers, switches it.`);
 }
 // Moves widgets beside a box as one block. Clusters that sat together (the W A S D keys, the mouse buttons) keep their
 // shape and close up into one row, bottoms level, 16 px apart. The block goes on the side asked ("left", "right" or
@@ -7648,7 +7690,7 @@ function openShips(here = null) {
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
     // made from, and not yet proven on other fields of view.
-    const names = here.guess.map(id => SHIP_TEMPLATES.find(t => t.id === id).name), has = profile.widgets.length > 0;
+    const names = here.guess.map(id => shipLabel(SHIP_TEMPLATES.find(t => t.id === id))), has = profile.widgets.length > 0;
     $("#ships-lead").textContent = `Pick your ship and Stay On Target ${has ? "adds its keep-clear zones and its maker's colors to this profile, and moves your widgets where they fit that cockpit" : "starts its layout, with its keep-clear zones and its maker's colors"}. Closest guesses, marked below: ${names.join(", ")}.`;
   } else {
     $("#ships-lead").textContent = SHIPS_HINT;
@@ -8529,7 +8571,7 @@ function commonTheme(ws) {
 function backgroundStatus(p) {
   const sample = availableSamples.find(sm => refImage === SAMPLE_DIR + sm.file);
   const shipBg = SHIP_TEMPLATES.find(t => refImage === shipShot(t));
-  const what = live ? "live from OBS (" + obsCfg.source + ")" : sample ? "the " + sample.label : shipBg ? "the " + shipBg.name + " cockpit" : refImage ? "your capture" : "none";
+  const what = live ? "live from OBS (" + obsCfg.source + ")" : sample ? "the " + sample.label : shipBg ? "the " + shipLabel(shipBg) + " cockpit" : refImage ? "your capture" : "none";
   p.append(el("div", { class: "hint small", id: "bg-status" }, `Cockpit background: ${what}. Capture Cockpit in the toolbar takes a new one; ▾ beside it has samples, Live View and Keep-Clear Zones.`));
   if (live && live.paused) p.append(el("div", { class: "hint warn" }, "Live is paused while OBS records or streams."));
   else if (live && live.waiting) p.append(el("div", { class: "hint warn" }, "Live is waiting for a picture from OBS. Is the game minimized?"));
@@ -10374,7 +10416,7 @@ function linkSwitch(ship) {
 // Offer in the Editor: the bar waits for the next time Edit Mode opens, because a pilot can't click OBS mid-flight.
 function linkQueueOffer(d) {
   if (d.ship && linkProfileFor(d.ship) && linkProfileFor(d.ship).id === profile.layouts.active) { link.offer = null; return; }
-  link.offer = { ship: d.ship, name: d.ship ? d.ship.name : (link.seat && (link.seat.name || link.seat.cls)) || "This ship", layout: activeLayout().id };
+  link.offer = { ship: d.ship, name: d.ship ? shipLabel(d.ship) : (link.seat && (link.seat.name || link.seat.cls)) || "This ship", layout: activeLayout().id };
   if (editing) linkShowOffer();
 }
 function linkShowOffer() {
@@ -10382,7 +10424,7 @@ function linkShowOffer() {
   shipOffer = { link: o, id: activeLayout().id };
   const load = $("#ship-offer [data-offer=load]"), choose = $("#ship-offer [data-offer=choose]");
   load.hidden = !o.ship; choose.textContent = o.ship ? "Choose Another" : "Choose Ship"; choose.classList.toggle("primary", !o.ship);
-  $("#ship-offer-text").textContent = o.ship ? `${o.ship.name} detected. Load this layout?` : `${o.name} detected. There's no ship layout for it yet.`;
+  $("#ship-offer-text").textContent = o.ship ? `${shipLabel(o.ship)} detected. Load this layout?` : `${o.name} detected. There's no ship layout for it yet.`;
   $("#ship-offer").classList.add("open");
 }
 function linkSetHidden(on) {
@@ -10450,7 +10492,7 @@ function linkChipText() {
   if (link.status !== "connected") return { looking: "Link Not Running", waiting: "Waiting for Star Citizen", passphrase: "Link Needs Passphrase", changed: "Telemetry Changed", version: "Link Version Differs", locked: "Waiting for Star Citizen" }[link.status] || "";
   if (link.paused) return "Ship Detection Paused";
   const s = link.seat; if (!s) return "Connected";
-  return linkSituation(s) === "pilot" ? shipForSeat(s).name : seatSummary();
+  return linkSituation(s) === "pilot" ? shipLabel(shipForSeat(s)) : seatSummary();
 }
 const bindText = b => !b ? "Not bound" : b.key ? keyName(b.key) : `${prettyName(b.pad)} button ${b.b + 1}`;
 function keyName(code) {

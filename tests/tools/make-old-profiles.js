@@ -26,7 +26,7 @@ const tags = process.argv.slice(2).length ? process.argv.slice(2)
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "sot-old-"));
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.CHROMIUM ? { executablePath: process.env.CHROMIUM } : {});
   for (const tag of tags) {
     const html = path.join(tmp, tag, "StayOnTarget.html");
     fs.mkdirSync(path.dirname(html), { recursive: true });
@@ -74,12 +74,14 @@ const tags = process.argv.slice(2).length ? process.argv.slice(2)
       return extras;
     });
     await page.waitForTimeout(500);   // debounced save
-    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("stayontarget.profile")));
+    // Releases before 2.0.0 stored the layout under "stayontarget.profile"; 2.0.0 and later under "joi.profile".
+    const key = await page.evaluate(() => localStorage.getItem("joi.profile") ? "joi.profile" : "stayontarget.profile");
+    const stored = await page.evaluate(k => JSON.parse(localStorage.getItem(k)), key);
     const rendered = await page.evaluate(() => profile.widgets.map(w => ({ id: w.id, type: w.type, ...boxOf(w) })));
     if (errors.length) throw new Error(`${tag}: page errors while building the layout: ${errors.join(" | ")}`);
     if (!stored || stored.widgets.length !== 7) throw new Error(`${tag}: expected 7 stored widgets, got ${stored && stored.widgets.length}`);
     const file = path.join(OUT, `${tag}.json`);
-    fs.writeFileSync(file, JSON.stringify({ ...stored, _source: { tag, commit: git("rev-list", "-n1", tag).trim(), viewport: VIEWPORT, features: built }, _rendered: rendered }, null, 2) + "\n");
+    fs.writeFileSync(file, JSON.stringify({ ...stored, _source: { tag, commit: git("rev-list", "-n1", tag).trim(), viewport: VIEWPORT, features: built, ...(key !== "stayontarget.profile" ? { key } : {}) }, _rendered: rendered }, null, 2) + "\n");
     console.log(`${tag}: ${stored.widgets.length} widgets${built.length ? " + " + built.join(", ") : ""} -> ${path.relative(ROOT, file)}`);
     await ctx.close();
   }

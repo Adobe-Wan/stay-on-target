@@ -130,11 +130,11 @@ test("the Look step moves to the left and previews each look live on the cockpit
   expect(box.x).toBeGreaterThanOrEqual(drawer); expect(box.x).toBeLessThan(drawer + 40);   // beside the Layers drawer
   expect(box.x + box.width).toBeLessThan(drawer + 400);
   const shown = () => page.evaluate(() => [activeLayout().name, activeLayout().look, profile.widgets.length]);
-  expect(await shown()).toEqual(["Aegis Avenger Titan", "panel", 4]);
+  expect(await shown()).toEqual(["Aegis Avenger", "panel", 4]);
   await page.click('#ships-step [data-look="minimal"]');
-  expect(await shown()).toEqual(["Aegis Avenger Titan", "minimal", 4]);
+  expect(await shown()).toEqual(["Aegis Avenger", "minimal", 4]);
   await page.keyboard.press("ArrowUp");
-  expect(await shown()).toEqual(["Aegis Avenger Titan", "proj", 4]);
+  expect(await shown()).toEqual(["Aegis Avenger", "proj", 4]);
   await page.waitForTimeout(300);
   expect(await stored()).toBe(1);
   // Back to the ships: the pilot's own profile comes back, and the window is centered again.
@@ -240,7 +240,7 @@ test("picking another ship replaces the current ship's layout by default, keepin
   const got = await page.evaluate(() => ({ n: profile.widgets.length, layouts: profile.layouts.list.length, preset: activeLayout().preset, name: activeLayout().name,
     unbound: profile.widgets.filter(isUnbound).length, mine: (({ x, y }) => [x, y])(profile.widgets.find(w => w.id === "mine")),
     groups: [...new Set(profile.widgets.filter(w => w.group).map(w => profile.settings.groupNames[w.group]))] }));
-  expect(got).toEqual({ n: 5, layouts: 1, preset: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", unbound: 0, mine: [100, 100], groups: ["L-22 Alpha Wolf"] });
+  expect(got).toEqual({ n: 5, layouts: 1, preset: "ship-kruger-l-22-alpha-wolf", name: "Kruger Wolf", unbound: 0, mine: [100, 100], groups: ["Wolf"] });
   await page.keyboard.press("Control+z");
   expect(await page.evaluate(() => [activeLayout().preset, profile.widgets.length])).toEqual(["ship-aegis-gladius", 5]);
 });

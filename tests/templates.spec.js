@@ -155,7 +155,7 @@ test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replac
     await page.click("#ships-btn");
     await page.click("#ships-list [data-ship-pick=ship-drake-cutlass-black]");
     await finishShips(page);
-    expect(await page.evaluate(() => profile.layouts.list.map(e => e.name))).toContain("Drake Cutlass Black");
+    expect(await page.evaluate(() => profile.layouts.list.map(e => e.name))).toContain("Drake Cutlass");
   });
 });
 
