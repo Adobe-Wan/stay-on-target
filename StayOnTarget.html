@@ -3267,6 +3267,7 @@ function shipTemplate(o) {
   pr.widgets = shipLookWidgets(pr, "panel");
   pr.boxes = pr.widgets.map(w => w._b);
   pr.y = Math.max(...pr.boxes.map(b => b.y + b.h));   // the group's bottom edge, where Choose Ship puts a pilot's own widgets
+  if (o.look.row && o.look.row.cx != null) pr.cx = (Math.min(...pr.boxes.map(b => b.x)) + Math.max(...pr.boxes.map(b => b.x + b.w))) / 2;   // and its center, when off center
   for (const w of pr.widgets) delete w._b;
   return pr;
 }
@@ -3398,8 +3399,9 @@ async function guessShip(src) {
   const top = [...byShip].map(([ship, score]) => ({ ship, score })).sort((a, b) => b.score - a.score).slice(0, 3);
   return { top, sure: top.length > 0 && top[0].score >= SIG_SURE && (top.length < 2 || top[0].score - top[1].score >= SIG_LEAD) };
 }
-// Where a ship's group goes: its bottom edge as a part of the screen's height. It is always centered.
-const shipSpot = pr => ({ bottom: (pr.y || DESIGN_H - 24) / DESIGN_H });
+// Where a ship's group goes: its bottom edge and its center as parts of the screen. Centered, unless the ship's own
+// Row sits beside its radar or screens (row.cx: AdobeWan, 2026-12-21, no widget over the window).
+const shipSpot = pr => ({ bottom: (pr.y || DESIGN_H - 24) / DESIGN_H, cx: (pr.cx ?? DESIGN_W / 2) / DESIGN_W });
 // A ship for the profile on screen: its keep-clear zones and maker colors, and the widgets already here moved as
 // one group to where they fit that cockpit. The widgets, their bindings and their sizes stay. One Ctrl+Z undoes it.
 // An empty profile gets the ship's own four-widget layout instead.
@@ -3416,7 +3418,7 @@ function applyShipHere(pr) {
   const C = canvasSize(), m = profile.settings.margin, g = TEMPLATE_GRID, spot = shipSpot(pr), ws = profile.widgets, fs = ws.map(footprintOf);
   const x0 = Math.min(...fs.map(f => f.x)), x1 = Math.max(...fs.map(f => f.x + f.w)), y1 = Math.max(...fs.map(f => f.y + f.h));
   // On the 4 px grid before anything is checked, so the place that was found clear is the place the group lands.
-  const dx = Math.round((C.w / 2 - (x0 + x1) / 2) / g) * g, y0 = Math.min(...fs.map(f => f.y));
+  const dx = Math.round((spot.cx * C.w - (x0 + x1) / 2) / g) * g, y0 = Math.min(...fs.map(f => f.y));
   let dy = Math.floor((Math.min(spot.bottom * C.h, C.h - m) - y1) / g) * g;
   // The pilot's own widgets can be bigger than the ship's formation. Off the bottom (where a small overlap is the
   // rule), a group that still covers a zone moves up in small steps until it is clear, or stays where the ship's sits.
