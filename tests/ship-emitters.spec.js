@@ -19,8 +19,25 @@ const RADARS = {
   "MISC Hull B": [960, 730, 110, 58],
   // AdobeWan, 2026-12-19: "the 890 and the esperia blade's are right on top of their respective radars"
   "Origin 890 Jump": [962, 862, 200, 115],
-  "Esperia Blade": [962, 838, 100, 55]
+  "Esperia Blade": [962, 838, 100, 55],
+  // Measured 2026-12-21 on the same pictures, for AdobeWan's review that day ("on the 600i they're smack dab in the
+  // middle of the radar", "most of RSI either emits from or obscures the radar"): the disc, not its ring of contacts.
+  "Origin M50": [964, 734, 106, 66],   // the radar dome
+  "Origin 600i": [960, 880, 225, 160],
+  "RSI Hermes": [960, 870, 180, 105],
+  "RSI Aurora Mk II": [960, 870, 180, 105],
+  "RSI Salvation": [960, 850, 180, 105],
+  "RSI Zeus Mk II CL": [960, 850, 180, 110],
+  "Gatac Hyun": [960, 860, 170, 105],
+  "Gatac Railen": [955, 905, 180, 105],
+  "AopoA Khartu-al": [960, 725, 75, 35],
+  "Banu Defender": [960, 760, 90, 45],
+  "Drake Buccaneer": [960, 905, 90, 105]   // its radar screen, under the HUD panels its layout sits in line with
 };
+// The crosshair: a no-go zone (AdobeWan, 2026-12-21: "the M50, 325A and Archimedes they're almost overlapping the
+// crosshair, which should be a definite no-no zone"). The reticle is about 36 x 24 px at the ship's HUD center (the
+// Minimalist look's cy where a ship sets one, else 540); nothing comes within 40 px of it.
+const CROSS = { w: 64, h: 52 };   // half sizes of the zone around the reticle's center
 // Where a box comes nearest an ellipse's center, in units of the ellipse (under 1: the box covers part of the disc).
 const ellipseHit = ([x, y, w, h], [cx, cy, rx, ry]) => { const px = Math.max(x, Math.min(cx, x + w)), py = Math.max(y, Math.min(cy, y + h)); return ((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2; };
 
@@ -48,4 +65,88 @@ test("the MISC Freelancer is lit from the console under its radar", async ({ app
   const o = await page.evaluate(() => Object.values(shipProjBoxes(SHIP_TEMPLATES.find(p => p.name === "MISC Freelancer")).beam).map(v => v.slice(0, 2)));
   expect(o.length).toBe(4);
   for (const [, y] of o) expect(y).toBeGreaterThan(905);   // the disc's bottom edge
+});
+
+// The light's path, not only its start: the beam from the emitter to the widget's facing edge (the edge its rays land
+// on, as aimBaseAt picks it) must not cross a radar or the crosshair.
+function cone(beam, [x, y, w, h]) {
+  const [ax, ay] = beam, mx = x + w / 2, my = y + h / 2;
+  const side = Math.abs(ay - my) * w < Math.abs(ax - mx) * h;
+  const e = side ? (ax < mx ? [[x, y], [x, y + h]] : [[x + w, y], [x + w, y + h]]) : ay > my ? [[x, y + h], [x + w, y + h]] : [[x, y], [x + w, y]];
+  const pts = [];
+  for (let i = 0; i <= 12; i++) for (let j = 0; j <= 12 - i; j++) { const a = i / 12, b = j / 12, c = 1 - a - b; pts.push([ax * c + e[0][0] * a + e[1][0] * b, ay * c + e[0][1] * a + e[1][1] * b]); }
+  return pts;
+}
+const SHIPS_LIT = () => SHIP_TEMPLATES.map(pr => {
+  const b = shipLight(shipProjBoxes(pr), pr), ws = shipLookWidgets(pr, "proj");
+  return { name: pr.name, look: pr.look, hud: hudCx(pr), beams: ws.map(w => ({ label: w.label, box: [w._b.x, w._b.y, w._b.w, w._b.h], aim: w._aim ? [w._aim.x, w._aim.y] : null })),
+    panel: shipLookWidgets(pr, "panel").map(w => ({ label: w.label, box: [w._b.x, w._b.y, w._b.w, w._b.h] })), named: Object.keys(b.beam) };
+});
+
+test("no Projection beam crosses a ship's radar on its way to the widget", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = await page.evaluate(SHIPS_LIT);
+  const bad = [];
+  for (const s of ships) {
+    const disc = RADARS[s.name]; if (!disc) continue;
+    for (const w of s.beams) if (w.aim) {
+      const [cx, cy, rx, ry] = disc, hit = cone(w.aim, w.box).find(([x, y]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 < 1);
+      if (hit) bad.push(`${s.name}: the beam to ${w.label} crosses the radar at ${hit.map(Math.round).join(", ")}`);
+    }
+  }
+  expect(bad).toEqual([]);
+});
+
+test("no ship layout widget or beam comes near the crosshair, in Instrument Panel or Projection", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = await page.evaluate(SHIPS_LIT);
+  const bad = [];
+  for (const s of ships) {
+    const [cx, cy] = [s.look.cx ?? s.hud, s.look.cy ?? 540], inZone = ([x, y]) => Math.abs(x - cx) < CROSS.w && Math.abs(y - cy) < CROSS.h;
+    const boxHit = ([x, y, w, h]) => x < cx + CROSS.w && x + w > cx - CROSS.w && y < cy + CROSS.h && y + h > cy - CROSS.h;
+    for (const w of s.panel) if (boxHit(w.box)) bad.push(`${s.name} Instrument Panel: ${w.label} at ${w.box.map(Math.round).join(", ")}`);
+    for (const w of s.beams) {
+      if (boxHit(w.box)) bad.push(`${s.name} Projection: ${w.label} at ${w.box.map(Math.round).join(", ")}`);
+      if (w.aim && cone(w.aim, w.box).some(inZone)) bad.push(`${s.name} Projection: the beam to ${w.label} crosses the crosshair`);
+    }
+  }
+  expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-21: "these ones seem sub-optimal since they aren't emitting from a dash". A beam starts at a part of
+// the cockpit the ship names (its emitter, vent, lit strip or dash edge) or below the screen's bottom edge, never at a
+// point in mid-air under the widget.
+test("every Projection beam starts at a named part of the cockpit or below the screen, never in mid-air", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = await page.evaluate(SHIPS_LIT);
+  const bad = [];
+  for (const s of ships) {
+    const L = s.look, ev = ((L.row || L.pcols || L.cols || L.split || {}).ev), real = L.em && L.em.k === "real";
+    for (const w of s.beams) if (w.aim) {
+      const [, y] = w.aim;
+      if (y === 1080) continue;
+      if (L.lit && L.lit.y === y) continue;
+      if (ev && ev[1] === y) continue;
+      if (real && L.em.at[1] === y) continue;
+      bad.push(`${s.name}: the beam to ${w.label} starts at ${w.aim.map(Math.round).join(", ")}, which the ship does not name`);
+    }
+  }
+  expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-21, by ship: these lose the beams that crossed a radar or a screen, or take them from the lit parts
+// of their dash.
+test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 325A, Archimedes and the RSI ships", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = Object.fromEntries((await page.evaluate(SHIPS_LIT)).map(s => [s.name, s]));
+  const aims = n => ships[n].beams.filter(w => w.aim).map(w => Math.round(w.aim[1]));
+  expect(aims("Drake Buccaneer")).toEqual([]);   // no beam out of the middle of its radar screen
+  expect(aims("Origin 600i")).toEqual([]);
+  expect(aims("Origin M50")).toEqual([]);
+  for (const n of ["RSI Constellation Mk IV Taurus", "RSI Mantis", "RSI Perseus"]) expect(aims(n), n).toEqual([]);   // their rows sit above the radar
+  expect(aims("MISC Starlancer Max")).toEqual([888, 888, 888, 888]);   // the lit yellow strip on the dash
+  expect(aims("MISC Hull B")).toEqual([868, 868, 868, 868]);
+  expect(aims("Origin 325a")).toEqual([683, 683, 683, 683]);   // the amber lamp on the frame over the row
+  expect(aims("Kruger P-72 Archimedes")).toEqual([690, 690, 690, 690]);
+  for (const n of ["RSI Aurora Mk I MR", "RSI Scorpius"]) expect(aims(n).length, n).toBe(4);   // AdobeWan: these "look good", unchanged
 });

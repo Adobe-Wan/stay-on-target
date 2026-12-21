@@ -34,12 +34,13 @@ test.describe("ship layout tiles", () => {
     await page.evaluate(() => { closeWelcome(); openShips(); });
     const got = await page.evaluate(() => ({
       groups: [...document.querySelectorAll("#ships-list section")].map(g => [g.querySelector("h4").textContent, [...g.querySelectorAll("button")].map(b => b.getAttribute("aria-label"))]),
-      ids: [...document.querySelectorAll("#ships-list button")].map(b => b.dataset.shipPick), all: SHIP_TEMPLATES.map(s => s.id) }));
+      ids: [...document.querySelectorAll("#ships-list button")].map(b => b.dataset.shipPick), all: SHIP_TEMPLATES.map(s => s.id),
+      labels: Object.fromEntries(SHIP_TEMPLATES.map(s => [s.name, shipLabel(s)])) }));
     expect(got.ids.length).toBe(71); expect(new Set(got.ids).size).toBe(71); expect([...got.ids].sort()).toEqual([...got.all].sort());
     const makers = got.groups.map(g => g[0]);
     expect(makers).toEqual([...makers].sort((a, b) => a.localeCompare(b)));
     for (const [m, names] of got.groups) expect(names, m).toEqual([...names].sort((a, b) => a.localeCompare(b)));
-    for (const s of SHIPS) expect(got.groups.find(g => g[1].includes(s[1])), s[1]).toBeTruthy();
+    for (const s of SHIPS) expect(got.groups.find(g => g[1].includes(got.labels[s[1]])), s[1]).toBeTruthy();   // listed by its label (no variant)
   });
 
   test("a ship is offered once: ids and names are unique and none repeats a hardware or cockpit template", async ({ app, page }) => {
@@ -74,6 +75,11 @@ test.describe("ship layout tiles", () => {
   });
 });
 
+// What the app shows for a ship whose cockpit was captured in one variant (AdobeWan, 2026-12-21: "Generalize the labels
+// both in the app and in the collage. E.g. just call it the 'Aurora Mk I' and don't specify variants, 'RSI Zeus Mk II'").
+const SHOWN = { "Aegis Avenger Titan": "Aegis Avenger", "Aegis Sabre Raven EX": "Aegis Sabre", "Aegis Vanguard Harbinger": "Aegis Vanguard",
+  "Anvil F7A Hornet Mk II": "Anvil Hornet Mk II", "Drake Cutlass Black": "Drake Cutlass", "Kruger L-22 Alpha Wolf": "Kruger Wolf",
+  "RSI Constellation Mk IV Taurus": "RSI Constellation Mk IV" };
 test.describe("building a ship layout", () => {
   test.use({ viewport: { width: 1920, height: 1080 } });
   for (const [id, name, theme, zones] of SHIPS) {
@@ -103,7 +109,8 @@ test.describe("building a ship layout", () => {
           inside: profile.widgets.every(w => { const b = boxOf(w); return b.x >= 0 && b.y >= 0 && b.x + b.w <= C.w && b.y + b.h <= C.h; }),
           overlap: profile.widgets.some((a, i) => profile.widgets.some((b, j) => { if (j <= i) return false; const p = boxOf(a), q = boxOf(b); return p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; })) };
       }, id);
-      expect(got).toEqual({ name, look: "panel", layouts: 1, canvas: [1920, 1080], labels: LABELS, theme, unbound: true, zones, placed: true, framed: true, projector: false, group: name.replace(/^\S+\s+/, ""), inside: true, overlap: false });
+      const shown = SHOWN[name] || name;   // the profile and the group take the ship's name without its variant (AdobeWan, 2026-12-21)
+      expect(got).toEqual({ name: shown, look: "panel", layouts: 1, canvas: [1920, 1080], labels: LABELS, theme, unbound: true, zones, placed: true, framed: true, projector: false, group: shown.replace(/^\S+\s+/, ""), inside: true, overlap: false });
     });
   }
   test("the Look switch rebuilds the layout in each look and keeps the bindings", async ({ app, page }) => {
@@ -207,7 +214,7 @@ test.describe("a ship layout and the profiles a pilot already has", () => {
       openLayout(profile.layouts.list[0].id);
       return { ...now, old: { widgets: profile.widgets.map(w => [w.label, w.accent, w.x, w.y]), zones: profile.settings.zones, accent: profile.settings.accent } };
     });
-    expect(got).toEqual({ name: "Drake Cutlass Black", bound: VID, axes: { x: 0, y: 1 }, zones: 9, theme: "drake",
+    expect(got).toEqual({ name: "Drake Cutlass", bound: VID, axes: { x: 0, y: 1 }, zones: 9, theme: "drake",
       old: { widgets: [["Strafe", "#4fd1ff", 400, 300]], zones: undefined, accent: "#4fd1ff" } });
   });
 
@@ -384,7 +391,7 @@ test.describe("the Ship Layouts window", () => {
     await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press("s");
     await expect(page.locator("#ships")).toHaveClass(/open/);
-    await page.click('#ships-list button[aria-label="Drake Cutlass Black"]');
+    await page.click('#ships-list button[aria-label="Drake Cutlass"]');
     await page.click("#ships [data-ships=next]");
     await page.click("#ships [data-ships=next]");
     // The profile has widgets, so Place asks where. It holds another ship's layout, so replacing that one is the
@@ -394,7 +401,7 @@ test.describe("the Ship Layouts window", () => {
     await expect(page.locator('#ships-step [data-place="new"]')).toHaveAttribute("aria-pressed", "true");
     await page.click("#ships [data-ships=next]");
     await expect(page.locator("#ships")).not.toHaveClass(/open/);
-    expect(await page.evaluate(() => [profile.layouts.list.map(e => e.name), activeLayout().name])).toEqual([["Aegis Gladius", "Drake Cutlass Black"], "Drake Cutlass Black"]);
+    expect(await page.evaluate(() => [profile.layouts.list.map(e => e.name), activeLayout().name])).toEqual([["Aegis Gladius", "Drake Cutlass"], "Drake Cutlass"]);
   });
 });
 
