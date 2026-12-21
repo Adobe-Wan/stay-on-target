@@ -1,0 +1,134 @@
+//! The whole link against StarDeck's mock game (sc-telemetry-mock) and a WebSocket client standing in for the overlay.
+//! Not verified here: the real game, Windows, the tray, OBS.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use futures_util::{SinkExt, StreamExt};
+use sc_telemetry_client::Passphrase;
+use sc_telemetry_mock::MockServer;
+use sc_telemetry_proto::v1::*;
+use serde_json::Value;
+use stay_on_target_link::{run_game, server, Hub, Lookup, Status};
+use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+use tokio_tungstenite::tungstenite::Message;
+
+fn seated(cls: &str, name: &str) -> TelemetryStreamResponse {
+    let mut st = ActorState { player_name: "SomePilot".into(), ..ActorState::default() };
+    st.set_locomotion(ActorLocomotionState::Seated);
+    st.set_crew_role(ActorCrewRole::Pilot);
+    let mut v = VehicleState { class_name: cls.into(), name: name.into(), manufacturer: "Aegis Dynamics".into(), ..VehicleState::default() };
+    v.set_type(VehicleType::Spaceship);
+    let mut g = GameFrame::default();
+    g.set_state(GameState::InGame);
+    TelemetryStreamResponse { game: Some(g), actor: Some(ActorFrame { state: Some(st), ..ActorFrame::default() }), vehicle: Some(VehicleFrame { state: Some(v) }), ..Default::default() }
+}
+fn on_foot() -> TelemetryStreamResponse {
+    let mut st = ActorState::default();
+    st.set_locomotion(ActorLocomotionState::OnFoot);
+    let mut g = GameFrame::default();
+    g.set_state(GameState::InGame);
+    TelemetryStreamResponse { game: Some(g), actor: Some(ActorFrame { state: Some(st), ..ActorFrame::default() }), ..Default::default() }
+}
+
+async fn start(game: &MockServer, pass: &'static str) -> (Arc<Hub>, u16) {
+    let hub = Hub::new(&game.addr().to_string());
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    let lookup: Lookup = Arc::new(move || Passphrase::parse(pass).unwrap());
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    tokio::spawn(run_game(hub.clone(), lookup));
+    (hub, port)
+}
+
+async fn next(ws: &mut (impl StreamExt<Item = Result<Message, tokio_tungstenite::tungstenite::Error>> + Unpin)) -> Value {
+    loop {
+        match tokio::time::timeout(Duration::from_secs(5), ws.next()).await.expect("a message within 5 s") {
+            Some(Ok(Message::Text(t))) => return serde_json::from_str(&t).unwrap(),
+            Some(Ok(_)) => continue,
+            other => panic!("socket ended: {other:?}"),
+        }
+    }
+}
+
+#[tokio::test]
+async fn reads_the_game_only_while_an_overlay_listens_and_sends_only_changes() {
+    // 40 frames of the same Gladius (2 s at 20 Hz), then on foot, repeated until the client leaves.
+    let mut frames: Vec<_> = (0..40).map(|_| seated("AEGS_Gladius", "Aegis Gladius")).collect();
+    frames.push(on_foot());
+    let game = MockServer::builder().frames(frames).interval(Duration::from_millis(50)).passphrase("mock").start().await;
+    let (hub, port) = start(&game, "mock").await;
+
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    assert_eq!(game.counters().stream_opens, 0, "no overlay: the game is not read");
+    assert_eq!(*hub.status.borrow(), Status::Idle);
+
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let hello = next(&mut ws).await;
+    assert_eq!((hello["t"].as_str(), hello["v"].as_u64()), (Some("hello"), Some(1)));
+    let mut got = Vec::new();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(5);
+    while tokio::time::Instant::now() < deadline {
+        let m = next(&mut ws).await;
+        let seat_state = m["state"].as_str().map(str::to_owned);
+        got.push(m);
+        if seat_state.as_deref() == Some("foot") { break; }
+    }
+    let seats: Vec<&Value> = got.iter().filter(|m| m["t"] == "seat").collect();
+    assert_eq!(seats.len(), 2, "one message per change, not one per frame: {got:?}");
+    assert_eq!(seats[0]["cls"], "AEGS_Gladius");
+    assert_eq!(seats[0]["role"], "pilot");
+    assert_eq!(seats[1]["state"], "foot");
+    assert!(got.iter().any(|m| m["t"] == "status" && m["s"] == "connected"));
+    assert!(!got.iter().any(|m| m.to_string().contains("SomePilot")), "the handle never leaves the helper");
+    let opens = game.counters().stream_opens;
+    assert_eq!(opens, 1);
+    assert_eq!(game.counters().list_actions_calls.len(), 0, "TelemetryStream only: never the Actions service");
+
+    // Keys the overlay binds are kept; the overlay leaving stops the game connection.
+    ws.send(Message::Text(r#"{"t":"keys","keys":{"show":"Insert","load":"","pause":"Bogus"}}"#.into())).await.unwrap();
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(*hub.keys.lock().unwrap(), vec![("show".to_owned(), "Insert".to_owned())]);
+    ws.close(None).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), async { while *hub.status.borrow() != Status::Idle { tokio::time::sleep(Duration::from_millis(50)).await; } }).await.expect("idle after the overlay leaves");
+}
+
+#[tokio::test]
+async fn a_website_is_refused() {
+    let game = MockServer::builder().passphrase("mock").start().await;
+    let (_hub, port) = start(&game, "mock").await;
+    let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+    req.headers_mut().insert("Origin", "https://example.com".parse().unwrap());
+    assert!(tokio_tungstenite::connect_async(req).await.is_err());
+    let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+    req.headers_mut().insert("Origin", "null".parse().unwrap());
+    assert!(tokio_tungstenite::connect_async(req).await.is_ok());
+}
+
+#[tokio::test]
+async fn a_wrong_passphrase_says_so() {
+    let game = MockServer::builder().frames(vec![on_foot()]).passphrase("right").start().await;
+    let (hub, port) = start(&game, "wrong").await;
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let _hello = next(&mut ws).await;
+    loop {
+        let m = next(&mut ws).await;
+        if m["t"] == "status" && m["s"] == "passphrase" { break; }
+    }
+    assert_eq!(*hub.status.borrow(), Status::Passphrase);
+}
+
+#[tokio::test]
+async fn no_game_running_is_waiting() {
+    let hub = Hub::new("127.0.0.1:9");   // nothing listens there
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    tokio::spawn(run_game(hub.clone(), Arc::new(|| Passphrase::parse("x").unwrap())));
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let _hello = next(&mut ws).await;
+    loop {
+        let m = next(&mut ws).await;
+        if m["t"] == "status" && m["s"] == "waiting" && *hub.status.borrow() == Status::Waiting { break; }
+    }
+}

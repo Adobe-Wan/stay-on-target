@@ -168,7 +168,7 @@ test.describe("keyboard and mouse", () => {
     expect(w).toMatchObject({ key: "ArrowUp", label: "↑" });
     await expect(page.locator('#wiz-review li:has-text("Throttle Forward") small').first()).toHaveText("↑ key");
     // The widget itself lights with the new key and no longer with W.
-    await h.clickAction(page, "Done");
+    await h.finishReview(page);
     const lit = () => page.evaluate(id => runtime[id].root.classList.contains("on") || !!runtime[id].root.querySelector(".on"), w.id);
     await page.keyboard.down("ArrowUp"); await app.frames(3);
     const on = await lit();

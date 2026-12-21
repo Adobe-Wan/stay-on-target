@@ -1,0 +1,345 @@
+//! Stay On Target Link. On Windows it lives in the tray by the clock and has no window of its own: nothing is ever
+//! drawn over the game, so it can't change how the game is presented (G-Sync, frame pacing). Its menu opens only from
+//! the tray icon. Elsewhere (for development) it runs in a terminal.
+#![cfg_attr(windows, windows_subsystem = "windows")]
+
+use std::sync::Arc;
+
+use stay_on_target_link::{keys, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
+
+struct Args {
+    game: String,
+    port: u16,
+}
+
+fn args() -> Args {
+    let mut a = Args { game: GAME_ADDR.to_owned(), port: PORT };
+    let mut it = std::env::args().skip(1);
+    while let Some(k) = it.next() {
+        match k.as_str() {
+            "--game" => a.game = it.next().unwrap_or(a.game),
+            "--port" => a.port = it.next().and_then(|p| p.parse().ok()).unwrap_or(a.port),
+            _ => {}
+        }
+    }
+    a
+}
+
+/// Runs the link (server, game reader, key watcher) on one small thread. `changed` is called when the status changes.
+fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + 'static, changed: impl Fn(Status) + Send + 'static) -> Result<std::thread::JoinHandle<()>, String> {
+    let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
+    let listeners = rt.block_on(server::bind(port)).map_err(|_| format!("Port {port} is in use. Is Stay On Target Link already running?"))?;
+    let lookup: Lookup = Arc::new(passphrase::lookup);
+    Ok(std::thread::Builder::new()
+        .name("link".into())
+        .spawn(move || {
+            rt.block_on(async move {
+                let mut status = hub.status.subscribe();
+                tokio::spawn(server::serve(hub.clone(), listeners));
+                tokio::spawn(stay_on_target_link::run_game(hub.clone(), lookup));
+                tokio::spawn(keys::watch(hub.clone(), key_down));
+                loop {
+                    let s = *status.borrow_and_update();
+                    changed(s);
+                    if status.changed().await.is_err() {
+                        return;
+                    }
+                }
+            })
+        })
+        .expect("the link thread starts"))
+}
+
+#[cfg(not(windows))]
+fn main() {
+    let a = args();
+    let hub = Hub::new(&a.game);
+    match start(hub, a.port, |_| false, |s| eprintln!("Stay On Target Link: {}", s.text())) {
+        Ok(t) => { let _ = t.join(); }
+        Err(e) => eprintln!("{e}"),
+    }
+}
+
+#[cfg(windows)]
+fn main() {
+    tray::run(args());
+}
+
+#[cfg(windows)]
+mod tray {
+    use super::*;
+    use std::ptr::{null, null_mut};
+    use std::sync::atomic::{AtomicIsize, Ordering};
+    use std::sync::OnceLock;
+
+    use sc_telemetry_client::Passphrase;
+    use windows_sys::Win32::Foundation::*;
+    use windows_sys::Win32::Security::Credentials::*;
+    use windows_sys::Win32::System::DataExchange::*;
+    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    use windows_sys::Win32::System::Registry::*;
+    use windows_sys::Win32::System::Threading::CreateMutexW;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
+    use windows_sys::Win32::UI::Shell::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::*;
+
+    const WM_TRAY: u32 = WM_APP + 1;
+    const WM_STATUS: u32 = WM_APP + 2;
+    const ID_PASTE: usize = 10;
+    const ID_STARTUP: usize = 11;
+    const ID_README: usize = 12;
+    const ID_QUIT: usize = 13;
+    const CF_UNICODETEXT: u32 = 13;
+    const ICON: &[u8] = include_bytes!("../assets/link.ico");
+    const CRED_TARGET: &str = "StayOnTargetLink/TelemetryPassphrase";
+    const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+    const RUN_NAME: &str = "Stay On Target Link";
+
+    static HWND_ALL: AtomicIsize = AtomicIsize::new(0);
+    static HUB: OnceLock<Arc<Hub>> = OnceLock::new();
+    static TASKBAR_CREATED: OnceLock<u32> = OnceLock::new();
+    static START_ERROR: OnceLock<String> = OnceLock::new();
+
+    fn w(s: &str) -> Vec<u16> {
+        s.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub fn run(a: Args) {
+        unsafe {
+            // One copy at a time.
+            let mutex = CreateMutexW(null(), 0, w("Local\\StayOnTargetLink").as_ptr());
+            if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+                return;
+            }
+            let hinst = GetModuleHandleW(null());
+            let class = w("StayOnTargetLinkTray");
+            let wc = WNDCLASSW { lpfnWndProc: Some(proc_), hInstance: hinst, lpszClassName: class.as_ptr(), ..std::mem::zeroed() };
+            RegisterClassW(&wc);
+            // A window that is never shown: it only receives the tray icon's messages and owns its menu.
+            let hwnd = CreateWindowExW(0, class.as_ptr(), w("Stay On Target Link").as_ptr(), WS_POPUP, 0, 0, 0, 0, null_mut(), null_mut(), hinst, null());
+            if hwnd.is_null() {
+                return;
+            }
+            HWND_ALL.store(hwnd as isize, Ordering::SeqCst);
+            let _ = TASKBAR_CREATED.set(RegisterWindowMessageW(w("TaskbarCreated").as_ptr()));
+
+            let hub = Hub::new(&a.game);
+            *hub.pasted.lock().unwrap() = read_pasted();
+            let _ = HUB.set(hub.clone());
+            let key_down = |vk: u16| (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0;
+            let post = |_s: Status| { PostMessageW(HWND_ALL.load(Ordering::SeqCst) as HWND, WM_STATUS, 0, 0); };
+            if let Err(e) = start(hub, a.port, key_down, post) {
+                let _ = START_ERROR.set(e);
+            }
+            add_icon(hwnd);
+            let mut msg: MSG = std::mem::zeroed();
+            while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            }
+            let _ = mutex;
+        }
+    }
+
+    fn tip() -> String {
+        if let Some(e) = START_ERROR.get() {
+            return format!("Stay On Target Link: {e}");
+        }
+        let s = HUB.get().map(|h| *h.status.borrow()).unwrap_or(Status::Idle);
+        format!("Stay On Target Link: {}", s.text())
+    }
+
+    fn copy_into(dst: &mut [u16], s: &str) {
+        let v: Vec<u16> = s.encode_utf16().take(dst.len() - 1).collect();
+        dst[..v.len()].copy_from_slice(&v);
+        dst[v.len()] = 0;
+    }
+
+    unsafe fn icon_data(hwnd: HWND) -> NOTIFYICONDATAW {
+        let mut nid: NOTIFYICONDATAW = std::mem::zeroed();
+        nid.cbSize = std::mem::size_of::<NOTIFYICONDATAW>() as u32;
+        nid.hWnd = hwnd;
+        nid.uID = 1;
+        nid
+    }
+
+    unsafe fn load_icon() -> HICON {
+        let off = LookupIconIdFromDirectoryEx(ICON.as_ptr(), 1, 16, 16, LR_DEFAULTCOLOR);
+        if off <= 0 || off as usize >= ICON.len() {
+            return LoadIconW(null_mut(), IDI_APPLICATION);
+        }
+        let img = &ICON[off as usize..];
+        let h = CreateIconFromResourceEx(img.as_ptr(), img.len() as u32, 1, 0x0003_0000, 16, 16, LR_DEFAULTCOLOR);
+        if h.is_null() { LoadIconW(null_mut(), IDI_APPLICATION) } else { h }
+    }
+
+    unsafe fn add_icon(hwnd: HWND) {
+        let mut nid = icon_data(hwnd);
+        nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
+        nid.uCallbackMessage = WM_TRAY;
+        nid.hIcon = load_icon();
+        copy_into(&mut nid.szTip, &tip());
+        Shell_NotifyIconW(NIM_ADD, &nid);
+    }
+
+    unsafe fn update_tip(hwnd: HWND) {
+        let mut nid = icon_data(hwnd);
+        nid.uFlags = NIF_TIP;
+        copy_into(&mut nid.szTip, &tip());
+        Shell_NotifyIconW(NIM_MODIFY, &nid);
+    }
+
+    /// A short notice from the tray icon. Shown only after the pilot used the tray menu (outside the game).
+    unsafe fn notice(hwnd: HWND, text: &str) {
+        let mut nid = icon_data(hwnd);
+        nid.uFlags = NIF_INFO;
+        copy_into(&mut nid.szInfoTitle, "Stay On Target Link");
+        copy_into(&mut nid.szInfo, text);
+        Shell_NotifyIconW(NIM_MODIFY, &nid);
+    }
+
+    unsafe extern "system" fn proc_(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
+        if Some(&msg) == TASKBAR_CREATED.get() {
+            add_icon(hwnd);   // Explorer restarted: the icon comes back
+            return 0;
+        }
+        match msg {
+            WM_STATUS => { update_tip(hwnd); 0 }
+            WM_TRAY => {
+                let ev = (lp as u32) & 0xFFFF;
+                if ev == WM_RBUTTONUP || ev == WM_LBUTTONUP || ev == WM_CONTEXTMENU {
+                    menu(hwnd);
+                }
+                0
+            }
+            WM_DESTROY => { PostQuitMessage(0); 0 }
+            _ => DefWindowProcW(hwnd, msg, wp, lp),
+        }
+    }
+
+    unsafe fn menu(hwnd: HWND) {
+        let m = CreatePopupMenu();
+        let status = w(&tip().replacen("Stay On Target Link: ", "", 1));
+        AppendMenuW(m, MF_STRING | MF_GRAYED, 0, status.as_ptr());
+        AppendMenuW(m, MF_SEPARATOR, 0, null());
+        AppendMenuW(m, MF_STRING, ID_PASTE, w("Paste Passphrase").as_ptr());
+        AppendMenuW(m, MF_STRING | if startup_on() { MF_CHECKED } else { MF_UNCHECKED }, ID_STARTUP, w("Start With Windows").as_ptr());
+        AppendMenuW(m, MF_STRING, ID_README, w("Open Read Me").as_ptr());
+        AppendMenuW(m, MF_SEPARATOR, 0, null());
+        AppendMenuW(m, MF_STRING, ID_QUIT, w("Quit").as_ptr());
+        let mut pt = POINT { x: 0, y: 0 };
+        GetCursorPos(&mut pt);
+        SetForegroundWindow(hwnd);   // so the menu closes when the pilot clicks elsewhere
+        let cmd = TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, hwnd, null()) as usize;
+        DestroyMenu(m);
+        match cmd {
+            ID_PASTE => paste(hwnd),
+            ID_STARTUP => set_startup(!startup_on()),
+            ID_README => readme(),
+            ID_QUIT => {
+                Shell_NotifyIconW(NIM_DELETE, &icon_data(hwnd));
+                DestroyWindow(hwnd);
+            }
+            _ => {}
+        }
+    }
+
+    unsafe fn clipboard_text(hwnd: HWND) -> Option<String> {
+        if OpenClipboard(hwnd) == 0 {
+            return None;
+        }
+        let mut out = None;
+        let h = GetClipboardData(CF_UNICODETEXT);
+        if !h.is_null() {
+            let p = GlobalLock(h) as *const u16;
+            if !p.is_null() {
+                let mut n = 0;
+                while n < 4096 && *p.add(n) != 0 { n += 1; }
+                out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));
+                GlobalUnlock(h);
+            }
+        }
+        CloseClipboard();
+        out
+    }
+
+    unsafe fn paste(hwnd: HWND) {
+        let text = clipboard_text(hwnd).unwrap_or_default();
+        match Passphrase::parse(&text) {
+            Ok(Some(p)) => {
+                save_pasted(text.trim());
+                if let Some(h) = HUB.get() {
+                    *h.pasted.lock().unwrap() = Some(p);
+                    h.retry.notify_one();
+                }
+                notice(hwnd, "Passphrase saved in Windows Credential Manager. Connecting to Star Citizen.");
+            }
+            _ => notice(hwnd, "Copy the passphrase in Star Citizen first: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry Passphrase."),
+        }
+    }
+
+    /// The pasted passphrase lives in Windows Credential Manager, for this Windows user only.
+    unsafe fn save_pasted(text: &str) {
+        let target = w(CRED_TARGET);
+        let user = w("Stay On Target Link");
+        let blob = text.as_bytes();
+        let cred = CREDENTIALW {
+            Type: CRED_TYPE_GENERIC,
+            TargetName: target.as_ptr() as *mut u16,
+            CredentialBlobSize: blob.len() as u32,
+            CredentialBlob: blob.as_ptr() as *mut u8,
+            Persist: CRED_PERSIST_LOCAL_MACHINE,
+            UserName: user.as_ptr() as *mut u16,
+            ..std::mem::zeroed()
+        };
+        CredWriteW(&cred, 0);
+    }
+
+    unsafe fn read_pasted() -> Option<Passphrase> {
+        let target = w(CRED_TARGET);
+        let mut p: *mut CREDENTIALW = null_mut();
+        if CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut p) == 0 || p.is_null() {
+            return None;
+        }
+        let c = &*p;
+        let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize);
+        let out = std::str::from_utf8(bytes).ok().and_then(|s| Passphrase::parse(s).ok().flatten());
+        CredFree(p as *const _);
+        out
+    }
+
+    unsafe fn run_key(write: bool) -> Option<HKEY> {
+        let mut key: HKEY = null_mut();
+        let access = if write { KEY_READ | KEY_WRITE } else { KEY_READ };
+        (RegOpenKeyExW(HKEY_CURRENT_USER, w(RUN_KEY).as_ptr(), 0, access, &mut key) == ERROR_SUCCESS).then_some(key)
+    }
+
+    unsafe fn startup_on() -> bool {
+        let Some(k) = run_key(false) else { return false };
+        let found = RegQueryValueExW(k, w(RUN_NAME).as_ptr(), null(), null_mut(), null_mut(), null_mut()) == ERROR_SUCCESS;
+        RegCloseKey(k);
+        found
+    }
+
+    unsafe fn set_startup(on: bool) {
+        let Some(k) = run_key(true) else { return };
+        if on {
+            if let Ok(exe) = std::env::current_exe() {
+                let v = w(&format!("\"{}\"", exe.display()));
+                RegSetValueExW(k, w(RUN_NAME).as_ptr(), 0, REG_SZ, v.as_ptr() as *const u8, (v.len() * 2) as u32);
+            }
+        } else {
+            RegDeleteValueW(k, w(RUN_NAME).as_ptr());
+        }
+        RegCloseKey(k);
+    }
+
+    /// README.txt beside the exe, in the pilot's text editor. Nothing is fetched from the internet.
+    unsafe fn readme() {
+        if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
+            let f = w(&dir.join("README.txt").display().to_string());
+            ShellExecuteW(null_mut(), w("open").as_ptr(), f.as_ptr(), null(), null(), SW_SHOWNORMAL);
+        }
+    }
+}

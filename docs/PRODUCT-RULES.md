@@ -14,6 +14,15 @@ Stay On Target is a single HTML file (`StayOnTarget.html`) that draws a pilot's 
 
 The first major release is for **Star Citizen**. (AdobeWan, 2026-12-15: "we will focus on Star Citizen for our first major release. Arguably the most complex.")
 
+**Stay On Target In-Game** (`ingame/`, started 2026-12-20; AdobeWan: "Start development on the overlay standalone EXE version that does not use OBS. Overlays the inputs on your screen based on the ship the Telemetry provides.") shows the same `StayOnTarget.html` in one transparent, click-through, always-on-top window over the game. Rules for it:
+- One page for both. In-game mode is `?ingame` plus the app's `window.ipc`; without both the page is exactly the OBS/browser page. In-game it is transparent in the editor too and hides Capture Cockpit and the preview chip (the live game is the background). Every other control is the same control, once.
+- The window never takes focus while flying. Ctrl+Alt+E (or the tray) opens the editor over the game and leaving it gives the game its focus back; Ctrl+Alt+H hides the window itself (not just transparent). Hotkeys are read with GetAsyncKeyState, never registered, so the game keeps every key.
+- The app reads only the keys the page's keycap widgets show. Nothing is injected into the game, no driver or hook, no game memory or files.
+- In-game draws at most 60 frames a second while inputs move, and nothing at rest.
+- Widgets must look sharp at every resolution: each widget canvas sits on whole screen pixels with one bitmap pixel per screen pixel (checked at 1080p, 1440p, 3440x1440, 5120x1440 and 4K, at 100%, 125% and 150% Windows scaling in `tests/ingame.spec.js`).
+- Ship layouts, emitters and beams map onto the 16:9 area in the middle of a wider screen (the game shows the cockpit the same height and adds view at the sides); on any 16:9 screen nothing moves. Keep-clear zones still stretch to the full width (not changed yet).
+- Ship detection: Link's reader runs inside the app unless Stay On Target Link is already running; the page talks to `ws://localhost:2943` either way.
+
 ## 2. Game types come first
 
 AdobeWan, 2026-12-15: setup starts by asking **what type of game** the pilot is mapping for, before they pick their inputs. The game type decides which jobs exist, so nobody playing a flight sim is asked to bind a strafe that their game does not have. The long-term aim is any game a content creator streams.
@@ -159,6 +168,7 @@ All from AdobeWan unless marked.
 
 - Profiles from every earlier version must still load. Old storage keys and profile fields are kept on purpose; do not rename or drop them.
 - The page makes no network requests. Imported profiles are untrusted input and are size-limited.
+- One exception, set by AdobeWan (2026-12-19): Ship Detection, when the pilot turns it on, talks to Stay On Target Link on the same PC (`ws://localhost:2943`, the helper listens on 127.0.0.1 and ::1 only and refuses website origins). It carries the ship and the seat only. Off by default. Two ways in, both writing the same setting (AdobeWan said go, 2026-12-20): Settings › Ship Detection, first in Settings, and the Let Telemetry Pick My Ship tile (Automatic) in first setup's Step 2, Look and Feel. First setup is two steps (AdobeWan, 2026-12-20): Step 1 Bind Your Inputs (game type, inputs, binding, Check Your Bindings), Step 2 Look and Feel (Automatic: Let Telemetry Pick My Ship / Manual: Choose My Ship / Manual: Arrange My Own). The welcome no longer has its own Start With a Ship Layout button; Ship Layouts in the toolbar (S) stays. Settings › Ship Detection's choice reads Pick Layouts: Manually / With Telemetry, and the Ship Layouts window says which one is on (2026-12-20, same ask). Only Settings and the Step 2 tile switch it.
 
 ## 5. Quality gates before anything is called done
 

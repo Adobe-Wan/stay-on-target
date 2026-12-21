@@ -8,7 +8,7 @@ const { test, expect } = require("./fixtures/app");
 const RADARS = {
   "MISC Freelancer": [965, 825, 145, 80],
   "Origin 125a": [960, 918, 142, 62],
-  "Origin 325a": [960, 805, 183, 108],
+  "Origin 325a": [960, 937, 166, 93],   // re-measured 2026-12-20 from the 4K cockpit (ring 795-1127 x 845-1030): the old disc sat on the MFD buttons
   "RSI Constellation Mk IV Taurus": [960, 863, 183, 108],
   "RSI Mantis": [960, 905, 200, 125],
   "RSI Perseus": [960, 913, 183, 125],

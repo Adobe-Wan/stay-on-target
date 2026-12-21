@@ -137,9 +137,10 @@ test("Settings has a Display section with Editor text size and Reduce transparen
   await edit(page, [], "settings");
   const secs = await page.evaluate(() => [...document.querySelectorAll("#panel .sec")].map(s => ({ name: s.querySelector(".sec-t .name").textContent, open: !s.querySelector(".sec-b").hidden, text: s.querySelector(".sec-b").textContent })));
   const names = secs.map(s => s.name);
-  // Grouped by what a setting changes: the editor (Editing, Display), the overlay (Size, Performance, Page Background), the app.
-  expect(await page.evaluate(() => [...document.querySelectorAll("#panel .fam")].map(e => e.textContent))).toEqual(["Editor", "Overlay", "App"]);
-  expect(names.slice(0, 5)).toEqual(["Editing", "Display", "Size", "Performance", "Page Background"]);
+  // Grouped by what a setting changes: the editor (Editing, Display), the overlay (Size, Performance, Page Background),
+  // Star Citizen (Ship Detection, telemetry build plan 2026-12-19; first since AdobeWan's go on 2026-12-20), the app.
+  expect(await page.evaluate(() => [...document.querySelectorAll("#panel .fam")].map(e => e.textContent))).toEqual(["Star Citizen", "Editor", "Overlay", "App"]);
+  expect(names.slice(0, 6)).toEqual(["Ship Detection", "Editing", "Display", "Size", "Performance", "Page Background"]);   // Ship Detection first since 2026-12-20
   expect(names).not.toContain("Color Theme");   // colors live in the toolbar's Theme window
   const size = secs.find(s => s.name === "Size"), display = secs.find(s => s.name === "Display");
   expect(display.open).toBe(true);

@@ -174,11 +174,11 @@ test("Load Layout after a capture opens the Look window on the left with a live 
   await page.click("#ship-offer [data-offer=load]");
   await expect(page.locator("#ships")).toHaveClass(/side/);
   await expect(page.locator("#ships-title")).toHaveText("Choose a Look for the Arrow");
-  expect(await page.evaluate(() => [profile.widgets.length, activeLayout().look])).toEqual([4, "proj"]);
+  expect(await page.evaluate(() => [profile.widgets.length, activeLayout().look])).toEqual([4, "panel"]);
   const cap = await page.evaluate(() => refImage);
   expect(cap.startsWith("data:image/")).toBe(true);   // the pilot's own capture stays behind the preview
-  await page.click('#ships-step [data-look="panel"]');
-  expect(await page.evaluate(() => activeLayout().look)).toBe("panel");
+  await page.click('#ships-step [data-look="proj"]');
+  expect(await page.evaluate(() => activeLayout().look)).toBe("proj");
   await page.click("#ships [data-ships=close]");
   expect(await page.evaluate(c => [profile.widgets.length, refImage === c], cap)).toEqual([0, true]);
 });

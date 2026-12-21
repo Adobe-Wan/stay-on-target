@@ -55,7 +55,10 @@ async function bind(page, setup, { type = null, max = 60 } = {}) {
       await page.waitForFunction(() => { const b = [...document.querySelectorAll("#wiz-body button")].find(b => /Use This/.test(b.innerText)); return b && !b.disabled; }, null, { timeout: 5000 });
       await click(page, "Use This"); same = -1; continue;
     }
-    if (/check your bindings/i.test(s.title)) { await click(page, "Done"); continue; }
+    // First setup ends step 1 with Next on Check Your Bindings, then asks how to lay the widgets out (Look and Feel):
+    // Arrange My Own leaves them where setup put them, which is what Done did before (2026-12-20).
+    if (/check your bindings/i.test(s.title)) { await click(page, has(s, "Next") ? "Next" : "Done"); continue; }
+    if (/how should your overlay look/i.test(s.title)) { await page.locator("#wiz-body [data-look=own]").click(); continue; }
     if (s.jobs.length) {                                        // "what do your pedals do?": answer, or take the last (neutral) choice
       const want = s.jobs.find(j => setup.pedalsJob && j.includes(setup.pedalsJob)) || s.jobs[s.jobs.length - 1];
       await page.locator("#wiz-body [data-job]", { hasText: want }).first().click(); continue;

@@ -27,8 +27,7 @@ const ALLOWED = [];   // [viewName, controlA, controlB, reason]
 // A dialog button that may repeat an editor button, with the reason. [dialog view, dialog button, reason]
 const ALLOWED_DIALOG = [
   ["Welcome open", "Import a Profile", "the welcome covers the editor on a first visit, so its way out to a saved profile is the only one in reach; open question for AdobeWan (PR 50)"],
-  ["Welcome open", "Add Devices One by One", "the same: the welcome's way out to + Add; open question for AdobeWan (PR 50)"],
-  ["Welcome open", "Start With a Ship Layout", "AdobeWan asked for it on the home screen in place of Cockpit Layouts (2026-12-17); the welcome covers the toolbar's Ships button"]
+  ["Welcome open", "Add Devices One by One", "the same: the welcome's way out to + Add; open question for AdobeWan (PR 50)"]
 ];
 
 const VID = h.DEV.virpil().id;

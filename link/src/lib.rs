@@ -1,0 +1,212 @@
+//! Stay On Target Link: tells the Stay On Target overlay which Star Citizen ship and seat the pilot is in.
+//!
+//! - Reads the game's own telemetry (`TelemetryStream` only; it never triggers a game action) on 127.0.0.1:2942.
+//! - Keeps only the ship and the seat ([`seat::Seat`]) and serves them on a WebSocket on this PC only
+//!   (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
+//! - Talks to the game only while an overlay is connected, and sends the overlay a message only when something
+//!   changes, so it idles near zero CPU beside the game.
+//!
+//! This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or
+//! Cloud Imperium Games.
+
+pub mod keys;
+pub mod passphrase;
+pub mod seat;
+pub mod server;
+
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use sc_telemetry_client::{backoff_delay, connect, service_client, Passphrase};
+use sc_telemetry_proto::v1::TelemetryStreamRequest;
+use tokio::sync::{broadcast, watch, Notify};
+
+use crate::seat::Seat;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+pub const PROTOCOL: u64 = 1;
+pub const PORT: u16 = 2943;
+pub const GAME_ADDR: &str = "127.0.0.1:2942";
+/// The game may stop sending frames on the main menu; after this long with none, the overlay hears "menu".
+pub const QUIET_AFTER: Duration = Duration::from_secs(3);
+
+/// The link's state, as the overlay and the tray show it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Status {
+    /// No overlay is connected, so the game isn't read at all.
+    Idle,
+    /// The game isn't running, or its telemetry is off.
+    Waiting,
+    /// No passphrase found, or the game refused it.
+    Passphrase,
+    /// The game refused calls for a moment after wrong passphrases.
+    Locked,
+    /// Streaming.
+    Connected,
+    /// The game sent frames this build can't read (a game update changed the telemetry).
+    Changed,
+}
+
+impl Status {
+    /// The word the overlay reads.
+    pub fn code(self) -> &'static str {
+        match self {
+            Status::Idle | Status::Waiting => "waiting",
+            Status::Passphrase => "passphrase",
+            Status::Locked => "locked",
+            Status::Connected => "connected",
+            Status::Changed => "changed",
+        }
+    }
+    /// What the tray's tooltip and menu say.
+    pub fn text(self) -> &'static str {
+        match self {
+            Status::Idle => "Waiting for the Stay On Target overlay",
+            Status::Waiting => "Waiting for Star Citizen",
+            Status::Passphrase => "Needs the telemetry passphrase",
+            Status::Locked => "Star Citizen refused the passphrase for a moment",
+            Status::Connected => "Connected to Star Citizen",
+            Status::Changed => "Star Citizen's telemetry changed: get a newer Stay On Target Link",
+        }
+    }
+}
+
+/// Shared state between the game reader, the WebSocket server, the key watcher and the tray.
+pub struct Hub {
+    pub status: watch::Sender<Status>,
+    pub seat: watch::Sender<Option<Seat>>,
+    /// How many overlays are connected. The game is read only while this is above zero.
+    pub clients: watch::Sender<usize>,
+    /// The keys the overlay bound, by action ("show", "load", "pause"), as KeyboardEvent.code names.
+    pub keys: Mutex<Vec<(String, String)>>,
+    /// Key presses heard, by action, for every connected overlay.
+    pub key_events: broadcast::Sender<String>,
+    /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
+    pub pasted: Mutex<Option<Passphrase>>,
+    /// Wakes the game reader: a new passphrase, or a request to try again now.
+    pub retry: Notify,
+    pub game_addr: String,
+}
+
+impl Hub {
+    pub fn new(game_addr: &str) -> Arc<Hub> {
+        Arc::new(Hub {
+            status: watch::channel(Status::Idle).0,
+            seat: watch::channel(None).0,
+            clients: watch::channel(0).0,
+            keys: Mutex::new(Vec::new()),
+            key_events: broadcast::channel(16).0,
+            pasted: Mutex::new(None),
+            retry: Notify::new(),
+            game_addr: game_addr.to_owned(),
+        })
+    }
+    fn set_status(&self, s: Status) {
+        self.status.send_if_modified(|old| std::mem::replace(old, s) != s);
+    }
+    fn set_seat(&self, s: Option<Seat>) {
+        self.seat.send_if_modified(|old| if *old == s { false } else { *old = s; true });
+    }
+}
+
+/// Where the passphrase comes from: the game's profile first (it follows Regenerate), then a pasted one.
+pub type Lookup = Arc<dyn Fn() -> Option<Passphrase> + Send + Sync>;
+
+/// Reads the game while an overlay is connected, forever.
+pub async fn run_game(hub: Arc<Hub>, lookup: Lookup) {
+    let mut clients = hub.clients.subscribe();
+    let mut attempt: u32 = 0;
+    let mut use_pasted = false;   // after the profile's passphrase was refused, the pasted one goes first
+    loop {
+        // Nobody listening: read nothing, hold no connection.
+        if *clients.borrow_and_update() == 0 {
+            hub.set_status(Status::Idle);
+            hub.set_seat(None);
+            attempt = 0;
+            if clients.changed().await.is_err() {
+                return;
+            }
+            continue;
+        }
+        let pasted = hub.pasted.lock().unwrap().clone();
+        let pass = if use_pasted { pasted.clone().or_else(|| lookup()) } else { lookup().or(pasted.clone()) };
+        let Some(pass) = pass else {
+            hub.set_status(Status::Passphrase);
+            hub.set_seat(None);
+            wait(&hub, &mut clients, Duration::from_secs(5)).await;   // the game writes it when Game Telemetry is turned on
+            continue;
+        };
+        let outcome = tokio::select! {
+            o = session(&hub, &pass) => o,
+            _ = until_no_clients(&mut clients) => Outcome::NoClients,
+        };
+        hub.set_seat(None);
+        let pause = match outcome {
+            Outcome::NoClients => continue,
+            Outcome::Ended => { attempt = 0; Duration::from_secs(1) }
+            Outcome::Unreachable => { hub.set_status(Status::Waiting); attempt += 1; backoff_delay(attempt) }
+            Outcome::Refused if !use_pasted && pasted.is_some_and(|p| p != pass) => { use_pasted = true; Duration::from_secs(1) }
+            Outcome::Refused => { use_pasted = false; hub.set_status(Status::Passphrase); Duration::from_secs(5) }
+            Outcome::Locked => { hub.set_status(Status::Locked); Duration::from_secs(1) }
+            Outcome::Changed => { hub.set_status(Status::Changed); Duration::from_secs(30) }
+        };
+        wait(&hub, &mut clients, pause).await;
+    }
+}
+
+enum Outcome {
+    NoClients,
+    Ended,
+    Unreachable,
+    Refused,
+    Locked,
+    Changed,
+}
+
+async fn wait(hub: &Hub, clients: &mut watch::Receiver<usize>, d: Duration) {
+    tokio::select! {
+        _ = tokio::time::sleep(d) => {}
+        _ = hub.retry.notified() => {}
+        _ = until_no_clients(clients) => {}
+    }
+}
+
+async fn until_no_clients(clients: &mut watch::Receiver<usize>) {
+    loop {
+        if *clients.borrow_and_update() == 0 || clients.changed().await.is_err() {
+            return;
+        }
+    }
+}
+
+/// One stream: TelemetryStream only, never Actions. Each frame is boiled down to a [`Seat`] at once; the overlay
+/// hears about it only when it differs from the last one.
+async fn session(hub: &Hub, pass: &Passphrase) -> Outcome {
+    let Ok(link) = connect(&hub.game_addr, Some(pass)).await else { return Outcome::Unreachable };
+    let mut client = service_client(&link);
+    let mut stream = match client.telemetry_stream(TelemetryStreamRequest {}).await {
+        Ok(s) => s.into_inner(),
+        Err(status) => return classify(&status),
+    };
+    hub.set_status(Status::Connected);
+    loop {
+        match tokio::time::timeout(QUIET_AFTER, stream.message()).await {
+            Ok(Ok(Some(frame))) => hub.set_seat(Some(Seat::from_frame(&frame))),
+            Ok(Ok(None)) => return Outcome::Ended,
+            Ok(Err(status)) => return classify(&status),
+            Err(_) => hub.set_seat(Some(Seat::quiet())),   // quiet game: main menu
+        }
+    }
+}
+
+fn classify(status: &tonic::Status) -> Outcome {
+    use tonic::Code;
+    match status.code() {
+        Code::Unauthenticated | Code::PermissionDenied => Outcome::Refused,
+        Code::ResourceExhausted => Outcome::Locked,
+        Code::Internal if status.message().starts_with("failed to decode Protobuf message") => Outcome::Changed,
+        Code::Unimplemented => Outcome::Changed,
+        Code::Unavailable => Outcome::Unreachable,   // no passphrase in the game yet, or the game is closing
+        _ => Outcome::Unreachable,
+    }
+}

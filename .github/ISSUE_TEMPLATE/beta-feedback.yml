@@ -1,20 +1,19 @@
-name: Beta feedback
+name: Feedback
 description: Something broke, confused you, or could be better. Help > Send Feedback in Stay On Target fills in the first two boxes.
-labels: ["beta"]
 body:
   - type: input
     id: version
     attributes:
       label: Stay On Target version
-      description: Shown at the top of Help and in the welcome, with the build id (for example 2.0.0-beta.1 · build 7a1244).
-      placeholder: 2.0.0-beta.1
+      description: Shown at the top of Help and in the welcome, with the build id (for example 2.0.0 · build 4f2c1a).
+      placeholder: 2.0.0
     validations:
       required: true
   - type: input
     id: where
     attributes:
       label: Where Stay On Target was running
-      placeholder: OBS Browser source, or a browser (which one)
+      placeholder: OBS Browser source, Stay On Target In-Game, or a browser (which one)
     validations:
       required: true
   - type: dropdown
