@@ -51,10 +51,10 @@ mod app {
     /// The same Credential Manager entry Stay On Target Link uses, so a passphrase pasted in either app works in both.
     const CRED_TARGET: &str = "StayOnTargetLink/TelemetryPassphrase";
     const CF_UNICODETEXT: u32 = 13;
-    /// Chromium inside WebView2: Xbox-style pads through XInput (Windows.Gaming.Input only reads them while the window
-    /// has focus, which this one never has while you fly); no throttling of a window that is never focused or that
-    /// Windows thinks is covered; wry's own defaults (no mini menu, no SmartScreen lookups) kept.
-    const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,EnableWindowsGamingInputDataFetcher,CalculateNativeWinOcclusion \
+    /// Chromium inside WebView2: no throttling of a window that is never focused or that Windows thinks is covered;
+    /// wry's own defaults (no mini menu, no SmartScreen lookups) kept. Controllers don't come from WebView2's Gamepad
+    /// API: the app reads them itself (hid_win.rs), because WebView2 didn't list AdobeWan's sticks and pedals at all.
+    const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion \
         --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
 
     enum Ev {
@@ -63,6 +63,8 @@ mod app {
         Keys(Vec<(String, bool)>),
         Menu(MenuId),
         Link(Status),
+        /// A script with the controllers' current state, from the reader thread.
+        Pads(String),
     }
 
     fn w(s: &str) -> Vec<u16> {
@@ -230,6 +232,7 @@ mod app {
         hide: MenuItem,
         monitor: MenuItem,
         paste: MenuItem,
+        report: MenuItem,
         folder: MenuItem,
         readme: MenuItem,
         quit: MenuItem,
@@ -249,6 +252,8 @@ mod app {
         active: Arc<AtomicBool>,
         hub: Option<Arc<Hub>>,
         dir: PathBuf,
+        pads: Arc<hid_win::Shared>,
+        visible: Arc<AtomicBool>,
     }
 
     impl App {
@@ -315,6 +320,10 @@ mod app {
             }
             self.hidden = on;
             self.sync_active();
+            self.visible.store(!on, Ordering::Relaxed);
+            if !on {
+                self.pads.resend.store(true, Ordering::Relaxed);
+            }
             unsafe {
                 if on {
                     self.release_keys();
@@ -374,6 +383,29 @@ mod app {
             }
         }
 
+        /// Controller Report: what the app reads itself and what WebView2's own Gamepad API lists, side by side, in a
+        /// text file the pilot can open or send. It shows product names and USB ids only, nothing personal.
+        fn write_report(&self, page: &[String]) {
+            let host = hid_win::report_lines(&self.pads.report.lock().unwrap());
+            let mut t = format!("Stay On Target In-Game {VERSION}: Controller Report\r\n\r\n");
+            t.push_str("Read by the app itself (this is what the overlay uses):\r\n");
+            for l in host {
+                t.push_str(&l);
+                t.push_str("\r\n");
+            }
+            t.push_str("\r\nWebView2's own Gamepad API (for comparison; it may list nothing until a button is pressed with the editor open):\r\n");
+            for l in page {
+                t.push_str(l);
+                t.push_str("\r\n");
+            }
+            t.push_str("\r\nIf a stick or pedal is missing from both lists: check that Windows sees it (Win+R, joy.cpl). If you use HidHide,\r\nadd StayOnTarget-InGame.exe to its allowed apps. If Star Citizen runs as administrator, run this app as administrator too.\r\n");
+            let path = data_dir().join("Controller-Report.txt");
+            match std::fs::write(&path, t) {
+                Ok(()) => open(&path),
+                Err(e) => message(&format!("The Controller Report couldn't be saved: {e}")),
+            }
+        }
+
         fn handle(&mut self, ev: Ev, cf: &mut ControlFlow) {
             match ev {
                 Ev::Page(FromPage::Edit(on)) => self.set_edit(on, true),
@@ -386,7 +418,9 @@ mod app {
                         self.eval(&keys_script(&up));
                     }
                 }
+                Ev::Page(FromPage::Report(lines)) => self.write_report(&lines),
                 Ev::Page(FromPage::Ready) => {
+                    self.pads.resend.store(true, Ordering::Relaxed);
                     if self.editing {
                         self.eval("window.sotInGame&&sotInGame.edit(true)");
                     }
@@ -399,6 +433,11 @@ mod app {
                     }
                 }
                 Ev::Link(s) => self.tooltip(Some(s)),
+                Ev::Pads(js) => {
+                    if !self.hidden {
+                        self.eval(&js);
+                    }
+                }
                 Ev::Menu(id) => {
                     if id == *self.items.edit.id() {
                         self.set_edit(!self.editing, false);
@@ -408,6 +447,9 @@ mod app {
                         self.next_monitor();
                     } else if id == *self.items.paste.id() {
                         self.paste();
+                    } else if id == *self.items.report.id() {
+                        // The page answers with its half (FromPage::Report), then the file is written and opened.
+                        self.eval("window.sotInGame&&sotInGame.report?sotInGame.report():window.ipc.postMessage('{\"t\":\"report\",\"lines\":[\"The page did not answer.\"]}')");
                     } else if id == *self.items.folder.id() {
                         open(&self.dir);
                     } else if id == *self.items.readme.id() {
@@ -499,6 +541,7 @@ mod app {
             hide: MenuItem::new("Hide Overlay\tCtrl+Alt+H", true, None),
             monitor: MenuItem::new("Move to Next Monitor", monitors.len() > 1, None),
             paste: MenuItem::new("Paste Telemetry Passphrase", true, None),
+            report: MenuItem::new("Controller Report", true, None),
             folder: MenuItem::new("Open Folder", true, None),
             readme: MenuItem::new("Read Me", true, None),
             quit: MenuItem::new("Quit", true, None),
@@ -510,6 +553,7 @@ mod app {
             &items.monitor,
             &PredefinedMenuItem::separator(),
             &items.paste,
+            &items.report,
             &items.folder,
             &items.readme,
             &PredefinedMenuItem::separator(),
@@ -536,8 +580,11 @@ mod app {
         let active = Arc::new(AtomicBool::new(true));
         start_keys(proxy.clone(), watch.clone(), active.clone());
         let hub = start_link(proxy.clone());
+        let visible = Arc::new(AtomicBool::new(true));
+        let pads_proxy = proxy.clone();
+        let pads = hid_win::start(Box::new(move |js| { let _ = pads_proxy.send_event(Ev::Pads(js)); }), visible.clone());
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {
