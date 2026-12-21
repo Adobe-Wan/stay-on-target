@@ -130,6 +130,9 @@ test("Lite download: with no cockpit screenshots, every ship tile keeps its 16:9
   await app.open({ profile: empty(), query: "?edit" });
   await page.evaluate(() => { closeWelcome(); openShips(); });
   await page.waitForTimeout(500);
+  // Tiles load their pictures lazily: walk every tile into view, so each missing screenshot has been asked for.
+  for (const t of await page.locator("#ships-list .thumb").all()) await t.scrollIntoViewIfNeeded();
+  await expect.poll(() => page.evaluate(() => document.querySelectorAll("#ships-list .thumb img").length), { timeout: 5000 }).toBe(0);
   const got = await page.evaluate(() => {
     const thumbs = [...document.querySelectorAll("#ships-list .thumb")], imgs = document.querySelectorAll("#ships-list .thumb img").length;
     const ratio = thumbs.map(t => Math.round(t.offsetWidth / t.offsetHeight * 100) / 100);
@@ -139,7 +142,7 @@ test("Lite download: with no cockpit screenshots, every ship tile keeps its 16:9
       const bottom = Math.max(...[...secs[i].querySelectorAll("button")].map(b => b.getBoundingClientRect().bottom)), next = secs[i + 1].querySelector("h4").getBoundingClientRect().top;
       if (bottom > next) overlap++;
     }
-    return { n: thumbs.length, maps: document.querySelectorAll("#ships-list .thumb svg rect").length > thumbs.length, imgs, ratios: [...new Set(ratio)], overlap };
+    return { n: thumbs.length === SHIP_TEMPLATES.length, maps: document.querySelectorAll("#ships-list .thumb svg rect").length > thumbs.length, imgs, ratios: [...new Set(ratio)], overlap };
   });
-  expect(got).toEqual({ n: 71, maps: true, imgs: 0, ratios: [1.78], overlap: 0 });
+  expect(got).toEqual({ n: true, maps: true, imgs: 0, ratios: [1.78], overlap: 0 });
 });
