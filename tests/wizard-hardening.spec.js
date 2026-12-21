@@ -408,8 +408,9 @@ test.describe("binding wizard hardening", () => {
 // Previous Step, Start Over, Skip, Use This. Whatever happens, the page never throws, the dialog is always in a
 // known state, and every binding it makes is sound: one device per widget, no axis twice in a widget, no hat axis.
 const lcg = seed => { let s = seed; return () => (s = (s * 16807) % 2147483647) / 2147483647; };
+// Seed 11 runs on every pull request; the other five run in the full gate (main, releases): see docs/TESTING.md.
 for (const seed of [11, 23, 37, 41, 59, 73]) {
-  test(`fuzz: random Bind sequences stay sound (seed ${seed})`, async ({ app, page }) => {
+  test(`fuzz: random Bind sequences stay sound (seed ${seed})`, { tag: seed === 11 ? [] : ["@full"] }, async ({ app, page }) => {
     test.setTimeout(120_000);
     await app.open({ devices: THREE, confirm: true });
     await app.pickInputs("hosas", { pedals: true });
@@ -466,6 +467,9 @@ test("identical devices: widget-to-device matching settles and never flips", asy
       for (let i = 0; i < 4; i++) { padList.length = 0; padList.push(...pads); learnSlots(); seen.push(profile.widgets.map(w => { const t = twinFor(w, pads); return t ? t.pad.index : -1; }).join()); }
       if (seen[1] !== seen[2] || seen[2] !== seen[3]) bad.push(seen);
     }
+    // The entries pushed above have no slot. Make the loop rebuild its own list on its next frame, or a frame that runs
+    // before the page is closed reads raw[undefined] and throws (seen once on CI, hidden by the retry).
+    padIds = [];
     return bad;
   });
   expect(res).toEqual([]);

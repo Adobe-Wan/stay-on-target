@@ -1,5 +1,9 @@
 // Playwright config for the StayOnTarget.html test suite. The page is opened straight from disk (file://);
-// there is no server. `npm test` runs everything except the @soak test; `npm run test:soak` runs only that.
+// there is no server. Two gates (docs/TESTING.md):
+//   npm run test:pr   the pull request gate: everything except @full and @soak (golden and no-duplicate-controls included)
+//   npm test          the full gate (main, releases, "done"): everything except @soak
+//   npm run test:soak only the @soak test
+// Every run writes test-results/report.json; `npm run test:health` reads it (slowest, flaky, over budget, overlap).
 const { defineConfig, devices } = require("@playwright/test");
 
 module.exports = defineConfig({
@@ -10,7 +14,7 @@ module.exports = defineConfig({
   retries: process.env.CI ? 1 : 0,   // a test that fails once on CI is retried and reported as flaky; a real failure still blocks
   workers: process.env.CI ? 2 : undefined,
   timeout: 60_000,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  reporter: [["list"], ["json", { outputFile: "test-results/report.json" }], ...(process.env.CI ? [["html", { open: "never" }]] : [])],
   expect: {
     timeout: 5_000,
     toHaveScreenshot: { maxDiffPixelRatio: 0.01, animations: "disabled", caret: "hide", scale: "css" }

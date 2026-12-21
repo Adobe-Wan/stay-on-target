@@ -5,6 +5,8 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "test": "playwright test --grep-invert @soak",
+    "test:pr": "playwright test --grep-invert \"@soak|@full\"",
+    "test:health": "node tests/tools/test-health.js",
     "test:soak": "playwright test --grep @soak",
     "test:update-snapshots": "playwright test --grep-invert @soak --update-snapshots visual.spec.js",
     "lint": "eslint ."
