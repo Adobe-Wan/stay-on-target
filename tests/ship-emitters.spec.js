@@ -23,6 +23,7 @@ const RADARS = {
   // Measured 2026-12-21 on the same pictures, for AdobeWan's review that day ("on the 600i they're smack dab in the
   // middle of the radar", "most of RSI either emits from or obscures the radar"): the disc, not its ring of contacts.
   "Origin M50": [964, 734, 106, 66],   // the radar dome
+  "Origin M60": [964, 734, 106, 66],   // the M50's cockpit
   "Origin 600i": [960, 880, 225, 160],
   "RSI Hermes": [960, 870, 180, 105],
   "RSI Aurora Mk II": [960, 870, 180, 105],
@@ -142,25 +143,41 @@ test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 
   const aims = n => ships[n].beams.filter(w => w.aim).map(w => Math.round(w.aim[1]));
   // Moved to the dash at the bottom edge later that day ("avoid having the widgets obscuring any of the 'window'"):
   // lit from below the screen, never out of the radar screen.
-  for (const n of ["Drake Buccaneer", "Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"]) expect(aims(n), n).toEqual([1080, 1080, 1080, 1080]);
+  for (const n of ["Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"]) expect(aims(n), n).toEqual([1080, 1080, 1080, 1080]);
   expect(aims("RSI Perseus")).toEqual([]);   // its row sits on the crossbar above the radar
   expect(aims("MISC Starlancer Max")).toEqual([888, 888, 888, 888]);   // the lit yellow strip on the dash
   expect(aims("MISC Hull B")).toEqual([868, 868, 868, 868]);
   expect(aims("Origin 325a")).toEqual([683, 683, 683, 683]);   // the amber lamp on the frame over the row
-  expect(aims("Kruger P-72 Archimedes")).toEqual([1080, 1080, 1080, 1080]);
+  // Later still, on the window sheets: the Buccaneer back up on its dash panel, smaller, and the Archimedes between its
+  // 0 m/s and AB readouts. Both sit on the dash, so no beam.
+  expect(aims("Drake Buccaneer")).toEqual([]);
+  expect(aims("Kruger P-72 Archimedes")).toEqual([]);
   for (const n of ["RSI Aurora Mk I MR", "RSI Scorpius"]) expect(aims(n).length, n).toBe(4);   // AdobeWan: these "look good", unchanged
 });
 
 // AdobeWan, 2026-12-21: "The hurricane they're still up by the crosshair. We want to avoid having the widgets obscuring
 // any of the 'window' - especially near the cockpit where players need to aim." These ships had their row over the
 // window; it now sits on the dash (or, with no dash in view, on the screen's bottom edge), well below where the pilot aims.
-const OFF_WINDOW = ["Aegis Hammerhead", "Anvil Hurricane", "AopoA Khartu-al", "AopoA San'tok.yai", "ARGO RAFT", "Banu Defender",
-  "C.O. Mustang Alpha", "Drake Buccaneer", "Drake Clipper", "Drake Cutlass Black", "Drake Cutter", "Drake Golem", "Drake Vulture",
-  "Drake Ironclad Command Module", "Esperia Blade", "Esperia Stinger", "Grey's Shiv", "Kruger P-72 Archimedes", "Mirai Fury",
+const OFF_WINDOW = ["Aegis Hammerhead", "Anvil Hurricane", "AopoA Khartu-al", "ARGO RAFT", "Banu Defender",
+  "C.O. Mustang Alpha", "Drake Clipper", "Drake Golem", "Drake Vulture", "Esperia Blade", "Esperia Stinger", "Grey's Shiv", "Mirai Fury",
   "Mirai Guardian", "MISC Prospector", "MISC Reliant Tana", "Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"];
 test("AdobeWan's window rule of 2026-12-21: the ships whose row sat over the window now keep it low, on the dash or the bottom edge", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const tops = await page.evaluate(names => names.map(n => { const pr = SHIP_TEMPLATES.find(t => t.name === n);
     return [n, Math.min(...["panel", "proj"].flatMap(look => shipLookWidgets(pr, look).map(w => w._b.y)))]; }), OFF_WINDOW);
   expect(tops.filter(([, y]) => y < 780).map(([n, y]) => `${n}: top at ${y}`)).toEqual([]);
+});
+
+// AdobeWan's pinned notes on the window sheets, 2026-12-21. Drake: "These were actually fine if they were just a bit
+// smaller. Shrink them so they are short enough that they line up with the panel right before the glass" and "same rules
+// as buccaneer apply to all of drake. Because their non-advanced HUD projects up ever so slightly we can do the same, just
+// reduce the size." Archimedes: "Shrink them and make them fit between the 0 m/s and afterburner widgets." These rows sit
+// on the dash top, above the 780 line, so they must stay small: 48 px plates or less, below the crosshair zone.
+const DASH_TOP = { "Drake Buccaneer": 48, "Drake Cutlass Black": 48, "Drake Cutter": 44, "Drake Ironclad Command Module": 48,
+  "Kruger P-72 Archimedes": 40 };
+test("AdobeWan's pinned notes of 2026-12-21: Drake and Archimedes rows sit small on the dash top", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const got = await page.evaluate(names => names.map(n => { const pr = SHIP_TEMPLATES.find(t => t.name === n), ws = shipLookWidgets(pr, "panel");
+    return [n, Math.max(...ws.map(w => w._b.h)), Math.min(...ws.map(w => w._b.y))]; }), Object.keys(DASH_TOP));
+  for (const [n, h, top] of got) { expect(h, n).toBeLessThanOrEqual(DASH_TOP[n] + 32); expect(top, n).toBeGreaterThan(600); }
 });

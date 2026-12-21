@@ -84,15 +84,11 @@ test("with a bound HOSAS and pedals, picking the ship keeps every widget and bin
   expect(after.zones).toBe(9); expect(after.theme).toBe("drake");
   expect(after.widgets.map(w => [w.id, w.match, w.axes, w.size])).toEqual(before.widgets.map(w => [w.id, w.match, w.axes, w.size]));
   expect(new Set(after.widgets.map(w => w.accent))).toEqual(new Set(["#e9a23b"]));
-  // The group moved as one: every widget by the same amount (to the 4 px grid), to where the Cutlass's own row sits: its
-  // left console at the bottom edge, off the window (AdobeWan, 2026-12-21). On the bottom edge a small overlap with a
-  // zone is the rule (applyShipHere), so this pilot's five widgets, wider than the ship's own four, may touch the screen
-  // beside it; they never move up into the window to dodge it.
+  // The group moved as one: every widget by the same amount (to the 4 px grid), up off the Cutlass's dash, clear of its zones.
   const d = after.widgets.map((w, i) => [w.x - before.widgets[i].x, w.y - before.widgets[i].y]);
   for (const [dx, dy] of d) { expect(Math.abs(dx - d[0][0])).toBeLessThanOrEqual(4); expect(Math.abs(dy - d[0][1])).toBeLessThanOrEqual(4); }
-  expect(d[0][0]).toBeLessThan(-500);
-  expect(d[0][1]).toBeGreaterThanOrEqual(0);
-  expect(await page.evaluate(() => [profile.widgets.every(w => w.x % 4 === 0 && w.y % 4 === 0), profile.layouts.list.length])).toEqual([true, 1]);
+  expect(d[0][1]).toBeLessThan(-100);
+  expect(await page.evaluate(() => [checkZones(), profile.widgets.every(w => w.x % 4 === 0 && w.y % 4 === 0), profile.layouts.list.length])).toEqual([0, true, 1]);
   // One Ctrl+Z puts the places, the colors and the zones back.
   await page.keyboard.press("Control+z");
   expect(await state(page)).toEqual(before);

@@ -10,7 +10,7 @@ const on4 = v => Math.abs(v - Math.round(v / 4) * 4) < 0.01;
 test("every ship, every look: square matching sticks level at the bottom, one-size Roll and Throttle lined up, edges on the 4 px grid, nothing overlapping", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const all = await page.evaluate(() => SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => [pr.name + " / " + look, Object.fromEntries(shipLookWidgets(pr, look).map(w => [w.label, w._b]))])));
-  expect(all.length).toBe(71 * 3);
+  expect(all.length).toBe(72 * 3);
   const bad = [];
   for (const [name, b] of all) {
     const s = b.Strafe, f = b["Pitch / Yaw"], r = b.Roll, t = b.THR, p = [];
@@ -57,18 +57,18 @@ test("every ship as built: the two sticks draw one square size, Roll and Throttl
 // apart, and the group mirrored on the cockpit's own HUD center.
 test("every ship, every look: a Row's Roll and Throttle are one plate, 8 px gaps, the group mirrored on the ship's HUD center", async ({ app, page }) => {
   await app.open({ query: "?edit" });
-  const all = await page.evaluate(() => SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => ({ name: pr.name + " / " + look, cx: hudCx(pr), free: !!(pr.look.cols || pr.look.pcols || pr.look.native || (pr.look.row && pr.look.row.cx != null)),
+  const all = await page.evaluate(() => SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => ({ name: pr.name + " / " + look, cx: hudCx(pr), free: !!(pr.look.cols || pr.look.pcols || pr.look.native || (pr.look.row && (pr.look.row.cx != null || pr.look.row.sticks))), split: !!(pr.look.row && pr.look.row.sticks),
     b: Object.fromEntries(shipLookWidgets(pr, look).map(w => [w.label, { ...w._b, join: w.frame && w.frame.join }])) }))));
   const bad = [];
-  for (const { name, cx, free, b } of all) {
+  for (const { name, cx, free, split, b } of all) {
     const s = b.Strafe, f = b["Pitch / Yaw"], r = b.Roll, t = b.THR, p = [];
-    if (r.join || t.join) {
+    if (r.join || t.join) {   // (split sticks, row.sticks, sit apart from the plate on AdobeWan's word: only the plate is checked)
       if (r.join !== "b" || t.join !== "t") p.push("joins are not Roll above Throttle");
       if (r.x !== t.x || r.w !== t.w || r.y + r.h !== t.y || r.h !== t.h) p.push("not two equal rows of one plate");
       // Sticks are centered on the plate and drawn as tall as it (AdobeWan, 2026-12-18), their borders 8 px from it.
       const d = (r.h + t.h - s.h) / 2;
-      if (s.y + s.h === f.y + f.h && s.y + s.h / 2 !== r.y + r.h && !name.endsWith("minimal")) p.push("plate not level with the sticks");
-      if (!name.endsWith("minimal") && (r.x - (s.x + s.w + d) < 8 || f.x - d - (r.x + r.w) < 8)) p.push("closer than 8 px");
+      if (!split && s.y + s.h === f.y + f.h && s.y + s.h / 2 !== r.y + r.h && !name.endsWith("minimal")) p.push("plate not level with the sticks");
+      if (!split && !name.endsWith("minimal") && (r.x - (s.x + s.w + d) < 8 || f.x - d - (r.x + r.w) < 8)) p.push("closer than 8 px");
     }
     const xs = Object.values(b).flatMap(q => [q.x, q.x + q.w]), mid = (Math.min(...xs) + Math.max(...xs)) / 2;
     if (!free && Math.abs(mid - cx) > 1) p.push(`centered on ${mid}, HUD center ${cx}`);
@@ -86,12 +86,16 @@ test("as built (AdobeWan's mockup, 2026-12-18): each name is centered over its g
       profile.widgets = []; buildShipLook(pr, look); closeWizard();
       const r = profile.widgets.find(w => w.label === "Roll"), t = profile.widgets.find(w => w.label === "THR");
       if (!(r.frame && r.frame.join)) continue;
-      const at = e => e.getBoundingClientRect(), rn = at(runtime[r.id].root.querySelector(".title")), tn = at(runtime[t.id].root.querySelector(".title"));
+      // A small Row (rows under 32 px) shows its gauges without names (AdobeWan, 2026-12-21: shrink Drake's rows and the
+      // Archimedes'); only its gauges are checked.
+      const at = e => e.getBoundingClientRect(), rt0 = runtime[r.id].root.querySelector(".title"), tt0 = runtime[t.id].root.querySelector(".title");
+      if (!rt0 !== !tt0) { out.push(pr.name + " / " + look + ": one name shown, one not"); continue; }
+      const rn = rt0 ? at(rt0) : null, tn = tt0 ? at(tt0) : null;
       const rg = at(runtime[r.id].canvas), tg = at(runtime[t.id].canvas), rb = at(runtime[r.id].root), tb = at(runtime[t.id].root);
       const p = [];
       const mid = q => (q.left + q.right) / 2, axis = mid(rb);
-      if ([rn, tn, rg, tg].some(q => Math.abs(mid(q) - axis) > 1)) p.push("a name or gauge off the plate's center line");
-      if (rn.bottom > rg.top + 0.5 || tn.bottom > tg.top + 0.5) p.push("a name not above its gauge");
+      if ([rn, tn, rg, tg].filter(Boolean).some(q => Math.abs(mid(q) - axis) > 1)) p.push("a name or gauge off the plate's center line");
+      if (rn && (rn.bottom > rg.top + 0.5 || tn.bottom > tg.top + 0.5)) p.push("a name not above its gauge");
       if (rg.top < rb.top || rg.bottom > rb.bottom || tg.top < tb.top || tg.bottom > tb.bottom) p.push("a gauge outside its row");
       if (p.length) out.push(pr.name + " / " + look + ": " + p.join(", "));
     }
@@ -127,17 +131,22 @@ test.describe("Projection Row: sticks as tall as the Roll + Throttle plate, 4 to
         if (!f) return a; const b = f.getBoundingClientRect(); return { left: Math.min(a.left, b.left), right: Math.max(a.right, b.right), top: Math.min(a.top, b.top), bottom: Math.max(a.bottom, b.bottom) }; };
       for (const pr of SHIP_TEMPLATES) {
         if (pr.look.native || !shipLookWidgets(pr, "proj").some(w => w.frame && w.frame.join)) continue;
+        const split = !!(pr.look.row && pr.look.row.sticks);   // sticks apart from the plate (AdobeWan, 2026-12-21): no gap to measure
         profile.widgets = []; buildShipLook(pr, "proj");
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const R = lookRoles(profile.widgets), s = drawn(R.strafe), f = drawn(R.flight), roll = drawn(R.roll), thr = drawn(R.thr);
         const plate = { left: Math.min(roll.left, thr.left), right: Math.max(roll.right, thr.right), top: roll.top, bottom: thr.bottom };
         const h = x => Math.round(x.bottom - x.top), gl = Math.round(plate.left - s.right), gr = Math.round(f.left - plate.right);
         // Within 2 px: Grey's CRT bezel on Roll reaches 2 px above the plate's own box.
-        if (Math.abs(h(s) - h(plate)) > 2 || Math.abs(h(f) - h(plate)) > 2) out.push(`${pr.name}: sticks ${h(s)}/${h(f)} px, plate ${h(plate)} px`);
-        if (Math.abs(Math.round((s.top + s.bottom) - (plate.top + plate.bottom))) > 2) out.push(`${pr.name}: sticks not level with the plate`);
-        if (gl < 4 || gl > 8 || gr < 4 || gr > 8) out.push(`${pr.name}: gaps ${gl} / ${gr} px`);
-        const sw = Math.round(R.strafe.dims.box);
-        if (Math.abs(runtime[R.strafe.id].canvas.offsetWidth - runtime[R.strafe.id].canvas.offsetHeight) > 0 || sw < 48) out.push(`${pr.name}: stick not square or too small`);
+        // A small Row (row.size under 64, 2026-12-21): the Kruger and Grey's bezels reach a few px past a 40 to 48 px plate, so 6 px.
+        const small = !!(pr.look.row && pr.look.row.size < 64), tol = small ? 6 : 2;
+        if (Math.abs(h(s) - h(plate)) > tol || Math.abs(h(f) - h(plate)) > tol) out.push(`${pr.name}: sticks ${h(s)}/${h(f)} px, plate ${h(plate)} px`);
+        if (!split && Math.abs(Math.round((s.top + s.bottom) - (plate.top + plate.bottom))) > tol) out.push(`${pr.name}: sticks not level with the plate`);
+        if (!split && (gl < 4 || gl > 8 || gr < 4 || gr > 8)) out.push(`${pr.name}: gaps ${gl} / ${gr} px`);
+        // A small Row (row.size under 64, on AdobeWan's word, 2026-12-21) may go down to 24 px stick inputs (their
+        // frames add the rest).
+        const sw = Math.round(R.strafe.dims.box), least = small ? 24 : 48;
+        if (Math.abs(runtime[R.strafe.id].canvas.offsetWidth - runtime[R.strafe.id].canvas.offsetHeight) > 0 || sw < least) out.push(`${pr.name}: stick not square or too small`);
       }
       return out;
     });
