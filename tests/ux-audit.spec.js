@@ -16,7 +16,7 @@ const blur = page => page.evaluate(() => { if (document.activeElement && documen
 test("the bind row under the name shows Not bound yet and a missing device in the warning color", async ({ app, page }) => {
   await app.open({ profile: base([stick({ match: undefined, axes: {} }), stick({ id: "s2", x: 700 }), stick({ id: "s3", x: 1000, match: "Gone (Vendor: 0aaa Product: 0bbb)" })]),
     devices: [h.DEV.virpil()], query: "?transparent" });
-  const warn = "rgb(255, 200, 110)", text3 = "rgb(163, 180, 202)";
+  const warn = "rgb(255, 182, 63)", text3 = "rgb(143, 168, 182)";
   await edit(page, ["s1"]);
   await expect(page.locator("#panel .bind-row .hint")).toHaveText("Not bound yet");
   expect(await color(page, "#panel .bind-row .hint")).toBe(warn);

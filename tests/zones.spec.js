@@ -244,7 +244,7 @@ test.describe("backlog from the walkthroughs", () => {
     const z = await overFirst(page);
     await page.evaluate(zz => setZones([zz]), z);
     const o = await page.evaluate(() => { const c = getComputedStyle(document.querySelector(".widget.in-zone")); return [c.outlineStyle, c.outlineColor]; });
-    expect(o).toEqual(["dashed", "rgb(242, 247, 253)"]);
+    expect(o).toEqual(["dashed", "rgb(234, 246, 251)"]);
   });
   test("the tour's Capture Cockpit stop names Draw Keep-Clear Zones", async ({ page, app }) => {
     await open(app);
