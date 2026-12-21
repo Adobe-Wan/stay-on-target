@@ -1361,11 +1361,12 @@ button.text:hover { background: var(--vg-accent-soft); border-color: transparent
 button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li {
   clip-path: polygon(0 0, calc(100% - var(--vg-cut-sm)) 0, 100% var(--vg-cut-sm), 100% 100%, 0 100%); }
 /* The clip cuts the border, so each clipped control draws the missing edge: a line across the cut in its own border
-   color (inherited, so hover, selection and focus colors follow). Without it the top and right edges stop short. */
+   color, width and style (inherited, so hover, selection and focus colors follow, and a borderless control draws
+   nothing). Without it the top and right edges stop short. */
 :where(button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li) { position: relative; }
 button:not(.theme-tile):not(.look-tile)::after, #panel .fld::after, .cpick::after, kbd::after, .link-chip::after, #wizard .wsteps > li > *::after, #wizard .added li::after {
   content: ""; position: absolute; top: -1px; left: calc(100% + 1px - var(--vg-cut-sm)); width: calc(var(--vg-cut-sm) * 1.4142); height: 0;
-  border: 0; border-top: 1px solid; border-top-color: inherit; transform: rotate(45deg); transform-origin: 0 0; pointer-events: none; }
+  border: 0; border-top-style: inherit; border-top-width: inherit; border-top-color: inherit; transform: rotate(45deg); transform-origin: 0 0; pointer-events: none; }
 /* Fields and menus keep square corners: a native field can't draw the line across a cut. */
 select, input[type=text], input[type=number], input[type=search] { clip-path: none; }
 /* Tiles that draw their own corner marks with ::before and ::after keep square corners too. */
