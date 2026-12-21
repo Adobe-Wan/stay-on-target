@@ -22,8 +22,8 @@ async function eachTab(page, fn, { open = false } = {}) {
   return out;
 }
 
-const STEEL_50 = "rgb(242, 247, 253)", AMBER_FOCUS = "rgb(255, 209, 102)";
-const OK = "rgb(126, 226, 174)", WARN = "rgb(255, 200, 110)", VIOLET = "rgb(181, 156, 255)";
+const STEEL_50 = "rgb(234, 246, 251)", AMBER_FOCUS = "rgb(255, 216, 77)";
+const OK = "rgb(69, 226, 155)", WARN = "rgb(255, 182, 63)", VIOLET = "rgb(181, 156, 255)";
 
 // R02: under a warm maker the accent is amber or yellow, so the ring turns near white; cool themes keep amber.
 async function focusedToolbarRing(page) {
