@@ -26,7 +26,7 @@ fn args() -> Args {
 }
 
 /// Runs the link (server, game reader, key watcher) on one small thread. `changed` is called when the status changes.
-fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + 'static, changed: impl Fn(Status) + Send + 'static) -> Result<std::thread::JoinHandle<()>, String> {
+fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + Copy + 'static, changed: impl Fn(Status) + Send + 'static) -> Result<std::thread::JoinHandle<()>, String> {
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
     let listeners = rt.block_on(server::bind(port)).map_err(|_| format!("Port {port} is in use. Is Stay On Target Link already running?"))?;
     let lookup: Lookup = Arc::new(passphrase::lookup);
@@ -38,6 +38,7 @@ fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + 'stat
                 tokio::spawn(server::serve(hub.clone(), listeners));
                 tokio::spawn(stay_on_target_link::run_game(hub.clone(), lookup));
                 tokio::spawn(keys::watch(hub.clone(), key_down));
+                tokio::spawn(keys::watch_display(hub.clone(), key_down));   // the keycap widgets' keys
                 loop {
                     let s = *status.borrow_and_update();
                     changed(s);

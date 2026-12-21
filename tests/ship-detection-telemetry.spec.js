@@ -286,6 +286,6 @@ test.describe("ship detection from telemetry", () => {
   test("tampered settings fall back to safe defaults", async ({ app, page }) => {
     await app.open({ storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: false, mode: "<b>", custom: { foot: "explode" }, binds: { show: { key: "javascript:" }, load: { pad: 5 } } }) } });
     expect(await page.evaluate(() => linkCfg)).toEqual({ on: false, agreed: false, mode: "auto",
-      custom: { pilot: "switch", nolayout: "keep", foot: "hide", menu: "hide", crew: "hide", ground: "show" }, binds: { show: null, load: null, pause: null } });
+      custom: { pilot: "switch", nolayout: "keep", foot: "hide", menu: "hide", crew: "hide", ground: "show" }, binds: { show: null, load: null, pause: null }, keys: true });
   });
 });
