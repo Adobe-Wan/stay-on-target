@@ -182,7 +182,7 @@ test.describe("keyboard and mouse", () => {
     await page.addInitScript(() => { window.obsstudio = { pluginVersion: "2.24.0" }; });
     await app.open({});
     await app.pickInputs("wasd-mouse");
-    await expect(page.locator("#wiz-keys-obs")).toContainText("won't show while you fly");
+    await expect(page.locator("#wiz-keys-obs")).toContainText("To see keys while you fly");
   });
 });
 

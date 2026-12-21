@@ -1,7 +1,7 @@
 // Profiles saved by every earlier release still load. The fixtures in fixtures/profiles/ were made by running each
 // tagged release's own StayOnTarget.html (the file name it has again now) (see tools/make-old-profiles.js); each records
 // the layout that release stored and where it drew every widget. The current page must load each one, from this
-// browser's storage under the old "stayontarget.profile" key (an upgrade) and through Import (a shared .json),
+// browser's storage under the key that release used ("stayontarget.profile" before 2.0.0, "joi.profile" since: an upgrade) and through Import (a shared .json),
 // without errors, with every widget, and with every widget where it was.
 const fs = require("fs");
 const path = require("path");
@@ -17,7 +17,7 @@ const SLOT = { "Left Stick": 0, "Right Stick": 1, Throttle: 2, Pedals: 3, Mining
 
 test("there is a profile fixture for every release tag that exists locally", () => {
   let tags = [];
-  try { tags = require("child_process").execFileSync("git", ["tag", "--list", "v*"], { cwd: path.resolve(__dirname, ".."), encoding: "utf8" }).split("\n").filter(Boolean); } catch (e) { /* no git */ }
+  try { tags = require("child_process").execFileSync("git", ["tag", "--list", "v*"], { cwd: path.resolve(__dirname, ".."), encoding: "utf8" }).split("\n").filter(t => /^v\d+\.\d+\.\d+$/.test(t)); } catch (e) { /* no git */ }   // releases only: a beta (v2.0.0-beta.1) has no fixture of its own
   for (const t of tags) expect(FIXTURES, `fixture for ${t} (run node tests/tools/make-old-profiles.js ${t})`).toContain(t + ".json");
   expect(FIXTURES.length).toBeGreaterThan(0);
 });
@@ -53,7 +53,7 @@ for (const file of FIXTURES) {
     }
 
     test("loads from this browser's storage", async ({ app, page }) => {
-      await app.open({ devices: DEVICES, storage: { "stayontarget.profile": JSON.stringify(saved) }, query: "?transparent" });
+      await app.open({ devices: DEVICES, storage: { [source.key || "stayontarget.profile"]: JSON.stringify(saved) }, query: "?transparent" });
       await check(app, page);
       await app.reload("?edit");
       await check(app, page);

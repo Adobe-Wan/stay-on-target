@@ -3,13 +3,40 @@
 //! OBS hears no keys while Star Citizen has focus, so the helper listens instead. It reads the state of the two or
 //! three bound keys 25 times a second, only while an overlay is connected and the game is streaming. This never
 //! takes the key from the game or any other app (unlike a registered hotkey), and it sees nothing but those keys.
+//!
+//! It also reads the keys the overlay's keycap widgets show (W, Space, Left Ctrl...), so they light up on stream while
+//! the game has focus (AdobeWan, 2026-12-21: "can we really not display key presses? There has to be a way."). Only the
+//! codes the overlay sends in its "watch" list, at most [`MAX_WATCH`], only while it is connected, and only up / down
+//! changes go back to it: never a log, never any other key.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
 use crate::{Hub, Status};
 
 pub const POLL: Duration = Duration::from_millis(40);
+/// How often the keycap widgets' keys are read while an overlay watches some: 40 times a second, under the overlay's
+/// own 66 ms text rate, so a tap is never missed on stream.
+pub const WATCH_POLL: Duration = Duration::from_millis(25);
+/// The most keys one overlay may ask to be watched. A layout has a few keycaps; this only guards against a bad message.
+pub const MAX_WATCH: usize = 32;
+
+/// The Windows virtual-key code for any key or mouse button a keycap widget can show: [`vk_of`]'s keys plus the
+/// modifiers, Space, Enter, Tab and the like, and the mouse buttons the page treats as keys.
+pub fn display_vk_of(code: &str) -> Option<u16> {
+    if let Some(vk) = vk_of(code) {
+        return Some(vk);
+    }
+    Some(match code {
+        "Space" => 0x20, "Enter" => 0x0D, "NumpadEnter" => 0x0D, "Tab" => 0x09, "Escape" => 0x1B, "Backspace" => 0x08,
+        "CapsLock" => 0x14, "ShiftLeft" => 0xA0, "ShiftRight" => 0xA1, "ControlLeft" => 0xA2, "ControlRight" => 0xA3,
+        "AltLeft" => 0xA4, "AltRight" => 0xA5, "MetaLeft" => 0x5B, "MetaRight" => 0x5C, "ContextMenu" => 0x5D,
+        "NumLock" => 0x90, "IntlBackslash" => 0xE2,
+        "MouseLeft" => 0x01, "MouseRight" => 0x02, "MouseMiddle" => 0x04, "MouseBack" => 0x05, "MouseForward" => 0x06,
+        _ => return None,
+    })
+}
 
 /// The Windows virtual-key code for a KeyboardEvent.code name the overlay sends.
 pub fn vk_of(code: &str) -> Option<u16> {
@@ -66,9 +93,49 @@ pub async fn watch(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
     }
 }
 
+/// Reads the keys every connected overlay watches and sends each up / down change on `hub.key_states`. Asleep while
+/// no overlay watches a key. A key that stops being watched while held is sent as released.
+pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
+    let mut held: HashMap<String, bool> = HashMap::new();
+    loop {
+        let codes = hub.watched();
+        held.retain(|c, d| {
+            let keep = codes.iter().any(|(w, _)| w == c);
+            if !keep && *d {
+                let _ = hub.key_states.send((c.clone(), false));
+            }
+            keep
+        });
+        if codes.is_empty() {
+            hub.watch_changed.notified().await;
+            continue;
+        }
+        for (code, vk) in &codes {
+            let now = down(*vk);
+            let was = held.get(code).copied().unwrap_or(false);
+            if now != was {
+                let _ = hub.key_states.send((code.clone(), now));
+            }
+            held.insert(code.clone(), now);
+        }
+        tokio::select! {
+            _ = tokio::time::sleep(WATCH_POLL) => {}
+            _ = hub.watch_changed.notified() => {}
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn display_keys_add_modifiers_space_and_mouse() {
+        assert_eq!(display_vk_of("KeyW"), Some(b'W' as u16));
+        assert_eq!(display_vk_of("Space"), Some(0x20));
+        assert_eq!(display_vk_of("ControlLeft"), Some(0xA2));
+        assert_eq!(display_vk_of("MouseLeft"), Some(0x01));
+        assert_eq!(display_vk_of("Nope"), None);
+    }
     #[test]
     fn key_names_become_virtual_keys() {
         assert_eq!(vk_of("Insert"), Some(0x2D));

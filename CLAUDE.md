@@ -46,7 +46,7 @@ Six jobs, one axis each, on **any** device:
 
 `tests/golden/` pins behavior that worked in release v1.14.0: first run, binding each device type (twin identical sticks included), keyboard, layouts and undo, themes, Review, profile import and export, capture, overlay mode.
 
-- Run them with `npx playwright test tests/golden`. They also run in `npm test` and in CI.
+- Run them with `npx playwright test tests/golden`. They also run in `npm test`, `npm run test:pr` and in CI on every pull request.
 - **Never edit, skip, loosen or delete a golden test to get a green run.** If one fails after your change, your change broke something that worked. Fix the app.
 - If AdobeWan asked for the behavior to change, say which golden test that breaks, get a yes, then change the test's expectation in the same pull request and say so in its description.
 - When a flow changes its steps but not its result, update the driver in `tests/golden/support/`, not the expectations in the spec.
@@ -78,6 +78,7 @@ The plan gives: the requirement in AdobeWan's words, what changes for the pilot,
 ## Working in this repo
 
 - The app is one file. There is no build step. Tests open it from disk.
-- `npm test` runs Playwright (everything but the soak test). `npm run lint` runs ESLint.
+- Two test gates ([docs/TESTING.md](docs/TESTING.md)). `npm run test:pr` is the pull request gate: everything except tests tagged `@full` or `@soak`; golden and no-duplicate-controls always run there. `npm test` is the full gate (everything but the soak test): main, releases, and before you say "done". `npm run lint` runs ESLint.
+- Keep the suite lean. After a run, `npm run test:health` lists the slowest specs and tests, tests that passed only on a retry, tests over budget (30 s a test, 120 s a spec) and titles that look like the same check twice. Read it before you add tests and when you open a pull request. A long exhaustive variant (fuzz seeds, every ship, every setting) gets `{ tag: "@full" }` and keeps one quick case in the PR gate. A test that passed only on a retry is a bug to fix, not noise: say so in the pull request.
 - Do not merge, release or push to `main` without AdobeWan's yes.
 - Several threads may work at once. Fetch before you branch, and never force-push someone else's branch.

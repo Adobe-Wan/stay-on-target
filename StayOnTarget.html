@@ -117,6 +117,16 @@ body.editing { background-color: #11161d; background-size: contain; background-r
 /* In-game: the live game is the background, in the editor too, so there is no cockpit picture to capture or show. */
 body.ingame, body.ingame.editing { background: transparent !important; }
 body.ingame .tb-pair:has(#capture-btn), body.ingame #preview-chip { display: none !important; }
+/* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in OBS, never in the editor. */
+#ingame-hint {
+  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(720px, calc(100vw - 32px));
+  padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-md); background: var(--vg-surface-glass-menu);
+  color: var(--vg-text-1); font: var(--vg-text-sm)/20px var(--vg-font-ui); text-align: center; pointer-events: none;
+  opacity: 0; transition: opacity var(--vg-duration-base) var(--vg-ease-out);
+}
+#ingame-hint b { color: var(--vg-text-accent); white-space: nowrap; }
+#ingame-hint.show { opacity: 1; }
+body.editing #ingame-hint { display: none; }
 body.bg-solid:not(.editing) { background: var(--bgcolor, #00ff00); }
 /* Opened in a normal browser (not OBS): dark preview instead of a blank white page. */
 body.preview:not(.editing):not(.bg-solid) { background: #0b1016; }
@@ -195,6 +205,32 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .axes.left { grid-template-areas: ". t" "y g" ". x"; }
 .axes.xtop { grid-template-areas: "t ." "x ." "g y"; }
 .axes.left.xtop { grid-template-areas: ". t" ". x" "y g"; }
+/* Show Values, the one switch for every widget (Theme window, first setup, Ship Layouts' Look step). */
+.values-all { display: flex; align-items: flex-start; gap: var(--vg-space-2); margin: var(--vg-space-3) 0 0; }
+.values-all input { margin: var(--vg-space-1) 0 0; width: 16px; height: 16px; accent-color: var(--vg-accent-default); flex: none; }
+.values-all label { display: flex; flex-direction: column; gap: 0; cursor: pointer; }
+.values-all b { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
+.values-all small { color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+/* Values inside the input area (w.valueIn, AdobeWan 2026-12-21): laid over the gauge so the box never grows. Each
+   holds room for "+100%" (5ch) and a dark halo keeps it readable over grid lines and bright cockpits. Small text is
+   8 px, 12 px on a gate of 120 px and up (Base 4). Stick: up / down on the center line at the outer edge, left / right
+   at the bottom center. Roll arc: under its crown. Bar and rudder: under the center mark (beside it when standing). */
+.vin { position: relative; width: max-content; margin: 0 auto; line-height: 0; }
+.vin > .val { position: absolute; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 8px; line-height: 12px;
+  min-width: 5ch; text-align: center; white-space: nowrap; color: var(--wtext, #e8f4ff); pointer-events: none;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7); }
+.vin.vin-l > .val { font-size: 12px; line-height: 16px; }
+.vin > .val.full { color: var(--accent); }
+.vin > .vy { top: 50%; right: 2px; transform: translateY(-100%); text-align: right; }
+.vin.left > .vy { right: auto; left: 2px; text-align: left; }
+.vin > .vx { bottom: 2px; left: 50%; transform: translateX(-50%); }
+.vin > .va { left: 50%; bottom: 0; transform: translateX(-50%); }
+.vin.h > .vb { top: 100%; left: 50%; transform: translateX(-50%); }
+.vin.v > .vb { top: 50%; left: 100%; margin-left: 4px; text-align: left; }
+/* In a ship layout's plate (name above, fixed box) the bar sits near the plate's edge: its value takes a line of its
+   own under the bar, inside the plate, which has the room. */
+.tp-above .vin.h > .vb { position: static; display: block; transform: none; margin: 0 auto; line-height: 8px; }
+.tp-above .vin.h.tight > .vb { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; }
 /* A bar's value beside it (w.valueSide "right" or "left"): vertically centered on the bar, which keeps its place. */
 .vrow { display: flex; align-items: center; gap: 8px; }
 .vrow.left { flex-direction: row-reverse; }
@@ -235,6 +271,9 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .dial > .dial-val { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); white-space: nowrap;
   font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 600; }
 .dial > .dial-val.full { color: var(--accent); }
+/* A dial's value inside (w.valueIn, AdobeWan 2026-12-21: "underneath the 'arc' in small text"): 8 px, in the gap at
+   the bottom of the 270-degree arc. */
+.dial.vin-low > .dial-val { top: auto; bottom: 0; transform: translateX(-50%); font-size: 8px; line-height: 12px; min-width: 5ch; text-align: center; }
 .bars .col .dial > .dial-val { font-size: 12px; letter-spacing: 0; opacity: 1; text-transform: none; }
 .btn-widget { padding: 4px 12px; min-width: 64px; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; transition: background 60ms, color 60ms, box-shadow 60ms; }
 .btn-widget.on { background: var(--accent); color: var(--on, #031018); border-color: var(--accent); box-shadow: 0 0 14px var(--accent); text-shadow: none; }
@@ -1023,8 +1062,12 @@ body.panel-hidden #coach::after { display: none; }
 #ships-find { width: 100%; box-sizing: border-box; margin: 0 0 var(--vg-space-3); }
 /* The wizard (design spec, 2026-12-18): Ship, Look, Place. A ship tile carries its cockpit, an In Use tag, and is
    picked (pressed) before Next; the grid is one tab stop, arrow keys move in it. */
-.ship-groups .sg button .thumb { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--vg-radius-xs); margin: 0 0 var(--vg-space-1); opacity: 0.85; }
-.ship-groups .sg button .thumb.none { display: none; }
+/* The tile's picture is always 16:9, with or without the cockpit screenshot: the Lite download has no Ships folder
+   (AdobeWan, 2026-12-21: "on the 'non full version' the screen looks broken"), so the map of where that ship's
+   widgets sit is drawn underneath and the screenshot, when it loads, covers it. The tile never changes size. */
+.ship-groups .sg button .thumb { position: relative; display: block; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--vg-radius-xs); margin: 0 0 var(--vg-space-1); background: var(--vg-surface-ground); }
+.ship-groups .sg button .thumb svg, .ship-groups .sg button .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ship-groups .sg button .thumb img { object-fit: cover; opacity: 0.85; }
 .ship-groups .sg button .inuse { margin-left: var(--vg-space-1); padding: 0 var(--vg-space-1); border: 1px solid currentColor; border-radius: var(--vg-radius-xs); font-size: var(--vg-text-xs); font-weight: var(--vg-weight-medium); }
 .ship-groups .sg button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--vg-accent-default); }
 /* One shape per tile (AdobeWan, 2026-12-18: "the different border radii for selected state are distracting"): the
@@ -1501,6 +1544,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <input type="file" id="ref-in" accept="image/png,image/jpeg,image/webp" hidden>
 </div>
 <div id="toast" class="paper" role="status" aria-live="polite"></div>
+<div id="ingame-hint" role="status" aria-live="polite" hidden></div>
 <div id="drag-hint" class="paper" aria-hidden="true"><span class="snap">Hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd> to move freely, without snapping</span><span class="nosnap">Moving freely</span> · Arrow keys nudge 1 px, <kbd>Shift</kbd> + Arrow 10 px</div>
 
 <script>
@@ -1590,8 +1634,10 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       const s = 6, g = 3 + w / 2;
       if (p !== "r") o += P(`M${-g} -2L${-g - s} ${H + 2}`);
       // On the right the bar leans the other way, mirroring the left one (AdobeWan, 2026-12-21, on the San'tok.yai: "Make the
-      // right stick 'borders' tilt the other way so it lines up with the dash below"); centered, both lean as before.
-      if (p !== "l") o += P(p === "r" ? `M${W + g} -2L${W + g + s} ${H + 2}` : `M${W + g + s} -2L${W + g} ${H + 2}`);
+      // right stick 'borders' tilt the other way so it lines up with the dash below"); centered, the two bars lean apart
+      // too, a trapezoid wider at the bottom ("make both sides ... lean the same way so it continues the trapezoidal
+      // shape from below").
+      if (p !== "l") o += P(`M${W + g} -2L${W + g + s} ${H + 2}`);
       o += P(`M${W * 0.18} ${H + 3}H${W * 0.42}M${W * 0.58} ${H + 3}H${W * 0.82}`, 1, 0.55, ink);
     } else if (k === "tag") o = P(path("tag", W, H, p)) + P(`M6 ${H + 3}H${W - 6}`, 1.5, 0.85, f.accent2 || "#FE9988");
     else if (k === "bar-brackets") {
@@ -1728,6 +1774,15 @@ const DESIGN_W = 1920, DESIGN_H = 1080;       // the canvas layouts are designed
 // Stay On Target In-Game (ingame/): the same page in a transparent, click-through window over the game, without OBS.
 // The app opens it with ?ingame and gives it window.ipc. var: read by functions that can run before the boot code.
 var IN_GAME = new URLSearchParams(location.search).has("ingame") && !!(window.ipc && window.ipc.postMessage);
+// In-Game, the app reads the controllers itself and hands them over through sotInGame.pads (WebView2's own Gamepad
+// API didn't list sticks or pedals in this window). Until the app's first list arrives, and for any controller only
+// the browser sees, the browser's own list is used. Installed here so every getGamepads() call in the page goes through it.
+var inGamePads = null;
+if (IN_GAME && navigator.getGamepads) {
+  const browserPads = navigator.getGamepads.bind(navigator);
+  window.sotInGameBrowserPads = browserPads;
+  Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => inGameMerge(browserPads()) });
+}
 const BASE_FONT_PX = 16;                      // the editor's rem at 100% (html font-size in the CSS): Verseglass tokens are px ÷ 16
 const PLACE_GAP = 16, CASCADE = 24;           // px between placed widgets; offset for a copy or a widget on another's spot
 const DEFAULT_SETTINGS = { scaleMode: "auto", scale: 1, uiScale: "auto", background: "transparent", bgColor: "#00ff00",
@@ -2049,7 +2104,7 @@ const WIDGET_CHECK = {
   showTitle: optBool, showValues: optBool, showAxisLabels: optBool, axisNames: v => oneOf(v, ["xy", "flight", "strafe", "strafefb", "yaw", "roll", "strafe-lr", "fwd", "rudder"]),
   bgFit: v => oneOf(v, ["input", "widget"]),   // the background behind the input graphic only, or the whole widget (unset: whole, as before)
   titlePos: v => oneOf(v, ["top", "left", "above"]),   // the name: unset centered (inside a half dial), top: above at the left, left: beside the gauge, above: centered over it
-  valueLayout: v => oneOf(v, ["below", "axes"]), valueSide: v => oneOf(v, ["right", "left", "above"]), valueSideX: v => oneOf(v, ["above"]),   // a stick's values: under the gate, or along its axes (and on which side)
+  valueLayout: v => oneOf(v, ["below", "axes"]), valueIn: optBool, valueSide: v => oneOf(v, ["right", "left", "above"]), valueSideX: v => oneOf(v, ["above"]),   // a stick's values: under the gate, or along its axes (and on which side)
   fonts: v => isObj(v) ? pickFields(v, { title: FONT_CHECK, values: FONT_CHECK, labels: FONT_CHECK }) : undefined,
   accent: optHex, text: optHex, bg: optHex, border: optHex, bgAlpha: numRange(0, 100), theme: idText,
   axes: AXIS_MAP, inv: BOOL_MAP, center: CENTER_MAP,
@@ -2074,6 +2129,7 @@ const SETTINGS_CHECK = {
   gridSnap: v => boolOr(v, DEF.gridSnap), gridSize: v => intRange(4, 128)(v) ?? DEF.gridSize, smartGuides: v => boolOr(v, DEF.smartGuides),
   centerLines: v => boolOr(v, DEF.centerLines), margin: v => inRange(v, 0, 200) ?? DEF.margin, fps: v => oneOf(+v, [30, 60]) ?? DEF.fps,
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
+  showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
   // A group's name, by group id (a ship layout's group is named after the ship, AdobeWan 2026-12-17). Shown in Layers
@@ -2721,12 +2777,19 @@ const PRESET_SUBTLE = { stick: { box: 72 }, throttle: { bw: 12, bh: 72, cd: 40 }
 const SHIPS_HINT = "Star Citizen cockpits, by maker. Each places its widgets around that ship's own screens, in its maker's colors and border. Switch its Look (Projection, Panel, Minimalist) on the ship's group in Layers.";
 // The formation (AdobeWan, 2026-12-15): a tight group read top to bottom: the Roll arc centered, the Strafe and
 // Pitch / Yaw sticks side by side, the Throttle bar centered under them, FORM_GAP between the input areas (the arc,
-// the grids, the bar), not between the boxes round them. Names and values are hidden so the group gives viewers
-// the pilot's hands without pulling the eye; the pilot turns them on per widget. Size and density follow AdobeWan's
+// the grids, the bar), not between the boxes round them. Names are hidden so the group gives viewers the pilot's
+// hands without pulling the eye; values show inside the input areas (formQuiet, below). Size and density follow AdobeWan's
 // reference screenshot (2026-12-16). Rules: the two sticks are the same distance from the center line, everything
 // is spaced and lined up by its grid or bar, and values mirror: the left stick's up / down value on its left, the
 // right stick's on its right (valueSide), so the group stays symmetrical when the pilot turns values on.
-const FORM_GAP = 12, FORM_STICK = 80, FORM_ARC = 40, FORM_BAR = 12, FORM_QUIET = { showTitle: false, showValues: false, showAxisLabels: false };
+// Values (AdobeWan, 2026-12-21: "make the % labels appear by default"): shown, inside each input area (valueIn) so the
+// formation stays tight, with no axis letters, unless the pilot turned Show Values off (settings.showValues). Saved
+// widgets keep what they had.
+const FORM_GAP = 12, FORM_STICK = 80, FORM_ARC = 40, FORM_BAR = 12;
+// While the Ship Layouts wizard is open its own Show Values choice (shipsValues) decides, for its preview and Place.
+var shipsValues = null;   // var: ship templates are built (and read this) before the wizard's part of the script runs
+const valuesPref = () => typeof shipsValues === "boolean" ? shipsValues : !profile || profile.settings.showValues !== false;
+const formQuiet = () => ({ showTitle: false, showValues: valuesPref(), valueIn: true, showAxisLabels: false });
 const FORM_W = FORM_STICK * 2 + FORM_GAP;   // the formation's width on the 1920 x 1080 baseline
 // y: the bottom edge of the group on the baseline; none: the bottom margin. x and y here only draw the tile's map;
 // placeFormation puts the real widgets by their input areas.
@@ -2762,7 +2825,7 @@ function placeFormation(ws, cx, bottom) {
 // A hardware setup's widgets take the formation's sizes and quiet look before they are placed.
 function dressFormation(ws) {
   const r = formationRoles(ws); if (!r) return false;
-  for (const w of ws) Object.assign(w, FORM_QUIET);
+  for (const w of ws) Object.assign(w, formQuiet());
   for (const w of [r.strafe, r.flight]) if (w) { w.dims = { ...(w.dims || {}), box: FORM_STICK }; w.grid = 4; if (!(w.bgAlpha > 0)) w.bgAlpha = FORM_GLASS.bgAlpha; }
   if (r.strafe) r.strafe.valueSide = "left";
   if (r.roll) r.roll.dims = { ...(r.roll.dims || {}), cd: FORM_ARC };
@@ -3007,7 +3070,7 @@ function shipLookWidgets(pr, look) {
     if (e) o._aim = { x: e[0], y: e[1] };
     return o;
   };
-  const stick = (k, label, axisNames, extra) => at(k, { ...TEMPLATE_W({ type: "stick", label, axisNames, dims: { box: b[k][2] }, grid: 4, cross: true, outline: false, pad: 0, dot: mini ? 4 : 5, ...FORM_QUIET, ...c,
+  const stick = (k, label, axisNames, extra) => at(k, { ...TEMPLATE_W({ type: "stick", label, axisNames, dims: { box: b[k][2] }, grid: 4, cross: true, outline: false, pad: 0, dot: mini ? 4 : 5, ...formQuiet(), ...c,
     ...(mini ? { face: "ticks" } : frame(b.pos[k], k)), ...extra }, mini ? { ...lit, bgAlpha: 0 } : litOf(k)), ...pj(k) });
   // Roll and Throttle (AdobeWan's mockup, 2026-12-18, after the design spec's names-at-the-left): each name is 12 px,
   // centered over its gauge, and the Roll arc and the Throttle track share one center line. Throttle reflects the
@@ -3016,7 +3079,7 @@ function shipLookWidgets(pr, look) {
   const plate = (k, o, join) => {
     const [, , w, h] = b[k], fr = frame(b.pos[k], k);
     if (b.join && fr.frame) fr.frame.join = join;
-    return at(k, { ...TEMPLATE_W({ ...o, ...FORM_QUIET, showTitle: named, titlePos: "above", pad: 8, boxW: w, boxH: h, ...c, ...fr }, litOf(k)), ...pj(k) });
+    return at(k, { ...TEMPLATE_W({ ...o, ...formQuiet(), showTitle: named, titlePos: "above", pad: 8, boxW: w, boxH: h, ...c, ...fr }, litOf(k)), ...pj(k) });
   };
   // A small Row (rows under 32 px, AdobeWan, 2026-12-21: Drake's rows "short enough that they line up with the panel
   // right before the glass", the Archimedes' "between the 0 m/s and afterburner widgets") has no room for the 12 px
@@ -3217,10 +3280,10 @@ const SHIP_LOOKS = [
   { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {light: "#3fb4f0", sh: 0.47, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {light: "#3fb4f0", sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
   { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {light: "#3fb4f0", sh: 0.46, row: {y: 1024, S: 48}} },
-  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 708, S: 48, size: 48}, lit: 0} },   // just above the hood in front of the glass, small enough to sit on it like its own HUD (AdobeWan, 2026-12-21: "These were actually fine if they were just a bit smaller"); no beam, its radar is under it
+  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 748, S: 48, size: 48}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
   { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {light: "#f2be8f", sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
-  { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", split: {lx: 848, rx: 1072, bottom: 708, stick: 56, stackY: 716}, native: 1, sbs: 744} },
-  { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", row: {y: 676, S: 48, size: 48, cx: 958}, lit: {y: 724}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
+  { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
+  { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
   { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {light: "#f2be8f", sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
   { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {light: "#f2be8f", sh: 0.22, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {light: "#f2be8f", sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
@@ -4340,7 +4403,7 @@ const TEXT_MS = 66;
 const textQueue = [];
 let textAt = -Infinity;
 function setText(span, v, zero) {
-  if (span === DUMMY_SPAN) return;
+  if (!span || span === DUMMY_SPAN) return;   // a value this layout doesn't show (inside pedals' toe brakes)
   span._v = v; span._z = zero;
   if (!span._due) { span._due = true; textQueue.push(span); }
 }
@@ -4699,7 +4762,7 @@ window.addEventListener("resize", queueCrisp);
 // to 96 px (4 x 24) for the gate and a bar's or rudder's length. The brakes beside the rudder follow its thickness (rh).
 // cd is the diameter of the Circular display (orient "c"), a dial that throttles, axes and the rudder can use instead.
 const DIMS = { stick: { box: 96 }, throttle: { bw: 12, bh: 96, cd: 48 }, axis: { bw: 12, bh: 96, cd: 48 }, pedals: { rw: 96, rh: 12, cd: 48 } };
-const BAR_PX = [20, 240], STICK_PX = [40, 300], DIAL_PX = [16, 240];   // a ship layout's half dial is as small as 24   // the Width / Height slider ranges
+const BAR_PX = [20, 240], STICK_PX = [24, 300], DIAL_PX = [16, 240];   // a ship layout's half dial is as small as 24, and a small Row's stick input as small as 28 (AdobeWan, 2026-12-21: the Archimedes and Shiv rows shrunk)   // the Width / Height slider ranges
 const THICK_MIN = 2, isThick = k => k === "bw" || k === "rh";   // a bar's or rudder's thickness can go thinner than its length
 const isDial = w => w.orient === "c" && (isBar(w) || w.type === "pedals");
 // A horizontal throttle or axis is drawn like the pedals' rudder bar, so the two come out the same size side by side.
@@ -4727,6 +4790,10 @@ function measureRoot(root) {
 }
 // A Circular display: the dial's canvas with its value centered on it. The value is laid over the canvas, so the
 // widget's size never depends on the reading.
+// Values inside the input area (w.valueIn): each span is laid over the canvas, holds room for "+100%" and never moves
+// the gauge. Text is 8 px on a small gauge and 12 px from 120 px up (Base 4).
+const vinSize = px => px >= 120 ? " vin-l" : "";
+function vinSpan(s, cls) { s.classList.add(cls); return s; }
 function dial(canvas, val) {
   const d = el("div", { class: "dial" }, canvas);
   if (val) { val.classList.add("dial-val"); d.append(val); }
@@ -4787,7 +4854,13 @@ function buildWidget(w, grow) {
     // pixels, so the Full tier's fringe copies only the rings and ticks, not a tinted disc.
     if (holo.on && w.face === "radar") rt.canvas.style.setProperty("--holo-face", `radial-gradient(circle closest-side, ${hexA(w.bg || profile.settings.panel, 0.25)} 98%, transparent 100%)`);
     const sn = stickNames(w);
-    if (showVals && w.valueLayout === "axes") {
+    if (showVals && w.valueIn) {
+      // Inside the gate (AdobeWan, 2026-12-21): the up / down value on the gate's center line at its outer edge (left
+      // for a stick on the left, w.valueSide), the left / right value at the bottom center. Laid over the canvas, so
+      // the box is the gate's and never grows, and no axis letters.
+      rt.canvas.classList.add("vin-c");
+      root.append(...[title, el("div", { class: "vin" + (w.valueSide === "left" ? " left" : "") + vinSize(D.box * k) }, rt.canvas, vinSpan(span("y"), "vy"), vinSpan(span("x"), "vx"))].filter(Boolean));
+    } else if (showVals && w.valueLayout === "axes") {
       // Along the axes: the Y value in a column beside the gate (label above value), the X value under it (see .axes).
       const ycol = el("div", { class: "readout ycol" }, lab(sn.y), span("y"));
       const xro = el("div", { class: "readout xval" }, el("span", {}, lab(sn.x), span("x")));
@@ -4804,27 +4877,43 @@ function buildWidget(w, grow) {
     rt.canvas = makeCanvas(D.cd * k, Math.round(D.cd * k / 2 + 4));
     const d = el("div", { class: "dial half" }, rt.canvas);
     if (title && !w.titlePos) { title.classList.add("dial-title"); d.append(title); }
-    const ro = readout(span("v"));
+    // Inside: the value in small text under the arc's crown, inside its bowl (AdobeWan, 2026-12-21).
+    if (showVals && w.valueIn) { d.classList.add("vin", "vin-s"); d.append(vinSpan(span("v"), "va")); }
+    const ro = showVals && w.valueIn ? null : readout(span("v"));
     const row = beside(d);
     root.append(...(row ? [row, ro] : [w.titlePos ? title : null, d, ro]).filter(Boolean));
   } else if (isBar(w) && isDial(w)) {
     rt.canvas = makeCanvas(D.cd * k, D.cd * k);
-    root.append(...[title, dial(rt.canvas, showVals ? span("v") : null)].filter(Boolean));
+    const dv = dial(rt.canvas, showVals ? span("v") : null);
+    if (showVals && w.valueIn) dv.classList.add("vin-low");   // inside: small, low in the dial's opening, under the arc
+    root.append(...[title, dv].filter(Boolean));
   } else if (isBar(w)) {
     // bw = thickness, bh = length; a horizontal bar just swaps them.
     rt.canvas = w.orient === "h" ? makeCanvas(D.bh * k, D.bw * k) : makeCanvas(D.bw * k, D.bh * k);
     // The value sits under the bar unless the pilot put it above or beside it (w.valueSide).
+    if (showVals && w.valueIn) {
+      // Inside: the value just under the bar's center mark, laid over the box so nothing grows; signed when the bar
+      // is centered (AdobeWan, 2026-12-21: "it will go minus or plus based on the input"). A standing bar has it
+      // beside its middle, just under the center line.
+      // A ship layout's plate too short for a line under the bar (the 325a's 32 px Row) has the value on the track.
+      const tight = w.titlePos === "above" && w.boxH && w.boxH - 4 - 14 - (w.orient === "h" ? D.bw : D.bh) * k < 8;
+      const g = el("div", { class: "vin vin-s" + (w.orient === "h" ? " h" : " v") + (tight ? " tight" : "") }, rt.canvas, vinSpan(span("v"), "vb"));
+      root.append(...(w.titlePos === "left" && title ? [beside(g)] : [title, g]).filter(Boolean));
+    } else {
     const ro = readout(span("v")), side = ro && w.valueSide;
     if (w.titlePos === "left" && title) root.append(...[beside(rt.canvas), ro].filter(Boolean));
     else if (side === "left" || side === "right") root.append(...[title, el("div", { class: "vrow" + (side === "left" ? " left" : "") }, rt.canvas, ro)].filter(Boolean));
     else root.append(...(side === "above" ? [title, ro, rt.canvas] : [title, rt.canvas, ro]).filter(Boolean));
+    }
   } else if (w.type === "pedals") {
     const hasBrakes = w.axes.bl != null || w.axes.br != null;
     // rw = rudder length, rh = thickness; the rudder can stand upright between the brakes, or be a dial (cd) with
     // its value in the middle and the brakes standing as tall as the dial beside it.
     const round = isDial(w);
     rt.canvas = round ? makeCanvas(D.cd * k, D.cd * k) : w.orient === "v" ? makeCanvas(D.rh * k, D.rw * k) : makeCanvas(D.rw * k, D.rh * k);
-    const rudder = round ? dial(rt.canvas, showVals ? span("r") : null) : rt.canvas;
+    const vin = showVals && w.valueIn && !round;
+    // Inside: the rudder's value under its center, as on a bar; toe brakes keep their bars and drop their numbers.
+    const rudder = round ? dial(rt.canvas, showVals ? span("r") : null) : vin ? el("div", { class: "vin vin-s " + (w.orient === "v" ? "v" : "h") }, rt.canvas, vinSpan(span("r"), "vb")) : rt.canvas;
     const parts = [title];
     const cap = t => showAx ? styled(el("span", {}, t), "labels") : null;
     if (hasBrakes) {
@@ -4835,6 +4924,8 @@ function buildWidget(w, grow) {
         el("div", { class: "col" }, rudder, cap(pedalNames(w).word)),
         w.axes.br != null ? el("div", { class: "col" }, rt.brakeR, cap("R")) : null));
     } else parts.push(rudder);
+    if (vin) root.append(...parts.filter(Boolean));
+    else {
     const ro = round && !hasBrakes ? null : readout(
       w.axes.bl != null ? el("span", { class: "bl" }, lab("L"), span("bl")) : null,
       round ? null : el("span", { class: "rud" }, lab(pedalNames(w).r), Object.assign(span("r"), { _sign: true })),
@@ -4842,6 +4933,7 @@ function buildWidget(w, grow) {
     if (ro && !showAx && !round) ro.classList.add("ped-split");
     parts.push(ro);
     root.append(...parts.filter(Boolean));
+    }
   } else if (w.type === "button") {
     const shape = SHAPES[w.shape] ? w.shape : "box", text = w.label || (w.key ? keyLabel(w.key) : "Button");
     root.classList.add("btn-widget", "shape-" + shape);
@@ -5220,7 +5312,7 @@ function rebuildAll() {
   updateOffscreenNote();
   hasInputs = profile.widgets.some(w => w.type !== "label");
   hasMouse = profile.widgets.some(w => w.mouse);
-  if (IN_GAME) inGameKeys();
+  if (IN_GAME) inGameKeys(); else linkSendWatch();
   queueCrisp(); wake(true); queueFab();
 }
 // ---------- moving a layout between screen shapes ----------
@@ -6530,6 +6622,7 @@ document.addEventListener("keydown", e => {
   else if (onCanvas && !mod && !e.altKey && k === "p") togglePanel();
   else if (onCanvas && !mod && !e.altKey && k === "c") captureGameView();
   else if (onCanvas && !mod && !e.altKey && k === "t") toggleThemeWin();
+  else if (onCanvas && !mod && !e.altKey && k === "v") { setValuesAll(!valuesAllOn()); toast(valuesAllOn() ? "Values shown (V hides them)" : "Values hidden (V shows them)"); }
   else if (onCanvas && !mod && !e.altKey && k === "s") openShips();
   else if (onCanvas && !mod && !e.altKey && e.shiftKey && k === "l") setLayersOpen(document.body.classList.contains("layers-closed"));
   else if (onCanvas && !mod && !e.altKey && k === "l") toggleLive();
@@ -6598,7 +6691,8 @@ function setEditing(on) {
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(false); }
   else { fitToolbar(); setTimeout(maybeTour, 0); }
   linkOnEdit(on);
-  if (IN_GAME) inGameSay({ t: "edit", on });   // the app makes its window take the mouse, or click-through again
+  if (IN_GAME) inGameSay({ t: "edit", on });
+  if (IN_GAME && on) inGameHintEdited();   // the app makes its window take the mouse, or click-through again
 }
 function addLabel() {
   const s = profile.settings;
@@ -7385,7 +7479,7 @@ function shipGroups(box, attr, find = "", guess = [], picked = null) {
       const short = shipLabel(pr).replace(/^\S+\s+/, "");
       const gi = guess.indexOf(pr.id);
       const inUse = !guess.length && pr.id === cur;
-      const img = el("img", { class: "thumb", alt: "", loading: "lazy", decoding: "async", src: encodeURI(shipShot(pr)) }); img.onerror = () => img.classList.add("none");
+      const img = shipThumb(pr);
       g.append(el("button", { type: "button", [attr]: pr.id, class: (gi >= 0 ? "guess " : "") + (shipFrame(pr) ? "mk" : ""), "aria-label": shipLabel(pr) + (gi >= 0 ? ", closest guess " + (gi + 1) : "") + (inUse ? ", in use" : ""), "aria-current": String(inUse),
         ...(picked !== null ? { "aria-pressed": String(pr.id === picked) } : {}), tabindex: "-1",
         title: guess.length ? (gi >= 0 ? "Closest guess " + (gi + 1) + ": " : "") + shipLabel(pr) : shipLabel(pr) + (inUse ? ", in use: " + activeLayout().name : "") }, img, el("span", {}, short, inUse ? el("i", { class: "inuse" }, "In Use") : null)));
@@ -7395,6 +7489,20 @@ function shipGroups(box, attr, find = "", guess = [], picked = null) {
     box.append(el("section", mf ? { style: `--mk-ink: ${mf.ink || mf.color}` } : {}, el("h4", { id }, m), g));
   }
   return n;
+}
+// A ship tile's picture: the ship's cockpit screenshot (Full download) over a map of where its layout's widgets sit, in
+// the maker's color, with the HUD's center lines. In the Lite download the screenshot is missing and the map shows.
+function shipThumb(pr) {
+  const mf = shipFrame(pr), c = (mf && (mf.ink || mf.color)) || (shipColors(pr) || {}).accent || "#5eaefa";
+  const rects = (pr.boxes || []).map(b => `<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="8" fill="${hexA(c, 0.22)}" stroke="${c}" stroke-width="8"/>`).join("");
+  // The cockpit's keep-clear zones (its MFDs, radar and HUD strips) give each map the ship's own shape.
+  const zones = (pr.zones || []).map(z => `<rect x="${z.x * 1920}" y="${z.y * 1080}" width="${z.w * 1920}" height="${z.h * 1080}" rx="12" fill="${hexA(c, 0.08)}" stroke="${hexA(c, 0.35)}" stroke-width="4" stroke-dasharray="16 12"/>`).join("");
+  const map = `<svg viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M960 0V1080M0 540H1920" stroke="${hexA(c, 0.18)}" stroke-width="4"/><circle cx="960" cy="540" r="40" fill="none" stroke="${hexA(c, 0.3)}" stroke-width="4"/>${zones}${rects}</svg>`;
+  const box = el("span", { class: "thumb", "aria-hidden": "true", html: map });
+  const img = el("img", { alt: "", loading: "lazy", decoding: "async", src: encodeURI(shipShot(pr)) });
+  img.onerror = () => img.remove();
+  box.append(img);
+  return box;
 }
 // Draws each ship button's maker frame (its cockpit's own generation) once the list is in the page and has a size.
 function paintShipFrames(box) {
@@ -7455,7 +7563,8 @@ function renderShips() {
     $("#ships-title").textContent = "Choose a Look for the " + short;
     $("#ships-lead").textContent = "The cockpit shows each look as you pick it. Each is a set of the widget settings you can change later; Look, on the ship's group in Layers, switches it.";
     step.append(el("div", { class: "looks", role: "group", "aria-label": "Look" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look": k, "aria-pressed": String(shipsWiz.look === k) },
-      lookPreview(pr, k), el("b", {}, LOOK_NAMES[k], k === SHIP_LOOK_DEFAULT ? el("i", { class: "rec" }, " Recommended") : null), el("span", {}, LOOK_SETS[k])))));
+      lookPreview(pr, k), el("b", {}, LOOK_NAMES[k], k === SHIP_LOOK_DEFAULT ? el("i", { class: "rec" }, " Recommended") : null), el("span", {}, LOOK_SETS[k])))),
+      valuesSwitch("ships"));
     setShipsNext(next, placeSteps() ? "Next" : "Place Layout"); next.disabled = false;
   } else {
     $("#ships-title").textContent = "Place the Layout";
@@ -7476,8 +7585,10 @@ function setShipsNext(b, label) {
 // A look's widgets drawn as boxes on the ship's cockpit, for the Look cards.
 function lookPreview(pr, look) {
   const ws = shipLookWidgets(pr, look), mf = shipFrame(pr), c = (mf && mf.color) || "#5eaefa";
+  // Under the screenshot, the cockpit's keep-clear zones: all that shows in the Lite download, which has no screenshots.
+  const zones = (pr.zones || []).map(z => `<rect x="${z.x * 1920}" y="${z.y * 1080}" width="${z.w * 1920}" height="${z.h * 1080}" rx="12" fill="${hexA(c, 0.08)}" stroke="${hexA(c, 0.35)}" stroke-width="4" stroke-dasharray="16 12"/>`).join("");
   const rects = ws.map(w => `<rect x="${w._b.x}" y="${w._b.y}" width="${w._b.w}" height="${w._b.h}" rx="4" fill="${hexA(c, 0.18)}" stroke="${c}" stroke-width="3"/>`).join("");
-  return el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><image href="${encodeURI(shipShot(pr))}" width="1920" height="1080" opacity="0.8"/>${rects}</svg>` });
+  return el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#05080f"/>${zones}<image href="${encodeURI(shipShot(pr))}" width="1920" height="1080" opacity="0.8"/>${rects}</svg>` });
 }
 // Place is asked only when there is a choice: an empty profile simply becomes the ship's.
 const placeSteps = () => !shipsWiz.mine && (shipsWiz.had ?? profile.widgets.length > 0);
@@ -7495,6 +7606,7 @@ function shipsNext() {
   if (shipsWiz.step === "ship") return shipsGo("look");
   if (shipsWiz.step === "look" && placeSteps()) return shipsGo("place");
   endShipPreview();   // back to what was saved, then place it for real: one save, one Undo step
+  if (typeof shipsValues === "boolean") profile.settings.showValues = shipsValues;
   const place = shipsWiz.mine ? "mine" : placeSteps() ? shipsWiz.place : "new";
   closeShips(false);
   // Focus leaves the closed window, so the next key (Ctrl+Z, Delete, arrows) reaches the editor and the new group.
@@ -7595,7 +7707,7 @@ function openShips(here = null) {
   $("#coach").classList.remove("open");   // a tip waits: it is not marked seen, and comes back the next time it would
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
   shipsFor = here;
-  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, other: null, mine: false });
+  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, other: null, mine: false }); shipsValues = null;
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
     // made from, and not yet proven on other fields of view.
@@ -7616,6 +7728,7 @@ function openShipLook(id) {
 function closeShips(back = true) {
   const d = $("#ships"); if (!d.classList.contains("open")) return;
   d.classList.remove("open", "side"); shipsFor = null; endShipPreview();
+  shipsValues = null;   // Place already saved it in the settings; Cancel drops it
   const to = shipsBack; shipsBack = null;
   if (back && editing) refocus(to);
 }
@@ -8060,6 +8173,33 @@ function toggleRow(p, label, obj, key, after, hint) {
   t.querySelector(".lab").addEventListener("click", () => t.querySelector("input").click());   // the words flip the switch too
   p.append(t); return t;
 }
+// Show Values, for every widget at once (AdobeWan, 2026-12-21: "These can be enabled or disabled globally during the
+// initial preference setup, and should have an easy control to toggle them off/on"). Its home is the Theme window (T),
+// the editor's look and feel, with V as its key; first setup's Look and Feel step and the Ship Layouts Look step show
+// the same switch, because that is where AdobeWan asked to choose it. On: every gauge shows its percent; a widget that
+// had them off gets them inside its input area (valueIn) with no axis letters, so nothing grows. Off: every gauge
+// hides them. The choice is saved (settings.showValues) and new widgets follow it. One Undo step.
+const gaugeWidgets = () => profile.widgets.filter(w => w.type !== "button" && w.type !== "label");
+const valuesAllOn = () => { const ws = gaugeWidgets(); return ws.length ? ws.every(w => w.showValues !== false) : valuesPref(); };
+function setValuesAll(on, { quiet = false } = {}) {
+  profile.settings.showValues = !!on;
+  const ws = gaugeWidgets();
+  for (const w of ws) {
+    if (on && w.showValues === false) { w.showValues = true; w.valueIn = true; w.showAxisLabels = false; }
+    else if (!on) w.showValues = false;
+  }
+  if (ws.length) refreshKeepingInputs(ws);
+  if (quiet) save(); else saveStep();
+  syncSelectionClasses(); if (editing) renderPanel(); if (themeWin.open) renderThemeWin();
+  for (const c of document.querySelectorAll("input[data-values-all]")) c.checked = !!on;
+}
+function valuesSwitch(where) {
+  const id = "values-all-" + where, box = el("input", { type: "checkbox", id, "data-values-all": where });
+  box.checked = where === "ships" ? valuesPref() : valuesAllOn();
+  // In Ship Layouts it sets the layout being placed: the preview rebuilds, and Place saves the choice.
+  box.addEventListener("change", () => { if (where === "ships") { shipsValues = box.checked; showShipPreview(); } else setValuesAll(box.checked); });
+  return el("div", { class: "values-all" }, box, el("label", { for: id }, el("b", {}, "Show Values"), el("small", {}, "Each widget's percent, with its + or \u2212 sign, inside the widget. No axis letters.")));
+}
 // A small choice as a full-width tile group, with the chosen tile's description under it.
 function choiceRow(p, label, obj, key, options, after, { wrap, stack, aria } = {}) {
   const hint = el("div", { class: "hint small" });
@@ -8243,20 +8383,29 @@ function showSection(p, ws) {
 // switches, then moved by however far the gate went, so the box grows or shifts around the gate.
 function placeValueRows(ws, live, upd) {
   const bars = live.every(w => w.type !== "pedals" && isBar(w) && !isDial(w));
-  if (!bars && !live.every(w => w.type === "stick")) return null;
   const nest = el("div", { class: "nest" });
+  if (!bars && !live.every(w => w.type === "stick")) {
+    // A dial or pedals: Inside (small, under the arc or under the rudder's center, so the box never grows) or the
+    // standard place (a dial's middle, a readout row under pedals).
+    const vin = { get v() { return live[0].valueIn ? "inside" : "std"; }, set v(x) { for (const w of live) { if (x === "inside") w.valueIn = true; else delete w.valueIn; } } };
+    choiceRow(nest, "Place value", vin, "v", [["inside", "Inside", "Small text inside the widget's box: under a dial's arc, under the rudder's center. The box never grows."],
+      ["std", "Standard", "In a dial's middle; in a row under pedals."]], upd, { aria: "Place value" });
+    return nest;
+  }
   if (bars) {
     // A bar's one value: under it, over it, or on either side. The bar stays where it is on screen.
-    const at = { get v() { return ["above", "left", "right"].includes(live[0].valueSide) ? live[0].valueSide : "below"; }, set v(x) { for (const w of live) { if (x === "below") delete w.valueSide; else w.valueSide = x; } } };
+    const at = { get v() { return live[0].valueIn ? "inside" : ["above", "left", "right"].includes(live[0].valueSide) ? live[0].valueSide : "below"; },
+      set v(x) { for (const w of live) { if (x === "inside") { w.valueIn = true; continue; } delete w.valueIn; if (x === "below") delete w.valueSide; else w.valueSide = x; } } };
     const gate = w => { const c = runtime[w.id] && runtime[w.id].canvas; return c && c.isConnected ? inputBox(w) : null; };
-    choiceRow(nest, "Place value", at, "v", [["below", "Below"], ["above", "Above"], ["left", "Left"], ["right", "Right"]], () => {
+    choiceRow(nest, "Place value", at, "v", [["inside", "Inside", "Under the bar's center mark, inside the widget's box, so the box never grows."], ["below", "Below"], ["above", "Above"], ["left", "Left"], ["right", "Right"]], () => {
       const was = live.map(gate); upd(); const now = live.map(gate);
       live.forEach((w, i) => { if (was[i] && now[i]) moveWidgets([w], was[i].x - now[i].x, was[i].y - now[i].y); });
       syncPositionFields(ws); placeResize();
     }, { aria: "Place value" });
     return nest;
   }
-  const layout = { get v() { return live[0].valueLayout === "axes" ? "axes" : "below"; }, set v(x) { for (const w of live) { if (x === "axes") w.valueLayout = x; else delete w.valueLayout; } } };
+  const layout = { get v() { return live[0].valueIn ? "inside" : live[0].valueLayout === "axes" ? "axes" : "below"; },
+    set v(x) { for (const w of live) { if (x === "inside") { w.valueIn = true; continue; } delete w.valueIn; if (x === "axes") w.valueLayout = x; else delete w.valueLayout; } } };
   const side = { get v() { return live[0].valueSide === "left" ? "left" : "right"; }, set v(x) { for (const w of live) { if (x === "left") w.valueSide = x; else delete w.valueSide; } } };
   const gateAt = w => { const c = runtime[w.id] && runtime[w.id].canvas; return c && c.isConnected ? [w.x + c.offsetLeft + c.offsetWidth / 2, w.y + c.offsetTop + c.offsetHeight / 2] : null; };
   const keepGates = () => {
@@ -8270,8 +8419,9 @@ function placeValueRows(ws, live, upd) {
   choiceRow(sides, "Up / down value", side, "v", [["right", "Right"], ["left", "Left"]], keepGates, { aria: "Side for the up and down value" });
   const sideX = { get v() { return live[0].valueSideX === "above" ? "above" : "below"; }, set v(x) { for (const w of live) { if (x === "above") w.valueSideX = x; else delete w.valueSideX; } } };
   choiceRow(sides, "Left / right value", sideX, "v", [["below", "Below"], ["above", "Above"]], keepGates, { aria: "Side for the left and right value" });
-  const show = () => { sides.hidden = layout.v !== "axes"; };
-  choiceRow(nest, "Place values", layout, "v", [["below", "Below", "Both values in a row under the gate."],
+  const show = () => { sides.hidden = layout.v === "below"; sides.lastElementChild.hidden = layout.v === "inside"; };   // inside: only the side for up / down
+  choiceRow(nest, "Place values", layout, "v", [["inside", "Inside", "Inside the gate: the up and down value on its center line at the side you pick, the left and right value at the bottom center. The box never grows."],
+    ["below", "Below", "Both values in a row under the gate."],
     ["axes", "Along the axes", "Along the axes: the up and down value stands beside the gate, the left and right value sits under it."]],
   () => { show(); keepGates(); }, { aria: "Place values" });
   show(); nest.append(sides);
@@ -8534,8 +8684,9 @@ function placeThemeWin() {
   const m = 8, g = 4, bw = box.offsetWidth, bh = box.offsetHeight;
   let x = themeWin.x, y = themeWin.y;
   if (x == null || y == null) { x = $("#theme-btn").getBoundingClientRect().left; y = $("#toolbar").getBoundingClientRect().bottom + 12; }   // docked: under the toolbar, below its button
-  box.style.left = clamp(Math.round(x / g) * g, m, Math.max(m, innerWidth - bw - m)) + "px";
-  box.style.top = clamp(Math.round(y / g) * g, m, Math.max(m, innerHeight - bh - m)) + "px";
+  const fit = room => Math.floor(Math.max(m, room) / g) * g;   // clamped against the screen edge, still on the 4 px grid
+  box.style.left = clamp(Math.round(x / g) * g, m, fit(innerWidth - bw - m)) + "px";
+  box.style.top = clamp(Math.round(y / g) * g, m, fit(innerHeight - bh - m)) + "px";
 }
 function toggleThemeWin(on = !themeWin.open) {
   queueSnap();
@@ -8571,6 +8722,7 @@ function renderThemeWin() {
   };
   grid("Featured", FEATURED_THEMES);
   grid("Ship Manufacturer", MFG_THEMES);
+  body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"));
   body.append(el("div", { class: "tw-name", role: "status" }, el("b", {}, !ws.length ? "No widgets yet" : cur ? cur.title || cur.name : "Custom colors"),
     el("small", {}, all ? "on every widget" : sel.length === 1 ? "on " + (sel[0].label || sel[0].type) : `on ${sel.length} widgets`)));
   body.append(el("div", { class: "tw-foot" }, el("button", { type: "button", "data-k": "edit", title: "Open the Style tab's Colors for these widgets", onclick: editThemeColors }, "Edit Colors")));
@@ -8953,7 +9105,8 @@ function renderWiz() {
     b.append(el("p", { class: "lt-choose", id: "look-choose" }, "Choose One"), el("div", { class: "look-tiles", role: "group", "aria-labelledby": "look-choose" },
       tile("follow", "Automatic", "Let Telemetry Pick My Ship", `Each time you take a pilot seat, Star Citizen tells Stay On Target which ship it is, and your layout for that ship loads. Hides when you're on foot, in menus or in a gunner seat. ${IN_GAME ? "Stay On Target In-Game reads it, with Link built in." : "Needs Stay On Target Link, a small tray app."}`, lookFollow),
       tile("ship", "Manual", "Choose My Ship", "Pick the manufacturer and ship yourself. Your widgets move into its layout, in its maker's colors, still bound. Switch ships any time with Ship Layouts (S).", forkToShip),
-      tile("own", "Manual", "Arrange My Own", "No ship layout: your widgets stay where setup put them, for you to place.", closeWizard)));
+      tile("own", "Manual", "Arrange My Own", "No ship layout: your widgets stay where setup put them, for you to place.", closeWizard)),
+      valuesSwitch("setup"));
     actions(el("button", { onclick: () => { wiz = { kind: "review" }; renderWiz(); } }, "Back"));
   } else if (wiz.kind === "follow") {
     head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
@@ -8975,7 +9128,7 @@ function renderWiz() {
     head(0, layoutFork ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", "Check Your Bindings", (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
       + ": its row shows what the widget reads. Rebind any that are wrong, or that you set differently in the game.");
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
-      "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front, so they won't show while you fly. Sticks, throttles and pedals do."));
+      "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front. To see keys while you fly, turn on Settings \u203a Ship Detection with Stay On Target Link running: it reads just these keys. Sticks, throttles and pedals always show."));
     const list = el("ul", { class: "review", id: "wiz-review", "aria-label": "Bindings" });
     for (const w of ws) {
       const t = w.match && twinFor(w, pads);
@@ -9940,15 +10093,86 @@ function renderReviewPanel(p) {
 // The app's window never has focus while the pilot flies, so the page hears no keys of its own: the app reads only the
 // keys the page's widgets show (inGameKeys sends that list) and passes their changes to sotInGame.keys. Ctrl+Alt+E in
 // the app opens the editor over the live game (sotInGame.edit); leaving it, by any way, tells the app to give the game
-// its focus back. Sticks, throttles and pedals come through the browser's own gamepad reading, as in OBS.
+// its focus back. Sticks, throttles and pedals: the app reads them (Raw Input and XInput, numbered as Chromium numbers
+// them, so a layout bound in OBS finds the same device, axes and buttons) and sends them to sotInGame.pads.
 function inGameSay(m) { if (IN_GAME) try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) { /* the app is closing */ } }
 let inGameSent = "";
 function inGameKeys() {
   const codes = [...new Set(profile.widgets.filter(w => w.key).map(w => w.key))].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
+// The app's controllers first (slots 0-7), then any the browser lists that the app doesn't (slot 8 + the browser's
+// index). Xbox-style pads come from the app through XInput, so the browser's standard-mapping copies are left out.
+function inGameMerge(own) {
+  if (!inGamePads) return own;
+  let out = null;
+  const xinput = inGamePads.some(p => p && p.mapping === "standard");
+  for (const p of own || []) {
+    if (!p || p.connected === false || (xinput && p.mapping === "standard")) continue;
+    const k = devKey(p.id);
+    if (inGamePads.some(q => q && devKey(q.id) === k)) continue;
+    if (!out) out = inGamePads.slice();
+    while (out.length < 8 + p.index) out.push(null);
+    out[8 + p.index] = p;
+  }
+  return out || inGamePads;
+}
+// Pressed the way Chromium counts an XInput trigger (over 30 of 255); HID buttons are 0 or 1.
+const IN_GAME_PRESS = 30 / 255;
+function inGameSetPads(list) {
+  const prev = inGamePads, next = [];
+  for (const d of Array.isArray(list) ? list : []) {
+    if (!d || typeof d.id !== "string" || !Number.isInteger(d.i) || d.i < 0 || d.i > 7) continue;
+    const old = prev && prev[d.i], seq = d.n | 0;
+    next[d.i] = {
+      id: d.id.slice(0, 256), index: d.i, connected: true, mapping: d.m === "standard" ? "standard" : "", seq,
+      // A pad's timestamp moves only when its inputs did, as the browser's do: the draw loop skips unmoved pads.
+      timestamp: old && old.id === d.id && old.seq === seq ? old.timestamp : performance.now(),
+      axes: (Array.isArray(d.a) ? d.a : []).slice(0, 16).map(v => +v || 0),
+      buttons: (Array.isArray(d.b) ? d.b : []).slice(0, 128).map(v => { v = +v || 0; return { pressed: v > IN_GAME_PRESS, touched: v > 0, value: v }; })
+    };
+  }
+  for (let i = 0; i < next.length; i++) if (!next[i]) next[i] = null;
+  const changed = !prev || prev.length !== next.length || next.some((p, i) => (p && p.id) !== (prev[i] && prev[i].id));
+  inGamePads = next;
+  if (changed) window.dispatchEvent(new Event(prev && prev.filter(Boolean).length > next.filter(Boolean).length ? "gamepaddisconnected" : "gamepadconnected"));
+  wake();
+}
+// Tray › Controller Report: the browser's own list, for the app to put beside what it reads itself.
+function inGameReport() {
+  const own = window.sotInGameBrowserPads ? Array.from(window.sotInGameBrowserPads()).filter(p => p && p.connected !== false) : [];
+  const lines = own.length ? own.map(p => `- ${p.id}: ${p.axes.length} axes, ${p.buttons.length} buttons (browser slot ${p.index + 1})`) : ["Lists no controllers."];
+  lines.push(inGamePads ? `The overlay is using the app's list: ${inGamePads.filter(Boolean).length} controller(s).` : "The app hasn't sent a list yet, so the overlay is using the browser's.");
+  inGameSay({ t: "report", lines });
+}
+// At launch the window is click-through, so it says how to start: until the first time the editor opens, and for
+// 12 seconds at each later launch. Always while the layout has no widgets yet.
+let inGameHintT = 0;
+function inGameHint() {
+  const h = $("#ingame-hint");
+  if (!IN_GAME || !h) return;
+  let fresh = true;
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); } catch (e) { /* storage off: say it all */ }
+  const empty = !(profile && profile.widgets.length);
+  h.innerHTML = empty || fresh
+    ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
+    : "Stay On Target In-Game is running. <b>Ctrl+Alt+E</b> edits your layout, <b>Ctrl+Alt+H</b> hides it.";
+  h.hidden = false;
+  requestAnimationFrame(() => h.classList.add("show"));
+  clearTimeout(inGameHintT);
+  if (!empty && !fresh) inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
+}
+function inGameHintEdited() {
+  if (!IN_GAME) return;
+  try { localStorage.setItem("sot.ingame.edited", "1"); } catch (e) { /* storage full or off: the hint just shows again */ }
+  clearTimeout(inGameHintT);
+  const h = $("#ingame-hint");
+  if (h) { h.classList.remove("show"); h.hidden = true; }
+}
 if (IN_GAME) window.sotInGame = {
   edit(on) { if (editing !== !!on) setEditing(!!on); },
+  pads: inGameSetPads,
+  report: inGameReport,
   keys(list) {
     let ch = false;
     for (const it of Array.isArray(list) ? list : []) {
@@ -10017,12 +10241,12 @@ const LINK_ACTIONS = [
 const LINK_FREE_KEYS = new Set(["Insert", "ScrollLock", "Pause", ...Array.from({ length: 12 }, (_, i) => "F" + (13 + i))]);
 const LINK_KEY_RE = /^(Key[A-Z]|Digit[0-9]|Numpad[0-9A-Za-z]+|F([1-9]|1[0-9]|2[0-4])|Insert|Delete|Home|End|PageUp|PageDown|ScrollLock|Pause|PrintScreen|Arrow(Up|Down|Left|Right)|Backquote|Minus|Equal|BracketLeft|BracketRight|Backslash|Semicolon|Quote|Comma|Period|Slash)$/;
 function linkDefaults() {
-  return { on: false, agreed: false, mode: "auto", custom: { ...LINK_AUTO }, binds: { show: { key: "Insert" }, load: null, pause: null } };
+  return { on: false, agreed: false, mode: "auto", custom: { ...LINK_AUTO }, binds: { show: { key: "Insert" }, load: null, pause: null }, keys: true };
 }
 // Read with the same care as a profile: anything unexpected falls back to the default for that field.
 function normalizeLink(raw) {
   const d = linkDefaults(); if (!isObj(raw)) return d;
-  const o = { on: raw.on === true, agreed: raw.agreed === true, mode: raw.mode === "custom" ? "custom" : "auto", custom: { ...LINK_AUTO }, binds: { ...d.binds } };
+  const o = { on: raw.on === true, agreed: raw.agreed === true, mode: raw.mode === "custom" ? "custom" : "auto", custom: { ...LINK_AUTO }, binds: { ...d.binds }, keys: raw.keys !== false };
   if (!o.agreed) o.on = false;   // never on without the disclosure seen
   if (isObj(raw.custom)) for (const [k, , opts] of LINK_SITUATIONS) if (opts.some(c => c[0] === raw.custom[k])) o.custom[k] = raw.custom[k];
   if (isObj(raw.binds)) for (const [a] of LINK_ACTIONS) if (Object.hasOwn(raw.binds, a)) o.binds[a] = normalizeLinkBind(raw.binds[a]);
@@ -10104,7 +10328,7 @@ function shipForSeat(seat) {
 
 // ---- runtime ----
 const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
-  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0 };
+  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null };
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
 function linkConnect() {
@@ -10114,9 +10338,9 @@ function linkConnect() {
   let ws;
   try { ws = new WebSocket(`ws://localhost:${LINK_PORT}`); } catch (e) { linkRetry(); return; }
   link.ws = ws;
-  ws.onopen = () => { link.retry = 0; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); };
+  ws.onopen = () => { link.retry = 0; link.watchSent = null; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; linkReleaseKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -10128,7 +10352,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = "";
+  const ws = link.ws; link.ws = null; link.helper = ""; linkReleaseKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -10138,6 +10362,23 @@ function linkSendKeys() {
   const keys = {}; for (const [a] of LINK_ACTIONS) { const b = linkCfg.binds[a]; keys[a] = b && b.key ? b.key : ""; }
   ws.send(JSON.stringify({ t: "keys", keys }));
 }
+// Keycap widgets while you fly (AdobeWan, 2026-12-21: "can we really not display key presses? There has to be a way."):
+// OBS passes no keys to the overlay while the game has focus, so Link reads just the keys this layout's keycap widgets
+// show and sends their up / down changes ("kd"). Only with Ship Detection on (the one approved connection, already
+// disclosed) and Show Keys While You Fly on (linkCfg.keys, on by default). In-Game reads them itself (inGameKeys).
+function linkSendWatch() {
+  const ws = link.ws; if (IN_GAME || !ws || ws.readyState !== 1) return;
+  const codes = linkCfg.keys ? [...new Set(profile.widgets.filter(w => w.key).map(w => w.key))].sort().slice(0, 32) : [];
+  const k = codes.join(" "); if (k === link.watchSent || (k === "" && link.watchSent == null)) return;   // no keycaps: nothing to ask for
+  link.watchSent = k; ws.send(JSON.stringify({ t: "watch", codes }));
+  for (const c of [...link.held]) if (!codes.includes(c)) { link.held.delete(c); keysDown.delete(c); wake(); }
+}
+function linkKey(code, down) {
+  if (typeof code !== "string" || !linkCfg.keys || !profile.widgets.some(w => w.key === code)) return;
+  if (down) { link.held.add(code); if (!keysDown.has(code)) { keysDown.add(code); wake(); } }
+  else { link.held.delete(code); if (keysDown.delete(code)) wake(); }
+}
+function linkReleaseKeys() { for (const c of link.held) keysDown.delete(c); if (link.held.size) wake(); link.held.clear(); link.watchSent = null; }
 const LINK_STATUS = new Set(["waiting", "passphrase", "connected", "changed", "locked"]);
 function linkMessage(text) {
   if (typeof text !== "string" || text.length > 4096) return;
@@ -10152,6 +10393,7 @@ function linkMessage(text) {
     if (m.s !== "connected") linkSeat(null, true);
   } else if (m.t === "seat") linkSeat(cleanSeat(m));
   else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
+  else if (m.t === "kd") linkKey(m.c, m.d === true);
 }
 const seatText = (v, n = 80) => typeof v === "string" ? [...v].filter(c => c >= " ").join("").slice(0, n) : "";
 function cleanSeat(m) {
@@ -10327,10 +10569,12 @@ function renderShipDetection(p) {
   sec.append(el("h4", {}, "Controls"));
   for (const [a, label, hint] of LINK_ACTIONS) sec.append(linkBindRow(a, label, hint));
   sec.append(el("div", { class: "hint small" }, "Keys are heard by Stay On Target Link, so they work while the game has focus. Controller buttons are read by this overlay."));
+  if (!IN_GAME) toggleRow(sec, "Show Keys While You Fly", linkCfg, "keys", () => { saveLink(); linkSendWatch(); if (!linkCfg.keys) linkReleaseKeys(); },
+    "Your keycap widgets light up while the game is in front. Link reads only the keys they show, and only tells this overlay when one goes down or up.");
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name and your seat, from the game to this overlay, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name and your seat, from the game to this overlay, and the up and down of the keys your keycap widgets show, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -10338,7 +10582,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name and your seat to this overlay. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name and your seat to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -10398,6 +10642,7 @@ try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }
 resetHistory();
 if (new URLSearchParams(location.search).has("edit")) setEditing(true);
 wake(true);
+if (IN_GAME && !editing) inGameHint();
 // First run (no saved setup and no profile.js): open the editor with the getting-started dialog.
 window.addEventListener("load", () => { if (firstRun && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) { setEditing(true); openWelcome("first"); } });
 </script>

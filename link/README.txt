@@ -42,6 +42,6 @@ Check-Performance.ps1 (right-click > Run with PowerShell) while flying.
 Support and privacy questions
 GitHub Issues on Adobe-Wan/stay-on-target.
 
-Licences
+Licenses
 Stay On Target: LICENSE-STAY-ON-TARGET.txt. Star Citizen SDK parts: LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt.
 Other open-source parts: THIRD-PARTY-NOTICES.txt.

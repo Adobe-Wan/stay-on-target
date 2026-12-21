@@ -79,15 +79,19 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     cfg.max_frame_size = Some(MAX_MESSAGE);
     let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(tcp, check, Some(cfg)).await else { return };
     hub.clients.send_modify(|n| *n += 1);
-    let _ = talk(&hub, ws).await;
+    let id = hub.client_id();
+    let _ = talk(&hub, ws, id).await;
+    hub.set_watch(id, Vec::new());
     hub.clients.send_modify(|n| *n = n.saturating_sub(1));
 }
 
-async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>) -> Result<(), ()> {
+async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: u64) -> Result<(), ()> {
     let (mut tx, mut rx) = ws.split();
     let mut status = hub.status.subscribe();
     let mut seat = hub.seat.subscribe();
     let mut keys = hub.key_events.subscribe();
+    let mut states = hub.key_states.subscribe();
+    let mut mine: Vec<String> = Vec::new();   // the keys this overlay watches; others' changes aren't sent to it
     let send = |v: Value| Message::Text(v.to_string().into());
     tx.send(send(json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION }))).await.map_err(|_| ())?;
     let s = *status.borrow_and_update();
@@ -99,7 +103,7 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>) -> R
     loop {
         tokio::select! {
             m = rx.next() => match m {
-                Some(Ok(Message::Text(t))) => { if !read(hub, &t) { return Ok(()); } }
+                Some(Ok(Message::Text(t))) => { if !read(hub, &t, id, &mut mine) { return Ok(()); } }
                 Some(Ok(Message::Ping(p))) => tx.send(Message::Pong(p)).await.map_err(|_| ())?,
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
                 _ => {}
@@ -117,12 +121,31 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>) -> R
             k = keys.recv() => {
                 if let Ok(a) = k { tx.send(send(json!({ "t": "key", "a": a }))).await.map_err(|_| ())?; }
             }
+            k = states.recv() => {
+                if let Ok((c, d)) = k { if mine.contains(&c) { tx.send(send(json!({ "t": "kd", "c": c, "d": d }))).await.map_err(|_| ())?; } }
+            }
         }
     }
 }
 
+/// The keycap widgets' keys from a "watch" message: known codes only, each once, at most [`crate::keys::MAX_WATCH`].
+pub fn watch_list(v: &Value) -> Vec<(String, u16)> {
+    let mut out: Vec<(String, u16)> = Vec::new();
+    for c in v.get("codes").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str) {
+        if out.len() >= crate::keys::MAX_WATCH {
+            break;
+        }
+        if let Some(vk) = crate::keys::display_vk_of(c) {
+            if !out.iter().any(|(k, _)| k == c) {
+                out.push((c.to_owned(), vk));
+            }
+        }
+    }
+    out
+}
+
 /// One message from the overlay. False means the overlay asked to stop.
-fn read(hub: &Hub, text: &str) -> bool {
+fn read(hub: &Hub, text: &str, id: u64, mine: &mut Vec<String>) -> bool {
     let Ok(v) = serde_json::from_str::<Value>(text) else { return true };
     match v.get("t").and_then(Value::as_str) {
         Some("keys") => {
@@ -139,6 +162,12 @@ fn read(hub: &Hub, text: &str) -> bool {
             *hub.keys.lock().unwrap() = list;
             true
         }
+        Some("watch") => {
+            let list = watch_list(&v);
+            *mine = list.iter().map(|(c, _)| c.clone()).collect();
+            hub.set_watch(id, list);
+            true
+        }
         Some("stop") => false,
         _ => true,
     }
@@ -147,6 +176,15 @@ fn read(hub: &Hub, text: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn watch_lists_keep_known_keys_once_and_cap_the_count() {
+        let v: Value = serde_json::from_str(r#"{"t":"watch","codes":["KeyW","KeyW","Space","MouseLeft","Nope",3]}"#).unwrap();
+        let got: Vec<String> = watch_list(&v).into_iter().map(|(c, _)| c).collect();
+        assert_eq!(got, ["KeyW", "Space", "MouseLeft"]);
+        let many: Vec<String> = (0..60).map(|i| format!("\"F{}\"", 1 + i % 24)).chain((0..26).map(|i| format!("\"Key{}\"", (b'A' + i) as char))).collect();
+        let v: Value = serde_json::from_str(&format!(r#"{{"codes":[{}]}}"#, many.join(","))).unwrap();
+        assert_eq!(watch_list(&v).len(), crate::keys::MAX_WATCH);
+    }
     #[test]
     fn only_file_pages_are_let_in() {
         assert!(origin_ok(None));

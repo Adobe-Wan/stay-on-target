@@ -15,7 +15,7 @@ Stay On Target shows your sticks, throttle, pedals, keys and mouse live over Sta
 
 Free and open source (MIT). No account, no ads, no telemetry about you, and nothing is sent over the internet.
 
-![Stay On Target widgets over the Star Citizen HUD](docs/overlay.png)
+![The Aegis Gladius ship layout (Instrument Panel look) over the Gladius cockpit: two sticks with Roll and Throttle in one plate between them](docs/overlay.jpg)
 
 ## Contents
 
@@ -87,23 +87,29 @@ The picture is a diagram of the fields, not a screenshot of OBS: OBS looks a lit
 
 **4. Bind your inputs.** Start with your hands off the controls. Each step names a flight action and a direction, for example *Strafe toward the target on the right of the box*. Make that move with whatever control you fly it with. The dialog then shows the device and axis it found, with a live meter. Press **Use This**, or **Try Again**. If nothing happens, wiggle the device once: the browser only lists a controller after it moves.
 
-<p align="center"><img src="docs/setup/setup-2-check-control.jpg" width="720" alt="Is This the Right Control? The dialog shows Move: Strafe right, Device: VPC Alpha Prime R #1 of 2, Control: Axis 1 (X), a live meter, and Try Again and Use This"></p>
+<p align="center"><img src="docs/setup/setup-2-check-control.jpg" width="720" alt="Is This the Right Control? The dialog shows Move: Strafe right, Device: VPC Alpha Prime R #1 of 2 (slot 1), Control: Axis 1 (X), a live meter at +82%, and Try Again and Use This"></p>
 
 **Check Your Bindings** ends Step 1: every widget, what it listens to and its live value. Move each control once, **Rebind** any row that's wrong, then press **Next**.
 
+<p align="center"><img src="docs/setup/setup-3-check-bindings.jpg" width="720" alt="Step 1 of 2, Check Your Bindings: Strafe, Throttle, Roll and Pitch / Yaw, each with its device, axis, live value and a Rebind button, and Next"></p>
+
 **5. Choose how it looks.** Step 2 offers three ways to lay out your widgets. You can change your mind any time.
 
-<p align="center"><img src="docs/setup/setup-3-look-and-feel.jpg" width="720" alt="Step 2 of 2, How Should Your Overlay Look? Automatic: Let Telemetry Pick My Ship. Manual: Choose My Ship. Manual: Arrange My Own."></p>
+<p align="center"><img src="docs/setup/setup-4-look-and-feel.jpg" width="720" alt="Step 2 of 2, How Should Your Overlay Look? Automatic: Let Telemetry Pick My Ship. Manual: Choose My Ship. Manual: Arrange My Own."></p>
 
 - **Let Telemetry Pick My Ship** (automatic): needs [Stay On Target Link](#ship-detection-with-star-citizen-telemetry). A checklist walks you through it.
-- **Choose My Ship** (manual): pick the maker and ship yourself. Your bound widgets move into its layout.
+- **Choose My Ship** (manual): pick the maker and ship yourself, then its look. Your bound widgets move into its layout, still bound.
 - **Arrange My Own** (manual): your widgets stay where setup put them, for you to drag into place.
 
-<p align="center"><img src="docs/setup/setup-4-ships.jpg" width="720" alt="Which Ship Do You Fly? Ships grouped by maker, each with a cockpit thumbnail"></p>
+<p align="center"><img src="docs/setup/setup-5-ships.jpg" width="720" alt="Which Ship Do You Fly? 71 ships grouped by maker, each with a cockpit thumbnail in its maker's frame, a Find a ship or maker box, and Cancel and Next"></p>
+
+After you pick a ship, **Choose a Look** shows each look on that cockpit as you pick it: **Instrument Panel** (recommended), **Projection** or **Minimalist**. Press **Place Layout** (or **E**).
+
+<p align="center"><img src="docs/setup/setup-6-ship-look.jpg" width="720" alt="Choose a Look for the Gladius: Instrument Panel (Recommended), Projection and Minimalist, with the Gladius layout previewed on its cockpit, and Cancel, Back and Place Layout"></p>
 
 **6. Place and tweak.** Drag widgets anywhere. Click one to change it in the side panel (**Layout**, **Style**, **Input**). The cockpit picture behind the editor is only there to place against: it never shows on stream. An orange **!** on a widget means it isn't bound yet, or its device hasn't moved since the page opened; it never shows on stream either.
 
-<p align="center"><img src="docs/setup/setup-5-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Layers on the left, the cockpit behind the widgets, Bind Inputs and Make It Yours on the right"></p>
+<p align="center"><img src="docs/setup/setup-7-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Layers on the left with the Gladius group and its Panel, Projection and Minimalist switch, the cockpit behind the widgets, and the profile's home panel with Make It Yours on the right"></p>
 
 **7. Go live and back up.** Switch **Edit Mode** off (or press **E**) and close the Interact window. Then open **Profile → Download profile.js** and save it next to `StayOnTarget.html`, so your setup survives if OBS clears its cache. Inside OBS the Download button shows the file's text instead: press **Copy**, paste it into Notepad and save it as `profile.js` with **Save as type: All files**.
 
@@ -134,7 +140,7 @@ Stay On Target In-Game puts the same overlay on **your own screen**, over Star C
 - **Edit over the live game.** **Ctrl+Alt+E** opens the editor right on top of your cockpit, so you place widgets against exactly what you see. Press it again to hand the mouse and keyboard back to the game.
 - **Hide it in one key.** **Ctrl+Alt+H** removes the window completely, and Windows stops drawing it.
 - **Ship Detection built in.** Your layout changes with your ship, and the overlay hides on foot. No separate Link app needed.
-- **Crisp at any resolution.** Widgets snap to your screen's pixels at 1080p, 1440p, 4K, 3440 × 1440 and 5120 × 1440. On ultrawide, ship layouts stay on the cockpit instead of stretching.
+- **Crisp at any resolution.** Widgets snap to your screen's pixels at 1080p, 1440p, 4K, 3440 × 1440 and 5120 × 1440. On ultrawide, ship layouts are placed on the cockpit area instead of stretching (see [known limits](#known-limits-in-game)).
 - **Light.** Capped at 60 FPS, and it redraws only when an input changes.
 
 ## Install Stay On Target In-Game
@@ -144,6 +150,10 @@ Stay On Target In-Game puts the same overlay on **your own screen**, over Star C
 3. **Run `StayOnTarget-InGame.exe`.** If Windows SmartScreen warns about an unknown publisher, choose **More info → Run anyway**. Its icon appears in the tray by the clock (click **^** if it's hidden).
 4. **First setup.** The first time, the editor opens for the same two-step setup as the OBS version: pick your inputs, bind them, then choose how it looks. See steps 3 to 6 of [Set up in OBS](#set-up-in-obs).
 5. **Fly.** Press **Ctrl+Alt+E** (or **Done**) to leave the editor and give the game its mouse back.
+
+**The overlay is click-through, so press Ctrl+Alt+E to begin.** Your mouse and keyboard go to whatever is behind the overlay, so you can't click it until you press **Ctrl+Alt+E**. A note at the top of the screen says so each time the app starts.
+
+**A stick or pedal doesn't show?** Right-click the tray icon → **Controller Report**. It opens a text file listing every controller the app sees (it reads them itself, numbered the same way as in OBS) and what WebView2 sees. Include it in your feedback; it shows product names and USB ids only. HidHide users: add `StayOnTarget-InGame.exe` to HidHide's allowed apps.
 
 **If Star Citizen or the RSI Launcher runs as administrator,** run Stay On Target In-Game as administrator too. Otherwise Windows hides your sticks from it while the game has focus.
 
@@ -156,7 +166,7 @@ Stay On Target In-Game puts the same overlay on **your own screen**, over Star C
 | **Ctrl+Alt+E** | Edit Layout: the overlay takes the mouse and keyboard and the editor opens over the game. Press again, or **Done**, to hand them back |
 | **Ctrl+Alt+H** | Hide or show the overlay |
 
-Both work while the game has focus. Right-click the tray icon for **Edit Layout**, **Hide Overlay**, **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Open Folder**, **Read Me** and **Quit**.
+Both work while the game has focus. Right-click the tray icon for **Edit Layout**, **Hide Overlay**, **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Controller Report**, **Open Folder**, **Read Me** and **Quit**.
 
 ## Known limits in-game
 
@@ -164,6 +174,7 @@ Both work while the game has focus. Right-click the tray icon for **Edit Layout*
 - **Keep-Clear Zones stretch on ultrawide** rather than staying on the cockpit. Check them after changing aspect ratio.
 - **Recordings and screen shares (not tested yet).** The overlay is its own window over the game. Tools that record only the game's picture, such as NVIDIA ShadowPlay or a Discord stream of the Star Citizen window, will likely leave it out. Sharing your whole screen should include it. To stream the overlay, use Stay On Target for OBS.
 - **One monitor at a time.** Use **Move to Next Monitor** in the tray to pick which.
+- **Ultrawide ship layouts (not tested in the game yet).** On a 21:9 or 32:9 screen, ship layouts are placed on the centered 16:9 area, where Star Citizen should keep the cockpit. If your cockpit sits elsewhere, drag the ship's group into place.
 
 ---
 
@@ -172,7 +183,7 @@ Both work while the game has focus. Right-click the tray icon for **Edit Layout*
 Any window that stays on top of a game, from any app, can make Windows switch off variable refresh (G-Sync or FreeSync) for that game on some PCs. You'd see it as tearing or stutter, or your monitor's refresh counter sitting at its maximum instead of following your frame rate.
 
 - **Stay On Target for OBS can't cause this:** it lives inside OBS, not on top of the game.
-- **Stay On Target In-Game is an on-top window.** On our test PC it kept G-Sync working (Windows 11, a recent NVIDIA driver, Windows' *Optimizations for windowed games* on). Earlier tests on the same PC lost G-Sync with any on-top window, including Windows' own Game Bar widgets. Between those tests the NVIDIA driver and Windows were updated, and the Tobii eye-tracking app was no longer running; we don't know which of those made the difference. Your PC may differ.
+- **Stay On Target In-Game is an on-top window.** On our test PC, test windows built the same way kept G-Sync working (Windows 11, a recent NVIDIA driver, Windows' *Optimizations for windowed games* on). Earlier tests on the same PC lost G-Sync with any on-top window, including Windows' own Game Bar widgets. Between those tests the NVIDIA driver and Windows were updated, and the Tobii eye-tracking app was no longer running; we don't know which of those made the difference. Your PC may differ.
 - **How to check:** turn on your monitor's own refresh-rate counter (in its on-screen menu) and fly with the overlay showing, then hidden (**Ctrl+Alt+H**). If the number follows your frame rate both times, you're fine. If it's pinned at the maximum only while the overlay shows, keep it hidden while you fly, or use the OBS version. `Check-GSync.ps1` in the In-Game folder measures it for you (it needs Intel PresentMon).
 - **Tobii users, a public service announcement:** the Tobii eye-tracking software keeps its own tiny always-on-top window. On our test PC that window alone switched G-Sync off, with or without Stay On Target. If you use Tobii and see tearing, quit the Tobii app and check again.
 
@@ -191,6 +202,9 @@ Ship Detection is **optional and off until you turn it on.** It uses Star Citize
    - **In-Game version:** nothing to start, it's built in.
    - **OBS version:** download [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Link.zip), unzip it, and run `StayOnTarget-Link.exe`. It has no window, only a tray icon. To have it start with Windows, right-click the tray icon and tick **Start With Windows**.
 3. **Turn it on in Stay On Target:** in the editor, **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**. During first setup, the **Let Telemetry Pick My Ship** tile does the same and shows a checklist that ticks itself as each part connects.
+
+   <p align="center"><img src="docs/settings-ship-detection.png" width="300" alt="Settings with Ship Detection open at the top, under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
+
 4. **Passphrase (usually automatic).** Link reads the telemetry passphrase the game saves. If the tray says it needs one, copy **Game Telemetry Passphrase** from the same game options page, then right-click the tray icon → **Paste Passphrase** (In-Game: **Paste Telemetry Passphrase**). It's kept in Windows Credential Manager, for your user only.
 
 **Modes:** **Auto** switches layouts and hides the overlay when you're not piloting. **Custom** lets you pick what happens in each situation. **Controls** in the same settings give one key or button each to **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**. Edit Mode never switches or hides under you: it shows a note and offers the ship instead.
@@ -220,7 +234,7 @@ Everything below covers the editor in detail. It applies to both versions; where
    - **FPS:** check **Use custom frame rate** and set **60**.
 3. Right-click the source and choose **Interact**. The first time, Stay On Target opens in edit mode with **Welcome to Stay On Target**, which asks what kind of game you are showing and then **Select the flight inputs that you use** (Later, press **E** or click **Open Editor** to return. You land on your profile's home panel, not on the welcome. **Help** in the top bar lists the shortcuts and has **New From Template**, which opens the same choices as a new profile, and **Take the Tour**.)
 4. Pick every input you fly with: **Joystick** (one or two; two make a HOSAS), **Throttle**, **Pedals**, **Keyboard**, **Mouse**, **Controller**. The line under the tiles says what that adds, for example "HOSAS + Pedals: adds Strafe, Throttle, Roll, Pedals and Pitch / Yaw". Then press **Set Up These Inputs**. Pedals are one input among the six; nothing assumes you have them or what they do. The widgets appear along the bottom middle of the screen, where most streamers keep their inputs, named for what they fly (**Pitch / Yaw**, **Strafe**, **Roll**), and **Bind Inputs** opens:
-   1. **Make the move** each step asks for, with whatever control you fly it with. A step names the game action and the move, for example **Strafe right: move the stick all the way to the right**, then **Strafe up: push the stick all the way forward**, and a small animation shows the same move on the stick's gate, a pedal, a twist or a slider. Stay On Target detects the axis and which way it runs, so nothing ends up inverted. Start with your hands off the controls. The browser only lists a controller once it has moved, so wiggle it if nothing happens.
+   1. **Make the move** each step asks for, with whatever control you fly it with. A step names the game action and the move, for example **Strafe toward the target on the right of the box**, then **Strafe toward the target at the top of the box**, and the widget shows the target to move toward. Stay On Target detects the axis and which way it runs, so nothing ends up inverted. Start with your hands off the controls. The browser only lists a controller once it has moved, so wiggle it if nothing happens.
    2. **Is This the Right Control?** Nothing is bound on a guess. After each move the dialog shows what it found (the device, with #1 or #2 when you have identical sticks, the axis as Windows names it, and a live meter of what the widget will read) and waits for **Use This**. **Try Again** listens for that move again, **Previous Step** redoes the one before, **Start Over** redoes the whole widget. If another widget already uses that control, it says which, and offers **Try Again** first. If the control jumps back and forth on its own, it says so.
    3. **Pedals** first ask what they do in your game (Yaw, Roll, Strafe Left / Right, Forward / Back or something else), so the move is asked in your words and the widget is labeled for it.
    4. A stick widget's two moves can be on two devices (pitch on the stick, yaw on the pedals): choose **It's on Another Device** and it becomes two widgets, one per device.
@@ -228,7 +242,7 @@ Everything below covers the editor in detail. It applies to both versions; where
    6. **Check Your Bindings** ends Step 1: every widget, what it listens to, and its live value. Move each control once and **Rebind** any row that looks wrong; a control two widgets share is marked. On a first setup, **Next** opens Step 2, **How Should Your Overlay Look?**: **Let Telemetry Pick My Ship**, **Choose My Ship** or **Arrange My Own** (see [Set up in OBS](#set-up-in-obs), step 5).
 
    Prefer to build it yourself? **Add Devices One by One** opens the same wizard for a single Stick, Pedals, Button/Key, Throttle, Single Axis or Label, and asks you to **Name It**. **+ Add** in the top bar (or **A**) adds more at any time.
-5. Drag the widgets where you want them (see *Positioning* below). **Capture Cockpit** in the top bar puts a picture of your game behind the editor, so you can place widgets around this ship's radar and MFDs instead of on top of them; it never shows on stream (see *Capture your cockpit* below). The arrow beside it has the sample cockpits and your own screenshots. Click a widget to change it: the side panel has three tabs, **Layout** (position, size and what it shows), **Style** (colors, effects, and tilt and light) and **Input** (its device and binding). **Theme** in the top bar opens a small window you can drag anywhere, to recolor every widget or only the selected ones. The first time, a seven-step tour points at each of these; **Help → Take the Tour** replays it.
+5. Drag the widgets where you want them (see *Positioning* below). **Capture Cockpit** in the top bar puts a picture of your game behind the editor, so you can place widgets around this ship's radar and MFDs instead of on top of them; it never shows on stream (see *Capture your cockpit* below). The arrow beside it has the sample cockpits and your own screenshots. Click a widget to change it: the side panel has three tabs, **Layout** (position, size and what it shows), **Style** (colors, effects, borders, and tilt and light) and **Input** (its device and binding). **Theme** in the top bar opens a small window you can drag anywhere, to recolor every widget or only the selected ones. The first time, a seven-step tour points at each of these; **Help → Take the Tour** replays it.
 6. Switch **Edit Mode** off in the top bar (or press **E**). The reference screenshot disappears with the editor. The first time, a tip reminds you of step 7.
 7. **Profile → Download profile.js**, and save it in the same folder as `StayOnTarget.html`. This keeps the setup safe if OBS clears its cache. OBS's own browser can't download files, so when you edit inside OBS (**Interact**) the Download buttons show the file's text instead: select **Copy**, paste it into Notepad, and save it with **Save as type** set to **All files** under the name the dialog gives.
 
@@ -279,7 +293,7 @@ First time, set up OBS's WebSocket server (built into OBS 28 and later). It lets
 
 (A diagram of the fields, not a screenshot of OBS.) If OBS isn't answering yet, the Capture dialog shows the same steps, with **Port** and **Password** to fill in:
 
-<p align="center"><img src="docs/setup/capture-from-obs.png" width="400" alt="Capture Your Cockpit with From OBS chosen: the five steps to turn on OBS's WebSocket server, then Port 4455, Password, and Remember the Password on This PC"></p>
+<p align="center"><img src="docs/setup/capture-from-obs.png" width="400" alt="Capture Your Cockpit with From OBS chosen and OBS not answering: the five steps to turn on OBS's WebSocket server, then Port 4455, and Cancel and Try Again"></p>
 
 Step by step:
 1. In OBS's top menu, open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server** (built into OBS 28 and later).
@@ -315,7 +329,7 @@ Drop a new one into the folder and it appears in the editor on the next load. Ke
 ## Widget layout
 Select a widget (or several). The side panel runs like Figma's: what you selected, its name, what it listens to (the device, key or mouse it is bound to, with **Bind** or **Rebind** beside it) and the align icons stay pinned at the top, **Duplicate** and **Remove** stay pinned at the bottom, and the sections in between go from where the widget sits, to its box, to how it looks:
 
-**Position and Size**, **Arrange**, **Layout**, **Show**, **Color Theme**, **Colors**, **Effects**, **Tilt and Light**, **Projector**, then **Device** for a single widget. The style sections start folded so the first screen of the panel is position, layout and binding; click a section's title to open it, and it stays open.
+The sections sit under three tabs. **Layout**: **Position and Size**, **Arrange** (several widgets selected), **Layout** and **Show**. **Style**: **Color Theme** (with the widget's own colors), **Effects**, **Border Options**, **Tilt and Light**, and **Projector** while it is on. **Input**: **Device**. Click a section's title to open or fold it, and it stays that way.
 
 With several widgets selected, every change applies to all of them. The first time setup finishes with two or more widgets, a tip points this out (once per browser).
 
@@ -358,14 +372,14 @@ For movement keys, press **Add W, A, S and D Keys** in the same step. It adds th
 **The catch in OBS:** a Browser source only receives key presses while it has keyboard focus, which in OBS means while its **Interact** window is open and focused. With the game in front, Windows sends the keys to the game, not to OBS, so the keycaps won't light during play from the browser source alone. To see your keycaps light up while you play, use Stay On Target In-Game: it checks the keys your keycap widgets show, even while the game has focus (not yet verified on every PC). Device buttons and axes normally keep working with the game in front; if they freeze too, see [Inputs freeze while the game is in front](#inputs-freeze-while-the-game-is-in-front).
 
 ## Profiles and templates
-Keep a layout for each ship or controller setup and swap between them. The **Profile** button in the top bar shows the name of the profile on screen; click it for one panel with your profiles, sharing and the `profile.js` backup. With nothing selected, the side panel is the profile's home: its name, a one-line status (widgets, bindings, theme) and the list of what is on screen.
+Keep a layout for each ship or controller setup and swap between them. The **Profile** button in the top bar shows the name of the profile on screen; click it for one panel with your profiles, sharing and the `profile.js` backup. With nothing selected, the side panel is the profile's home: its name, a one-line status (widgets, bindings, theme), **Bind Inputs**, the **Make It Yours** list, **Devices** and **Add and Arrange**. The widgets themselves are listed in **Layers**.
 
 - **Switch** by clicking a profile in the list. Each profile has its own widgets, positions, colors and theme. Editor preferences (grid, snapping, guides, overlay scale, editor text size) belong to your computer and stay the same whichever profile is on screen.
 - **+ New From Template** opens the template picker (below). **+ Blank Profile** starts an empty one in your current colors. **Duplicate** copies the profile on screen, for a ship that's almost the same. Type in **Name** to rename it. **Delete** asks first; your only profile can't be deleted.
 - **Download .json** saves the profile on screen as a file to share or keep. **Import a Profile** adds a file as a new profile next to yours; it never replaces one (an empty profile makes room for it). **Download profile.js** (under **Back Up Every Profile**) backs up every profile at once.
 - **Undo** (Ctrl+Z) takes back a switch, rename, duplicate, delete, import or template like any other edit.
 
-**Templates** are finished starting points, and there are two kinds in one picker: the welcome shows it the first time, and **+ New From Template** (in **Profiles**, and **New From Template** on the home panel) opens it later. Picking one always makes a new profile, so the profiles you have stay as they are.
+**Templates** are finished starting points, and there are two kinds in one picker: **Pick a Template** on an empty profile's home panel, and **+ New From Template** (in **Profiles**, and **New From Template** on the home panel) opens it later. Picking one always makes a new profile, so the profiles you have stay as they are.
 
 **Select the flight inputs that you use** builds the widgets from what you pick, in your current colors, lined up along the bottom middle with room for every name:
 
@@ -400,7 +414,10 @@ The mouse **Pitch / Yaw** widget is a stick that shows which way and how fast th
 
 ## Color themes
 Match your widgets to your ship's MFDs. Click **Theme** in the top bar (or press **T**) for the Theme window. It floats over the editor: drag it by its title bar wherever it's out of the way, and it stays there the next time you open it. **All Widgets** colors every widget (new widgets then use it too); **Selected** colors only the widgets you've selected. **Edit Colors** opens the Style tab for fine-tuning, where each widget's own **Color Theme** section also lives.
-- **Default** (neutral white on a fully opaque charcoal background, what new widgets start with) and **AVS** (Avenger Squadron: white, blue and black) are the two swatches at the top.
+
+<p align="center"><img src="docs/theme-window.png" width="300" alt="The Theme window: All Widgets and Selected, Featured swatches Default and Avenger, and a grid of Ship Manufacturer chips from Aegis to RSI, with Edit Colors"></p>
+
+- **Default** (neutral white on a fully opaque charcoal background, what new widgets start with) and **Avenger** (AVS, Avenger Squadron: white, blue and black) are the two swatches under **Featured**.
 - **Ship Manufacturer** is a grid of chips, one per maker, each in that maker's colors with its short name: Aegis Dynamics, Anvil Aerospace, AopoA, ARGO Astronautics, Banu Souli, Consolidated Outland, Crusader Industries, Drake Interplanetary, Esperia, GATAC Manufacture, Greycat Industrial, Grey's Market, Kruger Intergalactic, Mirai, MISC, Origin Jumpworks and Roberts Space Industries.
 
 Every theme is measured from that manufacturer's in-game power management screen (full-size frames and in-game screenshots, no color correction): the stick dot, bars and pressed buttons use the screen's key color, the widget outline uses its outline color, the text matches its labels and the background matches the screen. You can still fine-tune Highlight, Text, Border and Background by hand underneath.
@@ -411,6 +428,8 @@ Click a color to open the picker: drag in the square for saturation and brightne
 
 **Effects** adds a **Drop Shadow** and an **Outer Glow**, for the text (name, values and axis labels) and for the container (the widget's box). All four start off. Turn one on to set its Color, Opacity and Blur, plus X and Y offset for a shadow. A glow uses your Highlight color until you pick another, so it follows the theme. Container effects show only while Background opacity is above 0%. **Use These Effects for All Widgets** copies them to every widget; **Reset Effects** turns them off again.
 
+**Border Options** is the one place for a widget's border: a style tile for each maker's own frame (**Maker Styles**, drawn as live previews in the widget's colors) or a plain border, its **Position** (Left, Center or Right) for frames that sit on one side, and its color, second color, opacity and weight. The plain border is what every widget had before, so an older layout keeps its look.
+
 ## Editor look
 The editor (side panel, toolbar, dialogs) is drawn with **Verseglass**, a small design system for Star Citizen adjacent overlays: dark navy frosted glass, one blue accent, text that meets WCAG AA on the glass, and every size on a 4 px grid. It uses IBM Plex Sans and IBM Plex Mono when they are installed on your PC, and Segoe UI and Cascadia Mono otherwise; the file never downloads a font. Only the editor is dressed this way: the widgets on stream keep their own Color Theme, fonts and sizes, so nothing in OBS changes.
 
@@ -420,8 +439,8 @@ The editor (side panel, toolbar, dialogs) is drawn with **Verseglass**, a small 
 
 ## Tilt and Light (perspective and projection)
 Select a widget (or several) and use **Tilt and Light** in the side panel to make it sit naturally in your cockpit, either on an angled screen or projected like a hologram. Widgets start Flat; the looks are optional.
-- **Style:** **Flat** or **Projector** comes first. Flat shows the **Screens** presets (Straight On, Left, Right, Dash, Low Left, Low Right, Overhead) and **Holograms** (Facing You, Visor HUD, Canopy Glass, Left Wall, Right Wall); Projector shows the Projector presets described in the next section. Hover a tile for its full name and a short description; the section header shows the style and the active preset.
-- Under the presets, for both styles and always visible: **Angle** (Tilt, Turn, Rotate, Skew X, Skew Y and Perspective, lower is stronger) and **Light and Background**: Glow (a halo in your highlight color, so it follows the theme), Background fade (lets the scene show through; the line under it says what the background actually shows at, from Background opacity in **Colors** and the fade) and Scanlines (off unless you turn them on).
+- **Display Mode:** **Flat** or **Projector** comes first. Flat shows the **Screens** presets (Straight On, Left, Right, Dash, Low Left, Low Right, Overhead) and **Holograms** (Facing You, Visor HUD, Canopy Glass, Left Wall, Right Wall); Projector shows the Projector presets described in the next section. Hover a tile for its full name and a short description; the section header shows the style and the active preset.
+- Under the presets, for both styles and always visible: **Angle** (Tilt, Turn, Rotate, Skew X, Skew Y and Perspective, lower is stronger) and **Light and Background**: Glow (a halo in your highlight color, so it follows the theme), Background fade (lets the scene show through; the line under it says what the background actually shows at, from Background opacity in **Color Theme** and the fade) and Scanlines (off unless you turn them on).
 - **Reset Look** undoes all of it: back to Flat and Straight On. Background opacity stays as you set it.
 - Snapping and alignment use the widget's flat footprint, so the tilted corners can sit slightly outside the guides.
 
@@ -430,12 +449,12 @@ Perspective is a single CSS 3D transform per widget, which the GPU composites, a
 ## Projector look
 Projector makes a widget look like a hologram emitted from a small projector base on your dashboard, the way the Gladius cockpit's center radar is: a disc of light floating above a dark pedestal, held up by thin rays reaching every corner, in your ship manufacturer's colors. It's off by default.
 
-![Dash Radar in Aegis, Drake and AVS colors over the Gladius cockpit](docs/projector.png)
+![Three sticks with the Dash Radar preset, in Aegis, Drake and Avenger colors, over the Gladius cockpit](docs/projector.jpg)
 
 - **Turn it on:** select a widget and choose **Projector** as the **Display Mode** under **Tilt and Light**, then pick a preset (**Dash Radar**, **Dash**, **Left**, **Right**, **Overhead**) if you like; the **Projector** section with its own controls appears below. Switching it on gives a Stick its **Radar** face and leaves your background and scanlines as they were; switching back to Flat puts the face back. Motion, Float, Flicker and Color Fringe all start off, so you add the effects one at a time.
 - **Face** (Sticks, in the **Layout** section): **Square** is the usual gate with a grid, **Radar** a round disc with rings and rim ticks. Radar works with or without Projector, with the heatmap too.
 - **Grid** (Sticks, at the end of **Layout**): **Lines** sets the square gate's grid, from **None** through **2×2** (quadrants), **3×3**, **4×4** (the default), **6×6** and **8×8**; a Radar face gets **Rings** instead (None to 4). **Bold Center Lines** draws the two main lines as bright as the border, and **Outer Border** off leaves the grid open at its edges. For just the center cross, pick None, turn Bold Center Lines on and Outer Border off.
-- **Stick Area** (Sticks, in **Colors**): a fill just behind the stick, with its own color and opacity, separate from the widget's Background. Set Background opacity to 0 and Stick area opacity up, and a Radar reads as a true circle with contrast behind it.
+- **Stick Area** (Sticks, in **Color Theme**): a fill just behind the stick, with its own color and opacity, separate from the widget's Background. Set Background opacity to 0 and Stick area opacity up, and a Radar reads as a true circle with contrast behind it.
 - **Motion:** **Still** paints everything once and costs nothing per frame. **Subtle** adds a slow float and a rare, gentle dropout. **Full** adds a color split and tear during dropouts, photons riding the rays, dust in the beam and a breathing base. If your system asks for reduced motion, Projector stays Still. If Full makes frames noticeably slower, it drops to Subtle for that session and tells you.
 - **Basics:** Motion, **Intensity** and **Scene**.
 - **Base and Beams:** **Projector position** (Below, Above, Left, Right), **Base size**, **Move left or right** and **Move up or down** (where the base sits), **Rays reach** (**Every Corner**, the default: one ray to each corner of the widget and any more spread around its outline, drawn over the widget like light through the hologram; or **Near Edge**: a fan along the edge facing the base), **Rays** (0 hides them) and **Cone**.
@@ -451,7 +470,7 @@ Every color in the effect comes from the widget's theme, so switching the theme 
 ## Performance in OBS
 If the overlay lags behind your game, or OBS's stats show rendering lag or skipped frames:
 - **Settings → Performance → Draw rate** is how many times a second the overlay redraws while you move your controls. **60 FPS** is the smoothest. **30 FPS** halves the work OBS does for Stay On Target: motion looks a little less smooth, but a press still shows right away. Pick it if the overlay stutters, lags or falls out of sync with your game. It applies to every profile.
-- **Projector Subtle and Full** animate even when nothing moves, so OBS keeps redrawing the source (60 times a second, or 30 at a 30 FPS draw rate). **Static** or **Flat** costs nothing while your hands are off the controls.
+- **Projector Subtle and Full** animate even when nothing moves, so OBS keeps redrawing the source (60 times a second, or 30 at a 30 FPS draw rate). **Still** or **Flat** costs nothing while your hands are off the controls.
 - Make the Browser source the same size as your OBS canvas (Base Resolution), not larger: a 4K source is four times the work of a 1080p one. Stay On Target scales its layout to the source size.
 - Widgets only redraw when an input actually changes. Small wobbles a stick, throttle or pedal makes at rest (under half a percent) are ignored, so a resting device costs nothing to draw.
 - Keep **Enable Browser Source Hardware Acceleration** on (OBS Settings, Advanced). That's the default. The Projector look's Subtle and Full motion tiers rely on it: without it their float and glow are drawn on the CPU every frame.
@@ -477,6 +496,8 @@ The single-key shortcuts work when no button or field has focus: click an empty 
 | Right-click or Shift+F10 | Quick options for the selection |
 | P | Hide / show the side panel and Layers |
 | T | Open / close the Theme window |
+| S | Ship Layouts |
+| Shift+L | Open / close the Layers drawer |
 | C | Capture Cockpit (see *Capture your cockpit*); during a countdown, press again to capture now |
 | L | Live: show the game behind the editor, refreshed about twice a second |
 | ? | Help: the shortcut list and short how-tos |
@@ -490,7 +511,7 @@ They report the same hardware name, so Stay On Target tells them apart by the co
 For a permanent fix, give one stick a different USB Product ID in VPC Configurator, then re-add that stick.
 
 ## Starting over
-**Reset All** (on the editor's home panel, and in **Settings → Start Over**) asks for confirmation, then removes every widget and returns all settings, colors, the reference screenshot and the OBS connection to their defaults. It can't be undone, so use **Profile → Download profile.js** first if you might want the layout back.
+**Reset All** (in **Settings → Start Over**, and on the home panel of an empty profile) asks for confirmation, then removes every widget and returns all settings, colors, the reference screenshot and the OBS connection to their defaults. It can't be undone, so use **Profile → Download profile.js** first if you might want the layout back.
 
 ## A device isn't showing up
 Open the editor and click **Check Devices** on the home panel. It lists every controller your browser is passing to Stay On Target, live, and which widgets are still waiting for theirs.
@@ -528,7 +549,7 @@ Don't send your `profile.js`, and never use one someone else sent you. It's a pe
 ## License and credits
 - **License:** MIT (see `LICENSE`). Anyone can use, share and modify Stay On Target for free, as long as the license notice stays with it.
 - **Third-party code:** none in `StayOnTarget.html`, which uses only built-in browser features (Gamepad API, Canvas, CSS) and the fonts already on your PC. The two Windows apps are written in Rust and use open-source libraries, listed with their licenses in `THIRD-PARTY-NOTICES.txt` in each zip. The Star Citizen SDK parts are used under RSI's developer terms (`LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt`).
-- **Design:** the editor's layout borrows from Material Design (MUI), re-created in plain CSS. No MUI code is included.
+- **Design:** the editor is drawn with Verseglass, a small design system made for this project, in plain CSS.
 - **Color themes:** fan-made approximations of in-game MFD colors. They're not official assets.
 - **Sample screenshots:** captured from Star Citizen. Game imagery belongs to Cloud Imperium.
 

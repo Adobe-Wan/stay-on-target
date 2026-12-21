@@ -10,7 +10,7 @@ const ALL_SECTIONS = JSON.stringify(Object.fromEntries(["arrange", "border", "de
 // Every field a ship layout sets, and the control (its accessible name, or its words) that writes it.
 const CONTROLS = {
   x: "Left edge in pixels", y: "Top edge in pixels", boxW: "Width in pixels", boxH: "Height in pixels",
-  showTitle: "Name", showValues: "Values", showAxisLabels: "Axis labels", valueLayout: "Place values", valueSide: "Side for the", axisNames: "Axis names",
+  showTitle: "Name", showValues: "Values", showAxisLabels: "Axis labels", valueLayout: "Place values", valueIn: "Place value", valueSide: "Side for the", axisNames: "Axis names",
   orient: "Display", arc: "Half Circle", "dims.cd": "Dial size", "dims.box": "Stick area", "dims.bw": "Height", "dims.bh": "Width",
   "fonts.title.s": "Size", pad: "Padding", grid: "Grid lines", cross: "Bold Center Lines", outline: "Outer Border", face: "Stick face", dot: "Dot size",
   accent: "Highlight", text: "Text", bg: "Background", bgAlpha: "Background opacity", theme: "Ship manufacturers", bgFit: "Background Behind",

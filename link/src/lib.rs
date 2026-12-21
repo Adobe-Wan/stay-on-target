@@ -14,6 +14,7 @@ pub mod passphrase;
 pub mod seat;
 pub mod server;
 
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -71,6 +72,9 @@ impl Status {
     }
 }
 
+/// Keys to watch, as (KeyboardEvent.code, Windows virtual key).
+pub type WatchList = Vec<(String, u16)>;
+
 /// Shared state between the game reader, the WebSocket server, the key watcher and the tray.
 pub struct Hub {
     pub status: watch::Sender<Status>,
@@ -81,6 +85,13 @@ pub struct Hub {
     pub keys: Mutex<Vec<(String, String)>>,
     /// Key presses heard, by action, for every connected overlay.
     pub key_events: broadcast::Sender<String>,
+    /// The keys each connected overlay's keycap widgets show, by connection, as (KeyboardEvent.code, virtual key).
+    pub watch: Mutex<Vec<(u64, WatchList)>>,
+    /// Wakes the keycap watcher when a watch list changes.
+    pub watch_changed: Notify,
+    /// Up / down changes of watched keys, for every connected overlay (each passes on only its own).
+    pub key_states: broadcast::Sender<(String, bool)>,
+    next_client: AtomicU64,
     /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
     pub pasted: Mutex<Option<Passphrase>>,
     /// Wakes the game reader: a new passphrase, or a request to try again now.
@@ -96,10 +107,40 @@ impl Hub {
             clients: watch::channel(0).0,
             keys: Mutex::new(Vec::new()),
             key_events: broadcast::channel(16).0,
+            watch: Mutex::new(Vec::new()),
+            watch_changed: Notify::new(),
+            key_states: broadcast::channel(64).0,
+            next_client: AtomicU64::new(1),
             pasted: Mutex::new(None),
             retry: Notify::new(),
             game_addr: game_addr.to_owned(),
         })
+    }
+    /// A number for a new overlay connection, for its watch list.
+    pub fn client_id(&self) -> u64 {
+        self.next_client.fetch_add(1, Ordering::Relaxed)
+    }
+    /// Sets (or, with an empty list, clears) the keys one connection watches.
+    pub fn set_watch(&self, client: u64, codes: WatchList) {
+        let mut w = self.watch.lock().unwrap();
+        w.retain(|(c, _)| *c != client);
+        if !codes.is_empty() {
+            w.push((client, codes));
+        }
+        drop(w);
+        self.watch_changed.notify_one();
+    }
+    /// Every watched key once, across all connections.
+    pub fn watched(&self) -> WatchList {
+        let mut out: WatchList = Vec::new();
+        for (_, codes) in self.watch.lock().unwrap().iter() {
+            for (c, vk) in codes {
+                if !out.iter().any(|(o, _)| o == c) {
+                    out.push((c.clone(), *vk));
+                }
+            }
+        }
+        out
     }
     fn set_status(&self, s: Status) {
         self.status.send_if_modified(|old| std::mem::replace(old, s) != s);

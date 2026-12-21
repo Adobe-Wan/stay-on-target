@@ -23,7 +23,8 @@ test.describe("welcome", () => {
     await expect(page.locator("#welcome")).not.toHaveClass(/open/);
     expect(await page.evaluate(() => profile.widgets.map(w => w.label))).toEqual(["Strafe", "Throttle", "Roll", "Pedals", "Pitch / Yaw"]);
     // The formation (AdobeWan, 2026-12-15): Roll on top, the two sticks side by side, Throttle then Pedals under
-    // them, 12 px between the input areas, names and values hidden.
+    // them, 12 px between the input areas, names hidden; values shown inside the input areas with no axis letters
+    // (AdobeWan, 2026-12-21: "make the % labels appear by default").
     const b = await page.evaluate(() => Object.fromEntries(profile.widgets.map(w => { const r = inputBox(w); return [w.label, [r.x, r.y, r.w, r.h].map(Math.round)]; })));
     const [roll, ped, strafe, thr, py] = [b["Roll"], b["Pedals"], b["Strafe"], b["Throttle"], b["Pitch / Yaw"]];
     expect(strafe[1] - (roll[1] + roll[3])).toBe(12);
@@ -32,8 +33,8 @@ test.describe("welcome", () => {
     expect(thr[1] - (strafe[1] + strafe[3])).toBe(12);
     expect(ped[1] - (thr[1] + thr[3])).toBe(12);
     expect([thr[0], thr[0] + thr[2]]).toEqual([strafe[0], py[0] + py[2]]);
-    expect(await page.evaluate(() => profile.widgets.every(w => w.showTitle === false && w.showValues === false))).toBe(true);
-    expect(await page.evaluate(() => profile.widgets.map(w => w.valueSide || "right"))).toEqual(["left", "right", "right", "right", "right"]);   // values mirror when turned on
+    expect(await page.evaluate(() => profile.widgets.every(w => w.showTitle === false && w.showValues === true && w.valueIn === true && w.showAxisLabels === false))).toBe(true);
+    expect(await page.evaluate(() => profile.widgets.map(w => w.valueSide || "right"))).toEqual(["left", "right", "right", "right", "right"]);   // values mirror
     const mid = await page.evaluate(() => canvasSize().w / 2);
     // Centered by the two sticks' gates, not their boxes: each gate is the same distance from the middle.
     const gates = await page.evaluate(() => profile.widgets.filter(w => w.type === "stick").map(w => w.x + inputCenter(w).dx));

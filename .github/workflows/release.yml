@@ -1,4 +1,4 @@
-# Runs the checks, builds every download and publishes a GitHub Release:
+# Checks the full gate passed on this commit (waiting for the Checks run, see below), builds every download and publishes a GitHub Release:
 #   StayOnTarget.zip (Lite) and StayOnTarget-Full.zip   Stay On Target for OBS
 #   StayOnTarget-InGame.zip                             Stay On Target In-Game (ingame/, built on Windows)
 #   StayOnTarget-Link.zip                               Stay On Target Link (link/, built on Windows)
@@ -22,19 +22,48 @@ permissions: {}
 
 jobs:
   checks:
-    # The same lint and tests as checks.yml, so a release never ships a build that fails them.
+    # A release never ships a build that fails lint or the full gate. The push to main has already started the full
+    # gate (Checks) on this exact commit, so this job waits for that run's result instead of running every test a
+    # second time. Only when there is no such run (a tag on an older commit, or the run was cancelled by a newer push)
+    # does it run the full gate here.
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     permissions:
       contents: read
+      actions: read   # read the Checks runs for this commit
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+      - name: Wait for the full gate on this commit
+        id: wait
+        run: |
+          for i in $(seq 1 100); do
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/checks.yml/runs?head_sha=$GITHUB_SHA&per_page=20" \
+              --jq '[.workflow_runs[] | select(.event == "push" or .event == "workflow_dispatch")] | first | if . == null then "" else "\(.status) \(.conclusion) \(.html_url)" end')
+            read -r status conclusion url <<< "$run"
+            if [ -z "$run" ]; then echo "No Checks run for $GITHUB_SHA: running the full gate here."; echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+            if [ "$status" = completed ]; then
+              echo "Checks on $GITHUB_SHA: $conclusion ($url)"
+              case "$conclusion" in
+                success) echo "run=no" >> "$GITHUB_OUTPUT"; exit 0 ;;
+                cancelled|skipped) echo "That run did not finish: running the full gate here."; echo "run=yes" >> "$GITHUB_OUTPUT"; exit 0 ;;
+                *) echo "The full gate failed on this commit. Fix it on main, then release."; exit 1 ;;
+              esac
+            fi
+            echo "Checks on $GITHUB_SHA is $status ($url), waiting"; sleep 30
+          done
+          echo "Checks did not finish in time: running the full gate here."; echo "run=yes" >> "$GITHUB_OUTPUT"
+
+      - if: steps.wait.outputs.run == 'yes'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run lint
-      - run: npm test
+      - if: steps.wait.outputs.run == 'yes'
+        run: npm ci && npx playwright install --with-deps --only-shell chromium
+      - if: steps.wait.outputs.run == 'yes'
+        run: npm run lint
+      - if: steps.wait.outputs.run == 'yes'
+        run: npm test
         env:
           CI: "true"
 
