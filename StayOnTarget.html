@@ -1582,8 +1582,10 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       const s = 6, g = 3 + w / 2;
       if (p !== "r") o += P(`M${-g} -2L${-g - s} ${H + 2}`);
       // On the right the bar leans the other way, mirroring the left one (AdobeWan, 2026-12-21, on the San'tok.yai: "Make the
-      // right stick 'borders' tilt the other way so it lines up with the dash below"); centered, both lean as before.
-      if (p !== "l") o += P(p === "r" ? `M${W + g} -2L${W + g + s} ${H + 2}` : `M${W + g + s} -2L${W + g} ${H + 2}`);
+      // right stick 'borders' tilt the other way so it lines up with the dash below"); centered, the two bars lean apart
+      // too, a trapezoid wider at the bottom ("make both sides ... lean the same way so it continues the trapezoidal
+      // shape from below").
+      if (p !== "l") o += P(`M${W + g} -2L${W + g + s} ${H + 2}`);
       o += P(`M${W * 0.18} ${H + 3}H${W * 0.42}M${W * 0.58} ${H + 3}H${W * 0.82}`, 1, 0.55, ink);
     } else if (k === "tag") o = P(path("tag", W, H, p)) + P(`M6 ${H + 3}H${W - 6}`, 1.5, 0.85, f.accent2 || "#FE9988");
     else if (k === "bar-brackets") {
