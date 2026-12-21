@@ -49,3 +49,40 @@ test("buttons keep their Title Case words, controls and panels have one cut corn
   expect(tiles.length).toBe(12);
   for (const c of tiles) expect(c).toBe("none");
 });
+
+test("the chosen theme keeps a visible ring inside the cut", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  await page.evaluate(() => closeWelcome());
+  await page.click("#theme-btn");
+  const tile = page.locator("#theme-win .tw-sw").nth(2);
+  await tile.evaluate(b => b.setAttribute("aria-pressed", "true"));   // the look of a chosen tile, without needing widgets
+  const ring = await tile.evaluate(b => ({ clip: getComputedStyle(b).clipPath, shadow: getComputedStyle(b).boxShadow }));
+  expect(ring.clip).toMatch(/^polygon/);
+  expect(ring.shadow).toMatch(/inset/);
+  expect(ring.shadow).not.toMatch(/^none$/);
+});
+
+// The clip cuts a control's border at the corner, so every clipped control with a visible border must draw the line
+// across the cut (its ::after), and nothing may mix the cut with a rounded corner.
+const brokenCorners = () => [...document.querySelectorAll("body *")].filter(e => e.offsetWidth).flatMap(e => {
+  const cs = getComputedStyle(e); if (!cs.clipPath.startsWith("polygon") || e.classList.contains("paper")) return [];
+  const name = e.tagName.toLowerCase() + (e.id ? "#" + e.id : "") + (typeof e.className === "string" && e.className ? "." + e.className.trim().split(/\s+/).join(".") : "");
+  const out = [];
+  if (parseFloat(cs.borderTopRightRadius) > 0) out.push(name + " is rounded and cut");
+  const border = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopColor !== "rgba(0, 0, 0, 0)";
+  const line = getComputedStyle(e, "::after");
+  if (border && (line.content === "none" || line.transform === "none")) out.push(name + " has no line across its cut");
+  return out;
+});
+
+test("every cut corner is drawn whole: no control's border stops short at its cut", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  expect(await page.evaluate(brokenCorners)).toEqual([]);
+  await page.evaluate(() => closeWelcome());
+  expect(await page.evaluate(brokenCorners)).toEqual([]);
+  await page.click("#theme-btn");
+  expect(await page.evaluate(brokenCorners)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => openShips());
+  expect(await page.evaluate(brokenCorners)).toEqual([]);
+});

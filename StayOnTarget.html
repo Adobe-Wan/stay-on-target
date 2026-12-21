@@ -1358,10 +1358,25 @@ button.text, button.subtle { background-color: transparent; }
 #panel .sec-b .actions > :not(.subtle) ~ button.subtle { flex-basis: 100%; justify-content: flex-start; text-align: left; }
 button.text:hover { background: var(--vg-accent-soft); border-color: transparent; color: var(--vg-text-accent); }
 /* The cut: controls clip their top-right corner. The focus ring sits on the edge, inside the clip, so it always shows. */
-button, select, input[type=text], input[type=number], input[type=search], #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li {
+button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li {
   clip-path: polygon(0 0, calc(100% - var(--vg-cut-sm)) 0, 100% var(--vg-cut-sm), 100% 100%, 0 100%); }
+/* The clip cuts the border, so each clipped control draws the missing edge: a line across the cut in its own border
+   color (inherited, so hover, selection and focus colors follow). Without it the top and right edges stop short. */
+:where(button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li) { position: relative; }
+button:not(.theme-tile):not(.look-tile)::after, #panel .fld::after, .cpick::after, kbd::after, .link-chip::after, #wizard .wsteps > li > *::after, #wizard .added li::after {
+  content: ""; position: absolute; top: -1px; left: calc(100% + 1px - var(--vg-cut-sm)); width: calc(var(--vg-cut-sm) * 1.4142); height: 0;
+  border: 0; border-top: 1px solid; border-top-color: inherit; transform: rotate(45deg); transform-origin: 0 0; pointer-events: none; }
+/* Fields and menus keep square corners: a native field can't draw the line across a cut. */
+select, input[type=text], input[type=number], input[type=search] { clip-path: none; }
+/* Tiles that draw their own corner marks with ::before and ::after keep square corners too. */
+.theme-tile, .look-tile { clip-path: none; }
 /* Ship tiles draw their maker's own border, which can reach past the tile: never clip it. */
 .ship-groups .sg button { clip-path: none; }
+/* A ring drawn outside a clipped control would be cut away, so selection rings on clipped controls sit inside the edge. */
+.tw-sw[aria-pressed=true] { border-color: var(--vg-accent-default); box-shadow: inset 0 0 0 1px var(--vg-accent-default), inset 0 0 0 2px var(--vg-navy-900); }
+.cpop .presets button[aria-pressed=true] { outline-offset: -2px; }
+/* The game line keeps "Game: Space Sim. Change" together, so Change never wraps onto a line alone. */
+#welcome-game-picked { white-space: nowrap; }
 button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible { outline-offset: -0.125rem; }
 #panel .fld:focus-within { box-shadow: none; border-color: var(--vg-accent-default); }
 kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li { border-radius: 0; }
@@ -2357,8 +2372,10 @@ function save() {
 function persist() {
   if (shipPreview) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(writeProfile, 150);
+  saveTimer = setTimeout(() => { saveTimer = null; writeProfile(); }, 150);
 }
+// OBS refreshing the source, a restart or a closed tab can come inside the 150 ms wait: write the last change now.
+addEventListener("pagehide", () => { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; writeProfile(); });
 const isQuotaError = e => e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22);
 let saveFailed = false;   // one warning per run of failed saves, not one per slider step
 function writeProfile() {
