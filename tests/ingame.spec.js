@@ -4,7 +4,8 @@
 // 3440x1440, and super ultrawide resolutions."). The app opens the page with ?ingame and gives it window.ipc; here a
 // stand-in records what the page tells the app. The window itself (click-through, focus, G-Sync) needs Windows and is
 // covered by the test steps on AdobeWan's PC, not here.
-const { test, expect } = require("./fixtures/app");
+const { test, expect, readFixture } = require("./fixtures/app");
+const VALID = JSON.parse(readFixture("valid.json"));
 
 const fakeIpc = page => page.addInitScript(() => {
   window.__said = [];
@@ -183,4 +184,47 @@ test("Controller Report: the page sends the browser's own list to the app", asyn
   const r = (await said(page)).filter(m => m.t === "report").at(-1);
   expect(r.lines[0]).toContain("Pedals (Vendor: 044f Product: b679): 3 axes, 0 buttons");
   expect(r.lines.at(-1)).toContain("using the browser's");
+});
+
+// A first run in In-Game names In-Game, not OBS, and its Setup panel sends the pilot to nothing In-Game hides: no
+// cockpit-background line, no Capture or Keep-Clear Zones step (Capture Cockpit and its ▾ menu are OBS only).
+test("in-game first run: the welcome names In-Game, and Setup points to no OBS-only control", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame&edit", profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] } });
+  await page.evaluate(() => openWelcome("first"));
+  await expect(page.locator("#welcome-lead")).toContainText("Stay On Target In-Game");
+  await expect(page.locator("#welcome-lead")).not.toContainText("OBS.");
+  await page.evaluate(v => { closeWelcome(); profile.widgets = v.widgets; rebuildAll(); setSelection([]); renderPanel(); }, VALID);
+  await expect(page.locator("#panel #bg-status")).toHaveCount(0);
+  const steps = await page.locator("#panel .steps li b").allInnerTexts();
+  expect(steps).not.toContain("Capture your cockpit");
+  expect(steps).not.toContain("Keep your MFDs clear");
+  expect(steps).toContain("Choose a theme");
+});
+
+test("the OBS page keeps its welcome, background line and every Make It Yours step", async ({ app, page }) => {
+  await app.open({ query: "?edit", profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] } });
+  await page.evaluate(() => openWelcome("first"));
+  await expect(page.locator("#welcome-lead")).toContainText("Stay On Target for OBS");
+  await page.evaluate(v => { closeWelcome(); profile.widgets = v.widgets; rebuildAll(); setSelection([]); renderPanel(); }, VALID);
+  await expect(page.locator("#panel #bg-status")).toHaveCount(1);
+  expect(await page.locator("#panel .steps li b").allInnerTexts()).toContain("Capture your cockpit");
+  // The same spy as the In-Game test below sees C here, so that test's empty list means the key was ignored.
+  await page.evaluate(() => { window.__calls = []; window.captureGameView = () => window.__calls.push("capture"); });
+  await page.mouse.click(700, 500); await page.keyboard.press("c");
+  expect(await page.evaluate(() => window.__calls)).toEqual(["capture"]);
+});
+
+test("in-game: C and L do nothing (no Capture Cockpit or Live View), and Help leaves out the OBS how-to", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame&edit", profile: VALID });
+  await page.evaluate(() => { closeWelcome(); window.__calls = []; window.captureGameView = () => window.__calls.push("capture"); window.toggleLive = () => window.__calls.push("live"); });
+  await page.mouse.click(700, 500);
+  await page.keyboard.press("c"); await page.keyboard.press("l"); await page.keyboard.press("t");
+  expect(await page.evaluate(() => window.__calls)).toEqual([]);
+  await expect(page.locator("#theme-win")).toBeVisible();   // the other single keys still work
+  await page.evaluate(() => openHelp());
+  await expect(page.locator("#help-obs")).toBeHidden();
+  await expect(page.locator("#help dd", { hasText: "Capture Cockpit: a picture" })).toBeHidden();
+  await expect(page.locator("#help-bind")).toBeVisible();
 });
