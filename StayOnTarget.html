@@ -117,6 +117,7 @@ body.editing { background-color: #11161d; background-size: contain; background-r
 /* In-game: the live game is the background, in the editor too, so there is no cockpit picture to capture or show. */
 body.ingame, body.ingame.editing { background: transparent !important; }
 body.ingame .tb-pair:has(#capture-btn), body.ingame #preview-chip { display: none !important; }
+body.ingame .obs-only { display: none !important; }   /* Help lines about OBS and Capture Cockpit, which In-Game doesn't have */
 /* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in OBS, never in the editor. */
 #ingame-hint {
   position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(720px, calc(100vw - 32px));
@@ -1411,8 +1412,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
         <div><dt><kbd>Ctrl</kbd> or <kbd>Shift</kbd> while dragging</dt><dd>Move freely, no snapping</dd></div>
         <div><dt><kbd>Esc</kbd></dt><dd>Clear the selection, then leave the editor</dd></div>
         <div><dt><kbd>?</kbd></dt><dd>Open this Help</dd></div>
-        <div><dt><kbd>C</kbd></dt><dd>Capture Cockpit: a picture of your game behind the editor</dd></div>
-        <div><dt><kbd>L</kbd></dt><dd>Show the game live behind the editor</dd></div>
+        <div class="obs-only"><dt><kbd>C</kbd></dt><dd>Capture Cockpit: a picture of your game behind the editor</dd></div>
+        <div class="obs-only"><dt><kbd>L</kbd></dt><dd>Show the game live behind the editor</dd></div>
       </dl>
       <h3>How To</h3>
       <div class="howto">
@@ -1423,9 +1424,9 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
           <p>Drag a widget to move it: smart guides snap its input area (the stick's grid, the bar or the dial) to the screen center and to other widgets' input areas, and its box to the screen edges, and holding Ctrl or Shift drags without snapping. Arrow keys nudge the selection 1 px, Shift + Arrow 10 px. Drag a box or Shift+click to select several, then use the align icons at the top of the panel.</p>
           <a href="https://github.com/Adobe-Wan/stay-on-target#positioning" target="_blank" rel="noopener noreferrer">More in the README: Positioning</a></section>
         <section aria-labelledby="help-backup"><h4 id="help-backup">Back Up and Share a Profile</h4>
-          <p>Open Profiles from the toolbar (the button shows your profile's name) and press Download profile.js and save it in the folder that holds StayOnTarget.html, so your layouts survive OBS clearing its cache. To share one profile, send its Download .json file; the other pilot adds it with Import a Profile.</p>
+          <p>Open Profiles from the toolbar (the button shows your profile's name) and press Download profile.js and save it in the folder that holds StayOnTarget.html<span class="obs-only">, so your layouts survive OBS clearing its cache</span>. To share one profile, send its Download .json file; the other pilot adds it with Import a Profile.</p>
           <a href="https://github.com/Adobe-Wan/stay-on-target#profiles-and-templates" target="_blank" rel="noopener noreferrer">More in the README: Profiles and templates</a></section>
-        <section aria-labelledby="help-obs"><h4 id="help-obs">Add to OBS and Capture the Game View</h4>
+        <section class="obs-only" aria-labelledby="help-obs"><h4 id="help-obs">Add to OBS and Capture the Game View</h4>
           <p>In OBS, add a Browser source, check Local file, pick StayOnTarget.html and set it to your canvas size. Right-click the source and choose Interact to edit. Capture Cockpit in the toolbar puts a picture of your game behind the editor (from OBS, the game window or a pasted screenshot), and the arrow beside it lets you box in your MFDs and radar so Stay On Target warns you when a widget covers one.</p>
           <a href="https://github.com/Adobe-Wan/stay-on-target#set-up-in-obs" target="_blank" rel="noopener noreferrer">More in the README: Set up in OBS</a></section>
       </div>
@@ -6620,12 +6621,12 @@ document.addEventListener("keydown", e => {
   else if (!editing) return;
   else if (onCanvas && !mod && !e.altKey && k === "a") startDeviceWizard();   // the toolbar's + Add
   else if (onCanvas && !mod && !e.altKey && k === "p") togglePanel();
-  else if (onCanvas && !mod && !e.altKey && k === "c") captureGameView();
+  else if (onCanvas && !mod && !e.altKey && k === "c") { if (!IN_GAME) captureGameView(); }   // In-Game has no Capture Cockpit
   else if (onCanvas && !mod && !e.altKey && k === "t") toggleThemeWin();
   else if (onCanvas && !mod && !e.altKey && k === "v") { setValuesAll(!valuesAllOn()); toast(valuesAllOn() ? "Values shown (V hides them)" : "Values hidden (V shows them)"); }
   else if (onCanvas && !mod && !e.altKey && k === "s") openShips();
   else if (onCanvas && !mod && !e.altKey && e.shiftKey && k === "l") setLayersOpen(document.body.classList.contains("layers-closed"));
-  else if (onCanvas && !mod && !e.altKey && k === "l") toggleLive();
+  else if (onCanvas && !mod && !e.altKey && k === "l") { if (!IN_GAME) toggleLive(); }   // nor Live View
   else if (onCanvas && !mod && e.key === "?") { e.preventDefault(); openHelp(); }
   else if ((e.key === "Delete" || e.key === "Backspace") && selected.size) deleteSelected();
   else if (mod && e.key === "]" && selected.size) { e.preventDefault(); restack(true); }
@@ -7362,7 +7363,9 @@ $("#enter-edit-btn").addEventListener("click", () => setEditing(true));
 // moves focus on again from there.
 let welcomeBack = null;
 // mode "first": the welcome a new pilot sees. Otherwise the same tiles as the template picker for a new profile.
-const WELCOME_LEAD = "This is Stay On Target for OBS. Show your sticks, throttle and pedals on stream, then watch your replays to see what your hands and feet were doing.";
+// In-Game runs the same page over the game, with no OBS: its welcome says so.
+const WELCOME_LEAD = IN_GAME ? "This is Stay On Target In-Game. Show your sticks, throttle and pedals over the game while you fly, with no OBS needed, then watch your replays to see what your hands and feet were doing."
+  : "This is Stay On Target for OBS. Show your sticks, throttle and pedals on stream, then watch your replays to see what your hands and feet were doing.";
 // The kind of game comes first, before any hardware: it decides which controls exist at all. A space sim has six
 // degrees of freedom (pitch, yaw, roll, and strafing left / right, up / down, plus throttle forward / back); a plane
 // in a flight sim can't strafe; a racing game has a wheel and pedals; an FPS has move and look. Stay On Target only
@@ -8590,6 +8593,7 @@ function commonTheme(ws) {
 // The picture behind the editor, as one line of status. Every control for it lives in one place, the toolbar's
 // Capture Cockpit and the ▾ beside it, so the panel only says what is showing and where to change it.
 function backgroundStatus(p) {
+  if (IN_GAME) return;   // In-Game is see-through over the game: there is no cockpit picture, and Capture Cockpit is hidden
   const sample = availableSamples.find(sm => refImage === SAMPLE_DIR + sm.file);
   const shipBg = SHIP_TEMPLATES.find(t => refImage === shipShot(t));
   const what = live ? "live from OBS (" + obsCfg.source + ")" : sample ? "the " + sample.label : shipBg ? "the " + shipLabel(shipBg) + " cockpit" : refImage ? "your capture" : "none";
@@ -8615,7 +8619,8 @@ function renderHome(p) {
     el("button", { onclick: () => $("#file-in").click() }, "Import a Profile"));
   const how = "Press + Add in the toolbar for each device, once. New widgets line up along the bottom middle: drag them into place, drag a box or Shift+click to select several, and press E when you're done.";
   const pads = connectedPads();
-  const wakeHint = "Wiggle a stick or press a button so the browser wakes it up. Keyboard keys work right away.";
+  const wakeHint = IN_GAME ? "Move a stick or press a button if one isn't listed yet. Keyboard keys work right away."
+    : "Wiggle a stick or press a button so the browser wakes it up. Keyboard keys work right away.";
   const seen = () => pads.length ? el("div", { class: "hint ok" }, "Seen: " + pads.map(devName).join(", ")) : el("div", { class: "hint" }, wakeHint);
   const check = () => el("div", { class: "actions" }, el("button", { onclick: () => setSelection([], "devices") }, "Check Devices"));
   if (!has) { p.append(addRow(), el("div", { class: "hint" }, how), seen()); }
@@ -8647,8 +8652,9 @@ function renderHome(p) {
 function nextSteps(p, unbound) {
   const steps = [
     ["Bind your inputs", "Each widget follows your stick, pedals or keys.", !unbound, () => pointTo("#home-bind", "Bind Inputs, at the top of this panel, walks through each one.")],
-    ["Capture your cockpit", "Line widgets up against your real view.", !!tipsSeen.didCapture, () => pointTo("#capture-btn", "Capture Cockpit, in the toolbar. C does the same.")],
-    ["Keep your MFDs clear", "Box in the radar and screens. Stay On Target warns you before a widget covers them.", zonesOf().length > 0, () => pointTo("#bg-menu-btn", "Draw Keep-Clear Zones is in the ▾ menu beside Capture Cockpit.")],
+    // In-Game draws over the game itself, so it has no Capture Cockpit or ▾ menu: those two steps are OBS only.
+    ...(IN_GAME ? [] : [["Capture your cockpit", "Line widgets up against your real view.", !!tipsSeen.didCapture, () => pointTo("#capture-btn", "Capture Cockpit, in the toolbar. C does the same.")]]),
+    ...(IN_GAME ? [] : [["Keep your MFDs clear", "Box in the radar and screens. Stay On Target warns you before a widget covers them.", zonesOf().length > 0, () => pointTo("#bg-menu-btn", "Draw Keep-Clear Zones is in the ▾ menu beside Capture Cockpit.")]]),
     ["Choose a theme", "Match your ship's manufacturer in one click.", !!tipsSeen.didTheme, () => pointTo("#theme-btn", "Theme, in the toolbar. T does the same.")],
     ["Review a flight", "See which way you lean and what you never touch.", !!tipsSeen.didReview, () => pointTo("#heat-btn", "Review, in the toolbar, after you've flown a while.")],
     ["Back it up", "One file brings every profile back.", !!tipsSeen.didBackup, () => pointTo("#profile-btn", "Profiles, in the toolbar, has Back Up Every Profile.")]
