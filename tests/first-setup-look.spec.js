@@ -116,3 +116,43 @@ test("Follow My Ship with Link not running: nothing ticks, and the pilot can sti
   await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
   await expect(page.locator("#confirm")).not.toHaveClass(/open/);
 });
+
+// AdobeWan, 2026-12-21: "despite it detecting my M80, the journey breaks ... This should be a cool moment for the user
+// that it just automatically set itself up." Simulated Link and seat only: not verified on hardware.
+test("Let Telemetry Pick: a detected pilot seat sets up that ship's layout by itself, with the bound widgets", async ({ app, page }) => {
+  const l = await link(page);
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toLook(page);
+  await expect(page.locator("#look-choose")).toHaveText("Choose One");
+  await page.click('#wiz-body [data-look="follow"]');
+  await page.click("#confirm [data-confirm=yes]");
+  await expect.poll(() => !!l.ws).toBe(true);
+  l.status("connected");
+  await expect.poll(() => rows(page)).toEqual(["ok", "ok", "ok"]);
+  l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
+  await expect(page.locator("#wiz-title")).toHaveText("Set Up for Your Origin M80");
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  await expect(page.locator("#ship-offer")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => [activeLayout().preset, profile.widgets.filter(isUnbound).length, linkProfileFor(SHIP_TEMPLATES.find(t => t.id === "ship-origin-m80")).id === activeLayout().id]))
+    .toEqual(["ship-origin-m80", 0, true]);
+  // One button: Done closes setup, and the detected ship stays this profile's (no offer to load it again).
+  await expect(page.locator("#wiz-body .actions button")).toHaveText(["Done"]);
+  await page.click('#wiz-body .actions button:has-text("Done")');
+  await expect(page.locator("#wizard")).toBeHidden();
+  await expect(page.locator("#ship-offer")).not.toHaveClass(/open/);
+});
+
+test("Let Telemetry Pick: a seat with no ship layout stays on Connect, with Pick a Starting Ship", async ({ app, page }) => {
+  const l = await link(page);
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toLook(page);
+  await page.click('#wiz-body [data-look="follow"]');
+  await page.click("#confirm [data-confirm=yes]");
+  await expect.poll(() => !!l.ws).toBe(true);
+  l.status("connected");
+  l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "XXXX_Made_Up", name: "Made Up", maker: "Nobody", vtype: "spaceship" }));
+  await page.waitForTimeout(1500);
+  await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
+  await expect(page.locator("#wiz-follow-status")).toContainText("no ship layout yet");
+  await expect(page.locator('#wiz-body .actions button:has-text("Pick a Starting Ship")')).toBeVisible();
+});

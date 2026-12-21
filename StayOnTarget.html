@@ -1115,7 +1115,15 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #welcome .wstep { margin: 0 0 var(--vg-space-3); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
 #welcome .wstep[hidden] { display: none; }
 #wizard .look-tiles { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-4) 0 0; }
-#wizard .look-tile { display: grid; gap: var(--vg-space-1); text-align: left; padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-sm); white-space: normal; height: auto; }
+#wizard .lt-choose { margin: var(--vg-space-4) 0 0; font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
+#wizard .lt-choose + .look-tiles { margin-top: var(--vg-space-2); }
+/* AdobeWan, 2026-12-21: "make these look more clickable". Each tile is a raised card with a chevron, and it lights on hover and press. */
+#wizard .look-tile { position: relative; display: grid; gap: var(--vg-space-1); text-align: left; padding: var(--vg-space-3) var(--vg-space-12) var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-sm); white-space: normal; height: auto;
+  cursor: pointer; border-color: var(--vg-line-control); box-shadow: var(--vg-shadow-raised); transition: border-color 120ms, background-color 120ms, transform 120ms; }
+#wizard .look-tile::after { content: ""; position: absolute; right: var(--vg-space-4); top: 50%; width: 12px; height: 12px; margin-top: -8px; border: solid var(--vg-text-2); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: border-color var(--vg-duration-fast), right var(--vg-duration-fast); }
+#wizard .look-tile:hover { border-color: var(--vg-line-accent); background: var(--vg-surface-ink-2); transform: translateY(-1px); }
+#wizard .look-tile:hover::after, #wizard .look-tile:focus-visible::after { border-color: var(--vg-text-accent); right: calc(var(--vg-space-4) - 4px); }
+#wizard .look-tile:active { transform: translateY(0); }
 #wizard .look-tile b { font-size: var(--vg-text-md); }
 #wizard .look-tile .lt-tag { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-accent); }
 #wizard .look-tile span { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-2); font-weight: normal; }
@@ -3772,6 +3780,19 @@ function syncFollow() {
     row(live, false, "In Star Citizen, open Options \u203a Comms, FOIP, VR & Head Tracking and set Game Telemetry to Yes."),
     row(live, link.status === "passphrase", `Link reads the passphrase from the game. If it asks, copy it from that same options page, then right-click the tray icon \u203a ${IN_GAME ? "Paste Telemetry Passphrase" : "Paste Passphrase"}.`));
   const st = $("#wiz-follow-status"); if (st) { st.textContent = running ? linkStatusLine() : ""; st.hidden = !running; }   // not running: the first row already says it
+  // AdobeWan, 2026-12-21: "despite it detecting my M80, the journey breaks ... This should be a cool moment for the user
+  // that it just automatically set itself up." Once Link has settled on a pilot seat in a ship with a layout, that
+  // ship's layout takes the pilot's bound widgets by itself (the same "mine" placement as Choose My Ship).
+  const d = link.decided;
+  if (live && !link.paused && d && d.situation === "pilot" && d.ship) setTimeout(() => followDetected(d.ship), 0);   // never inside renderWiz
+}
+function followDetected(ship) {
+  if (!wiz || wiz.kind !== "follow" || !ship) return;
+  layoutFork = false; wiz = { kind: "followed", ship: ship.id };
+  link.offer = null; hideShipOffer();   // it is this profile's ship now: no "Load this layout?" bar after setup
+  placeShipLayout(ship, SHIP_LOOK_DEFAULT, "mine");
+  $("#toast").classList.remove("show");   // the step says it
+  renderWiz();
 }
 function startDeviceWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "device", stage: "type" }; renderWiz(); }
 function startButtonWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "button", stage: "press" }; renderWiz(); }
@@ -9081,7 +9102,7 @@ function renderWiz() {
       "Your inputs are bound. Start from a ship layout, picked for you by Star Citizen's telemetry or picked by you, or arrange your own. You can change this any time.");
     const tile = (k, tag, name, text, fn) => el("button", { type: "button", class: "look-tile", "data-look": k, ...(k === "follow" ? { "data-autofocus": "" } : {}), onclick: fn },
       el("small", { class: "lt-tag" }, tag), el("b", {}, name), el("span", {}, text));
-    b.append(el("div", { class: "look-tiles", role: "group", "aria-label": "Look and feel" },
+    b.append(el("p", { class: "lt-choose", id: "look-choose" }, "Choose One"), el("div", { class: "look-tiles", role: "group", "aria-labelledby": "look-choose" },
       tile("follow", "Automatic", "Let Telemetry Pick My Ship", `Each time you take a pilot seat, Star Citizen tells Stay On Target which ship it is, and your layout for that ship loads. Hides when you're on foot, in menus or in a gunner seat. ${IN_GAME ? "Stay On Target In-Game reads it, with Link built in." : "Needs Stay On Target Link, a small tray app."}`, lookFollow),
       tile("ship", "Manual", "Choose My Ship", "Pick the manufacturer and ship yourself. Your widgets move into its layout, in its maker's colors, still bound. Switch ships any time with Ship Layouts (S).", forkToShip),
       tile("own", "Manual", "Arrange My Own", "No ship layout: your widgets stay where setup put them, for you to place.", closeWizard)),
@@ -9089,11 +9110,18 @@ function renderWiz() {
     actions(el("button", { onclick: () => { wiz = { kind: "review" }; renderWiz(); } }, "Back"));
   } else if (wiz.kind === "follow") {
     head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
-      "Link reads your ship and seat from Star Citizen on this PC. Until it sees you take a pilot seat, pick a ship to start with; it takes over from there.");
+      "Link reads your ship and seat from Star Citizen on this PC. Take a pilot seat and your layout sets itself up for that ship. Not in the game yet? Pick a ship to start with; telemetry takes over from there.");
     b.append(el("ol", { class: "follow-list", id: "wiz-follow", "aria-label": "Ship Detection setup" }), el("p", { class: "hint small", id: "wiz-follow-status", role: "status" }));
     actions(el("button", { onclick: () => { wiz = { kind: "look" }; renderWiz(); } }, "Back"),
       el("button", { class: "primary", "data-autofocus": "", onclick: forkToShip }, "Pick a Starting Ship"));
     syncFollow();
+  } else if (wiz.kind === "followed") {
+    // Telemetry found the ship on the Connect step and its layout already took the pilot's widgets (followDetected).
+    const pr = SHIP_TEMPLATES.find(t => t.id === wiz.ship) || ALL_SHIP_TEMPLATES.find(t => t.id === wiz.ship), name = shipLabel(pr);
+    head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", `Set Up for Your ${name}`,
+      `Star Citizen says you're flying the ${name}, so your bound widgets moved into its layout, in its maker's colors. Each ship you fly from now on loads its own layout by itself.`);
+    b.append(el("p", { class: "hint small", id: "wiz-followed" }, "Change the look on its group in Layers, or pick a different ship any time with Ship Layouts (S). Ctrl+Z puts your widgets back."));
+    actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
     const anyKey = ws.some(w => w.key), anyPad = ws.some(w => !w.key && !w.mouse);
