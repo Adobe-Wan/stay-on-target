@@ -9,7 +9,7 @@ use sc_telemetry_client::Passphrase;
 use sc_telemetry_mock::MockServer;
 use sc_telemetry_proto::v1::*;
 use serde_json::Value;
-use stay_on_target_link::{run_game, server, Hub, Lookup, Status};
+use stay_on_target_link::{bindings, run_game, server, Hub, Lookup, Status};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::Message;
 
@@ -164,4 +164,38 @@ async fn watched_keys_go_to_the_overlay_as_changes_only() {
     assert_eq!(hub.watched().len(), 2);
     ws.close(None).await.unwrap();
     tokio::time::timeout(Duration::from_secs(3), async { while !hub.watched().is_empty() { tokio::time::sleep(Duration::from_millis(50)).await; } }).await.expect("nothing watched after the overlay leaves");
+}
+
+/// A made-up controls file: two sticks, roll moved to the left one.
+fn controls(roll: &str) -> String {
+    format!(r#"<ActionMaps><ActionProfiles profileName="default">
+        <options type="joystick" instance="1" Product="Right Stick  {{40C83344-0000-0000-0000-504944564944}}"/>
+        <options type="joystick" instance="2" Product="Left Stick  {{02013344-0000-0000-0000-504944564944}}"/>
+        <actionmap name="spaceship_movement"><action name="v_roll"><rebind input="{roll}"/></action></actionmap></ActionProfiles></ActionMaps>"#)
+}
+
+#[tokio::test]
+async fn bindings_have_their_own_connection_follow_the_file_and_never_start_the_game_reader() {
+    let root = std::env::temp_dir().join(format!("sot-link-e2e-{}", std::process::id())).join("LIVE");
+    let dir = root.join("USER").join("Client").join("0").join("Profiles").join("default");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("actionmaps.xml"), controls("js2_z")).unwrap();
+    let game = MockServer::builder().frames(vec![on_foot()]).passphrase("mock").start().await;
+    let (hub, port) = start(&game, "mock").await;
+    let r = root.clone();
+    tokio::spawn(bindings::run(hub.clone(), bindings::Watcher::new(move || vec![r.clone()])));
+
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}/bindings")).await.unwrap();
+    assert_eq!(next(&mut ws).await["binds"], true);
+    let m = next(&mut ws).await;
+    assert_eq!((m["t"].as_str(), m["s"].as_str()), (Some("binds"), Some("ok")));
+    assert_eq!((m["jobs"]["roll"]["d"].as_str(), m["jobs"]["roll"]["a"].as_u64()), (Some("3344:0201"), Some(2)));
+    assert!(m.to_string().len() < 4096, "fits the overlay's message limit");
+    std::fs::write(dir.join("actionmaps.xml"), controls("js2_rotz")).unwrap();
+    assert_eq!(next(&mut ws).await["jobs"]["roll"]["a"], 5, "a change in the game's controls follows");
+    assert_eq!(*hub.status.borrow(), Status::Idle);
+    assert_eq!(game.counters().stream_opens, 0, "bindings alone never read the ship or the seat");
+    ws.close(None).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), async { while *hub.binding_clients.borrow() > 0 { tokio::time::sleep(Duration::from_millis(20)).await; } }).await.expect("the file is left alone after the overlay leaves");
+    let _ = std::fs::remove_dir_all(root.parent().unwrap());
 }

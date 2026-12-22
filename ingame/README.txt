@@ -44,6 +44,11 @@ axes and buttons. If one is missing:
 - HidHide users: add StayOnTarget-InGame.exe to HidHide's allowed apps.
 - If Star Citizen or the RSI Launcher runs as administrator, run this app as administrator too.
 
+Bindings from Star Citizen (optional)
+In first setup, or Profiles > + New From Template, press Use My Star Citizen Bindings. The app reads which
+stick or pedal flies each of the six flight jobs from the game's controls file, then Check Your Bindings shows the
+result. It updates when you change them in the game. Turn it off in Settings > Star Citizen Bindings.
+
 Your layout
 The app keeps its own copy of your layouts (in %LOCALAPPDATA%\StayOnTarget\InGame). To use a layout you made in OBS:
 in OBS's Interact window, Profiles > Download profile.js, and save profile.js in this folder, next to
@@ -57,7 +62,9 @@ the overlay uses it instead; nothing else changes.
 
 What it reads
 - Sticks, throttles and pedals: through Windows (Raw Input and XInput), as any game does. Nothing is injected into Star Citizen, no driver
-  or hook is installed, and the game's memory and files are never read.
+  or hook is installed, and the game's memory is never read.
+- Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
+  (actionmaps.xml). They are read, never changed.
 - Keys: only the keys your keycap widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows. Nothing is saved or sent anywhere.
 - Ship and seat: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.

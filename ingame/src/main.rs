@@ -28,7 +28,7 @@ mod app {
     use std::time::Duration;
 
     use stay_on_target_ingame::*;
-    use stay_on_target_link::{keys, passphrase, server, Hub, Status, GAME_ADDR, PORT};
+    use stay_on_target_link::{bindings, keys, passphrase, server, Hub, Status, GAME_ADDR, PORT};
     use tao::dpi::{PhysicalPosition, PhysicalSize};
     use tao::event::{Event, StartCause, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
@@ -157,6 +157,7 @@ mod app {
                     let mut status = h.status.subscribe();
                     tokio::spawn(server::serve(h.clone(), listeners));
                     tokio::spawn(stay_on_target_link::run_game(h.clone(), Arc::new(passphrase::lookup)));
+                    tokio::spawn(bindings::run(h.clone(), bindings::Watcher::of_the_game()));
                     tokio::spawn(keys::watch(h.clone(), key_down));
                     loop {
                         let s = *status.borrow_and_update();

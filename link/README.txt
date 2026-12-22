@@ -9,6 +9,9 @@ Cloud Imperium Games. Free, with no ads, accounts or paid features.
 
 What it shares
 - Only the ship's name, its maker and type, and your seat (pilot, gunner, crew, on foot, in a menu).
+- Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick or pedal flies
+  pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
+  which is read and never changed. No other binding is passed on.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
   refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only).
 - It never presses anything in the game. It doesn't use the game's Actions.

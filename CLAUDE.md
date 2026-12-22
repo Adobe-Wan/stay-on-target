@@ -25,7 +25,7 @@ Six jobs, one axis each, on **any** device:
 | Throttle | forward / back, its own axis |
 
 - Forward/back is **throttle**. Never write "strafe forward" or "strafe back".
-- **Never assume what a device does.** Ask for the job, then let the pilot show the input. Pedals may be throttle, roll or yaw. HOTAS and HOSAS do not imply pedals.
+- **Never assume what a device does.** Ask for the job, then let the pilot show the input, or read it from Star Citizen's own controls file when the pilot chooses that, and let them check it. Pedals may be throttle, roll or yaw. HOTAS and HOSAS do not imply pedals.
 - Do not ask for the same job twice.
 - Keyboard defaults: W/S throttle forward/back, A/D strafe left/right, Space strafe up, Left Ctrl strafe down. Name keys by their job, and keep them rebindable.
 - Setup asks the **game type first** (Space, flight sim, racing, FPS), so nobody is asked for a job their game lacks. Only Space is being built now. Do not build the others until asked.
@@ -39,7 +39,7 @@ Six jobs, one axis each, on **any** device:
 - **A widget never changes size while inputs move.**
 - Effects (scanlines, Motion, Float, Flicker, Color Fringe) and any new effect start **off**.
 - New defaults apply to new widgets only. A saved layout looks the same after an update.
-- Old profiles and storage keys keep working. No network requests, ever. (One approved exception: opt-in Ship Detection talks to Stay On Target Link on the same PC, `ws://localhost:2943`. See docs/PRODUCT-RULES.md.)
+- Old profiles and storage keys keep working. No network requests, ever. (One approved exception: opt-in Ship Detection and opt-in Star Citizen bindings talk to Stay On Target Link on the same PC, `ws://localhost:2943`. See docs/PRODUCT-RULES.md.)
 - Write "AdobeWan" for the owner. No real names or email addresses in files, commits or pull requests.
 
 ## Must-not-break tests

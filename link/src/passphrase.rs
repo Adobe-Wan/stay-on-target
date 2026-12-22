@@ -29,17 +29,21 @@ pub fn lookup() -> Option<Passphrase> {
     }
     let roots: Vec<PathBuf> = match running_root() {
         Some(root) => vec![root],
-        None => DEFAULT_ROOTS.iter().map(PathBuf::from).filter(|r| r.is_dir()).collect(),
+        None => default_roots(),
     };
     lookup_in(&roots)
 }
 
+pub(crate) fn default_roots() -> Vec<PathBuf> {
+    DEFAULT_ROOTS.iter().map(PathBuf::from).filter(|r| r.is_dir()).collect()
+}
+
 pub fn lookup_in(roots: &[PathBuf]) -> Option<Passphrase> {
-    roots.iter().flat_map(|root| profile_files(root)).find_map(|file| fs::read_to_string(file).ok().and_then(|xml| passphrase_in(&xml)))
+    roots.iter().flat_map(|root| profile_files(root, "attributes.xml")).find_map(|file| fs::read_to_string(file).ok().and_then(|xml| passphrase_in(&xml)))
 }
 
 /// `...\LIVE` from `...\LIVE\Bin64\StarCitizen.exe`.
-fn running_root() -> Option<PathBuf> {
+pub(crate) fn running_root() -> Option<PathBuf> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
     let mut system = System::new().ok()?;
     system.refresh_processes_specifics(ProcessesToUpdate::All, true, ProcessRefreshKind::nothing().with_exe(UpdateKind::OnlyIfNotSet));
@@ -56,14 +60,14 @@ fn running_root() -> Option<PathBuf> {
     exe.parent()?.parent().map(Path::to_path_buf)
 }
 
-/// Every client's default profile under the root, newest first.
-fn profile_files(root: &Path) -> Vec<PathBuf> {
+/// This file of every client's default profile under the root, newest first.
+pub(crate) fn profile_files(root: &Path, name: &str) -> Vec<PathBuf> {
     let Some(clients) = child(root, "USER").and_then(|user| child(&user, "Client")) else { return Vec::new() };
     let Ok(entries) = fs::read_dir(clients) else { return Vec::new() };
     let mut files: Vec<(Option<SystemTime>, PathBuf)> = entries
         .flatten()
         .filter_map(|client| {
-            let file = child(&child(&child(&client.path(), "Profiles")?, "default")?, "attributes.xml")?;
+            let file = child(&child(&child(&client.path(), "Profiles")?, "default")?, name)?;
             file.is_file().then(|| (fs::metadata(&file).and_then(|m| m.modified()).ok(), file))
         })
         .collect();
