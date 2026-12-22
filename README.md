@@ -218,7 +218,7 @@ This project is unofficial and independent. It is neither endorsed nor supported
 Fly Star Citizen? Stay On Target can take your flight controls from the game, so you don't have to show it each one. It is **optional and off until you press the button.**
 
 1. **OBS version:** run [Stay On Target Link](#download). **In-Game version:** nothing to start, it's built in.
-2. On the welcome, pick **Space Sim**, then press **Use My Star Citizen Bindings**. Already set up? **Profiles → + New From Template** opens the same welcome, and your other profiles stay as they are.
+2. On the welcome, pick **Space Sim**, then press **Use My Star Citizen Bindings**. Already set up? The editor offers the same button in a bar at the top until you use it or press **Not Now**. After that, **Profiles → + New From Template** has it. Your other profiles stay as they are.
 3. **Check Your Bindings** opens filled in. Move each control once and **Rebind** any row that's wrong.
 
 - **What it reads:** pitch, yaw, roll, strafe left/right, strafe up/down and throttle: which device, which axis, and whether you inverted it. They come from the game's own `actionmaps.xml` on your PC. The file is never changed and nothing leaves your PC.

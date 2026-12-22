@@ -1170,6 +1170,12 @@ body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
 #ship-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4);
   color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 body.editing #ship-offer.open { display: flex; }
+/* The same bar, for a pilot who already has a layout and so never sees the welcome. A ship's offer goes first. */
+#binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-4);
+  width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
+#binds-offer-text { flex: 1 1 100%; }
+body.editing #binds-offer.open { display: flex; }
+#welcome.open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }
 /* Which Ship Is This?: the closest matches as a short list of buttons, the rest on request */
 /* Five hardware tiles: three over two, the last two wider, so the grid has no hole */
 #welcome .presets:not(.tpl):not(.inputs) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -1560,6 +1566,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 </div>
 <div id="link-note" class="paper" role="status" hidden></div>
 <div id="ship-offer" class="paper" role="status"><span id="ship-offer-text"></span><button class="primary" data-offer="load" hidden>Load Layout</button><button class="primary" data-offer="choose">Choose Ship</button><button data-offer="no">Not Now</button></div>
+<div id="binds-offer" class="paper" role="region" aria-label="Star Citizen bindings"><span id="binds-offer-text" role="status"></span><button type="button" class="primary" data-binds="yes">Use My Star Citizen Bindings</button><button type="button" data-binds="no">Not Now</button></div>
 <div id="save-copy" role="dialog" aria-modal="true" aria-labelledby="save-copy-title" aria-describedby="save-copy-steps">
   <div class="dialog paper">
     <h2 id="save-copy-title"></h2>
@@ -6798,8 +6805,8 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on);
   $("#edit-switch").checked = on;
-  if (!on) { closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); }
-  else setTimeout(checkCarryover, 0);
+  if (!on) { closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
+  else { setTimeout(checkCarryover, 0); offerGameBinds(); }
   // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it.
   if (leaving && profile.widgets.length && !tipsSeen.backup && !tipsSeen.didBackup && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) {
     tipsSeen.backup = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
@@ -10292,6 +10299,7 @@ function inGameHint() {
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
     : "Stay On Target In-Game is running. <b>Ctrl+Alt+E</b> edits your layout, <b>Ctrl+Alt+H</b> hides it.";
+  if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));
   clearTimeout(inGameHintT);
@@ -10770,7 +10778,8 @@ function linkSetBind(a, b) {
 // from the game bindings. Figure out how we can do this too." Stay On Target Link (or In-Game, with Link built in)
 // reads the six flight jobs from the game's actionmaps.xml and sends only those, on a connection of its own
 // (/bindings), so it works with Ship Detection off and carries nothing about the ship. Opt-in: Use My Star Citizen
-// Bindings on the welcome is the one way in, and says first what is read.
+// Bindings is the way in, and says first what is read: on the welcome, and once in a bar over the editor for a pilot
+// who already has a layout, who never sees the welcome (AdobeWan, 2026-12-22: "it didn't offer to auto-bind").
 //
 // A widget filled this way carries w.game, what was read. A later change in the game updates it; a widget the pilot
 // bound by hand has none and is left alone. Whatever the file can't say (a job on a hat, a button or a second slider)
@@ -10778,9 +10787,11 @@ function linkSetBind(a, b) {
 const GAME_BINDS_KEY = "joi.gameBinds";
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
+// offered: the bar was answered, so it doesn't come back.
 // twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
 function normalizeGameCfg(raw) {
-  const o = { on: false, agreed: false, twins: {} }; if (!isObj(raw)) return o;
+  const o = { on: false, agreed: false, offered: false, twins: {} }; if (!isObj(raw)) return o;
+  o.offered = raw.offered === true;
   o.agreed = raw.agreed === true; o.on = o.agreed && raw.on === true;
   if (isObj(raw.twins)) for (const [d, m] of Object.entries(raw.twins).slice(0, 8)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
     o.twins[d] = Object.fromEntries(Object.entries(m).filter(([i, n]) => /^\d{1,2}$/.test(i) && Number.isInteger(n) && n >= 0 && n < 16).slice(0, 16));
@@ -10816,7 +10827,24 @@ function gameStatus(s) {
   const a = $("#welcome-binds-status"), b = $("#game-binds-status");
   if (a) a.textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : "";
   if (b) b.textContent = GAME_STATUS_TEXT[s];
+  $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : GAME_OFFER_TEXT;
 }
+const GAME_OFFER_TEXT = "Fly Star Citizen? Your flight bindings can come straight from the game. They go in a new profile, and yours stays as it is.";
+// Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
+// while it still waited for Link). A first run has the welcome instead.
+function gameOfferDue() {
+  return !firstRun && !gameCfg.offered && (gameType || "space") === "space" && !profile.layouts.list.some(e => layoutWidgets(e).some(w => w.game));
+}
+function offerGameBinds() {
+  $("#binds-offer").classList.toggle("open", gameOfferDue());
+  $("#binds-offer-text").textContent = GAME_OFFER_TEXT;
+}
+function closeGameOffer() { gameCfg.offered = true; saveGameCfg(); $("#binds-offer").classList.remove("open"); }
+$("#binds-offer").addEventListener("click", e => {
+  const a = e.target.closest("[data-binds]"); if (!a) return;
+  if (a.dataset.binds === "yes") return useGameBinds();
+  gameCancel(); closeGameOffer(); toast("You can still do this later: Profiles \u203a + New From Template.", 6000);
+});
 function gameConnect() {
   clearTimeout(gb.retryT);
   if (!gameCfg.on || gb.ws) return;
@@ -10877,7 +10905,7 @@ function gameCancel() {
 }
 function gameBuild() {
   if (!Object.values(gb.jobs).some(Boolean)) { gb.want = false; return gameStatus("none"); }
-  gb.want = false; gameCfg.twins = {};
+  gb.want = false; gameCfg.twins = {}; closeGameOffer();
   welcomeBack = null; closeWelcome();
   gameAskTwin();
 }
