@@ -242,16 +242,12 @@ test("a pilot who already has a layout is offered it in the editor, and one pres
   await expect(bar).toBeHidden();
 });
 
-test("the offer: Not Now ends it for good, and a first run has the welcome instead", async ({ app, page }) => {
+test("the offer: Not Now ends it for good", async ({ app, page }) => {
   await ready(app, page, { profile: mine() });
   await page.click("#binds-offer [data-binds=no]");
   await expect(page.locator("#binds-offer")).toBeHidden();
   expect(await app.toast()).toContain("New From Template");
   await app.reload("?edit");
-  await expect(page.locator("#binds-offer")).toBeHidden();
-  await page.evaluate(() => localStorage.clear());
-  await app.reload("?edit");
-  await expect(page.locator("#welcome-binds-go")).toHaveCount(1);
   await expect(page.locator("#binds-offer")).toBeHidden();
 });
 
@@ -264,10 +260,26 @@ test("the offer says when Link isn't running; leaving the editor stops waiting, 
   await page.evaluate(() => setEditing(false));
   expect(await page.evaluate(() => [gb.want, gameCfg.on])).toEqual([false, false]);
   await page.evaluate(() => setEditing(true));
-  await expect(page.locator("#binds-offer-text")).toContainText("Fly Star Citizen?");
+  await expect(page.locator("#binds-offer-text")).toContainText("straight from the game");
   // Closed for good while it waited: the next start offers it again.
   await page.click("#binds-offer [data-binds=yes]");
   await expect(page.locator("#binds-offer-text")).toContainText("Link isn't running");
   await app.reload("?edit");
   await expect(page.locator("#binds-offer")).toBeVisible();
+});
+
+// AdobeWan, 2026-12-22: "make the 'use star citizen bindings' more prominent, it should be the easiest way to do it."
+test("the welcome puts it first: above the kind of game, focused, the only filled button, and it answers the game", async ({ app, page }) => {
+  await helper(page);
+  await ready(app, page, { storage: { "joi.game": "" } });
+  await expect(page.locator("#welcome-games")).toBeVisible();
+  const go = page.locator("#welcome-binds-go");
+  await expect(go).toBeFocused();
+  await expect(page.locator("#binds-offer"), "a first run has the welcome instead of the bar").toBeHidden();
+  await expect(page.locator("#welcome button.primary:visible")).toHaveCount(1);
+  const [a, b] = [await go.boundingBox(), await page.locator("#welcome-games").boundingBox()];
+  expect(a.y + a.height).toBeLessThan(b.y);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  expect(await page.evaluate(() => gameType)).toBe("space");
 });

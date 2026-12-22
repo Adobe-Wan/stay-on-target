@@ -18,7 +18,7 @@ test.describe("welcome", () => {
     const tiles = await page.evaluate(() => [...document.querySelectorAll("#welcome-presets [data-input]")].map(b => [b.dataset.input, b.querySelectorAll("svg").length]));
     expect(tiles.map(t => t[0])).toEqual(["joystick", "throttle", "pedals", "keyboard", "mouse", "controller"]);
     for (const t of tiles.slice(1)) expect(t[1], t[0] + " icon").toBeGreaterThan(0);   // the Joystick tile carries its 1 / 2 count instead
-    expect(await page.evaluate(() => document.activeElement === document.querySelector("#welcome-presets button"))).toBe(true);
+    expect(await page.evaluate(() => document.activeElement.id)).toBe("welcome-binds-go");   // the easiest way in is first (AdobeWan, 2026-12-22)
     await app.pickInputs("hosas", { pedals: true });
     await expect(page.locator("#welcome")).not.toHaveClass(/open/);
     expect(await page.evaluate(() => profile.widgets.map(w => w.label))).toEqual(["Strafe", "Throttle", "Roll", "Pedals", "Pitch / Yaw"]);
