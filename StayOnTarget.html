@@ -517,18 +517,24 @@ html { font-size: 16px; }   /* set from JS: grows with the viewport so 4K stays 
 body.editing #ui { display: block; }
 body.panel-hidden #panel { display: none; }
 /* Layers: every widget by its name, front-most on top, a group's widgets indented under it (left side, like Figma).
-   A drawer on the left edge, 256 px wide, from under the toolbar to the bottom (design spec, 2026-12-18); its 24 x 96
+   A drawer on the left edge, 256 px wide, under the toolbar, as tall as what it lists (AdobeWan, 2026-12-22: "does not
+   need to go all the way down to the bottom"); only when the screen is too short does the list scroll. Its 24 x 96
    handle opens and closes it (Shift+L), and closed only the handle shows. P still hides the right panel. */
-#layers { position: fixed; left: 0; top: 4.5rem; bottom: 0; width: 16rem; box-sizing: border-box; overflow-y: auto; z-index: 20; padding: var(--vg-space-3);
-  border-radius: 0 var(--vg-radius-md) 0 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); transition: transform 160ms ease; }
+#layers { position: fixed; left: 0; top: 4.5rem; min-height: 8rem; max-height: calc(100vh - 4.5rem - var(--vg-space-3)); width: 16rem; box-sizing: border-box; overflow-y: auto; z-index: 20; padding: var(--vg-space-3);
+  display: flex; flex-direction: column;
+  border-radius: 0 var(--vg-radius-md) var(--vg-radius-md) 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); transition: transform 160ms ease; }
 body.layers-closed #layers { transform: translateX(-100%); visibility: hidden; transition: transform 160ms ease, visibility 0s 160ms; }
-#layers-handle { position: fixed; left: 16rem; top: calc(50% + 2.25rem - 3rem); width: var(--vg-space-6); height: 6rem; padding: 0; z-index: 21; border-radius: 0 var(--vg-radius-sm) var(--vg-radius-sm) 0;
+#layers > * { flex: none; }
+#layers > [role=listbox] { flex: 0 1 auto; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; }
+#layers[hidden] { display: none; }
+#layers-handle { position: fixed; left: 16rem; top: 5.5rem; width: var(--vg-space-6); height: 6rem; padding: 0; z-index: 21; border-radius: 0 var(--vg-radius-sm) var(--vg-radius-sm) 0;
   display: grid; place-items: center; transition: left 160ms ease; }
 #layers-handle svg { width: var(--vg-space-4); height: var(--vg-space-4); stroke: currentColor; fill: none; stroke-width: 1.8; transition: transform 160ms ease; }
 body.layers-closed #layers-handle { left: 0; }
 body.layers-closed #layers-handle svg { transform: rotate(180deg); }
 body:not(.editing) #layers, body.zone-draw #layers, body:not(.editing) #layers-handle, body.zone-draw #layers-handle, #layers[hidden] + #layers-handle { display: none; }
-#layers .look { display: grid; gap: var(--vg-space-1); margin: var(--vg-space-1) 0 var(--vg-space-2) var(--vg-space-6); }
+#layers .look { display: grid; gap: var(--vg-space-2); margin: 0 0 var(--vg-space-4); }
+#layers .look h3 { margin: 0; }
 #layers .look .segs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-1); }
 #layers .look button { padding: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #layers .look button[aria-pressed=true] { border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
@@ -1102,7 +1108,7 @@ body.panel-hidden #coach::after { display: none; }
    layout in the look being chosen. Clicks outside the window do nothing while it is open. */
 #ships.side { justify-content: flex-start; background: transparent; }
 #ships.side .dialog { width: 20rem; margin-left: var(--vg-space-4); max-height: calc(100vh - 8rem); }
-/* Beside the Layers drawer, not over it: the drawer is where the Look lives after placing. */
+/* Beside the left drawer, not over it: the drawer is where Display Style lives after placing. */
 body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--vg-space-4)); }
 #ships.side .looks { grid-template-columns: 1fr; gap: var(--vg-space-2); }
 #ships.side .looks svg { display: none; }
@@ -1119,7 +1125,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #ships .foot .btns { display: flex; gap: var(--vg-space-2); }
 #ships [data-ships=next] kbd { margin-left: var(--vg-space-1); background: transparent; color: inherit; border-color: currentColor; opacity: 0.8; }
 #ships .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-4); color: var(--vg-text-2); font-size: var(--vg-text-sm); }
-/* The Look switch on the ship's group in Layers, and the Advanced HUD do / don't for Minimalist */
+/* The look switch, and the Advanced HUD do / don't for Minimalist */
 #theme-win .tw-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-1); }
 #theme-win .tw-looks button { padding: var(--vg-space-1) var(--vg-space-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #theme-win .tw-looks button[aria-pressed=true] { border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
@@ -1417,9 +1423,9 @@ input[type=search]::placeholder { font-family: var(--vg-font-label); font-weight
 .dev-meter, #panel .review-list .meter { border-radius: 0; background: var(--vg-meter-track); }
 .dev-meter i { background: var(--vg-meter-fill); box-shadow: var(--vg-shadow-glow); }
 /* Scrollbars: square, the accent at an alpha. */
-#panel::-webkit-scrollbar, .dialog.pinned > .mid::-webkit-scrollbar { width: 8px; }
-#panel::-webkit-scrollbar-track, .dialog.pinned > .mid::-webkit-scrollbar-track { background: var(--vg-surface-ink-1); }
-#panel::-webkit-scrollbar-thumb, .dialog.pinned > .mid::-webkit-scrollbar-thumb { border: 0; border-radius: 0; background: var(--vg-line-strong); background-clip: border-box; }
+#panel::-webkit-scrollbar, #layers ::-webkit-scrollbar, .dialog.pinned > .mid::-webkit-scrollbar { width: 8px; }
+#panel::-webkit-scrollbar-track, #layers ::-webkit-scrollbar-track, .dialog.pinned > .mid::-webkit-scrollbar-track { background: var(--vg-surface-ink-1); }
+#panel::-webkit-scrollbar-thumb, #layers ::-webkit-scrollbar-thumb, .dialog.pinned > .mid::-webkit-scrollbar-thumb { border: 0; border-radius: 0; background: var(--vg-line-strong); background-clip: border-box; }
 #panel::-webkit-scrollbar-thumb:hover, .dialog.pinned > .mid::-webkit-scrollbar-thumb:hover { background: var(--vg-accent-default); }
 /* Chips and pills go square with the cut. */
 #preview-chip, #preview-chip.min:not(:hover):not(:focus-within), #fab-menu button span { border-radius: 0; }
@@ -1503,6 +1509,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
         <div><dt><kbd>A</kbd></dt><dd>+ Add: add a widget</dd></div>
         <div><dt><kbd>P</kbd></dt><dd>Hide or show the side panel and Layers</dd></div>
         <div><dt><kbd>T</kbd></dt><dd>Open or close the Theme window</dd></div>
+        <div><dt><kbd>X</kbd></dt><dd>Swap a ship layout between Instrument Panel and Projection</dd></div>
         <div><dt><kbd>H</kbd> / <kbd>R</kbd></dt><dd>Show / reset the session heatmap</dd></div>
         <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Undo / redo</dd></div>
         <div><dt><kbd>Ctrl</kbd>+<kbd>A</kbd> / <kbd>Ctrl</kbd>+<kbd>D</kbd></dt><dd>Select all / duplicate</dd></div>
@@ -2887,7 +2894,7 @@ const PRESET_SUBTLE = { stick: { box: 72 }, throttle: { bw: 12, bh: 72, cd: 40 }
 // Only ships whose name was read from the game's own ship menu, or given by AdobeWan (Sabre Raven EX, Perseus), are here.
 // The home screen's Ship Layouts take the place of the old Cockpit Layouts (AdobeWan, 2026-12-17: "Start with a ship
 // layout"). Its button opens the one Ships window, the same list as Ship Layouts on the toolbar (S).
-const SHIPS_HINT = "Star Citizen cockpits, by maker. Each places its widgets around that ship's own screens, in its maker's colors and border. Switch its Look (Projection, Panel, Minimalist) on the ship's group in Layers.";
+const SHIPS_HINT = "Star Citizen cockpits, by maker. Each places its widgets around that ship's own screens, in its maker's colors and border. Display Style, on the left, switches between Instrument Panel, Projection and Minimalist.";
 // The formation (AdobeWan, 2026-12-15): a tight group read top to bottom: the Roll arc centered, the Strafe and
 // Pitch / Yaw sticks side by side, the Throttle bar centered under them, FORM_GAP between the input areas (the arc,
 // the grids, the bar), not between the boxes round them. Names are hidden so the group gives viewers the pilot's
@@ -2954,7 +2961,7 @@ const LOOK_IDS = ["panel", "minimal", "proj"];
 const LOOK_NAMES = { panel: "Instrument Panel", minimal: "Minimalist", proj: "Projection" };
 // The look a ship layout starts in. Instrument Panel since AdobeWan, 2026-12-19: with head tracking the cockpit moves
 // and Projection's widgets stay put, so they drift off their emitters (Projection was the default from 2026-12-17).
-// The Look switch on the ship's group in Layers changes it.
+// Display Style, at the top of the left panel, changes it.
 const SHIP_LOOK_DEFAULT = "panel";
 const MIN_STICK = 80, MIN_SPREAD = 180;   // Minimalist: stick size, and each stick's center this far either side of the crosshair
 // The three arrangements of the ship layouts spec (2026-12-18), on the 1920 x 1080 baseline, 8 px between widgets:
@@ -3208,7 +3215,7 @@ function shipLookWidgets(pr, look) {
     plate("thr", { type: "axis", label: "THR", orient: "h", dims: { bw: mini ? 4 : 8, bh: T.g } }, "t")
   ];
 }
-// The Look switch (on the ship's group in Layers): the active ship layout's widgets in another look. Each widget of the new look takes
+// The Look switch (Display Style, at the top of the left panel): the active ship layout's widgets in another look. Each widget of the new look takes
 // the binding of the one doing the same job (Strafe, Pitch / Yaw, Roll, Throttle), so nothing has to be bound again.
 // The pilot's own changes to the old widgets don't carry over; Undo puts them back.
 const shipOf = e => e && e.preset && ALL_SHIP_TEMPLATES.find(t => t.id === e.preset) || null;
@@ -3229,19 +3236,55 @@ function movedLookWidgets(pr, look) {
   const tpl = shipLookWidgets(pr, look), want = lookRoles(tpl), have = lookRoles(profile.widgets);
   return LOOK_ROLES.filter(k => { const w = have[k], t = want[k]; if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) > 4 || Math.abs(w.y - p.y) > 4; }).map(k => have[k]);
 }
-// Switches a ship profile to another look. The look's four widgets are rebuilt (bindings carried over); every other
+// Instrument Panel and Projection put the same widgets in the same boxes and differ only in light: glass, border light,
+// tilt and Projector. So a swap between them changes only that and touches nothing else (AdobeWan, 2026-12-22: "need to
+// be able to swap between instrument panels and projections more easily"): spots, sizes, colors, names, bindings and
+// removed widgets stay as the pilot left them, and there is nothing to ask. A glass or border opacity the pilot set stays too.
+const swapsInPlace = (a, b) => a !== b && [a || "panel", b].every(k => k === "panel" || k === "proj");
+function relightShipLook(e, pr, look) {
+  const was = lookRoles(shipLookWidgets(pr, e.look || "panel")), now = lookRoles(shipLookWidgets(pr, look)), have = lookRoles(profile.widgets);
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), ks = LOOK_ROLES.filter(k => have[k]);
+  const put = (o, from, to, f, mine) => {
+    if (same(from[f], to[f]) || (mine && !same(o[f], from[f]))) return;
+    if (to[f] === undefined) delete o[f]; else o[f] = JSON.parse(JSON.stringify(to[f]));
+  };
+  for (const k of ks) {
+    const w = have[k], a = was[k], b = now[k];
+    put(w, a, b, "bgAlpha", true); put(w, a, b, "persp"); put(w, a, b, "holo");
+    if (w.frame && a.frame && b.frame) { put(w.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(w.frame, a.frame, b.frame, f); }
+  }
+  e.look = look;
+  refreshWidgets(ks.map(k => have[k]));
+  // The rays start at the ship's emitter. A widget the pilot moved carries its light with it, as when it is dragged.
+  for (const k of ks) {
+    const w = have[k], aim = now[k]._aim; if (!aim) continue;
+    const p = lookSpot(w, now[k]._b);
+    aimBaseAt(w, cockpitX(aim.x / DESIGN_W) + w.x - p.x, cockpitY(aim.y / DESIGN_H) + w.y - p.y);
+  }
+  saveStep(); renderPanel(); syncSelectionClasses(); if (themeWin.open) renderThemeWin();
+  toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}. X swaps back.`);
+  return true;
+}
+// X: between Instrument Panel and Projection (from Minimalist, to Instrument Panel). The Display Style buttons do the same.
+function swapShipLook() {
+  const e = activeLayout();
+  if (!shipOf(e)) return toast("X swaps a ship layout between Instrument Panel and Projection. Pick your ship with Ship Layouts (S) first.");
+  Promise.resolve(setShipLook((e.look || "panel") === "panel" ? "proj" : "panel")).then(() => renderLayers());
+}
+// Switches a ship profile to another look. To or from Minimalist, the look's four widgets are rebuilt (bindings carried over); every other
 // widget stays where it is. If the pilot moved any of the four, it asks before putting them back (Undo restores too).
-function setShipLook(look, { force = false } = {}) {
+function setShipLook(look, { force = false, keep = !force } = {}) {
   const e = activeLayout(), pr = shipOf(e); if (!pr || !LOOK_IDS.includes(look)) return false;
+  if (!force && swapsInPlace(e.look, look)) return relightShipLook(e, pr, look);
   if (!force) {
     const moved = movedLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel");
     if (moved.length) return confirmDialog({ title: "Switch to " + LOOK_NAMES[look] + "?",
       body: `${listWords(moved.map(w => w.label || "A widget"))} ${moved.length > 1 ? "have" : "has"} moved from where this look put ${moved.length > 1 ? "them" : "it"}. ${LOOK_NAMES[look]} puts the look's four widgets in its own spots. Widgets you added stay where they are. Undo brings your positions back.`,
-      ok: "Switch Look", danger: false }).then(yes => yes ? setShipLook(look, { force: true }) : false);
+      ok: "Switch Look", danger: false }).then(yes => yes ? setShipLook(look, { force: true, keep: true }) : false);
   }
   const old = lookRoles(profile.widgets), olds = LOOK_ROLES.map(k => old[k]).filter(Boolean);
   const extras = profile.widgets.filter(w => !olds.includes(w));
-  buildShipLook(pr, look, extras, old);
+  buildShipLook(pr, look, extras, old, keep ? lookRoles(shipLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel")) : null);
   e.look = look;
   saveStep(); renderPanel(); if (themeWin.open) renderThemeWin();
   const kept = extras.length ? ` Your ${extras.length} other widget${extras.length > 1 ? "s stay" : " stays"} where ${extras.length > 1 ? "they are" : "it is"}.` : "";
@@ -3278,12 +3321,18 @@ const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => reset
 // 2026-12-17: "put all the widgets into a Group named after the ship"). Projection aims each Projector at the ship's
 // emitter once the widgets are on screen.
 const shipShort = pr => shipLabel(pr).replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
-function buildShipLook(pr, look, extras = [], old = {}) {
-  const ws = shipLookWidgets(pr, look), boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
+// was (a Display Style switch): the old look's template by job. A name, color or label switch the pilot changed from it
+// carries over, and a widget the pilot removed stays removed.
+const LOOK_KEEPS = ["label", "accent", "text", "bg", "theme", "showTitle", "showValues", "showAxisLabels"];
+function buildShipLook(pr, look, extras = [], old = {}, was = null) {
+  const all = shipLookWidgets(pr, look), jobs = lookRoles(all), ws = was ? all.filter(w => LOOK_ROLES.some(k => jobs[k] === w && old[k])) : all, boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
   for (const w of ws) { delete w._b; delete w._aim; }
   const fresh = ws.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) }));
   const now = lookRoles(fresh);
-  for (const k of LOOK_ROLES) if (old[k] && now[k]) copyBinding(old[k], now[k]);
+  for (const k of LOOK_ROLES) if (old[k] && now[k]) {
+    copyBinding(old[k], now[k]);
+    if (was && was[k] && old[k].type === was[k].type) for (const f of LOOK_KEEPS) if (old[k][f] !== undefined && old[k][f] !== was[k][f]) now[k][f] = old[k][f];
+  }
   // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
   const g = LOOK_ROLES.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
   const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
@@ -6177,8 +6226,8 @@ function renderLayers() {
   const box = $("#layers"); if (!box) return;
   if (box.querySelector("input")) return;   // a name is being typed
   box.hidden = !editing || !profile.widgets.length; if (box.hidden) { box.innerHTML = ""; return; }
-  const st = box.scrollTop, icons = Object.fromEntries(ADD_ITEMS.map(i => [i.key, i.icon]));
-  box.innerHTML = ""; box.append(el("h3", { id: "layers-title" }, "Layers"));
+  const st = (box.querySelector("[role=listbox]") || box).scrollTop, icons = Object.fromEntries(ADD_ITEMS.map(i => [i.key, i.icon]));
+  box.innerHTML = ""; box.append(...[displayStyle(), el("h3", { id: "layers-title" }, "Layers")].filter(Boolean));
   const list = el("div", { role: "listbox", "aria-labelledby": "layers-title", "aria-multiselectable": "true" });
   for (const r of layerList()) {
     if (r.group) {
@@ -6186,8 +6235,6 @@ function renderLayers() {
       list.append(el("div", { class: "lrow group" + (all ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
         el("span", { class: "caret", "data-fold": r.group, title: open ? "Fold this group" : "Unfold this group", "aria-hidden": "true" }, open ? "▾" : "▸"),
         el("span", { class: "nm" }, groupName(r.group, r.ms.length)), tobind(r.ms)));
-      const look = shipLookRow(r);
-      if (look) list.append(look);
       continue;
     }
     const w = r.w, state = layerState(w), name = w.label || TYPES[w.type]?.name || w.type;
@@ -6196,17 +6243,18 @@ function renderLayers() {
       el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 24 24">${icons[w.type] || icons.label}</svg>` }),
       el("span", { class: "nm" }, name), state ? el("i", { class: "dot " + state }) : null));
   }
-  box.append(list); box.scrollTop = st;
+  box.append(list); list.scrollTop = st;
 }
-// Look lives on the ship's group in Layers (design spec, 2026-12-18): Projection, Instrument Panel, Minimalist, and one
-// line naming what the look sets. Only on the group the active ship layout built.
-function shipLookRow(r) {
-  const e = activeLayout(), pr = shipOf(e), f = lookRoles(profile.widgets).flight;
-  if (!pr || !f || f.group !== r.group) return null;
+// Display Style, at the top of the left panel (AdobeWan, 2026-12-22: "add a lightweight way to switch between Instrument
+// Panel, Projections, and Minimalist. Something like "Display Style" on the left hand panel"). It is the one visible
+// switch: it took the place of the Look buttons on the ship's group in Layers. Shown while a ship layout is on screen.
+function displayStyle() {
+  const e = activeLayout(), pr = shipOf(e), f = lookRoles(profile.widgets);
+  if (!pr || !LOOK_ROLES.some(k => f[k])) return null;
   const look = LOOK_IDS.includes(e.look) ? e.look : "panel";
-  return el("div", { class: "look", role: "group", "aria-label": "Look for the " + groupName(r.group, r.ms.length) },
-    el("div", { class: "segs" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look-set": k, "aria-pressed": String(look === k), title: LOOK_TIPS[k] }, k === "panel" ? "Panel" : LOOK_NAMES[k]))),
-    el("p", {}, LOOK_SETS[look]), look === "proj" ? el("p", {}, PROJ_NOTE) : null, look === "minimal" ? hudDoDont() : null);
+  return el("div", { class: "look", role: "group", "aria-labelledby": "look-title" }, el("h3", { id: "look-title" }, "Display Style"),
+    el("div", { class: "segs" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look-set": k, "aria-pressed": String(look === k), title: LOOK_TIPS[k] + (k === "minimal" ? "" : ". X swaps Instrument Panel and Projection") }, LOOK_NAMES[k]))),
+    look === "proj" ? el("p", {}, PROJ_NOTE) : null, look === "minimal" ? hudDoDont() : null);
 }
 // The drawer opens and closes with its handle or Shift+L, and remembers which.
 const LAYERS_KEY = "joi.layersClosed";
@@ -6258,7 +6306,11 @@ function restack(front) {
   const box = $("#layers");
   box.addEventListener("click", e => {
     const ls = e.target.closest("[data-look-set]");
-    if (ls) { const k = ls.dataset.lookSet; if (k !== activeLayout().look) Promise.resolve(setShipLook(k)).then(() => renderLayers()); return; }
+    if (ls) {
+      const k = ls.dataset.lookSet, byKey = ls.matches(":focus-visible");   // the list is redrawn: a keyboard user stays on the button
+      if (k !== activeLayout().look) Promise.resolve(setShipLook(k)).then(() => { renderLayers(); if (byKey) box.querySelector(`[data-look-set="${k}"]`)?.focus(); });
+      return;
+    }
     const fold = e.target.closest("[data-fold]");
     if (fold) { const g = fold.dataset.fold; if (layersClosed.has(g)) layersClosed.delete(g); else layersClosed.add(g); return renderLayers(); }
     const row = e.target.closest(".lrow"); if (!row || e.target.closest("input")) return;
@@ -6744,6 +6796,7 @@ document.addEventListener("keydown", e => {
   else if (onCanvas && !mod && !e.altKey && k === "t") toggleThemeWin();
   else if (onCanvas && !mod && !e.altKey && k === "v") { setValuesAll(!valuesAllOn()); toast(valuesAllOn() ? "Values shown (V hides them)" : "Values hidden (V shows them)"); }
   else if (onCanvas && !mod && !e.altKey && k === "s") openShips();
+  else if (onCanvas && !mod && !e.altKey && k === "x") { if (!e.repeat) swapShipLook(); }   // the Display Style buttons
   else if (onCanvas && !mod && !e.altKey && e.shiftKey && k === "l") setLayersOpen(document.body.classList.contains("layers-closed"));
   else if (onCanvas && !mod && !e.altKey && k === "l") { if (!IN_GAME) toggleLive(); }   // nor Live View
   else if (onCanvas && !mod && e.key === "?") { e.preventDefault(); openHelp(); }
@@ -7684,7 +7737,7 @@ function renderShips() {
   step.innerHTML = ""; $("#ships-count").textContent = st === "look" ? "Step 2 of " + (placeSteps() ? 3 : 2) : "Step 3 of 3";
   if (st === "look") {
     $("#ships-title").textContent = "Choose a Look for the " + short;
-    $("#ships-lead").textContent = "The cockpit shows each look as you pick it. Each is a set of the widget settings you can change later; Look, on the ship's group in Layers, switches it.";
+    $("#ships-lead").textContent = "The cockpit shows each look as you pick it. Each is a set of the widget settings you can change later; Display Style, on the left, switches it.";
     step.append(el("div", { class: "looks", role: "group", "aria-label": "Look" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look": k, "aria-pressed": String(shipsWiz.look === k) },
       lookPreview(pr, k), el("b", {}, LOOK_NAMES[k], k === SHIP_LOOK_DEFAULT ? el("i", { class: "rec" }, " Recommended") : null), el("span", {}, LOOK_SETS[k])))),
       valuesSwitch("ships"));
@@ -7800,7 +7853,7 @@ function placeMine(pr, look, { keepExtras = false } = {}) {
   if (extras.length && !keepExtras) placeBeside(extras, kept.length ? unionBox(kept) : spot, !kept.length ? "center" : !old.strafe ? "left" : "right");
   useShipShot(pr);
   saveStep(); renderPanel();
-  toast(`Your widgets are in the ${shipLabel(pr)} layout, in ${LOOK_NAMES[look]}. Look, on its group in Layers, switches it.`);
+  toast(`Your widgets are in the ${shipLabel(pr)} layout, in ${LOOK_NAMES[look]}. Display Style, on the left, switches it.`);
 }
 // Moves widgets beside a box as one block. Clusters that sat together (the W A S D keys, the mouse buttons) keep their
 // shape and close up into one row, bottoms level, 16 px apart. The block goes on the side asked ("left", "right" or
@@ -8832,7 +8885,7 @@ function renderThemeWin() {
   const all = themeWin.scope === "all" || !sel.length, ws = all ? inputs : sel, cur = commonTheme(ws);
   body.innerHTML = "";
   const setScope = sc => { themeWin.scope = sc; saveThemeWin(); renderThemeWin(); };
-  // Look left the Theme window for the ship's group in Layers (design spec, 2026-12-18): Theme is colors only.
+  // The look left the Theme window (design spec, 2026-12-18) and is Display Style on the left: Theme is colors only.
   body.append(el("div", { class: "tiles", role: "group", "aria-label": "Apply to" },
     el("button", { type: "button", "data-k": "all", "aria-pressed": String(all), onclick: () => setScope("all") }, "All Widgets"),
     Object.assign(el("button", { type: "button", "data-k": "sel", "aria-pressed": String(!all), title: sel.length ? "Color only the selected widgets" : "Select a widget on the screen to color it alone", onclick: () => setScope("sel") }, `Selected (${sel.length})`), { disabled: !sel.length })));
@@ -9246,7 +9299,7 @@ function renderWiz() {
     const pr = SHIP_TEMPLATES.find(t => t.id === wiz.ship) || ALL_SHIP_TEMPLATES.find(t => t.id === wiz.ship), name = shipLabel(pr);
     head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", `Set Up for Your ${name}`,
       `Star Citizen says you're flying the ${name}, so your bound widgets moved into its layout, in its maker's colors. Each ship you fly from now on loads its own layout by itself.`);
-    b.append(el("p", { class: "hint small", id: "wiz-followed" }, "Change the look on its group in Layers, or pick a different ship any time with Ship Layouts (S). Ctrl+Z puts your widgets back."));
+    b.append(el("p", { class: "hint small", id: "wiz-followed" }, "Change the look with Display Style, on the left, or pick a different ship any time with Ship Layouts (S). Ctrl+Z puts your widgets back."));
     actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
   } else if (wiz.kind === "twin") {
     // Two sticks of one model: the game's file gives both the same id, so one question tells them apart.

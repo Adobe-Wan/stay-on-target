@@ -51,11 +51,12 @@ const VIEWS = {
   // The two windows the ship looks build added (Fable review of PR 52, 2026-12-17): the Ships window (one list of
   // ships, also what Choose Ship opens) and the floating Theme window, whose buttons sit beside the panel's.
   "Ships window open": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#ships-btn"), dialog: "#ships" },
+  "Ship layout with Display Style": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => { addPreset("ship-aegis-gladius"); closeWizard(); setSelection([]); }) },
   "Theme window open": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#theme-btn"), dialog: "#theme-win" }
 };
 // Layers rows count as controls: each selects its own widget, and no button elsewhere may do the same. The stage
 // card on an empty editor and the dialogs' buttons count too (each shows only in the views where it is visible).
-const CONTROLS = "#toolbar button, #panel button, #bg-menu button, #fab-menu button, #layers [role=option], #empty-edit button, #welcome button, #help button, #obs-dlg button, #ships button, #theme-win button";
+const CONTROLS = "#toolbar button, #panel button, #bg-menu button, #fab-menu button, #layers [role=option], #layers button, #empty-edit button, #welcome button, #help button, #obs-dlg button, #ships button, #theme-win button";
 
 // Clicks run this many at a time, each on its own page. A slow or busy machine only makes each one wait longer:
 // every wait below also waits for the page to finish its work and paint twice (settled), so nothing is read early.

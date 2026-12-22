@@ -149,6 +149,8 @@ All from AdobeWan unless marked.
 - **Border Options** is the one control for a widget's border: its color, opacity, weight, style and Position. The old Border color folded into it (it is no longer in Colors). Style tiles are live previews in the widget's current colors. (2026-12-16: "more universal" than Stroke Options; Sides as "live preview tiles in the colors already selected in the UI")
 - Each maker has its own border style, taken from the readouts it projects in its cockpits. When a maker contradicts itself, its **newest** flight-ready ship sets the style; older cockpits keep theirs. (2026-12-16)
 - A group of widgets reads as one **mirrored** set: an asymmetric style puts its heavy side Left on the left widget and Right on the right one. A frame never cuts into a stick's input area. (2026-12-16)
+- **Display Style**, at the top of the left panel in Edit Mode, switches a ship layout between Instrument Panel, Projection and Minimalist. It is the one visible switch and replaced the Look buttons on the ship's group in Layers. (AdobeWan, 2026-12-22: "In Edit Mode, add a lightweight way to switch between Instrument Panel, Projections, and Minimalist. Something like "Display Style" on the left hand panel.")
+- **Switching keeps the pilot's work.** Bindings, names, text and highlight colors, added widgets and removed widgets stay in all three. Instrument Panel and Projection also keep spots and sizes, with no question: only light, glass and tilt change, and **X** swaps the two. Minimalist puts the sticks elsewhere, so it asks before it moves a widget the pilot moved. (AdobeWan, 2026-12-22: "need to be able to swap between instrument panels and projections more easily"; the X key and the details are Claude's.)
 - A widget saved before Border Options has the plain border (All) it always had.
 
 **Lining things up**
@@ -161,6 +163,7 @@ All from AdobeWan unless marked.
 
 **Layers**
 
+- The left panel is as tall as what it lists, not the whole screen; the layer list gets a scroll bar only when the screen is too short for it. (AdobeWan, 2026-12-22)
 - The Layers panel sits on the left and lists every widget, front first, with groups folded open and their members indented. **A layer's name is the widget's Label.** (2026-12-16: "Layer names will be the Labels applied to the widgets.") It replaces the home panel's On Screen list, so there is one list.
 - **Pick** takes a color from the pilot's own cockpit capture (which carries their ReShade look), averaged over a 5 x 5 patch. There is one Pick button. (2026-12-16, AdobeWan's yes to the plan)
 
