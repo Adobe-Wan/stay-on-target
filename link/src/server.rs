@@ -60,13 +60,18 @@ pub fn origin_ok(origin: Option<&str>) -> bool {
     }
 }
 
+/// The connection that carries only the pilot's flight bindings.
+const BINDINGS_PATH: &str = "/bindings";
+
 async fn client(hub: Arc<Hub>, tcp: TcpStream) {
-    if *hub.clients.borrow() >= MAX_CLIENTS {
+    if *hub.clients.borrow() + *hub.binding_clients.borrow() >= MAX_CLIENTS {
         return;
     }
+    let mut bindings = false;
     let check = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
         let origin = req.headers().get("origin").and_then(|v| v.to_str().ok());
         if origin_ok(origin) {
+            bindings = req.uri().path() == BINDINGS_PATH;
             Ok(resp)
         } else {
             let mut e = ErrorResponse::new(Some("Stay On Target Link only talks to the overlay opened from a file.".into()));
@@ -78,11 +83,43 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     cfg.max_message_size = Some(MAX_MESSAGE);
     cfg.max_frame_size = Some(MAX_MESSAGE);
     let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(tcp, check, Some(cfg)).await else { return };
+    if bindings {
+        hub.binding_clients.send_modify(|n| *n += 1);
+        let _ = talk_bindings(&hub, ws).await;
+        hub.binding_clients.send_modify(|n| *n = n.saturating_sub(1));
+        return;
+    }
     hub.clients.send_modify(|n| *n += 1);
     let id = hub.client_id();
     let _ = talk(&hub, ws, id).await;
     hub.set_watch(id, Vec::new());
     hub.clients.send_modify(|n| *n = n.saturating_sub(1));
+}
+
+/// Sends the flight bindings, then again whenever one changes. Nothing the overlay says here does anything but stop it.
+async fn talk_bindings(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>) -> Result<(), ()> {
+    let (mut tx, mut rx) = ws.split();
+    let mut bindings = hub.bindings.subscribe();
+    let send = |v: &Value| Message::Text(v.to_string().into());
+    tx.send(send(&json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "binds": true }))).await.map_err(|_| ())?;
+    let first = bindings.borrow_and_update().clone();
+    if let Some(m) = first {
+        tx.send(send(&m)).await.map_err(|_| ())?;
+    }
+    loop {
+        tokio::select! {
+            m = rx.next() => match m {
+                Some(Ok(Message::Ping(p))) => tx.send(Message::Pong(p)).await.map_err(|_| ())?,
+                Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
+                _ => {}
+            },
+            r = bindings.changed() => {
+                r.map_err(|_| ())?;
+                let m = bindings.borrow_and_update().clone();
+                if let Some(m) = m { tx.send(send(&m)).await.map_err(|_| ())?; }
+            }
+        }
+    }
 }
 
 async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: u64) -> Result<(), ()> {

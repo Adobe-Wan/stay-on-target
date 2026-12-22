@@ -3,12 +3,15 @@
 //! - Reads the game's own telemetry (`TelemetryStream` only; it never triggers a game action) on 127.0.0.1:2942.
 //! - Keeps only the ship and the seat ([`seat::Seat`]) and serves them on a WebSocket on this PC only
 //!   (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
+//! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
+//!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.
 //! - Talks to the game only while an overlay is connected, and sends the overlay a message only when something
 //!   changes, so it idles near zero CPU beside the game.
 //!
 //! This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or
 //! Cloud Imperium Games.
 
+pub mod bindings;
 pub mod keys;
 pub mod passphrase;
 pub mod seat;
@@ -81,6 +84,10 @@ pub struct Hub {
     pub seat: watch::Sender<Option<Seat>>,
     /// How many overlays are connected. The game is read only while this is above zero.
     pub clients: watch::Sender<usize>,
+    /// The bindings message for the overlays that asked for it (`/bindings`), once the controls file was looked for.
+    pub bindings: watch::Sender<Option<serde_json::Value>>,
+    /// How many overlays asked for bindings. The controls file is read only while this is above zero.
+    pub binding_clients: watch::Sender<usize>,
     /// The keys the overlay bound, by action ("show", "load", "pause"), as KeyboardEvent.code names.
     pub keys: Mutex<Vec<(String, String)>>,
     /// Key presses heard, by action, for every connected overlay.
@@ -105,6 +112,8 @@ impl Hub {
             status: watch::channel(Status::Idle).0,
             seat: watch::channel(None).0,
             clients: watch::channel(0).0,
+            bindings: watch::channel(None).0,
+            binding_clients: watch::channel(0).0,
             keys: Mutex::new(Vec::new()),
             key_events: broadcast::channel(16).0,
             watch: Mutex::new(Vec::new()),

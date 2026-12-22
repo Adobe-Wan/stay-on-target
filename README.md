@@ -213,6 +213,19 @@ Telemetry has no head-tracking or camera data, so with head tracking on, the coc
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or Cloud Imperium Games. The Star Citizen SDK parts are used under RSI's developer terms, included in each zip.
 
+## Bindings from Star Citizen
+
+Fly Star Citizen? Stay On Target can take your flight controls from the game, so you don't have to show it each one. It is **optional and off until you press the button.**
+
+1. **OBS version:** run [Stay On Target Link](#download). **In-Game version:** nothing to start, it's built in.
+2. On the welcome, pick **Space Sim**, then press **Use My Star Citizen Bindings**. Already set up? **Profiles → + New From Template** opens the same welcome, and your other profiles stay as they are.
+3. **Check Your Bindings** opens filled in. Move each control once and **Rebind** any row that's wrong.
+
+- **What it reads:** pitch, yaw, roll, strafe left/right, strafe up/down and throttle: which device, which axis, and whether you inverted it. They come from the game's own `actionmaps.xml` on your PC. The file is never changed and nothing leaves your PC.
+- **Changes in the game follow.** Rebind a flight control in Star Citizen and the widget follows. A widget you bound yourself is never changed.
+- **Still asked by hand:** a job on a hat, a button or a second slider, and which stick is which when you fly two of the same model (one question).
+- **Turn it off:** **Settings → Star Citizen Bindings → Follow Changes in the Game**.
+
 ## Feedback and help
 
 - **Something broke, confused you, or could be better?** In the app, open **Help → Send Feedback**. It opens a form on the [Issues tab](https://github.com/Adobe-Wan/stay-on-target/issues/new?template=beta-feedback.yml) with your version filled in. In OBS, it gives you the link to paste into your browser.
@@ -542,8 +555,8 @@ Don't send your `profile.js`, and never use one someone else sent you. It's a pe
 
 ## Privacy
 
-- **Stay On Target for OBS** is one HTML file. It uses no libraries, web fonts, analytics or online services, and it makes no network requests. Its only connections are on your own PC, and only when you turn them on: OBS's WebSocket server for **Capture Cockpit → From OBS**, and Stay On Target Link for **Ship Detection**.
-- **Stay On Target In-Game** and **Stay On Target Link** never connect to the internet. They read your controllers through Windows like any game does. Nothing is injected into Star Citizen, no driver or hook is installed, and the game's memory and files are not read (apart from the telemetry passphrase in your game profile, for Ship Detection). Keys are checked only for the keys your widgets show, and nothing is saved or sent.
+- **Stay On Target for OBS** is one HTML file. It uses no libraries, web fonts, analytics or online services, and it makes no network requests. Its only connections are on your own PC, and only when you turn them on: OBS's WebSocket server for **Capture Cockpit → From OBS**, and Stay On Target Link for **Ship Detection** and **Use My Star Citizen Bindings**.
+- **Stay On Target In-Game** and **Stay On Target Link** never connect to the internet. They read your controllers through Windows like any game does. Nothing is injected into Star Citizen, no driver or hook is installed, and the game's memory and files are not read (apart from two settings files in your game profile, read and never changed: the telemetry passphrase for Ship Detection, and your flight controls if you press Use My Star Citizen Bindings). Keys are checked only for the keys your widgets show, and nothing is saved or sent.
 - Your profiles stay on your PC: in OBS's browser storage, in `%LOCALAPPDATA%\StayOnTarget\InGame` for the In-Game app, and in any `profile.js` or `.json` you save.
 
 ## License and credits

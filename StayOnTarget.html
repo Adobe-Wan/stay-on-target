@@ -1468,6 +1468,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
         <p class="wsub" id="welcome-game-sub">Stay On Target asks only for the controls that kind of game has. Space sims are ready now; the others are on the way.</p>
       </div>
       <div id="welcome-hw" hidden>
+      <div class="go-row" id="welcome-binds"><p class="wsub">Fly Star Citizen? Your flight controls can come straight from the game: no binding one by one. <span id="welcome-binds-status" role="status"></span></p>
+        <button type="button" id="welcome-binds-go">Use My Star Citizen Bindings</button></div>
       <h3 class="wq" id="welcome-hw-title">Select the flight inputs that you use</h3>
       <div class="presets inputs" id="welcome-presets" role="group" aria-labelledby="welcome-hw-title"></div>
       <div class="go-row"><p class="wsub" id="welcome-hw-sub"><span id="welcome-sum" aria-live="polite"></span> <span id="welcome-game-picked" hidden><span id="welcome-game-now"></span> <button type="button" class="text" id="welcome-game-change" title="Pick another kind of game">Change</button></span></p>
@@ -2096,6 +2098,7 @@ function swapTwins(match) {
     w.nth = ((w.nth || 0) + 1) % n;
     const d = twins.find(t => t.nth === w.nth); if (d) w.slot = d.pad.index; else delete w.slot;
   }
+  gameSwapTwins(key, n);
   save(); rebuildAll(); toast("Swapped identical devices");
 }
 
@@ -2211,6 +2214,7 @@ const WIDGET_CHECK = {
   fonts: v => isObj(v) ? pickFields(v, { title: FONT_CHECK, values: FONT_CHECK, labels: FONT_CHECK }) : undefined,
   accent: optHex, text: optHex, bg: optHex, border: optHex, bgAlpha: numRange(0, 100), theme: idText,
   axes: AXIS_MAP, inv: BOOL_MAP, center: CENTER_MAP,
+  game: textMax(200),   // bound from Star Citizen's controls file (gameFill): what was read. A widget bound by hand has none and is never changed by it
   persp: v => isObj(v) ? pickFields(v, PERSP_CHECK) : undefined, proj: v => isObj(v) ? pickFields(v, PROJ_CHECK) : undefined, holo: v => isObj(v) ? pickFields(v, HOLO_CHECK) : undefined,
   fx: v => isObj(v) ? pickFields(v, FX_CHECK) : undefined,
   frame: v => isObj(v) ? pickFields(v, FRAME_CHECK) : undefined,   // Border Options (drawFrame); none: the plain border
@@ -2554,6 +2558,7 @@ function openLayout(id) {
   delete e.settings; delete e.widgets; lib.active = id;
   layoutFor = null; selected.clear(); syncSelectionClasses(); placeResize();
   rebuildAll();
+  gameSync();   // a control changed in the game while another profile was open
 }
 function switchLayout(id) {
   if (id === profile.layouts.active || !profile.layouts.list.some(e => e.id === id)) return;
@@ -2703,7 +2708,7 @@ function regrowInPlace(w, was, now) {
   w.y = Math.round(clamp(w.y, 0, Math.max(0, C.h - now.h)));
   positionWidget(w);
 }
-const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv"];
+const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "game"];
 // Copies one widget's binding onto another doing the same job. A Throttle keeps its axis under "t" and a single axis
 // under "a", so a throttle's binding moved onto a ship layout's THR bar (an axis) is renamed, and back.
 function copyBinding(src, w) {
@@ -2790,7 +2795,8 @@ function setupWords(pr) {
   if (ws.some(w => /^Mouse/.test(w.key || ""))) names.push("mouse buttons");
   return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
 }
-function addPreset(id, { look = SHIP_LOOK_DEFAULT } = {}) {
+// game: fill the widgets from Star Citizen's controls file first (useGameBinds); what it leaves unbound is asked as usual.
+function addPreset(id, { look = SHIP_LOOK_DEFAULT, game = false } = {}) {
   let pr = typeof id === "object" ? id : [...PRESETS, ...ALL_SHIP_TEMPLATES].find(o => o.id === id); if (!pr) return;
   closeWizard();
   // A ship layout brings its own keep-clear zones, so it never takes over a profile whose zones the pilot drew.
@@ -2812,6 +2818,7 @@ function addPreset(id, { look = SHIP_LOOK_DEFAULT } = {}) {
   } else layOutPresetGroups(pr);
   // A first setup (the inputs picked on the welcome, onto an empty profile) ends by asking how to lay it out.
   layoutFork = empty && !pr.ship && !pr.template && editing;
+  if (game) { profile.widgets.slice().forEach(gameFill); rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
   saveStep(); renderPanel();
   const made = (kept ? `Created ${activeLayout().name} with ${kept === 1 ? "1 binding" : kept + " bindings"} from ${fromName}` : `Created ${activeLayout().name}`)
@@ -2821,6 +2828,7 @@ function addPreset(id, { look = SHIP_LOOK_DEFAULT } = {}) {
   // Layers says how many are left to bind.
   if (pr.ship) return;
   if (profile.widgets.some(isUnbound)) startBinding();
+  else if (game) queueDone();   // nothing left to ask: Check Your Bindings
   // Nothing to move, but the keys are Star Citizen's defaults: show what each one does, with Rebind for any the pilot changed.
   else if (editing && profile.widgets.some(w => w.key && w.job)) openReview();
 }
@@ -3975,6 +3983,7 @@ function finishRemap() {
       if (auto && key) w.label = wiz.name;
     } else { w.axes = wiz.axes; w.inv = wiz.inv; w.center = { ...(wiz.center || {}) }; if (!Object.keys(w.center).length) delete w.center; }
     if (wiz.job) w.axisNames = wiz.job;
+    delete w.game;   // bound by hand from here on: the game's controls file never changes it again
     delete w.mouse;   // a device now, not the mouse
     for (const k in w) if (w[k] === undefined) delete w[k];
     const was = boxOf(w);
@@ -4060,6 +4069,7 @@ function wizardTick(pads) {
   const np = $("#wiz-nopad"); if (np) np.hidden = pads.length > 0;
   const now = performance.now();
   if (wiz.kind === "review") return reviewTick(pads);
+  if (wiz.kind === "twin") return gameTwinTick(pads);
   if (wiz.kind === "button" && wiz.stage === "press") return buttonTick(pads, now);
   if (wiz.kind === "button" && wiz.stage === "bcheck") return bcheckTick(pads);
   if (wiz.kind === "device" && wiz.stage === "check") return checkTick(pads, now);
@@ -4232,7 +4242,7 @@ function usePedalMerge() {
     save(); rebuildAll(); toast(said, 5000); return useFound();
   }
   // The bar being bound goes; the Pedals widget is named for the job and reads forward the way the pilot just showed.
-  m.pedals.axisNames = m.job; m.pedals.inv = { ...(m.pedals.inv || {}), r: f.inv };
+  delete m.pedals.game; m.pedals.axisNames = m.job; m.pedals.inv = { ...(m.pedals.inv || {}), r: f.inv };
   const rest = wiz.rest, queued = bindQueue[0] === gone;
   bindQueue = bindQueue.filter(id => id !== gone); bindTotal = Math.max(0, bindTotal - 1);
   save(); rebuildAll(); saveStep();
@@ -4323,7 +4333,12 @@ function sharedAxes() {
   }
   return dup;
 }
+const reviewSeen = pads => profile.widgets.map(w => w.match && twinFor(w, pads) ? 1 : 0).join("");
 function reviewTick(pads) {
+  // A browser lists a controller only once it moves, so bindings read from the game can come before their device: its
+  // row is drawn again when it turns up.
+  if (wiz.seen !== undefined && wiz.seen !== reviewSeen(pads) && profile.widgets.some(w => w.game)) return renderWiz();
+  gameReviewTick(pads);
   for (const row of document.querySelectorAll("#wiz-review [data-rid]")) {
     const w = profile.widgets.find(o => o.id === row.dataset.rid); if (!w) continue;
     const pad = w.mouse ? null : padFor(w, pads), out = row.querySelector(".rv");
@@ -7523,6 +7538,7 @@ function renderWelcomeInputs() {
   if (had) { const b = box.querySelector(had[0] === "n" && had.length === 2 ? `[data-sticks="${had[1]}"]` : `[data-input="${had}"]`); if (b) b.focus(); }
 }
 $("#welcome-go").addEventListener("click", () => { const pr = buildSetup(inputSel); if (!pr) return; welcomeBack = null; closeWelcome(); inputSel = newInputSel(); addPreset(pr); });
+$("#welcome-binds-go").addEventListener("click", () => useGameBinds());
 $("#welcome-game-change").addEventListener("click", () => { gameOpen = true; renderWelcomeGame(); $("#welcome-games button").focus(); });
 function openWelcome(mode = "new") {
   welcomeBack = document.activeElement; gameOpen = false;
@@ -7546,7 +7562,7 @@ function refocus(back) {
 }
 function closeWelcome() {
   const w = $("#welcome"); if (!w.classList.contains("open")) return;
-  w.classList.remove("open");
+  w.classList.remove("open"); gameCancel();
   const back = welcomeBack; welcomeBack = null;
   if (editing) refocus(back);
 }
@@ -9232,10 +9248,17 @@ function renderWiz() {
       `Star Citizen says you're flying the ${name}, so your bound widgets moved into its layout, in its maker's colors. Each ship you fly from now on loads its own layout by itself.`);
     b.append(el("p", { class: "hint small", id: "wiz-followed" }, "Change the look on its group in Layers, or pick a different ship any time with Ship Layouts (S). Ctrl+Z puts your widgets back."));
     actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
+  } else if (wiz.kind === "twin") {
+    // Two sticks of one model: the game's file gives both the same id, so one question tells them apart.
+    const what = Object.keys(gb.jobs).filter(j => gb.jobs[j] && gb.jobs[j].d === wiz.d && gb.jobs[j].i === wiz.i).map(j => GAME_JOBS[j]);
+    head(0, layoutFork || !profile.widgets.length ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", `Move the Stick You Use for ${what.length > 1 ? what.slice(0, -1).join(", ") + " and " + what[what.length - 1] : what[0]}`,
+      "You fly with identical sticks, and Star Citizen's file can't say which is which. Move that one all the way, once. That is the only question.");
+    b.append(el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }), noPad());
+    actions(el("button", { onclick: closeWizard }, "Cancel"), el("button", { onclick: () => gameFinish(), title: "Bind these widgets by moving each control" }, "Bind Them by Hand"));
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
     const anyKey = ws.some(w => w.key), anyPad = ws.some(w => !w.key && !w.mouse);
-    head(0, layoutFork ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", "Check Your Bindings", (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
+    head(0, layoutFork ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", "Check Your Bindings", (ws.some(w => w.game) ? "Read from Star Citizen. " : "") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
       + ": its row shows what the widget reads. Rebind any that are wrong, or that you set differently in the game.");
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
       "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front. To see keys while you fly, turn on Settings \u203a Ship Detection with Stay On Target Link running: it reads just these keys. Sticks, throttles and pedals always show."));
@@ -9247,11 +9270,12 @@ function renderWiz() {
         + (w.type === "button" ? (w.hat != null ? ", hat " + HAT_DIRS[w.hatDir].toLowerCase() : `, button ${(w.button || 0) + 1}`)
           : ", " + Object.entries(w.axes || {}).map(([k, i]) => (readoutNames(w)[k] || k) + " on " + axisDesc(t, i).replace(/ \(.*\)$/, "").toLowerCase()).join(", "));
       list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : isUnbound(w) ? "unbound" : "" },
-        el("b", {}, (w.key && w.job) || w.label || TYPES[w.type]?.name || "Button/Key"), el("small", {}, what), el("span", { class: "rv" }),
+        el("b", {}, (w.key && w.job) || w.label || TYPES[w.type]?.name || "Button/Key"), el("small", {}, what + (w.game ? " \u00b7 from Star Citizen" : "")), el("span", { class: "rv" }),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
         w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, isUnbound(w) ? "Bind" : "Rebind")));
     }
-    b.append(list);
+    wiz.seen = reviewSeen(pads);
+    b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
     if (layoutFork) {
       // First setup is two steps (AdobeWan, 2026-12-20: "Step 1: Bind Your Inputs, Step 2: Look and Feel where those
       // branching paths are chosen from"). Check Your Bindings ends step 1; Next opens Look and Feel.
@@ -10092,6 +10116,7 @@ function renderSettingsPanel(p) {
   // Ship Detection first (AdobeWan, 2026-12-20: at the bottom of Settings it "is going to not be intuitive").
   scope("Star Citizen");
   renderShipDetection(p);
+  if (gameCfg.agreed) renderGameBinds(p);
   scope("Editor");
   const lay = section(p, "Editing", { key: "s-edit" });
   toggleRow(lay, "Center lines", s, "centerLines", applySettings);
@@ -10740,7 +10765,238 @@ function linkStopListen(render = true) { if (linkListen) { linkListen.stop(); li
 function linkSetBind(a, b) {
   linkCfg.binds[a] = b; saveLink(); linkSendKeys(); linkStopListen();
 }
+// ---------- Flight bindings from Star Citizen's controls file ----------
+// AdobeWan, 2026-12-22, about another overlay: it "doesn't need to ask for bindings because it sources them directly
+// from the game bindings. Figure out how we can do this too." Stay On Target Link (or In-Game, with Link built in)
+// reads the six flight jobs from the game's actionmaps.xml and sends only those, on a connection of its own
+// (/bindings), so it works with Ship Detection off and carries nothing about the ship. Opt-in: Use My Star Citizen
+// Bindings on the welcome is the one way in, and says first what is read.
+//
+// A widget filled this way carries w.game, what was read. A later change in the game updates it; a widget the pilot
+// bound by hand has none and is left alone. Whatever the file can't say (a job on a hat, a button or a second slider)
+// is asked by Bind Inputs as always, and Check Your Bindings ends it either way.
+const GAME_BINDS_KEY = "joi.gameBinds";
+const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
+const GAME_REST_MS = 500;
+// twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
+function normalizeGameCfg(raw) {
+  const o = { on: false, agreed: false, twins: {} }; if (!isObj(raw)) return o;
+  o.agreed = raw.agreed === true; o.on = o.agreed && raw.on === true;
+  if (isObj(raw.twins)) for (const [d, m] of Object.entries(raw.twins).slice(0, 8)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
+    o.twins[d] = Object.fromEntries(Object.entries(m).filter(([i, n]) => /^\d{1,2}$/.test(i) && Number.isInteger(n) && n >= 0 && n < 16).slice(0, 16));
+  return o;
+}
+// Only what the page uses, each part checked: a job that isn't exactly right counts as not known, and is asked.
+function normalizeGameJobs(raw) {
+  const out = {};
+  for (const j in GAME_JOBS) {
+    const o = isObj(raw) ? raw[j] : null;
+    out[j] = isObj(o) && typeof o.d === "string" && /^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100 && Number.isInteger(o.a) && o.a >= 0 && o.a < 8
+      ? { d: o.d, i: o.i, a: o.a, v: o.v === true, n: typeof o.n === "string" ? o.n.replace(/[()]/g, "").trim().slice(0, 60) : "" } : null;
+  }
+  return out;
+}
+let gameCfg = normalizeGameCfg(null);
+try { gameCfg = normalizeGameCfg(JSON.parse(localStorage.getItem(GAME_BINDS_KEY) || "null")); } catch (e) {}
+function saveGameCfg() { try { localStorage.setItem(GAME_BINDS_KEY, JSON.stringify(gameCfg)); } catch (e) {} }
+// want: the pilot pressed Use My Star Citizen Bindings and setup goes on by itself as soon as they arrive.
+const gb = { ws: null, status: "off", jobs: null, want: false, retry: 0, retryT: 0 };
+const GAME_STATUS_TEXT = {
+  off: "Off. The bindings you have stay as they are.",
+  looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Start StayOnTarget-Link.exe from your download: this goes on by itself.",
+  old: "Your Stay On Target Link is too old for this. Get the newest download, then start its Link.",
+  reading: "Reading your controls\u2026",
+  ok: "Following your controls in Star Citizen.",
+  missing: "Star Citizen's controls file wasn't found. Start the game once with this open: it goes on by itself.",
+  unreadable: "Star Citizen's controls file couldn't be read. Select your inputs instead.",
+  none: "Star Citizen has no joystick axis set for flying. Select your inputs instead."
+};
+function gameStatus(s) {
+  gb.status = s;
+  const a = $("#welcome-binds-status"), b = $("#game-binds-status");
+  if (a) a.textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : "";
+  if (b) b.textContent = GAME_STATUS_TEXT[s];
+}
+function gameConnect() {
+  clearTimeout(gb.retryT);
+  if (!gameCfg.on || gb.ws) return;
+  let ws;
+  try { ws = new WebSocket(`ws://localhost:${LINK_PORT}/bindings`); } catch (e) { return gameRetry(); }
+  gb.ws = ws;
+  ws.onmessage = ev => { if (gb.ws === ws) gameMessage(ev.data); };
+  ws.onclose = () => { if (gb.ws !== ws) return; gb.ws = null; if (gb.status !== "old") gameStatus("looking"); gameRetry(); };
+  ws.onerror = () => {};   // onclose follows
+}
+// 1 s, 2 s, 4 s ... 30 s while Link isn't running; every 2 s at most while the pilot waits for it on the welcome.
+function gameRetry() {
+  clearTimeout(gb.retryT);
+  if (gameCfg.on) gb.retryT = setTimeout(gameConnect, Math.min(gb.want ? 2000 : 30000, 1000 * 2 ** Math.min(gb.retry++, 5)));
+}
+function gameDisconnect() {
+  clearTimeout(gb.retryT);
+  const ws = gb.ws; gb.ws = null; gb.jobs = null; gb.want = false;
+  if (ws) { try { ws.close(); } catch (e) {} }
+  gameStatus("off");
+}
+function gameMessage(text) {
+  if (typeof text !== "string" || text.length > 4096) return;
+  let m; try { m = JSON.parse(text); } catch (e) { return; }
+  if (!isObj(m)) return;
+  if (m.t === "hello") {
+    // A Link from before this ignores the address and would send ship and seat: nothing here reads those, so hang up.
+    if (m.v !== LINK_PROTO || m.binds !== true) { gameStatus("old"); try { gb.ws.close(); } catch (e) {} return; }
+    gb.retry = 0; gameStatus("reading");
+  } else if (m.t === "binds" && gb.status !== "old") {
+    if (m.s !== "ok") return gameStatus(m.s === "missing" ? "missing" : "unreadable");
+    gb.jobs = normalizeGameJobs(m.jobs);
+    gameStatus("ok");
+    if (gb.want) gameBuild(); else if (gameSync()) save();
+  }
+}
+// The welcome's button. Says what is read the first time, then sets up as soon as the bindings are here.
+async function useGameBinds() {
+  if (!gameCfg.agreed) {
+    const ok = await confirmDialog({ title: "Read Your Star Citizen Bindings?", danger: false, ok: "Read My Bindings",
+      body: `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link, a small tray app from your download,"} reads one of the game's own settings files on this PC (actionmaps.xml) and takes only your flight controls from it: `
+        + "which stick or pedal flies pitch, yaw, roll, strafe and throttle, and which way. Changes you make in the game's controls menu follow. "
+        + "Nothing leaves your PC, and the game's files are never changed. Turn it off at any time in Settings \u203a Star Citizen Bindings. "
+        + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
+    if (!ok) return;
+    gameCfg.agreed = true;
+  }
+  gameCfg.on = gb.want = true; gb.retry = 0; saveGameCfg();
+  if (gb.jobs && gb.status === "ok") return gameBuild();
+  if (gb.ws) return gameStatus(gb.status);
+  gameStatus("looking"); gameConnect();
+}
+// The welcome closed while waiting: nothing sets itself up later, and nothing keeps looking for Link in vain.
+function gameCancel() {
+  if (!gb.want) return;
+  gb.want = false;
+  if (!profile.widgets.some(w => w.game)) { gameCfg.on = false; saveGameCfg(); gameDisconnect(); }
+}
+function gameBuild() {
+  if (!Object.values(gb.jobs).some(Boolean)) { gb.want = false; return gameStatus("none"); }
+  gb.want = false; gameCfg.twins = {};
+  welcomeBack = null; closeWelcome();
+  gameAskTwin();
+}
+const gameNumbers = d => [...new Set(Object.values(gb.jobs).filter(o => o && o.d === d).map(o => o.i))].sort((a, b) => a - b);
+// Sticks of one model still to tell apart, one question at a time; the last one left needs no question.
+function gameAskTwin() {
+  for (const d of new Set(Object.values(gb.jobs).filter(Boolean).map(o => o.d))) {
+    const nums = gameNumbers(d), n = Math.max(nums.length, connectedPads().filter(p => p.key === d).length); if (n < 2) continue;
+    const m = gameCfg.twins[d] = gameCfg.twins[d] || {}, left = nums.filter(i => m[i] == null); if (!left.length) continue;
+    const free = Array.from({ length: n }, (_, k) => k).filter(k => !Object.values(m).includes(k));
+    if (left.length === 1 && free.length === 1) { m[left[0]] = free[0]; continue; }
+    noteWizOpener(); wiz = { kind: "twin", d, i: left[0], axes: {} }; return renderWiz();
+  }
+  gameFinish();
+}
+// The question's answer: the one stick of that model that moved past halfway and stayed there for 3 frames.
+function gameTwinTick(pads) {
+  const all = pads.filter(p => p.key === wiz.d), taken = Object.values(gameCfg.twins[wiz.d] || {});
+  wizHint(all.length > 1 ? "" : "Move each of the two sticks once: a browser lists a stick only after it has moved.");
+  if (all.length < 2) return;
+  for (const p of all) {
+    const st = wiz.axes[p.nth] = wiz.axes[p.nth] || { rest: Array.from(p.pad.axes), hits: 0 };
+    const far = p.pad.axes.some((v, i) => Math.abs(v) <= DET.HAT && Math.abs(st.rest[i]) <= DET.HAT && Math.abs(v - st.rest[i]) >= DET.ARM);
+    st.hits = far ? st.hits + 1 : 0;
+    if (st.hits >= DET.FRAMES && !taken.includes(p.nth)) { gameCfg.twins[wiz.d][wiz.i] = p.nth; return gameAskTwin(); }
+  }
+}
+function gameFinish() {
+  saveGameCfg();
+  addPreset({ ...PRESETS.find(o => o.id === "hosas"), name: "Star Citizen Bindings" }, { game: true });
+}
+function gameSwapTwins(key, n) {
+  const m = gameCfg.twins[key]; if (!m) return;
+  for (const i in m) m[i] = (m[i] + 1) % n;
+  saveGameCfg();
+}
+// The controller a job is on, or null when it can't be told: twins the pilot hasn't told apart, an axis the
+// controller doesn't have, or one the browser renumbers as a gamepad. A device that hasn't shown up yet is fine: its
+// USB id is known, and the widget finds it when it does.
+function gameDevice(o) {
+  const pads = connectedPads().filter(p => p.key === o.d), twins = pads.length > 1 || gameNumbers(o.d).length > 1;
+  const nth = twins ? (gameCfg.twins[o.d] || {})[o.i] : 0; if (nth == null) return null;
+  const p = pads.find(q => q.nth === nth), [vid, pid] = o.d.split(":");
+  if (p && (p.pad.mapping === "standard" || o.a >= p.pad.axes.length)) return null;
+  return { id: p ? p.id : `${o.n || "Controller"} (Vendor: ${vid} Product: ${pid})`, key: o.d, nth, pad: { index: p ? p.pad.index : undefined } };
+}
+// The flight jobs a widget shows, by axis key. Pedals are left out: they are asked what they do, toe brakes and all.
+function gameKeys(w) {
+  if (w.type === "stick") return Object.entries(STICK_JOB_KEYS[w.axisNames] || {});
+  if (w.type === "throttle") return [["t", "fwd"]];
+  if (w.type !== "axis") return [];
+  const j = isFwdControl(w) ? "fwd" : jobOf(w, "a"); return j ? [["a", j]] : [];
+}
+// Binds a widget from the game's file. False when nothing changed, or when any of its jobs can't be told.
+// A positive reading is right, up, nose up or forward, as Bind Inputs has it: that is the game's own positive
+// direction for a stick axis, and its Invert setting turns it round.
+function gameFill(w) {
+  if (!gb.jobs || (wiz && wiz.remap === w.id)) return false;
+  const got = gameKeys(w).map(([k, j]) => { const o = gb.jobs[j], dev = o && gameDevice(o); return dev ? { k, o, dev, sig: `${j}=${o.d}#${dev.nth}/${o.a}${o.v ? "-" : "+"}` } : null; });
+  if (!got.length || got.some(g => !g)) return false;
+  const sig = got.map(g => g.sig).join(";"); if (w.game === sig) return false;
+  const [first, second] = got, other = second && !sameDev(first.dev, second.dev) ? second : null, mine = other ? [first] : got;
+  const same = !other && w.match && devKey(w.match) === first.dev.key && (w.nth || 0) === first.dev.nth && mine.every(g => w.axes[g.k] === g.o.a);
+  Object.assign(w, { match: first.dev.id, nth: first.dev.nth, slot: first.dev.pad.index, axes: {}, inv: {}, game: sig });
+  if (!same) delete w.center;   // measured on another control
+  if (w.slot == null) delete w.slot;
+  delete w.mouse;
+  for (const g of mine) { w.axes[g.k] = g.o.a; w.inv[g.k] = g.o.v; }
+  if (other) {   // pitch on a stick and yaw on the pedals: two widgets, as when bound by hand
+    splitStick(w, { key: other.k, i: other.o.a, inv: other.o.v, dev: other.dev });
+    const twin = profile.widgets[profile.widgets.indexOf(w) + 1];
+    w.game = first.sig; twin.game = other.sig; if (twin.slot == null) delete twin.slot;
+  }
+  return true;
+}
+// Brings the profile on screen up to date with the game. True when a widget changed.
+function gameSync() {
+  if (!gameCfg.on || !gb.jobs) return false;
+  const n = profile.widgets.filter(w => w.game).filter(gameFill).length; if (!n) return false;
+  rebuildAll();
+  if (wiz && wiz.kind === "review") renderWiz();
+  if (editing) toast("Your controls changed in Star Citizen: the overlay follows");
+  return true;
+}
+// While Check Your Bindings is open. A stick that rests off the middle reads that as 0%, as Bind Inputs measures it
+// (browsers skip the calibration Windows and the game use): once moved, wherever it comes to lie still is its rest.
+// The throttle is left out, because a lever stays where it is put.
+function gameReviewTick(pads) {
+  const now = performance.now(), all = wiz.rests = wiz.rests || {}; let changed = false;
+  for (const w of profile.widgets) {
+    const pad = w.game && padFor(w, pads); if (!pad) continue;
+    for (const [k, j] of gameKeys(w)) {
+      const x = w.axes[k] == null || j === "fwd" ? null : axisValue(pad, w.axes[k]); if (x == null) continue;
+      const s = all[w.id + k] = all[w.id + k] || { v: x, t: now, lo: x, hi: x };
+      s.lo = Math.min(s.lo, x); s.hi = Math.max(s.hi, x);
+      if (Math.abs(x - s.v) > 0.02) { s.v = x; s.t = now; continue; }
+      if (now - s.t < GAME_REST_MS || s.hi - s.lo < DET.ARM || Math.abs(x) >= DET.ARM) continue;
+      const c = Math.abs(x) >= 0.05 ? Math.round(x * 1000) / 1000 : null, had = w.center && w.center[k];
+      if (c == null ? had == null : had != null && Math.abs(had - c) <= 0.02) continue;
+      w.center = { ...(w.center || {}) }; if (c == null) delete w.center[k]; else w.center[k] = c;
+      if (!Object.keys(w.center).length) delete w.center;
+      changed = true;
+    }
+  }
+  if (changed) save();
+  const lost = !IN_GAME && pads.length >= PAD_SLOTS && profile.widgets.find(w => w.game && !twinFor(w, pads)), note = $("#wiz-slots");
+  if (note) { note.hidden = !lost; if (lost) note.textContent = `OBS and browsers show four controllers at most, and ${prettyName(lost.match)} isn't one of them. Unplug a controller you don't fly with, then move this one.`; }
+}
+// Settings › Star Citizen Bindings: the off switch, and what is being read. Shows once the pilot has used it.
+function renderGameBinds(p) {
+  const sec = section(p, "Star Citizen Bindings", { key: "s-binds", open: false, summary: gameCfg.on ? "On" : "Off" });
+  toggleRow(sec, "Follow Changes in the Game", gameCfg, "on", () => { saveGameCfg(); if (gameCfg.on) { gb.retry = 0; gameStatus("looking"); gameConnect(); } else gameDisconnect(); renderPanel(); },
+    "When you change a flight control in Star Citizen, the widgets that were bound from the game change too. Widgets you bound yourself never do.");
+  sec.append(el("div", { class: "hint small", id: "game-binds-status", role: "status" }, GAME_STATUS_TEXT[gb.status]),
+    el("div", { class: "hint small" }, "Only your flight controls are read, from the game's settings file on this PC. Nothing leaves your PC, and the game's files are never changed."));
+}
+
 if (linkOn()) linkConnect();
+if (gameCfg.on) { gameStatus("looking"); gameConnect(); }
 
 const IN_OBS = IN_GAME || !!window.obsstudio || new URLSearchParams(location.search).has("transparent");
 document.body.classList.toggle("preview", !IN_OBS);

@@ -1,0 +1,223 @@
+// Flight bindings from Star Citizen's controls file (AdobeWan, 2026-12-22: "doesn't need to ask for bindings because it
+// sources them directly from the game bindings. Figure out how we can do this too"; yes to In-Game and OBS together the
+// same day). Stay On Target Link is simulated with Playwright's WebSocket route; its reader is tested in link/. The real
+// game, real sticks and OBS are NOT verified here (not verified on hardware).
+const { test, expect } = require("./fixtures/app");
+const h = require("./fixtures/gamepad");
+test.use({ viewport: { width: 1920, height: 1080 } });
+
+const BINDS = /^ws:\/\/localhost:2943\/bindings$/;
+const LEFT = { id: "Left Stick (Vendor: 3344 Product: 0201)", axes: Array(9).fill(0), buttons: 32 };
+const RIGHT = { ...LEFT, id: "Right Stick (Vendor: 3344 Product: 40c8)" };
+const PEDALS = { ...LEFT, id: "T-Rudder (Vendor: 231d Product: 011f)", axes: [0, 0, 0] };
+const FIFTH = { ...LEFT, id: "Button Box (Vendor: 1234 Product: 0001)" };
+const job = (d, i, a, v = false, n = "Some Stick") => ({ d, i, a, v, n });
+// AdobeWan's own hardware and binds, as their file gives them: throttle on the pedals, two axes inverted.
+const JOBS = { pitch: job("3344:40c8", 1, 1), yaw: job("3344:40c8", 1, 0), roll: job("3344:0201", 2, 2), lr: job("3344:0201", 2, 0),
+  updown: job("3344:0201", 2, 1, true), fwd: job("231d:011f", 3, 0, true) };
+const binds = (o = {}) => ({ t: "binds", s: "ok", jobs: { ...JOBS, ...o } });
+
+// The simulated Link. first: what it sends after hello (null: nothing yet).
+async function helper(page, first = binds(), hello = { binds: true }) {
+  const l = { opened: 0, ws: null };
+  await page.routeWebSocket(BINDS, ws => {
+    l.ws = ws; l.opened++;
+    ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0", ...hello }));
+    if (first) ws.send(JSON.stringify(first));
+  });
+  l.send = m => l.ws.send(JSON.stringify(m));
+  return l;
+}
+const use = async page => { await page.click("#welcome-binds-go"); await page.click("#confirm [data-confirm=yes]"); };
+const widgets = page => page.evaluate(() => Object.fromEntries(profile.widgets.map(w => [w.label, { match: w.match, nth: w.nth, axes: w.axes, inv: w.inv, center: w.center, game: w.game, type: w.type }])));
+const shows = (page, label, key) => page.evaluate(([label, key]) => { const w = profile.widgets.find(o => o.label === label); return Math.round(readAxis(padFor(w, connectedPads()), w, key) * 100); }, [label, key]);
+const set = async (app, slot, axes) => { await app.page.evaluate(([s, a]) => window.__fakeGP.set(s, { axes: a }), [slot, axes]); await app.frames(4); };
+const ready = async (app, page, opts = {}) => { await app.open({ devices: [LEFT, RIGHT, PEDALS], query: "?edit", ...opts }); };
+
+test("first run: one press fills all six jobs and opens Check Your Bindings, then Look and Feel", async ({ app, page }) => {
+  const l = await helper(page);
+  await ready(app, page);
+  expect(l.opened, "nothing connects before the pilot says yes").toBe(0);
+  await page.click("#welcome-binds-go");
+  await expect(page.locator("#confirm-body")).toContainText("Nothing leaves your PC");
+  await page.click("#confirm [data-confirm=no]");
+  expect(l.opened).toBe(0);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 · Bind Your Inputs");
+  await expect(page.locator("#wiz-review small", { hasText: "from Star Citizen" })).toHaveCount(4);
+  const w = await widgets(page);
+  expect(w["Strafe"]).toMatchObject({ match: LEFT.id, axes: { x: 0, y: 1 }, inv: { x: false, y: true } });
+  expect(w["Roll"]).toMatchObject({ match: LEFT.id, axes: { a: 2 }, inv: { a: false } });
+  expect(w["Pitch / Yaw"]).toMatchObject({ match: RIGHT.id, axes: { x: 0, y: 1 }, inv: { x: false, y: false } });
+  expect(w["Throttle"]).toMatchObject({ match: PEDALS.id, axes: { a: 0 }, inv: { a: true } });
+  await set(app, 2, { 0: -1 });
+  expect(await shows(page, "Throttle", "a"), "inverted in the game: the other end is forward").toBe(100);
+  await page.click('#wizard [data-fork="next"]');
+  await expect(page.locator("#wiz-title")).toHaveText("How Should Your Overlay Look?");
+  expect(await page.evaluate(() => linkOn()), "Ship Detection stays off").toBe(false);
+});
+
+test("devices that haven't shown up yet are bound by USB id and appear in the list when they move", async ({ app, page }) => {
+  await helper(page);
+  await app.open({ query: "?edit" });
+  await use(page);
+  await expect(page.locator("#wiz-review")).toContainText("not connected");
+  await page.evaluate(d => window.__fakeGP.plug(d), RIGHT);
+  await app.frames(6);
+  await expect(page.locator("#wiz-review li", { hasText: "Pitch / Yaw" })).not.toContainText("not connected");
+  await expect(page.locator("#wiz-review li", { hasText: "Roll" })).toContainText("not connected");
+});
+
+test("a job the file can't give is the only one Bind Inputs asks for", async ({ app, page }) => {
+  await helper(page, binds({ fwd: null }));
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 1 of 1 · Throttle");
+  await page.click('#wiz-body button:has-text("I Don\'t Use This")');
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  expect(Object.keys(await widgets(page)).sort()).toEqual(["Pitch / Yaw", "Roll", "Strafe"]);
+});
+
+test("yaw on the pedals and pitch on the stick become two widgets", async ({ app, page }) => {
+  await helper(page, binds({ yaw: job("231d:011f", 3, 1) }));
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  const w = await widgets(page);
+  expect(w["Yaw"]).toMatchObject({ type: "axis", match: PEDALS.id, axes: { a: 1 }, game: "yaw=231d:011f#0/1+" });
+  expect(w["Pitch"]).toMatchObject({ type: "axis", match: RIGHT.id, axes: { a: 1 }, game: "pitch=3344:40c8#0/1+" });
+});
+
+test("identical sticks: one question tells them apart", async ({ app, page }) => {
+  const t = "3344:0201";
+  await helper(page, binds({ pitch: job(t, 1, 1), yaw: job(t, 1, 0) }));
+  await app.open({ devices: [LEFT, LEFT, PEDALS], query: "?edit" });
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Move the Stick You Use for Pitch and Yaw");
+  await set(app, 2, { 0: 1 });   // the pedals aren't one of the two
+  await expect(page.locator("#wiz-title")).toHaveText("Move the Stick You Use for Pitch and Yaw");
+  await set(app, 1, { 0: 1 });
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  const w = await widgets(page);
+  expect([w["Pitch / Yaw"].nth, w["Strafe"].nth, w["Roll"].nth]).toEqual([1, 0, 0]);
+  expect([await shows(page, "Pitch / Yaw", "x"), await shows(page, "Strafe", "x")]).toEqual([100, 0]);
+});
+
+test("a change in the game moves the widgets it bound, and never one bound by hand", async ({ app, page }) => {
+  const l = await helper(page);
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  // Bind Roll by hand, to the right stick's twist.
+  await page.locator("#wiz-review li", { hasText: "Roll" }).getByRole("button", { name: "Rebind" }).click();
+  await app.play(h.throwAxis(1, 5, 5, 0, 1), 30);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  expect((await widgets(page))["Roll"]).toMatchObject({ match: RIGHT.id, axes: { a: 5 } });
+  expect((await widgets(page))["Roll"].game).toBeUndefined();
+  l.send(binds({ roll: job("3344:0201", 2, 3), fwd: job("3344:0201", 2, 6) }));
+  await expect.poll(async () => (await widgets(page))["Throttle"].axes).toEqual({ a: 6 });
+  expect((await widgets(page))["Throttle"].match).toBe(LEFT.id);
+  expect((await widgets(page))["Roll"].axes, "the pilot's own binding stays").toEqual({ a: 5 });
+  // After a restart of the overlay it still follows, with no dialog.
+  await page.waitForTimeout(400);
+  await app.reload();
+  l.send(binds({ fwd: job("231d:011f", 3, 2) }));
+  await expect.poll(async () => (await widgets(page))["Throttle"].match).toBe(PEDALS.id);
+  await expect(page.locator("#wizard")).toBeHidden();
+});
+
+test("a job that goes to a button in the game leaves its widget as it was", async ({ app, page }) => {
+  const l = await helper(page);
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  const before = await widgets(page);
+  l.send(binds({ lr: null, roll: { d: "<b>", i: 1, a: 1 }, pitch: { ...JOBS.pitch, a: 99 } }));
+  await page.waitForTimeout(200);
+  expect(await widgets(page)).toEqual(before);
+});
+
+test("a stick that rests off the middle reads 0% there once it has been moved", async ({ app, page }) => {
+  await helper(page);
+  await ready(app, page);
+  await use(page);
+  await set(app, 0, { 2: 1 }); await set(app, 0, { 2: -0.29 });
+  await expect.poll(() => shows(page, "Roll", "a")).toBe(0);
+  expect((await widgets(page))["Roll"].center).toEqual({ a: -0.29 });
+});
+
+test("Link not running: it says so, waits, and goes on by itself when Link starts", async ({ app, page }) => {
+  let up = false;
+  await page.routeWebSocket(BINDS, ws => {
+    if (!up) return ws.close();
+    ws.send(JSON.stringify({ t: "hello", v: 1, binds: true })); ws.send(JSON.stringify(binds()));
+  });
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#welcome-binds-status")).toContainText("Link isn't running");
+  up = true;
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+});
+
+test("no file, no joystick and an old Link each say what to do, and picking inputs still works", async ({ app, page }) => {
+  const l = await helper(page, { t: "binds", s: "missing" });
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#welcome-binds-status")).toContainText("wasn't found");
+  l.send({ t: "binds", s: "ok", jobs: {} });
+  await expect(page.locator("#welcome-binds-status")).toContainText("no joystick axis");
+  await page.click('#welcome-presets [data-input="joystick"]');
+  await page.click("#welcome-go");
+  await expect(page.locator("#wiz-body .kicker")).toContainText("Bind Inputs · 1 of");
+});
+
+test("an old Link is told apart by its hello, and nothing it sends is used", async ({ app, page }) => {
+  await helper(page, binds(), { binds: undefined, ver: "0.1.0" });
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#welcome-binds-status")).toContainText("too old");
+  expect(await page.evaluate(() => profile.widgets.length)).toBe(0);
+  await page.click('#welcome-btns-first [data-welcome="close"]');
+  expect(await page.evaluate(() => gameCfg.on), "leaving the welcome stops looking").toBe(false);
+});
+
+test("five controllers in OBS: the one that is missing is named", async ({ app, page }) => {
+  await helper(page);
+  await app.open({ devices: [LEFT, RIGHT, FIFTH, FIFTH, PEDALS], query: "?edit" });
+  await use(page);
+  await expect(page.locator("#wiz-slots")).toContainText("four controllers at most");
+});
+
+test("a returning pilot gets a new profile, keeps the old one, and can turn following off in Settings", async ({ app, page }) => {
+  const l = await helper(page);
+  const mine = { ver: 3, savedAt: 1, settings: {}, widgets: [{ id: "r1", type: "axis", label: "Roll", orient: "c", x: 300, y: 300, match: RIGHT.id, nth: 0, axes: { a: 4 }, inv: {} }] };
+  await ready(app, page, { profile: mine });
+  await page.click('#toolbar [data-act="settings"]');
+  await expect(page.locator("#panel .sec-t", { hasText: "Star Citizen Bindings" })).toHaveCount(0);
+  await page.evaluate(() => openWelcome("new"));
+  await use(page);
+  await page.click('#wiz-body .actions button:has-text("Done")');
+  expect(await page.evaluate(() => [activeLayout().name, profile.layouts.list.length])).toEqual(["Star Citizen Bindings", 2]);
+  await page.click('#toolbar [data-act="settings"]');
+  await page.click("#panel .sec-t:has-text('Star Citizen Bindings')");
+  await expect(page.locator("#game-binds-status")).toContainText("Following");
+  await page.locator("#sec-s-binds .lab", { hasText: "Follow Changes in the Game" }).click();
+  await expect(page.locator("#game-binds-status")).toContainText("Off");
+  const before = await widgets(page); l.ws = null;
+  expect(await page.evaluate(() => [gameCfg.on, !!gb.ws])).toEqual([false, false]);
+  await page.evaluate(() => { const e = profile.layouts.list.find(o => o.id !== profile.layouts.active); switchLayout(e.id); });
+  expect((await widgets(page))["Roll"].axes, "the pilot's own profile is as it was").toEqual({ a: 4 });
+  expect(before["Roll"].axes).toEqual({ a: 2 });
+});
+
+test("a ship layout keeps the bindings and goes on following the game", async ({ app, page }) => {
+  const l = await helper(page);
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await page.evaluate(() => { closeWizard(); addPreset("ship-aegis-gladius"); });
+  expect(await page.evaluate(() => profile.widgets.filter(w => w.game).length)).toBe(4);
+  l.send(binds({ fwd: job("3344:0201", 2, 6) }));
+  await expect.poll(() => page.evaluate(() => profile.widgets.find(isFwdControl).axes)).toEqual({ a: 6 });
+});
