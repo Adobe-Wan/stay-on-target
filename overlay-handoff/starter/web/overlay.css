@@ -1,0 +1,30 @@
+/* Your overlay's own styles, on Verseglass tokens. Every space and size is a multiple of 4 px. */
+:root { --vg-case-control: none; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }   /* transparent: the game shows through */
+body { font: 14px/20px var(--vg-font-ui); color: var(--vg-text-1); user-select: none; }
+body.preview { background: var(--vg-navy-950); }   /* a normal browser has no game behind it */
+[hidden] { display: none !important; }
+
+/* Placed by a transform, not left and top: moving one never lays the page out again. */
+.widget { position: absolute; left: 0; top: 0; padding: 12px; width: max-content; }
+.widget__title { margin-bottom: 8px; }
+body.editing .widget { cursor: move; outline: 2px solid var(--vg-focus-ring); outline-offset: -2px; }
+
+/* Widgets keep their size while inputs move: fixed columns, and numbers in the data face. */
+.pad { width: 280px; }
+.pad + .pad { margin-top: 12px; }
+.pad__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.axis { display: grid; grid-template-columns: 24px 192px 56px; gap: 4px; align-items: center; font: 12px/16px var(--vg-font-data); }
+.axis__track { position: relative; height: 8px; background: var(--vg-meter-track); overflow: hidden; }
+.axis__bar { position: absolute; inset: 0; background: var(--vg-meter-fill); transform-origin: 0 50%; }
+.axis__value { text-align: right; }
+.pad__buttons { height: 16px; overflow: hidden; font: 12px/16px var(--vg-font-data); color: var(--vg-text-2); }
+
+#keys { display: flex; gap: 4px; }
+.key { min-width: 32px; padding: 4px 8px; text-align: center; border: 1px solid var(--vg-line-control); box-sizing: border-box; }
+.key.down { background: var(--vg-accent-default); color: var(--vg-navy-950); }
+#ship { width: 280px; height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+#editor, #hint { position: absolute; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; padding: 12px 16px; }
+#editor { bottom: 32px; }
+#hint { top: 32px; }

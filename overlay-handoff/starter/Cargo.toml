@@ -1,0 +1,59 @@
+[package]
+name = "overlay-starter"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+publish = false
+description = "A transparent, click-through, always-on-top window over a game that shows a web page."
+license = "MIT"
+
+[lib]
+name = "overlay_starter"
+
+[[bin]]
+name = "Overlay-Starter"
+path = "src/main.rs"
+
+[features]
+# Star Citizen only: ship and seat from the game's own telemetry. Brings in the telemetry folder and with it the Star Citizen
+# Developer Terms. An app for another game must leave this off, and can delete the telemetry folder and src/telemetry.rs.
+telemetry = ["dep:stay-on-target-link", "dep:sc-telemetry-client", "dep:tokio"]
+
+[dependencies]
+serde_json = "1"
+stay-on-target-link = { path = "telemetry", optional = true }
+tokio = { version = "1", features = ["rt", "net", "time", "sync", "macros"], optional = true }
+# The Passphrase type; same pinned commit as telemetry/Cargo.toml, so it is one crate.
+sc-telemetry-client = { git = "https://github.com/cig-oss/sc-stardeck-plugin", rev = "8e7c47f9f8834e31eb4363d9aff0d7fbd1ffc78b", optional = true }
+
+[target.'cfg(windows)'.dependencies]
+tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
+wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+tray-icon = { version = "0.28", default-features = false }
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_HiDpi",
+  "Win32_System_Threading",
+  "Win32_System_DataExchange",
+  "Win32_System_Memory",
+  "Win32_System_LibraryLoader",
+  "Win32_Security_Credentials",
+  "Win32_Graphics_Gdi",
+  "Win32_Devices_HumanInterfaceDevice",
+  "Win32_UI_Input",
+  "Win32_UI_Input_XboxController",
+  "Win32_Storage_FileSystem",
+] }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[build-dependencies]
+embed-resource = "3"
