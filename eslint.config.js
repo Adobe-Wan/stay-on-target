@@ -5,7 +5,7 @@ const html = require("eslint-plugin-html");
 const globals = require("globals");
 
 module.exports = [
-  { ignores: ["node_modules/", "test-results/", "playwright-report/", "blob-report/", "dist/", "profile.js"] },
+  { ignores: ["node_modules/", "**/target/", "test-results/", "playwright-report/", "blob-report/", "dist/", "profile.js"] },
   js.configs.recommended,
   {
     files: ["**/*.html"],
@@ -33,6 +33,16 @@ module.exports = [
   {
     // Code that runs inside the page: the init script, and page.evaluate() callbacks that use the app's globals.
     files: ["tests/**/*.js"],
+    languageOptions: { globals: { ...globals.browser } },
+    rules: { "no-undef": "off" }
+  },
+  {
+    // The overlay handoff kit: its sample page and the Verseglass frame renderer run in a browser or WebView2.
+    files: ["overlay-handoff/starter/web/**/*.js", "overlay-handoff/design/**/*.js"],
+    languageOptions: { sourceType: "script", globals: { ...globals.browser, Overlay: "writable", module: "readonly" } }
+  },
+  {
+    files: ["overlay-handoff/starter/tests/**/*.js"],
     languageOptions: { globals: { ...globals.browser } },
     rules: { "no-undef": "off" }
   }

@@ -1,0 +1,363 @@
+{
+  "color": [
+    {
+      "name": "vg-border-aegis-color",
+      "value": "#6edff3",
+      "usage": "Aegis Dynamics border color. Style: Rail (rail)."
+    },
+    {
+      "name": "vg-border-anvil-color",
+      "value": "#39bba9",
+      "usage": "Anvil Aerospace border color. Style: Inset Panel (inset)."
+    },
+    {
+      "name": "vg-border-anvil-ink",
+      "value": "#3bc4ae",
+      "usage": "Anvil Aerospace ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-anvil-glass",
+      "value": "#0c1a20",
+      "usage": "Anvil Aerospace glass behind the content. Use at vg-border-anvil-glass-alpha."
+    },
+    {
+      "name": "vg-border-anvil-legacy-color",
+      "value": "#5ffaee",
+      "usage": "Anvil Aerospace, legacy generation (data-vg-gen=\"legacy\") border color. Style: Brackets (brackets)."
+    },
+    {
+      "name": "vg-border-aopoa-color",
+      "value": "#22dcfe",
+      "usage": "AopoA border color. Style: Slant Bar (slant-bar)."
+    },
+    {
+      "name": "vg-border-aopoa-ink",
+      "value": "#bcff28",
+      "usage": "AopoA ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-aopoa-glass",
+      "value": "#0b3a44",
+      "usage": "AopoA glass behind the content. Use at vg-border-aopoa-glass-alpha."
+    },
+    {
+      "name": "vg-border-argo-color",
+      "value": "#f4ec8b",
+      "usage": "ARGO Astronautics border color. Style: Tag (tag)."
+    },
+    {
+      "name": "vg-border-argo-ink",
+      "value": "#f4ec8b",
+      "usage": "ARGO Astronautics ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-argo-accent-2",
+      "value": "#fe9988",
+      "usage": "ARGO Astronautics second line color (the rule under the tag)."
+    },
+    {
+      "name": "vg-border-banu-color",
+      "value": "#fb7b3b",
+      "usage": "Banu Souli border color. Style: Bar Brackets (bar-brackets)."
+    },
+    {
+      "name": "vg-border-banu-ink",
+      "value": "#fcff4a",
+      "usage": "Banu Souli ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-banu-glass",
+      "value": "#3a140a",
+      "usage": "Banu Souli glass behind the content. Use at vg-border-banu-glass-alpha."
+    },
+    {
+      "name": "vg-border-consolidated-color",
+      "value": "#e8f2f2",
+      "usage": "Consolidated Outland border color. Style: Cap Bar (cap-bar)."
+    },
+    {
+      "name": "vg-border-consolidated-ink",
+      "value": "#eeff6f",
+      "usage": "Consolidated Outland ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-consolidated-glass",
+      "value": "#3e4c52",
+      "usage": "Consolidated Outland glass behind the content. Use at vg-border-consolidated-glass-alpha."
+    },
+    {
+      "name": "vg-border-crusader-color",
+      "value": "#15a2e8",
+      "usage": "Crusader Industries border color. Style: Side Bar (side-bar)."
+    },
+    {
+      "name": "vg-border-crusader-ink",
+      "value": "#20dcfe",
+      "usage": "Crusader Industries ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-crusader-glass",
+      "value": "#0a2c44",
+      "usage": "Crusader Industries glass behind the content. Use at vg-border-crusader-glass-alpha."
+    },
+    {
+      "name": "vg-border-drake-color",
+      "value": "#e59a3c",
+      "usage": "Drake Interplanetary border color. Style: Brackets (brackets)."
+    },
+    {
+      "name": "vg-border-drake-glass",
+      "value": "#c47412",
+      "usage": "Drake Interplanetary glass behind the content. Use at vg-border-drake-glass-alpha."
+    },
+    {
+      "name": "vg-border-esperia-color",
+      "value": "#fc7057",
+      "usage": "Esperia border color. Style: Round Brackets (round-brackets)."
+    },
+    {
+      "name": "vg-border-esperia-stinger-color",
+      "value": "#a873f9",
+      "usage": "Esperia, stinger generation (data-vg-gen=\"stinger\") border color. Style: Cap Bar (cap-bar)."
+    },
+    {
+      "name": "vg-border-esperia-stinger-ink",
+      "value": "#d9c8ff",
+      "usage": "Esperia, stinger generation (data-vg-gen=\"stinger\") ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-esperia-stinger-glass",
+      "value": "#2a1050",
+      "usage": "Esperia, stinger generation (data-vg-gen=\"stinger\") glass behind the content. Use at vg-border-esperia-stinger-glass-alpha."
+    },
+    {
+      "name": "vg-border-gatac-color",
+      "value": "#776eff",
+      "usage": "GATAC Manufacture border color. Style: Hexagon (hexagon)."
+    },
+    {
+      "name": "vg-border-greys-color",
+      "value": "#2b2e27",
+      "usage": "Grey's Market border color. Style: CRT Bezel (crt)."
+    },
+    {
+      "name": "vg-border-greys-ink",
+      "value": "#befa94",
+      "usage": "Grey's Market ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-greys-accent-2",
+      "value": "#2aa932",
+      "usage": "Grey's Market second line color (the inner line)."
+    },
+    {
+      "name": "vg-border-greys-glass",
+      "value": "#0f2a12",
+      "usage": "Grey's Market glass behind the content. Use at vg-border-greys-glass-alpha."
+    },
+    {
+      "name": "vg-border-kruger-color",
+      "value": "#95fddc",
+      "usage": "Kruger Intergalactic border color. Style: Rounded (rounded)."
+    },
+    {
+      "name": "vg-border-mirai-color",
+      "value": "#3ac2ee",
+      "usage": "Mirai border color. Style: Slanted (slanted)."
+    },
+    {
+      "name": "vg-border-misc-color",
+      "value": "#f1d256",
+      "usage": "MISC border color. Style: Round Brackets (round-brackets)."
+    },
+    {
+      "name": "vg-border-origin-color",
+      "value": "#92c7fb",
+      "usage": "Origin Jumpworks border color. Style: Round Brackets (round-brackets)."
+    },
+    {
+      "name": "vg-border-origin-glass",
+      "value": "#0c1a2a",
+      "usage": "Origin Jumpworks glass behind the content. Use at vg-border-origin-glass-alpha."
+    },
+    {
+      "name": "vg-border-rsi-color",
+      "value": "#e6e8f5",
+      "usage": "Roberts Space Industries border color. Style: Angled Slab (slab)."
+    },
+    {
+      "name": "vg-border-rsi-ink",
+      "value": "#e6e8f5",
+      "usage": "Roberts Space Industries ink: values and small marks inside the frame."
+    },
+    {
+      "name": "vg-border-rsi-glass",
+      "value": "#1a1d2a",
+      "usage": "Roberts Space Industries glass behind the content. Use at vg-border-rsi-glass-alpha."
+    },
+    {
+      "name": "vg-border-rsi-legacy-color",
+      "value": "#c3e4ff",
+      "usage": "Roberts Space Industries, legacy generation (data-vg-gen=\"legacy\") border color. Style: Notched (notched)."
+    },
+    {
+      "name": "vg-border-rsi-classic-color",
+      "value": "#a2ace9",
+      "usage": "Roberts Space Industries, classic generation (data-vg-gen=\"classic\") border color. Style: Round Brackets (round-brackets)."
+    }
+  ],
+  "size": [
+    {
+      "name": "vg-border-aegis-weight",
+      "value": "1px",
+      "usage": "Aegis Dynamics border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-anvil-weight",
+      "value": "1px",
+      "usage": "Anvil Aerospace border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-anvil-legacy-weight",
+      "value": "1.5px",
+      "usage": "Anvil Aerospace, legacy generation (data-vg-gen=\"legacy\") border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-aopoa-weight",
+      "value": "2.5px",
+      "usage": "AopoA border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-argo-weight",
+      "value": "2px",
+      "usage": "ARGO Astronautics border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-banu-weight",
+      "value": "2px",
+      "usage": "Banu Souli border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-consolidated-weight",
+      "value": "1px",
+      "usage": "Consolidated Outland border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-crusader-weight",
+      "value": "2.5px",
+      "usage": "Crusader Industries border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-drake-weight",
+      "value": "2.5px",
+      "usage": "Drake Interplanetary border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-esperia-weight",
+      "value": "2px",
+      "usage": "Esperia border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-esperia-stinger-weight",
+      "value": "3px",
+      "usage": "Esperia, stinger generation (data-vg-gen=\"stinger\") border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-gatac-weight",
+      "value": "1px",
+      "usage": "GATAC Manufacture border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-greys-weight",
+      "value": "3px",
+      "usage": "Grey's Market border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-kruger-weight",
+      "value": "2px",
+      "usage": "Kruger Intergalactic border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-mirai-weight",
+      "value": "1px",
+      "usage": "Mirai border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-misc-weight",
+      "value": "3px",
+      "usage": "MISC border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-origin-weight",
+      "value": "1px",
+      "usage": "Origin Jumpworks border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-rsi-weight",
+      "value": "1px",
+      "usage": "Roberts Space Industries border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-rsi-legacy-weight",
+      "value": "2px",
+      "usage": "Roberts Space Industries, legacy generation (data-vg-gen=\"legacy\") border weight. Strokes are exempt from the base 4 rule."
+    },
+    {
+      "name": "vg-border-rsi-classic-weight",
+      "value": "2px",
+      "usage": "Roberts Space Industries, classic generation (data-vg-gen=\"classic\") border weight. Strokes are exempt from the base 4 rule."
+    }
+  ],
+  "opacity": [
+    {
+      "name": "vg-border-anvil-glass-alpha",
+      "value": 0.85,
+      "usage": "Anvil Aerospace glass opacity."
+    },
+    {
+      "name": "vg-border-aopoa-glass-alpha",
+      "value": 0.3,
+      "usage": "AopoA glass opacity."
+    },
+    {
+      "name": "vg-border-banu-glass-alpha",
+      "value": 0.35,
+      "usage": "Banu Souli glass opacity."
+    },
+    {
+      "name": "vg-border-consolidated-glass-alpha",
+      "value": 0.45,
+      "usage": "Consolidated Outland glass opacity."
+    },
+    {
+      "name": "vg-border-crusader-glass-alpha",
+      "value": 0.3,
+      "usage": "Crusader Industries glass opacity."
+    },
+    {
+      "name": "vg-border-drake-glass-alpha",
+      "value": 0.3,
+      "usage": "Drake Interplanetary glass opacity (measured 25% at the top to 34% at the bottom)."
+    },
+    {
+      "name": "vg-border-esperia-stinger-glass-alpha",
+      "value": 0.55,
+      "usage": "Esperia, stinger generation (data-vg-gen=\"stinger\") glass opacity."
+    },
+    {
+      "name": "vg-border-greys-glass-alpha",
+      "value": 0.88,
+      "usage": "Grey's Market glass opacity."
+    },
+    {
+      "name": "vg-border-origin-glass-alpha",
+      "value": 0.6,
+      "usage": "Origin Jumpworks glass opacity."
+    },
+    {
+      "name": "vg-border-rsi-glass-alpha",
+      "value": 0.8,
+      "usage": "Roberts Space Industries glass opacity."
+    }
+  ]
+}

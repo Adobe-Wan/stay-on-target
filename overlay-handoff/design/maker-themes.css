@@ -1,0 +1,190 @@
+/* Verseglass manufacturer MFD themes. Generated 2026-12-15 for AdobeWan (ten manufacturers re-measured from AdobeWan's in-game screenshots; Aegis, Anvil, Drake, Mirai and RSI revised).
+   Each block overrides only the six accent tokens; glass, neutrals, focus ring and status colors are untouched.
+   verification: measured = set or confirmed from a full-size post-June 2026 frame (1080p to 4K, SDR BT.709, no color correction);
+   partial = post-June frame read, evidence too weak (cabin light, one utility screen), values carried over. */
+
+/* Aegis Dynamics: measured, high confidence. Aegis Avenger Titan (AdobeWan screenshot, 2026-12-15), Aegis Gladius (AdobeWan screenshot, 2026-12-15), Aegis Vanguard Harbinger (AdobeWan screenshot, 2026-12-15), Gladius; source dates 2026-10-24, 2026-12-15. */
+[data-vg-theme="aegis"] {
+  --vg-accent-default: #92C1DA;
+  --vg-accent-hover: #C0DBEA;
+  --vg-accent-strong: #61A5C9;
+  --vg-text-accent: #CDE2EC;
+  --vg-accent-soft: rgba(146, 193, 218, 0.14);
+  --vg-line-accent: #92C1DA;
+}
+
+/* Anvil Aerospace: measured, high confidence. Anvil Arrow (AdobeWan screenshot, 2026-12-15), Anvil F7A Hornet Mk II (AdobeWan screenshot, 2026-12-15), Arrow; source dates 2026-10-24, 2026-12-15. */
+[data-vg-theme="anvil"] {
+  --vg-accent-default: #84E0C8;
+  --vg-accent-hover: #B5ECDE;
+  --vg-accent-strong: #4FD3B0;
+  --vg-text-accent: #B4F2E9;
+  --vg-accent-soft: rgba(132, 224, 200, 0.14);
+  --vg-line-accent: #84E0C8;
+}
+
+/* AopoA: measured, medium confidence. Khartu-al; source dates 2026-10-05. */
+[data-vg-theme="aopoa"] {
+  --vg-accent-default: #B4D95F;
+  --vg-accent-hover: #CBE590;
+  --vg-accent-strong: #99C72F;
+  --vg-text-accent: #9DDCF2;
+  --vg-accent-soft: rgba(180, 217, 95, 0.14);
+  --vg-line-accent: #B4D95F;
+}
+
+/* ARGO Astronautics: measured, medium confidence. MOTH (AdobeWan frame), RAFT (earlier run); source dates 2026-08-23. */
+[data-vg-theme="argo"] {
+  --vg-accent-default: #D1AA36;
+  --vg-accent-hover: #DCBF68;
+  --vg-accent-strong: #A08125;
+  --vg-text-accent: #FAF9ED;
+  --vg-accent-soft: rgba(209, 170, 54, 0.14);
+  --vg-line-accent: #D1AA36;
+}
+
+/* Banu Souli: measured, high confidence. Defender; source dates 2026-06-18. */
+[data-vg-theme="banu"] {
+  --vg-accent-default: #F2FF69;
+  --vg-accent-hover: #F7FFA6;
+  --vg-accent-strong: #ECFF27;
+  --vg-text-accent: #ECF59F;
+  --vg-accent-soft: rgba(242, 255, 105, 0.14);
+  --vg-line-accent: #F2FF69;
+}
+
+/* Consolidated Outland: measured, medium confidence. Nomad, Mustang Alpha (earlier run); source dates 2026-08-29, 2026-09-24. */
+[data-vg-theme="consolidated"] {
+  --vg-accent-default: #5EEBE8;
+  --vg-accent-hover: #94F2F0;
+  --vg-accent-strong: #23E4E0;
+  --vg-text-accent: #F7F7BC;
+  --vg-accent-soft: rgba(94, 235, 232, 0.14);
+  --vg-line-accent: #5EEBE8;
+}
+
+/* Crusader Industries: measured, high confidence. Intrepid; source dates 2026-09-03, 2026-10-02, 2026-10-23. */
+[data-vg-theme="crusader"] {
+  --vg-accent-default: #6999DB;
+  --vg-accent-hover: #9ABBE7;
+  --vg-accent-strong: #427CD1;
+  --vg-text-accent: #E1EDF5;
+  --vg-accent-soft: rgba(105, 153, 219, 0.14);
+  --vg-line-accent: #6999DB;
+}
+
+/* Drake Interplanetary: measured, high confidence. Drake Buccaneer (AdobeWan screenshot, 2026-12-15), Drake Corsair (AdobeWan screenshot, 2026-12-15), Drake Cutlass Black (AdobeWan screenshot, 2026-12-15), Corsair; source dates 2026-08-29, 2026-12-15. */
+[data-vg-theme="drake"] {
+  --vg-accent-default: #E9A23B;
+  --vg-accent-hover: #EFBC72;
+  --vg-accent-strong: #CB8117;
+  --vg-text-accent: #F0A77A;
+  --vg-accent-soft: rgba(233, 162, 59, 0.14);
+  --vg-line-accent: #E9A23B;
+}
+
+/* Esperia: measured, medium confidence. Esperia Blade (AdobeWan screenshot, 2026-12-15), Esperia Talon (AdobeWan screenshot, 2026-12-15), Esperia cockpit (AdobeWan frame, test build), Prowler Utility (earlier run); source dates 2026-07-09, 2026-10-25, 2026-12-15. */
+[data-vg-theme="esperia"] {
+  --vg-accent-default: #F54D53;
+  --vg-accent-hover: #F8878B;
+  --vg-accent-strong: #F12028;
+  --vg-text-accent: #FFFFFF;
+  --vg-accent-soft: rgba(245, 77, 83, 0.14);
+  --vg-line-accent: #F54D53;
+}
+
+/* GATAC Manufacture: measured, medium confidence. Gatac Hyun (AdobeWan screenshot, 2026-12-15), Tyilui, Syulen (no MFD in the full-size frame); source dates 2026-06-19, 2026-07-31, 2026-12-15. */
+[data-vg-theme="gatac"] {
+  --vg-accent-default: #9E70F5;
+  --vg-accent-hover: #C5A9F9;
+  --vg-accent-strong: #965AF1;
+  --vg-text-accent: #D0CCFF;
+  --vg-accent-soft: rgba(158, 112, 245, 0.14);
+  --vg-line-accent: #9E70F5;
+}
+
+/* Greycat Industrial: measured, medium confidence. ROC (ground vehicle); source dates 2026-09-04. */
+[data-vg-theme="greycat"] {
+  --vg-accent-default: #CC9A37;
+  --vg-accent-hover: #D8B368;
+  --vg-accent-strong: #9C7528;
+  --vg-text-accent: #EBE8D8;
+  --vg-accent-soft: rgba(204, 154, 55, 0.14);
+  --vg-line-accent: #CC9A37;
+}
+
+/* Grey's Market: measured, high confidence. Grey's Market cockpit (AdobeWan screenshot), Shiv, Basher (spread check); source dates 2026-07-22, 2026-07-30, 2026-09-27, 2026-10-25. */
+[data-vg-theme="greys"] {
+  --vg-accent-default: #A1E681;
+  --vg-accent-hover: #C7F0B4;
+  --vg-accent-strong: #78DB4A;
+  --vg-text-accent: #CBFFB2;
+  --vg-accent-soft: rgba(161, 230, 129, 0.14);
+  --vg-line-accent: #A1E681;
+}
+
+/* Kruger Intergalactic: measured, high confidence. Kruger L-22 Alpha Wolf (AdobeWan screenshot, 2026-12-15), L-21 Wolf (AdobeWan screenshot), S-65 Stingray, L-22 Alpha Wolf; source dates 2026-07-30, 2026-08-27, 2026-08-28, 2026-10-25, 2026-12-15. */
+[data-vg-theme="kruger"] {
+  --vg-accent-default: #7FDBC3;
+  --vg-accent-hover: #AFE8D9;
+  --vg-accent-strong: #4BCCAB;
+  --vg-text-accent: #F2F0DA;
+  --vg-accent-soft: rgba(127, 219, 195, 0.14);
+  --vg-line-accent: #7FDBC3;
+}
+
+/* Mirai: measured, high confidence. Mirai Guardian (AdobeWan screenshot, 2026-12-15), Guardian, Guardian MX, Fury (spread check); source dates 2026-06-06, 2026-07-09, 2026-07-15, 2026-12-15. */
+[data-vg-theme="mirai"] {
+  --vg-accent-default: #369DF7;
+  --vg-accent-hover: #71BAF9;
+  --vg-accent-strong: #097DE2;
+  --vg-text-accent: #85C4FF;
+  --vg-accent-soft: rgba(54, 157, 247, 0.14);
+  --vg-line-accent: #369DF7;
+}
+
+/* MISC: measured, high confidence. MISC Prospector (AdobeWan screenshot, 2026-12-15), MISC cockpit (AdobeWan screenshot), Starlancer MAX, Starlancer TAC (cross-check), Prospector (earlier run); source dates 2026-08-04, 2026-08-27, 2026-10-16, 2026-10-25, 2026-12-15. */
+[data-vg-theme="misc"] {
+  --vg-accent-default: #55EDE3;
+  --vg-accent-hover: #8CF3EC;
+  --vg-accent-strong: #19E7D9;
+  --vg-text-accent: #FCDD92;
+  --vg-accent-soft: rgba(85, 237, 227, 0.14);
+  --vg-line-accent: #55EDE3;
+}
+
+/* Origin Jumpworks: measured, high confidence. Origin M80 (AdobeWan screenshot, 2026-12-15), Origin cockpit (AdobeWan screenshot), M80, 325a (spread check), 100i (spread check); source dates 2026-07-03, 2026-09-05, 2026-10-18, 2026-10-25, 2026-12-15. */
+[data-vg-theme="origin"] {
+  --vg-accent-default: #77A2D4;
+  --vg-accent-hover: #A5C2E3;
+  --vg-accent-strong: #4580C4;
+  --vg-text-accent: #EBFDFF;
+  --vg-accent-soft: rgba(119, 162, 212, 0.14);
+  --vg-line-accent: #77A2D4;
+}
+
+/* Roberts Space Industries: measured, high confidence. RSI Constellation Mk IV Taurus (AdobeWan screenshot, 2026-12-15), RSI Mantis (AdobeWan screenshot, 2026-12-15), RSI Scorpius (AdobeWan screenshot, 2026-12-15), RSI cockpit (AdobeWan screenshot), Perseus, Constellation Mk V; source dates 2026-09-24, 2026-10-12, 2026-10-16, 2026-10-25, 2026-12-15. */
+[data-vg-theme="rsi"] {
+  --vg-accent-default: #8799CC;
+  --vg-accent-hover: #B2BEDE;
+  --vg-accent-strong: #627BBD;
+  --vg-text-accent: #E6EAF2;
+  --vg-accent-soft: rgba(135, 153, 204, 0.14);
+  --vg-line-accent: #8799CC;
+}
+
+/* Maker border styles. Added 2026-12-16 for AdobeWan, derived from each maker's own projected speed strip in AdobeWan's 4K screenshots.
+   sides: all | top | bottom | left-right | brackets | round-brackets | corners | rail. shape: square | rounded | chamfered | hexagon | slanted. --vg-stroke-position: 1 means the style changes with the widget position (left, center, right).
+   Custom properties holding keywords are read by the app or a component, not by CSS itself.
+   Makers not listed have no measured style yet and use the default below. */
+:root { --vg-stroke-color: var(--vg-line-accent); --vg-stroke-weight: 1px; --vg-stroke-sides: all; --vg-stroke-shape: rounded; --vg-stroke-position: 0; }
+[data-vg-theme="aegis"] { --vg-stroke-color: #6EDFF3; --vg-stroke-weight: 1px; --vg-stroke-sides: rail; --vg-stroke-shape: square; --vg-stroke-position: 1; } /* underline rail: 2.5 px thick part on the side the widget sits on (left widgets thick on the left with a short upturned hook, right widgets mirrored, centered widgets thick in the middle), 1 px thin part elsewhere; thin open side brackets */
+[data-vg-theme="anvil"] { --vg-stroke-color: #5FFAEE; --vg-stroke-weight: 1.5px; --vg-stroke-sides: brackets; --vg-stroke-shape: square; --vg-stroke-position: 0; } /* none on a widget. The faint dashes in the game mark the four corners of the whole HUD block, not of each element */
+[data-vg-theme="drake"] { --vg-stroke-color: #E59A3C; --vg-stroke-weight: 2.5px; --vg-stroke-sides: brackets; --vg-stroke-shape: square; --vg-stroke-position: 0; } /* corner dots: 3 px squares inset 6 px; amber glass fill #C47412 at 25% (top) to 34% (bottom), measured from the Corsair speed gauges */
+[data-vg-theme="esperia"] { --vg-stroke-color: #FC7057; --vg-stroke-weight: 2px; --vg-stroke-sides: round-brackets; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* in the game a straight vertical bar often stands outside each bracket as a separator; status chips are filled with no stroke */
+[data-vg-theme="gatac"] { --vg-stroke-color: #776EFF; --vg-stroke-weight: 1px; --vg-stroke-sides: all; --vg-stroke-shape: hexagon; --vg-stroke-position: 0; } /* pointed left and right ends on bars, cut corners on square widgets; a 3 px top bar floats 4 px above and runs the full width of the flat top */
+[data-vg-theme="kruger"] { --vg-stroke-color: #95FDDC; --vg-stroke-weight: 2px; --vg-stroke-sides: all; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* radius 12 px, full pill on bars */
+[data-vg-theme="mirai"] { --vg-stroke-color: #3AC2EE; --vg-stroke-weight: 1px; --vg-stroke-sides: all; --vg-stroke-shape: slanted; --vg-stroke-position: 1; } /* Left: both left corners slanted, right side straight. Right: mirrored. Center: slanted on both sides */
+[data-vg-theme="misc"] { --vg-stroke-color: #F1D256; --vg-stroke-weight: 3px; --vg-stroke-sides: round-brackets; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* a heavy straight bar outside the bracket as a separator; MFD buttons use a cyan rounded outline */
+[data-vg-theme="origin"] { --vg-stroke-color: #92C7FB; --vg-stroke-weight: 1px; --vg-stroke-sides: round-brackets; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* straight vertical bars outside the brackets as separators */
+[data-vg-theme="rsi"] { --vg-stroke-color: #C3E4FF; --vg-stroke-weight: 2px; --vg-stroke-sides: left-right; --vg-stroke-shape: chamfered; --vg-stroke-position: 0; } /* sides wrap the 5 px corner cuts; top and bottom at 30% opacity, 1 px. Older RSI cockpits (Constellation Mk IV, Scorpius) use round brackets in #A2ACE9 instead */
