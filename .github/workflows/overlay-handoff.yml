@@ -1,0 +1,57 @@
+# The overlay handoff kit (overlay-handoff/): its own Rust and page tests, so the copy another app takes is known to pass.
+# The kit also carries a workflow of its own (overlay-handoff/starter/.github/); that one is for the project that adopts it
+# and does not run here.
+name: Overlay Handoff Kit
+
+on:
+  pull_request:
+    paths: ["overlay-handoff/**", ".github/workflows/overlay-handoff.yml"]
+  push:
+    branches: [main]
+    paths: ["overlay-handoff/**", ".github/workflows/overlay-handoff.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overlay-handoff-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: protoc (the telemetry crate compiles its .proto files)
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: rustup toolchain install stable --profile minimal && rustc -V
+      - name: Host tests, telemetry off (the default)
+        working-directory: overlay-handoff/starter
+        run: cargo test --locked
+      - name: Host tests, telemetry on
+        working-directory: overlay-handoff/starter
+        run: cargo test --locked --features telemetry
+      - name: Telemetry reader tests
+        working-directory: overlay-handoff/starter/telemetry
+        run: cargo test --locked
+      - name: Page tests
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npx playwright test -c overlay-handoff/starter/playwright.config.js
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install stable --profile minimal && rustc -V
+      - name: Build (telemetry off)
+        working-directory: overlay-handoff/starter
+        run: cargo build --release --locked
