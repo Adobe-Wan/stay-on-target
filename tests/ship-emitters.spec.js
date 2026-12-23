@@ -34,6 +34,7 @@ const RADARS = {
   "Gatac Railen": [955, 905, 180, 105],
   "AopoA Khartu-al": [960, 725, 75, 35],
   "Banu Defender": [960, 760, 90, 45],
+  "Grey's Shiv": [957, 837, 104, 64],   // measured 2026-12-23 in flight, where the dash sits 84 px higher than in the cockpit picture
   "Drake Buccaneer": [960, 900, 100, 58]   // the radar and the contact marks round it, re-measured 2026-12-23: the glass above them is empty
 };
 // The crosshair: a no-go zone (AdobeWan, 2026-12-21: "the M50, 325A and Archimedes they're almost overlapping the
@@ -49,6 +50,22 @@ test("no ship layout widget sits on the ship's radar, in Instrument Panel or Pro
   const bad = [];
   for (const [name, disc] of Object.entries(RADARS)) for (const [look, label, b] of boxes[name]) if (ellipseHit(b, disc) < 1) bad.push(`${name} ${look}: ${label} at ${b.map(Math.round).join(", ")} is on the radar`);
   expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-23: "the placement on the shiv got super messed up somehow". The Shiv's dash sits at one height in
+// the cockpit picture and about 84 px higher in flight. Measured in both: the console's readouts end at y 927 in flight
+// and 1008 in the picture, and nothing under them is a screen or a gauge between the two side pillars (x 805 to 1117).
+test("the Shiv's row stays off its radar screen and side gauges, at both heights its dash is seen at", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const boxes = await page.evaluate(() => { const pr = SHIP_TEMPLATES.find(t => t.name === "Grey's Shiv");
+    return ["panel", "proj"].flatMap(look => shipLookWidgets(pr, look).map(w => ({ look, label: w.label, ...w._b }))); });
+  expect(boxes.length).toBe(8);
+  for (const b of boxes) {
+    expect(b.y, `${b.look} ${b.label} top`).toBeGreaterThanOrEqual(1008);
+    expect(b.y + b.h, `${b.look} ${b.label} bottom`).toBeLessThanOrEqual(1080);
+    expect(b.x, `${b.look} ${b.label} left`).toBeGreaterThanOrEqual(805);
+    expect(b.x + b.w, `${b.look} ${b.label} right`).toBeLessThanOrEqual(1117);
+  }
 });
 
 test("no Projection beam starts inside a ship's radar", async ({ app, page }) => {
