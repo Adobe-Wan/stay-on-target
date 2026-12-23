@@ -1,8 +1,14 @@
 Stay On Target Link
 ===================
 
-A small tray app that tells the Stay On Target overlay which Star Citizen ship and seat you're in, so the overlay can
-switch to your layout for that ship and hide while you're on foot. It reads the game's own telemetry, on this PC.
+An optional helper for the OBS version of Stay On Target. It is not an overlay: on its own it shows nothing. It is a small
+tray app that gives the overlay in OBS three things it can't get by itself:
+- Which Star Citizen ship and seat you're in, so it can switch to your layout for that ship and hide while you're on foot.
+- Your flight bindings, if you press Use My Star Citizen Bindings.
+- The keys your keycap widgets show, so they light up while the game has focus.
+
+You need Stay On Target for OBS too (StayOnTarget.zip). Using Stay On Target In-Game instead? You don't need this app:
+it is built in.
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or
 Cloud Imperium Games. Free, with no ads, accounts or paid features.
@@ -12,6 +18,8 @@ What it shares
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick or pedal flies
   pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. No other binding is passed on.
+- The up and down of the keys your keycap widgets show (W, Space ...), only while Ship Detection is on. Never any other
+  key, and never a log. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
   refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only).
 - It never presses anything in the game. It doesn't use the game's Actions.
@@ -34,8 +42,9 @@ Tray menu (right-click the icon)
 
 Keys
 Show Anyway (Insert by default), Load Offered Layout and Pause Ship Detection are set in Stay On Target's
-Settings > Ship Detection > Controls. Stay On Target Link only checks those keys, 25 times a second, while the game
-is connected. It doesn't take them from the game or other apps.
+Settings > Ship Detection > Controls. Stay On Target Link checks those keys 25 times a second while the game is
+connected, and the keys your keycap widgets show 40 times a second while an overlay asks for them. It checks no other
+keys, and doesn't take any from the game or other apps.
 
 Resource use
 It has no window and draws nothing, so it can't affect G-Sync or the game's frame pacing. It reads the game only while
