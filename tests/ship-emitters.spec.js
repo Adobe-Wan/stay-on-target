@@ -33,7 +33,7 @@ const RADARS = {
   "Gatac Railen": [955, 905, 180, 105],
   "AopoA Khartu-al": [960, 725, 75, 35],
   "Banu Defender": [960, 760, 90, 45],
-  "Drake Buccaneer": [960, 905, 90, 105]   // its radar screen, under the HUD panels its layout sits in line with
+  "Drake Buccaneer": [960, 900, 78, 42]   // the radar ring itself, re-measured 2026-12-23: the row sits over the empty glass above it, level with the HUD boxes
 };
 // The crosshair: a no-go zone (AdobeWan, 2026-12-21: "the M50, 325A and Archimedes they're almost overlapping the
 // crosshair, which should be a definite no-no zone"). The reticle is about 36 x 24 px at the ship's HUD center (the
@@ -173,7 +173,7 @@ test("AdobeWan's window rule of 2026-12-21: the ships whose row sat over the win
 // as buccaneer apply to all of drake. Because their non-advanced HUD projects up ever so slightly we can do the same, just
 // reduce the size." Archimedes: "Shrink them and make them fit between the 0 m/s and afterburner widgets." These rows sit
 // on the dash top, above the 780 line, so they must stay small: 48 px plates or less, below the crosshair zone.
-const DASH_TOP = { "Drake Buccaneer": 48, "Drake Cutlass Black": 48, "Drake Cutter": 44, "Drake Ironclad Command Module": 48,
+const DASH_TOP = { "Drake Buccaneer": 56, "Drake Cutlass Black": 48, "Drake Cutter": 44, "Drake Ironclad Command Module": 48,
   "Kruger P-72 Archimedes": 40 };
 test("AdobeWan's pinned notes of 2026-12-21: Drake and Archimedes rows sit small on the dash top", async ({ app, page }) => {
   await app.open({ query: "?edit" });
@@ -192,12 +192,26 @@ test("a small Drake row draws thinner borders and smaller dots; full-size Drake 
     return { ship: pr.name, look, drake: pr.theme === "drake", row: by("Roll")._b.h + by("THR")._b.h, maker: (shipFrame(pr) || { spec: {} }).spec.weight,
       dot: [...new Set(ws.filter(w => w.type === "stick").map(w => w.dot))], wt: [...new Set(fr.map(w => w.frame.wt))], ds: [...new Set(fr.map(w => w.frame.ds ?? 3))] };
   })));
-  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 5, wt: 2.5, ds: 3 } }, sizes = new Set();
+  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 56: { dot: 4, wt: 2, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 5, wt: 2.5, ds: 3 } }, sizes = new Set();
   for (const g of got) {
     const n = `${g.ship} / ${g.look}`, want = g.drake ? small[g.row] : { dot: 5, wt: g.maker, ds: 3 };
     if (g.drake) sizes.add(g.row);
     expect(g.dot, n).toEqual([g.look === "minimal" ? 4 : want.dot]);   // Minimalist's sticks are full size on every ship
     if (g.wt.length) { expect(g.wt, n).toEqual([want.wt]); expect(g.ds, n).toEqual([want.ds]); }
   }
-  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 64, 80]);
+  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 64, 80]);
+});
+
+// AdobeWan, 2026-12-23, on the Buccaneer: "scale them so they are more in line with the two UI elements on either side of
+// them. Want it to look like a single system." The boxes are measured on its cockpit picture (1920 x 1080): x, y, w, h.
+test("the Buccaneer's row sits between the game's speed and afterburner boxes, as tall as they are and level with them", async ({ app, page }) => {
+  const SPEED = [774, 802, 70, 55], BURNER = [1077, 799, 67, 56];
+  await app.open({ query: "?edit" });
+  for (const look of ["panel", "proj"]) {
+    const b = await page.evaluate(look => Object.fromEntries(shipLookWidgets(SHIP_TEMPLATES.find(p => p.name === "Drake Buccaneer"), look).map(w => [w.label, w._b])), look);
+    const top = b.Roll.y, bottom = b.THR.y + b.THR.h, left = b.Strafe.x, right = b["Pitch / Yaw"].x + b["Pitch / Yaw"].w;
+    for (const [, y, , h] of [SPEED, BURNER]) { expect(Math.abs(top - y), look).toBeLessThanOrEqual(2); expect(Math.abs(bottom - (y + h)), look).toBeLessThanOrEqual(2); }
+    const gaps = [left - (SPEED[0] + SPEED[2]), BURNER[0] - right];
+    for (const g of gaps) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
+  }
 });
