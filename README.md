@@ -373,6 +373,8 @@ For movement keys, press **Add W, A, S and D Keys** in the same step. It adds th
 
 ![Circular displays, WASD keycaps (W held) and the Circle, Pill and Rounded Square shapes](docs/keys-and-dials.png)
 
+In OBS, press the keys with the **Interact** window in front. OBS doesn't say which side a Shift, Ctrl or Alt key is on, so there they bind as the left one.
+
 **The catch in OBS:** a Browser source only receives key presses while it has keyboard focus, which in OBS means while its **Interact** window is open and focused. With the game in front, Windows sends the keys to the game, not to OBS, so the keycaps won't light during play from the browser source alone. Two ways around it: run [Stay On Target Link](#download) with [Ship Detection](#ship-detection-with-star-citizen-telemetry) on, which passes on the keys your keycap widgets show (**Show Keys While You Fly**, on by default), or use Stay On Target In-Game, which checks them itself. Both read only the keys your widgets show, and neither is verified on every PC yet. Device buttons and axes normally keep working with the game in front; if they freeze too, see [Inputs freeze while the game is in front](#inputs-freeze-while-the-game-is-in-front).
 
 ## Profiles and templates

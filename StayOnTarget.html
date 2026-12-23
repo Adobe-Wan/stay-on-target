@@ -2212,6 +2212,29 @@ function keyLabel(code, key) {
 // gets keys while it has focus (in OBS, its Interact window), so losing focus releases every key rather than leave
 // one lit.
 const keysDown = new Set();
+// OBS's Interact window on Windows passes a key's virtual-key code but not its place on the keyboard (obs-browser sends
+// no scan code), so KeyboardEvent.code arrives empty and every key was ignored (AdobeWan, 2026-12-23: "in OBS Browser,
+// pressing WASD didn't do anything on this screen"). Fill it in from keyCode, first, so every key listener below works.
+// Shift, Ctrl and Alt arrive without a side, so they read as the left ones. Names match Link's list (link/src/keys.rs).
+const VK_CODES = { 8: "Backspace", 9: "Tab", 13: "Enter", 16: "ShiftLeft", 17: "ControlLeft", 18: "AltLeft", 19: "Pause", 20: "CapsLock", 27: "Escape",
+  32: "Space", 33: "PageUp", 34: "PageDown", 35: "End", 36: "Home", 37: "ArrowLeft", 38: "ArrowUp", 39: "ArrowRight", 40: "ArrowDown",
+  44: "PrintScreen", 45: "Insert", 46: "Delete", 91: "MetaLeft", 92: "MetaRight", 93: "ContextMenu", 106: "NumpadMultiply", 107: "NumpadAdd",
+  109: "NumpadSubtract", 110: "NumpadDecimal", 111: "NumpadDivide", 144: "NumLock", 145: "ScrollLock",
+  160: "ShiftLeft", 161: "ShiftRight", 162: "ControlLeft", 163: "ControlRight", 164: "AltLeft", 165: "AltRight",
+  186: "Semicolon", 187: "Equal", 188: "Comma", 189: "Minus", 190: "Period", 191: "Slash", 192: "Backquote",
+  219: "BracketLeft", 220: "Backslash", 221: "BracketRight", 222: "Quote", 226: "IntlBackslash" };
+function codeFromVk(vk) {
+  if (vk >= 65 && vk <= 90) return "Key" + String.fromCharCode(vk);
+  if (vk >= 48 && vk <= 57) return "Digit" + (vk - 48);
+  if (vk >= 96 && vk <= 105) return "Numpad" + (vk - 96);
+  if (vk >= 112 && vk <= 135) return "F" + (vk - 111);
+  return VK_CODES[vk] || "";
+}
+for (const t of ["keydown", "keyup"]) window.addEventListener(t, e => {
+  if (e.code) return;
+  const code = codeFromVk(e.keyCode);
+  if (code) Object.defineProperty(e, "code", { value: code });
+}, true);
 const AXIS_MAP = v => { const o = {}; if (isObj(v)) for (const k in v) if (/^[a-z]{1,2}$/.test(k) && Number.isInteger(v[k]) && v[k] >= 0 && v[k] < BTN_AXIS + 128) o[k] = v[k]; return o; };
 // center: where an axis rests when it isn't at the middle (raw -0.29 on a device whose report doesn't center at 0).
 const CENTER_MAP = v => { const o = {}; if (isObj(v)) for (const k in v) if (/^[a-z]{1,2}$/.test(k) && Number.isFinite(v[k]) && Math.abs(v[k]) < 0.9) o[k] = v[k]; return o; };
