@@ -11,7 +11,6 @@ Stay On Target shows your sticks, throttle, pedals, keys and mouse live over Sta
 | **Pick it if** | You stream or record, and want **your viewers** to see your inputs | You want to see your own inputs **on your own screen** while you fly |
 | **What it is** | One HTML file you add to OBS as a Browser source | A small Windows app that draws the overlay on top of the game. No OBS needed |
 | **Who sees it** | Your stream and your OBS recordings. You don't see it over the game | You. Recordings of only the game's picture will likely leave it out |
-| **G-Sync / FreeSync** | Can't affect it | Can turn it off on some PCs: [please read](#g-sync-freesync-and-other-overlays-please-read) |
 | **Download** | [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip) | [StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip) |
 
 Want both? Use both. A layout made in one [works in the other](#install-stay-on-target-in-game).
@@ -25,7 +24,6 @@ Free and open source (MIT). No account, no ads, no telemetry about you, and noth
 - [Download](#download)
 - [Stay On Target for OBS](#stay-on-target-for-obs): [features](#features-in-obs), [set up in OBS](#set-up-in-obs), [updating](#updating)
 - [Stay On Target In-Game](#stay-on-target-in-game): [features](#features-in-game), [install](#install-stay-on-target-in-game), [hotkeys](#hotkeys-and-tray-menu), [known limits](#known-limits-in-game)
-- [G-Sync, FreeSync and other overlays (please read)](#g-sync-freesync-and-other-overlays-please-read)
 - [Ship Detection with Star Citizen telemetry](#ship-detection-with-star-citizen-telemetry)
 - [Feedback and help](#feedback-and-help)
 - [Full guide](#full-guide): positioning, capture, profiles, themes, keys, troubleshooting
@@ -37,9 +35,9 @@ Every file is on the **[latest release page](https://github.com/Adobe-Wan/stay-o
 
 | File | Get it if | What it is |
 |---|---|---|
-| **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)** (Lite, about 3 MB) | **You stream or record with OBS.** Start here | **Stay On Target for OBS.** The overlay file, this guide with its pictures, and 16:9 and 21:9 sample cockpits |
-| [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Full.zip) (about 18 MB) | You use OBS and want to arrange layouts **without the game running** | The same overlay, plus a cockpit picture of the ships in Ship Layouts to place widgets against. Get this **instead of** Lite, not as well |
-| **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip)** (about 2 MB) | **You want the overlay on your own screen** while you fly | **Stay On Target In-Game.** A Windows app; no OBS needed. Everything Link does is built in. Read the [G-Sync note](#g-sync-freesync-and-other-overlays-please-read) first |
+| **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)** (Lite, about 5 MB) | **You stream or record with OBS.** Start here | **Stay On Target for OBS.** The overlay file, this guide with its pictures, and 16:9 and 21:9 sample cockpits |
+| [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Full.zip) (about 20 MB) | You use OBS and want to arrange layouts **without the game running** | The same overlay, plus a cockpit picture of the ships in Ship Layouts to place widgets against. Get this **instead of** Lite, not as well |
+| **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip)** (about 2 MB) | **You want the overlay on your own screen** while you fly | **Stay On Target In-Game.** A Windows app; no OBS needed. Everything Link does is built in. |
 | [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Link.zip) (about 1 MB) | You use the **OBS version** and want it to know your ship, your game bindings or your keys | **Stay On Target Link.** An optional helper for the OBS version, not an overlay: on its own it shows nothing |
 | SHA256SUMS.txt | You want to check a download | Checksums for every zip |
 
@@ -182,17 +180,6 @@ Both work while the game has focus. Right-click the tray icon for **Edit Layout*
 - **Ultrawide ship layouts (not tested in the game yet).** On a 21:9 or 32:9 screen, ship layouts are placed on the centered 16:9 area, where Star Citizen should keep the cockpit. If your cockpit sits elsewhere, drag the ship's group into place.
 
 ---
-
-## G-Sync, FreeSync and other overlays (please read)
-
-Any window that stays on top of a game, from any app, can make Windows switch off variable refresh (G-Sync or FreeSync) for that game on some PCs. You'd see it as tearing or stutter, or your monitor's refresh counter sitting at its maximum instead of following your frame rate.
-
-- **Stay On Target for OBS can't cause this:** it lives inside OBS, not on top of the game.
-- **Stay On Target In-Game is an on-top window.** On our test PC, test windows built the same way kept G-Sync working (Windows 11, a recent NVIDIA driver, Windows' *Optimizations for windowed games* on). Earlier tests on the same PC lost G-Sync with any on-top window, including Windows' own Game Bar widgets. Between those tests the NVIDIA driver and Windows were updated, and the Tobii eye-tracking app was no longer running; we don't know which of those made the difference. Your PC may differ.
-- **How to check:** turn on your monitor's own refresh-rate counter (in its on-screen menu) and fly with the overlay showing, then hidden (**Ctrl+Alt+H**). If the number follows your frame rate both times, you're fine. If it's pinned at the maximum only while the overlay shows, keep it hidden while you fly, or use the OBS version. `Check-GSync.ps1` in the In-Game folder measures it for you (it needs Intel PresentMon).
-- **Tobii users, a public service announcement:** the Tobii eye-tracking software keeps its own tiny always-on-top window. On our test PC that window alone switched G-Sync off, with or without Stay On Target. If you use Tobii and see tearing, quit the Tobii app and check again.
-
-Hiding the overlay (**Ctrl+Alt+H**) removes its window completely, so variable refresh comes back straight away.
 
 ## Ship Detection with Star Citizen telemetry
 

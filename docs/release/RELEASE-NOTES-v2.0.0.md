@@ -24,9 +24,6 @@ Setup steps with pictures are in the [README](https://github.com/Adobe-Wan/stay-
 
 **Coming from JOI or a 2.0 beta?** Replace `StayOnTarget.html` and press **Refresh cache of current page** in the Browser source's properties. Your layouts carry over.
 
-## Please read: G-Sync and the In-Game app
-Any always-on-top window can make Windows turn off G-Sync or FreeSync for a game on some PCs. Stay On Target In-Game is such a window. On our test PC it kept G-Sync working, but check yours: watch your monitor's own refresh counter with the overlay showing and hidden (**Ctrl+Alt+H**). **Tobii users:** the Tobii app's own on-top window can turn G-Sync off by itself; quit it and check again. The OBS version can't affect G-Sync. Details in the [README](https://github.com/Adobe-Wan/stay-on-target#g-sync-freesync-and-other-overlays-please-read).
-
 ## Known issues
 - In-Game: mouse movement widgets don't move yet (mouse buttons do), and Keep-Clear Zones stretch on ultrawide.
 - In-Game: recording tools that capture only the game (ShadowPlay, a Discord stream of the game window) will likely leave the overlay out. Use the OBS version to stream it.

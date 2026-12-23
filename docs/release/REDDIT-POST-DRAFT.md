@@ -18,8 +18,6 @@ What both do:
 - Work with HOSAS, HOTAS, pedals, keyboard and mouse, or a controller
 - Free, open source (MIT), no account, nothing sent over the internet
 
-G-Sync / FreeSync: any always-on-top window, the In-Game version included, can turn it off on some PCs. The README says how to check yours. The OBS version can't affect it.
-
 Download: https://github.com/Adobe-Wan/stay-on-target/releases/latest
 
 Feedback welcome here or in the Discord.

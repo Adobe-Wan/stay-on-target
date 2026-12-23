@@ -21,12 +21,6 @@ Start
    so you can't click it until you press Ctrl+Alt+E. That opens the editor over the game. Press Ctrl+Alt+E again
    (or Done) to give the mouse back. A note at the top of the screen says this each time the app starts.
 
-G-Sync / FreeSync
-Any always-on-top window can make Windows turn variable refresh off for the game on some PCs (tearing, or your
-monitor's refresh counter stuck at its maximum). Check with your monitor's own counter, overlay showing and hidden
-(Ctrl+Alt+H). If it only breaks while the overlay shows, keep it hidden while you fly or use the OBS version.
-Tobii users: the Tobii eye-tracking app's own on-top window can turn G-Sync off by itself. Quit it and check again.
-
 Hotkeys (they work while the game has focus)
 - Ctrl+Alt+E   Edit Layout: the overlay takes the mouse and keyboard and the editor opens over the live game.
                Press again (or Done / E in the editor) to give the mouse back to the game.
@@ -76,6 +70,6 @@ Checks you can run
   Intel PresentMon), and asks for your monitor's own refresh counter.
 - Check-Performance.ps1: CPU, memory and GPU of the app and its WebView2 processes while you fly.
 
-Full guide, G-Sync note and feedback: https://github.com/Adobe-Wan/stay-on-target
+Full guide and feedback: https://github.com/Adobe-Wan/stay-on-target
 
 Needs Windows 10 or 11 with Microsoft Edge WebView2 (built into Windows; WebView2Loader.dll is Microsoft's loader).
