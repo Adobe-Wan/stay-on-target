@@ -80,7 +80,7 @@ try {
   $builds = @($builds | Sort-Object Order -Descending)
   if ($builds.Count -eq 0) { Stop-With "No test build is ready right now. If one was just started, try again in about 10 minutes." }
 
-  $pick = "$env:SOT_PICK".Trim()
+  $pick = "$env:SOT_PICK".Trim(' "')   # "PR 25" arrives with its quotes
   if (-not $pick) {
     $last = (Read-BuildInfo $obs)["Build"]
     $default = @($builds | Where-Object { $_.Name -eq $last }) + $builds | Select-Object -First 1
