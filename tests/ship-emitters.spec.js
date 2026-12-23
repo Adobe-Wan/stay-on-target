@@ -4,6 +4,7 @@
 // the disc's ellipse. Only ships whose Projection has a beam need one. A ship's radar's own emitter, under its disc,
 // is outside the disc and is allowed (AdobeWan, 2026-12-16: "emit from the same place as the radar").
 const { test, expect } = require("./fixtures/app");
+const fs = require("fs"), path = require("path");
 
 const RADARS = {
   "MISC Freelancer": [965, 825, 145, 80],
@@ -200,6 +201,36 @@ test("every Drake ship draws thinner borders and smaller dots, the smallest rows
     if (g.wt.length) { expect(g.wt, n).toEqual([want.wt]); expect(g.ds, n).toEqual([want.ds]); }
   }
   expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 64, 80]);
+});
+
+// AdobeWan, 2026-12-23: "need to increase the contrast of the instrument panel drake widgets by about 20%". Text contrast
+// (WCAG ratio) over each cockpit picture, against the 30% amber with no backing it had: about 20% more on average, more
+// on every ship. Projection and Minimalist keep their own light.
+test("Drake's Instrument Panel text stands out about 20% more than on plain 30% amber, on every Drake cockpit", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = await page.evaluate(() => SHIP_TEMPLATES.filter(p => p.theme === "drake").map(p => ({ name: p.name, ws: shipLookWidgets(p, "panel"),
+    other: ["minimal", "proj"].map(l => shipLookWidgets(p, l).filter(w => w.type === "axis").map(w => w.bgAlpha)) })));
+  const gains = [];
+  for (const { name, ws, other } of ships) {
+    for (const w of ws) expect([w.bgAlpha, w.frame.back], name).toEqual([24, 25]);
+    expect(other[0], name).toEqual([21, 21]);
+    const jpg = "data:image/jpeg;base64," + fs.readFileSync(path.join(__dirname, "..", "Background Images for Edit Mode", "Ships", name + ".jpg")).toString("base64");
+    const gain = await page.evaluate(async ([jpg, ws]) => {
+      const img = new Image(); img.src = jpg; await img.decode();
+      const c = document.createElement("canvas"); c.width = 1920; c.height = 1080; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 1920, 1080);
+      const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, L = p => 0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2]);
+      const over = (p, q, a) => p.map((v, i) => v * (1 - a) + q[i] * a);
+      let now = 0, was = 0;
+      for (const w of ws) { const d = g.getImageData(w._b.x, w._b.y, w._b.w, w._b.h).data, ink = L(hexRgb(w.text)) + 0.05, amber = hexRgb(w.bg);
+        for (let i = 0; i < d.length; i += 16) { const p = [d[i], d[i + 1], d[i + 2]];
+          now += ink / (L(over(over(p, [2, 6, 12], w.frame.back / 100), amber, w.bgAlpha / 100)) + 0.05); was += ink / (L(over(p, amber, 0.3)) + 0.05); } }
+      return now / was;
+    }, [jpg, ws]);
+    expect(gain, name).toBeGreaterThan(1.1);
+    gains.push(gain);
+  }
+  const mean = gains.reduce((a, b) => a + b, 0) / gains.length;
+  expect(mean).toBeGreaterThan(1.15); expect(mean).toBeLessThan(1.25);
 });
 
 // AdobeWan, 2026-12-23, on the Buccaneer: "scale them so they are more in line with the two UI elements on either side of

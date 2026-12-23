@@ -3133,10 +3133,15 @@ function shipGlass(pr, k) {
 // real amber glass behind its projected readouts (AdobeWan's spec: #C47412 at 25% to 34%); the other makers' readouts
 // have little or no glass, so Instrument Panel uses their MFD screen color at 60% (or their measured glass).
 const LOOK_GLASS = 60, DRAKE_GLASS = VGF.makers.drake.glass;
+// Drake's Instrument Panel: thinner amber over a dark backing, so its amber text and marks stand out more (AdobeWan,
+// 2026-12-23: "need to increase the contrast of the instrument panel drake widgets by about 20%"). Against 30% amber and
+// no backing, text contrast over the ten Drake cockpit pictures rises 21% on average: 13% on the darkest dash, 35% on
+// the brightest (the Buccaneer).
+const DRAKE_PANEL = { glass: 24, back: 25 };
 function shipLookColors(pr, look) {
   const tc = shipColors(pr) || themeColors(FEATURED_THEMES[0]), mf = shipFrame(pr) || {}, g = mf.glass;
   let bg = tc.bg, alpha = g ? g.alpha : LOOK_GLASS;
-  if (pr.theme === "drake") { bg = DRAKE_GLASS.color.toLowerCase(); alpha = DRAKE_GLASS.alpha; }
+  if (pr.theme === "drake") { bg = DRAKE_GLASS.color.toLowerCase(); alpha = look === "panel" ? DRAKE_PANEL.glass : DRAKE_GLASS.alpha; }
   if (pr.look.glass) alpha = Math.round(pr.look.glass * 100);   // darker glass on AdobeWan's word: the Blade over its lamps, the Stinger over its lit dash
   if (look === "minimal") alpha = Math.round(alpha * 0.7);
   return { accent: tc.accent, text: (mf.ink || tc.text).toLowerCase(), bg, bgAlpha: alpha, theme: tc.theme };
@@ -3202,6 +3207,7 @@ function shipLookWidgets(pr, look) {
   const mf = shipFrame(pr), marks = drake ? drakeMarks(b.roll[3] + b.thr[3]) : null;
   const frame = (pos, k) => {
     const m = makerFrame(mf, pos, drake); if (!m) return {};
+    if (drake && look === "panel") m.frame.back = DRAKE_PANEL.back;
     if (marks) { m.frame.wt = marks.wt; m.frame.ds = marks.ds; }
     if (!proj) m.frame.a = Math.max(50, mini ? 50 : m.frame.a);   // a border never under 50% outside Projection (design spec, 2026-12-18)
     if (proj) { m.frame.a = 80; m.frame.grad = true; m.frame.glow = Math.round(6 * Math.min(L.gs || 1, 1.6)) / 10; const g = shipGlass(pr, k); if (g.back) m.frame.back = g.back; }

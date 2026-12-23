@@ -38,6 +38,6 @@ test("a ship layout's frames and colors come from its maker in Verseglass", asyn
   for (const w of r.argo) expect(w).toEqual({ k: "tag", border: "#f4ec8b", dots: false });
   for (const w of r.mantis) expect(w.k).toBe("notched");   // RSI's older generation
   expect(r.drake.bg).toBe(r.vgDrake.color.toLowerCase());   // the looks put Drake's amber glass behind the readouts
-  expect(r.drake.bgAlpha).toBe(r.vgDrake.alpha);
+  expect(r.drake.bgAlpha).toBeLessThan(r.vgDrake.alpha);   // thinner in Instrument Panel, for contrast (ship-emitters.spec.js)
   expect(r.drakeBase).toBe(r.drakeMfd);   // a Drake ship's base colors stay its MFD set
 });
