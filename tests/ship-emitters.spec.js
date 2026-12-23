@@ -4,6 +4,7 @@
 // the disc's ellipse. Only ships whose Projection has a beam need one. A ship's radar's own emitter, under its disc,
 // is outside the disc and is allowed (AdobeWan, 2026-12-16: "emit from the same place as the radar").
 const { test, expect } = require("./fixtures/app");
+const fs = require("fs"), path = require("path");
 
 const RADARS = {
   "MISC Freelancer": [965, 825, 145, 80],
@@ -33,7 +34,7 @@ const RADARS = {
   "Gatac Railen": [955, 905, 180, 105],
   "AopoA Khartu-al": [960, 725, 75, 35],
   "Banu Defender": [960, 760, 90, 45],
-  "Drake Buccaneer": [960, 905, 90, 105]   // its radar screen, under the HUD panels its layout sits in line with
+  "Drake Buccaneer": [960, 900, 100, 58]   // the radar and the contact marks round it, re-measured 2026-12-23: the glass above them is empty
 };
 // The crosshair: a no-go zone (AdobeWan, 2026-12-21: "the M50, 325A and Archimedes they're almost overlapping the
 // crosshair, which should be a definite no-no zone"). The reticle is about 36 x 24 px at the ship's HUD center (the
@@ -173,11 +174,80 @@ test("AdobeWan's window rule of 2026-12-21: the ships whose row sat over the win
 // as buccaneer apply to all of drake. Because their non-advanced HUD projects up ever so slightly we can do the same, just
 // reduce the size." Archimedes: "Shrink them and make them fit between the 0 m/s and afterburner widgets." These rows sit
 // on the dash top, above the 780 line, so they must stay small: 48 px plates or less, below the crosshair zone.
-const DASH_TOP = { "Drake Buccaneer": 48, "Drake Cutlass Black": 48, "Drake Cutter": 44, "Drake Ironclad Command Module": 48,
+const DASH_TOP = { "Drake Buccaneer": 56, "Drake Cutlass Black": 48, "Drake Cutter": 44, "Drake Ironclad Command Module": 48,
   "Kruger P-72 Archimedes": 40 };
 test("AdobeWan's pinned notes of 2026-12-21: Drake and Archimedes rows sit small on the dash top", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const got = await page.evaluate(names => names.map(n => { const pr = SHIP_TEMPLATES.find(t => t.name === n), ws = shipLookWidgets(pr, "panel");
     return [n, Math.max(...ws.map(w => w._b.h)), Math.min(...ws.map(w => w._b.y))]; }), Object.keys(DASH_TOP));
   for (const [n, h, top] of got) { expect(h, n).toBeLessThanOrEqual(DASH_TOP[n] + 32); expect(top, n).toBeGreaterThan(600); }
+});
+
+// AdobeWan, 2026-12-23: "on the Drake Ships, when we shrank the widgets, shrink the size of the dots as well as the borders
+// so they look less 'chunky'", then "do the same border thickness changes to the other drake ships". Every other maker keeps
+// the weights it had.
+test("every Drake ship draws thinner borders and smaller dots, the smallest rows thinnest; other makers keep theirs", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const got = await page.evaluate(() => ALL_SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => {
+    const ws = shipLookWidgets(pr, look), by = l => ws.find(w => w.label === l), fr = ws.filter(w => w.frame);
+    return { ship: pr.name, look, drake: pr.theme === "drake", row: by("Roll")._b.h + by("THR")._b.h, maker: (shipFrame(pr) || { spec: {} }).spec.weight,
+      dot: [...new Set(ws.filter(w => w.type === "stick").map(w => w.dot))], wt: [...new Set(fr.map(w => w.frame.wt))], ds: [...new Set(fr.map(w => w.frame.ds ?? 3))] };
+  })));
+  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 56: { dot: 4, wt: 2, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 4, wt: 2, ds: 2 } }, sizes = new Set();
+  for (const g of got) {
+    const n = `${g.ship} / ${g.look}`, want = g.drake ? small[g.row] : { dot: 5, wt: g.maker, ds: 3 };
+    if (g.drake) sizes.add(g.row);
+    expect(g.dot, n).toEqual([g.look === "minimal" ? 4 : want.dot]);   // Minimalist's sticks are full size on every ship
+    if (g.wt.length) { expect(g.wt, n).toEqual([want.wt]); expect(g.ds, n).toEqual([want.ds]); }
+  }
+  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 64, 80]);
+});
+
+// AdobeWan, 2026-12-23: "need to increase the contrast of the instrument panel drake widgets by about 20%". Text contrast
+// (WCAG ratio) over each cockpit picture, against the 30% amber with no backing it had: about 20% more on average, more
+// on every ship. Projection and Minimalist keep their own light.
+test("Drake's Instrument Panel text stands out about 20% more than on plain 30% amber, on every Drake cockpit", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = await page.evaluate(() => SHIP_TEMPLATES.filter(p => p.theme === "drake").map(p => ({ name: p.name, ws: shipLookWidgets(p, "panel"),
+    other: ["minimal", "proj"].map(l => shipLookWidgets(p, l).filter(w => w.type === "axis").map(w => w.bgAlpha)) })));
+  const gains = [];
+  for (const { name, ws, other } of ships) {
+    for (const w of ws) expect([w.bgAlpha, w.frame.back], name).toEqual([24, 25]);
+    expect(other[0], name).toEqual([21, 21]);
+    const jpg = "data:image/jpeg;base64," + fs.readFileSync(path.join(__dirname, "..", "Background Images for Edit Mode", "Ships", name + ".jpg")).toString("base64");
+    const gain = await page.evaluate(async ([jpg, ws]) => {
+      const img = new Image(); img.src = jpg; await img.decode();
+      const c = document.createElement("canvas"); c.width = 1920; c.height = 1080; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, 1920, 1080);
+      const lin = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4, L = p => 0.2126 * lin(p[0]) + 0.7152 * lin(p[1]) + 0.0722 * lin(p[2]);
+      const over = (p, q, a) => p.map((v, i) => v * (1 - a) + q[i] * a);
+      let now = 0, was = 0;
+      for (const w of ws) { const d = g.getImageData(w._b.x, w._b.y, w._b.w, w._b.h).data, ink = L(hexRgb(w.text)) + 0.05, amber = hexRgb(w.bg);
+        for (let i = 0; i < d.length; i += 16) { const p = [d[i], d[i + 1], d[i + 2]];
+          now += ink / (L(over(over(p, [2, 6, 12], w.frame.back / 100), amber, w.bgAlpha / 100)) + 0.05); was += ink / (L(over(p, amber, 0.3)) + 0.05); } }
+      return now / was;
+    }, [jpg, ws]);
+    expect(gain, name).toBeGreaterThan(1.1);
+    gains.push(gain);
+  }
+  const mean = gains.reduce((a, b) => a + b, 0) / gains.length;
+  expect(mean).toBeGreaterThan(1.15); expect(mean).toBeLessThan(1.25);
+});
+
+// AdobeWan, 2026-12-23, on the Buccaneer: "scale them so they are more in line with the two UI elements on either side of
+// them. Want it to look like a single system." The boxes are measured on its cockpit picture (1920 x 1080): x, y, w, h.
+// Then: "Bump them about halfway up toward their original positions, that way the radar isn't obscured at all."
+test("the Buccaneer's row sits between the game's speed and afterburner boxes, as tall as they are, halfway up to its old spot and clear of the radar", async ({ app, page }) => {
+  const SPEED = [774, 802, 70, 55], BURNER = [1077, 799, 67, 56], OLD_MID = 772, RADAR_TOP = 842;   // the old row's middle; the topmost contact mark
+  await app.open({ query: "?edit" });
+  for (const look of ["panel", "proj"]) {
+    const b = await page.evaluate(look => Object.fromEntries(shipLookWidgets(SHIP_TEMPLATES.find(p => p.name === "Drake Buccaneer"), look).map(w => [w.label, w._b])), look);
+    const top = b.Roll.y, bottom = b.THR.y + b.THR.h, left = b.Strafe.x, right = b["Pitch / Yaw"].x + b["Pitch / Yaw"].w;
+    for (const [, y, , h] of [SPEED, BURNER]) {
+      expect(Math.abs(bottom - top - h), look).toBeLessThanOrEqual(2);
+      expect(Math.abs((top + bottom) / 2 - (OLD_MID + y + h / 2) / 2), look).toBeLessThanOrEqual(4);
+    }
+    expect(bottom, look).toBeLessThanOrEqual(RADAR_TOP - 8);
+    const gaps = [left - (SPEED[0] + SPEED[2]), BURNER[0] - right];
+    for (const g of gaps) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
+  }
 });

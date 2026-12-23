@@ -335,9 +335,9 @@ test.describe("maker border styles v3", () => {
       expect(s.gen, s.name).toBe(gen);
       expect(s.stroke, s.name).toBe((gen ? GENS[s.theme + "." + gen] : V3[s.theme])[2]);
       // Instrument Panel's glass: the style's own measured glass, Drake's amber glass, else the MFD color at 60%
-      // (the Blade at 92% over its lamps, on AdobeWan's word: 80% on 2026-12-18, then 2026-12-21 "make them a little more
+      // (Drake's amber at 24% over a dark backing, for contrast: AdobeWan, 2026-12-23; the Blade at 92% over its lamps, on AdobeWan's word: 80% on 2026-12-18, then 2026-12-21 "make them a little more
       // opaque so they are not blinded by the cockpit lights").
-      const [bg, alpha] = GLASS[s.name] || (s.theme === "drake" ? ["#c47412", 30] : [null, s.name === "Esperia Blade" ? 92 : 60]);
+      const [bg, alpha] = GLASS[s.name] || (s.theme === "drake" ? ["#c47412", 24] : [null, s.name === "Esperia Blade" ? 92 : 60]);
       expect(s.alpha, s.name).toEqual([alpha]);
       if (bg) expect(s.bg, s.name).toBe(bg);
       else expect(s.bg, s.name).toBe(await page.evaluate(id => themeColors(MFG_THEMES.find(t => t.id === id)).bg, s.theme));

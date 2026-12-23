@@ -57,6 +57,13 @@ test("Border Options: the Border color lives here alone, tiles are live previews
   await expect(page.locator('#stage .widget[data-id="s1"] .wframe')).toHaveCount(1);
   await panel.locator(".trow", { hasText: "Corner Dots" }).locator("input").check({ force: true });
   expect(await page.evaluate(() => profile.widgets[0].frame)).toEqual({ k: "brackets", dots: true });
+  // Corner dot size shows with the dots on; 3 px is the default and is not saved.
+  const dotSize = page.getByRole("slider", { name: "Corner dot size" }), dot = page.locator('#stage .widget[data-id="s1"] .wframe rect[width="2"][height="2"]');
+  await expect(dotSize).toHaveValue("3");
+  await dotSize.fill("2");
+  await expect(dot).toHaveCount(4);
+  expect(await page.evaluate(() => profile.widgets[0].frame)).toEqual({ k: "brackets", dots: true, ds: 2 });
+  await dotSize.fill("3");
   // Position only shows for a style that has sides to mirror.
   await expect(panel.locator(".crow", { hasText: "Position" })).toHaveCount(0);
   await panel.locator("#sec-border .frame-tile", { hasText: /^Rail$/ }).click();
@@ -69,8 +76,8 @@ test("Border Options: the Border color lives here alone, tiles are live previews
 
 test("a frame survives export and import, and junk in it is dropped", async ({ app, page }) => {
   await open(app, [stick()]);
-  const w = await page.evaluate(() => normalizeWidget({ id: "x", type: "stick", x: 0, y: 0, frame: { k: "hexagon", pos: "l", wt: 2.5, a: 70, dots: true, c2: "#fe9988", junk: 1 } }));
-  expect(w.frame).toEqual({ k: "hexagon", pos: "l", wt: 2.5, a: 70, dots: true, c2: "#fe9988" });
+  const w = await page.evaluate(() => normalizeWidget({ id: "x", type: "stick", x: 0, y: 0, frame: { k: "hexagon", pos: "l", wt: 2.5, a: 70, dots: true, ds: 2, c2: "#fe9988", junk: 1 } }));
+  expect(w.frame).toEqual({ k: "hexagon", pos: "l", wt: 2.5, a: 70, dots: true, ds: 2, c2: "#fe9988" });
   const bad = await page.evaluate(() => normalizeWidget({ id: "x", type: "stick", x: 0, y: 0, frame: { k: "<script>", wt: 99, a: -5 } }));
   expect(bad.frame).toEqual({ wt: 8, a: 0 });
 });
