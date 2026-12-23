@@ -76,3 +76,4 @@ try {
   Stop-Process $server -Force
   Get-Process StayOnTarget-InGame -ErrorAction SilentlyContinue | Stop-Process -Force
 }
+exit 0   # the last run above failed on purpose, and its exit code would count as this script's
