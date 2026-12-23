@@ -33,7 +33,7 @@ const RADARS = {
   "Gatac Railen": [955, 905, 180, 105],
   "AopoA Khartu-al": [960, 725, 75, 35],
   "Banu Defender": [960, 760, 90, 45],
-  "Drake Buccaneer": [960, 900, 78, 42]   // the radar ring itself, re-measured 2026-12-23: the row sits over the empty glass above it, level with the HUD boxes
+  "Drake Buccaneer": [960, 900, 100, 58]   // the radar and the contact marks round it, re-measured 2026-12-23: the glass above them is empty
 };
 // The crosshair: a no-go zone (AdobeWan, 2026-12-21: "the M50, 325A and Archimedes they're almost overlapping the
 // crosshair, which should be a definite no-no zone"). The reticle is about 36 x 24 px at the ship's HUD center (the
@@ -183,16 +183,16 @@ test("AdobeWan's pinned notes of 2026-12-21: Drake and Archimedes rows sit small
 });
 
 // AdobeWan, 2026-12-23: "on the Drake Ships, when we shrank the widgets, shrink the size of the dots as well as the borders
-// so they look less 'chunky'". Border weight, corner dots and the live dot follow the row's height; a full-size Drake row
-// and every other maker keep the weights they had.
-test("a small Drake row draws thinner borders and smaller dots; full-size Drake rows and other makers keep theirs", async ({ app, page }) => {
+// so they look less 'chunky'", then "do the same border thickness changes to the other drake ships". Every other maker keeps
+// the weights it had.
+test("every Drake ship draws thinner borders and smaller dots, the smallest rows thinnest; other makers keep theirs", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const got = await page.evaluate(() => ALL_SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => {
     const ws = shipLookWidgets(pr, look), by = l => ws.find(w => w.label === l), fr = ws.filter(w => w.frame);
     return { ship: pr.name, look, drake: pr.theme === "drake", row: by("Roll")._b.h + by("THR")._b.h, maker: (shipFrame(pr) || { spec: {} }).spec.weight,
       dot: [...new Set(ws.filter(w => w.type === "stick").map(w => w.dot))], wt: [...new Set(fr.map(w => w.frame.wt))], ds: [...new Set(fr.map(w => w.frame.ds ?? 3))] };
   })));
-  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 56: { dot: 4, wt: 2, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 5, wt: 2.5, ds: 3 } }, sizes = new Set();
+  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 56: { dot: 4, wt: 2, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 4, wt: 2, ds: 2 } }, sizes = new Set();
   for (const g of got) {
     const n = `${g.ship} / ${g.look}`, want = g.drake ? small[g.row] : { dot: 5, wt: g.maker, ds: 3 };
     if (g.drake) sizes.add(g.row);
@@ -204,13 +204,18 @@ test("a small Drake row draws thinner borders and smaller dots; full-size Drake 
 
 // AdobeWan, 2026-12-23, on the Buccaneer: "scale them so they are more in line with the two UI elements on either side of
 // them. Want it to look like a single system." The boxes are measured on its cockpit picture (1920 x 1080): x, y, w, h.
-test("the Buccaneer's row sits between the game's speed and afterburner boxes, as tall as they are and level with them", async ({ app, page }) => {
-  const SPEED = [774, 802, 70, 55], BURNER = [1077, 799, 67, 56];
+// Then: "Bump them about halfway up toward their original positions, that way the radar isn't obscured at all."
+test("the Buccaneer's row sits between the game's speed and afterburner boxes, as tall as they are, halfway up to its old spot and clear of the radar", async ({ app, page }) => {
+  const SPEED = [774, 802, 70, 55], BURNER = [1077, 799, 67, 56], OLD_MID = 772, RADAR_TOP = 842;   // the old row's middle; the topmost contact mark
   await app.open({ query: "?edit" });
   for (const look of ["panel", "proj"]) {
     const b = await page.evaluate(look => Object.fromEntries(shipLookWidgets(SHIP_TEMPLATES.find(p => p.name === "Drake Buccaneer"), look).map(w => [w.label, w._b])), look);
     const top = b.Roll.y, bottom = b.THR.y + b.THR.h, left = b.Strafe.x, right = b["Pitch / Yaw"].x + b["Pitch / Yaw"].w;
-    for (const [, y, , h] of [SPEED, BURNER]) { expect(Math.abs(top - y), look).toBeLessThanOrEqual(2); expect(Math.abs(bottom - (y + h)), look).toBeLessThanOrEqual(2); }
+    for (const [, y, , h] of [SPEED, BURNER]) {
+      expect(Math.abs(bottom - top - h), look).toBeLessThanOrEqual(2);
+      expect(Math.abs((top + bottom) / 2 - (OLD_MID + y + h / 2) / 2), look).toBeLessThanOrEqual(4);
+    }
+    expect(bottom, look).toBeLessThanOrEqual(RADAR_TOP - 8);
     const gaps = [left - (SPEED[0] + SPEED[2]), BURNER[0] - right];
     for (const g of gaps) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
   }

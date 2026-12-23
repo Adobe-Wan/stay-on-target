@@ -3113,7 +3113,7 @@ const SHIP_GROUND = {
   "Anvil F7A Hornet Mk II": [6, 6], "Anvil Hurricane": [612, 86], "Anvil Paladin": [24, 18], "AopoA Khartu-al": [1, 1], "AopoA San'tok.yai": [9, 12],
   "Banu Defender": [181, 376], "C.O. Mustang Alpha": [6, 9], "C.O. Nomad": [114, 175], "Crusader Ares Star Fighter": [39, 106],
   "Crusader C1 Spirit": [3, 3], "Crusader C2 Hercules": [31, 76], "Crusader Intrepid": [8, 9], "Crusader Mercury Star Runner": [123, 167],
-  "Drake Buccaneer": [231, 234], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
+  "Drake Buccaneer": [349, 308], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
   "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [4, 55],
   "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [2, 3], "Esperia Talon": [74, 51], "Gatac Hyun": [36, 5],
   "Gatac Railen": [26, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [3, 4], "Kruger L-22 Alpha Wolf": [14, 8],
@@ -3183,14 +3183,11 @@ function fitRowSticks(b, pr) {
   }
   return b;
 }
-// Drake's marks are the heaviest of any maker's (a 2.5 px border, corner dots, amber on amber), so on its small rows they
-// shrink with the widgets (AdobeWan, 2026-12-23: "when we shrank the widgets, shrink the size of the dots as well as the
-// borders so they look less 'chunky'"): in proportion to a full-size Drake row, never larger than there.
-const DRAKE_FULL = 80;   // px, Roll and Throttle together on a full-size Drake row (the Ironclad, the Pitbull)
-function drakeMarks(height) {
-  const k = Math.min(1, height / DRAKE_FULL);
-  return { dot: Math.max(2, Math.round(5 * k)), wt: Math.max(1, Math.round(2.5 * k * 2) / 2), ds: Math.max(1, Math.round(3 * k)) };
-}
+// Drake's marks are the heaviest of any maker's in Verseglass (a 2.5 px border, 3 px corner dots, amber on amber), so its
+// ship layouts draw them slimmer (AdobeWan, 2026-12-23: "shrink the size of the dots as well as the borders so they look
+// less 'chunky'", then "do the same border thickness changes to the other drake ships"). 2 px is about what the game's own
+// Drake gauges measure at 1080p. The smallest rows (under 56 px) go one step thinner. height: Roll and Throttle together.
+const drakeMarks = height => height < 56 ? { dot: 3, wt: 1.5, ds: 2 } : { dot: 4, wt: 2, ds: 2 };
 function shipLookWidgets(pr, look) {
   const L = pr.look, mini = look === "minimal", proj = look === "proj", drake = pr.theme === "drake";
   // Instrument Panel reuses the Projection boxes (design spec, 2026-12-18): the two looks differ in light, not place.
@@ -3205,7 +3202,7 @@ function shipLookWidgets(pr, look) {
   const mf = shipFrame(pr), marks = drake ? drakeMarks(b.roll[3] + b.thr[3]) : null;
   const frame = (pos, k) => {
     const m = makerFrame(mf, pos, drake); if (!m) return {};
-    if (marks) { m.frame.wt = marks.wt; if (marks.ds !== 3) m.frame.ds = marks.ds; }
+    if (marks) { m.frame.wt = marks.wt; m.frame.ds = marks.ds; }
     if (!proj) m.frame.a = Math.max(50, mini ? 50 : m.frame.a);   // a border never under 50% outside Projection (design spec, 2026-12-18)
     if (proj) { m.frame.a = 80; m.frame.grad = true; m.frame.glow = Math.round(6 * Math.min(L.gs || 1, 1.6)) / 10; const g = shipGlass(pr, k); if (g.back) m.frame.back = g.back; }
     return m;
@@ -3479,7 +3476,7 @@ const SHIP_LOOKS = [
   { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {light: "#3fb4f0", sh: 0.47, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {light: "#3fb4f0", sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
   { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {light: "#3fb4f0", sh: 0.46, row: {y: 1024, S: 48}} },
-  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 800, S: 56, size: 56}, lit: 0} },   // between the game's speed box (x 774-844) and afterburner box (1077-1144), as tall as they are and level with them, 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"; was 48 px on the hood divider, y 748)
+  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 772, S: 56, size: 56}, lit: 0} },   // between the game's speed box (x 774-844) and afterburner box (1077-1144), as tall as they are and 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"), halfway up to its old spot on the hood divider (y 748) so it clears the radar and its contact marks (AdobeWan, 2026-12-23: "Bump them about halfway up toward their original positions, that way the radar isn't obscured at all")
   { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {light: "#f2be8f", sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
