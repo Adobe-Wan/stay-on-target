@@ -45,7 +45,8 @@ axes and buttons. If one is missing:
 - If Star Citizen or the RSI Launcher runs as administrator, run this app as administrator too.
 
 Bindings from Star Citizen (optional)
-In first setup, or Profiles > + New From Template, press Use My Star Citizen Bindings. The app reads which
+Press Use My Star Citizen Bindings: in first setup, in the bar at the top of the editor if you already have a
+layout, or in Profiles > + New From Template. The app reads which
 stick or pedal flies each of the six flight jobs from the game's controls file, then Check Your Bindings shows the
 result. It updates when you change them in the game. Turn it off in Settings > Star Citizen Bindings.
 

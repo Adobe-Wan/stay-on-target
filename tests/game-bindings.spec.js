@@ -221,3 +221,65 @@ test("a ship layout keeps the bindings and goes on following the game", async ({
   l.send(binds({ fwd: job("3344:0201", 2, 6) }));
   await expect.poll(() => page.evaluate(() => profile.widgets.find(isFwdControl).axes)).toEqual({ a: 6 });
 });
+
+// AdobeWan, 2026-12-22, on a PC that already had a layout: "it didn't offer to auto-bind". The welcome opens only on a first
+// run, so a pilot who updates gets the offer in a bar over the editor instead.
+const mine = () => ({ ver: 3, savedAt: 1, settings: {}, widgets: [{ id: "r1", type: "axis", label: "Roll", orient: "c", x: 300, y: 300, match: RIGHT.id, nth: 0, axes: { a: 4 }, inv: {} }] });
+
+test("a pilot who already has a layout is offered it in the editor, and one press sets it up in a new profile", async ({ app, page }) => {
+  const l = await helper(page);
+  await ready(app, page, { profile: mine() });
+  const bar = page.locator("#binds-offer");
+  await expect(bar).toBeVisible();
+  expect(l.opened, "nothing connects before the pilot says yes").toBe(0);
+  await bar.getByRole("button", { name: "Use My Star Citizen Bindings" }).click();
+  await page.click("#confirm [data-confirm=yes]");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-review small", { hasText: "from Star Citizen" })).toHaveCount(4);
+  await expect(bar).toBeHidden();
+  expect(await page.evaluate(() => profile.layouts.list.length), "the old profile is still there").toBe(2);
+  await app.flushSave(); await app.reload("?edit");
+  await expect(bar).toBeHidden();
+});
+
+test("the offer: Not Now ends it for good", async ({ app, page }) => {
+  await ready(app, page, { profile: mine() });
+  await page.click("#binds-offer [data-binds=no]");
+  await expect(page.locator("#binds-offer")).toBeHidden();
+  expect(await app.toast()).toContain("New From Template");
+  await app.reload("?edit");
+  await expect(page.locator("#binds-offer")).toBeHidden();
+});
+
+test("the offer says when Link isn't running; leaving the editor stops waiting, and it is offered again", async ({ app, page }) => {
+  await page.routeWebSocket(BINDS, ws => ws.close());
+  await ready(app, page, { profile: mine() });
+  await page.click("#binds-offer [data-binds=yes]");
+  await page.click("#confirm [data-confirm=yes]");
+  await expect(page.locator("#binds-offer-text")).toContainText("Link isn't running");
+  await page.evaluate(() => setEditing(false));
+  expect(await page.evaluate(() => [gb.want, gameCfg.on])).toEqual([false, false]);
+  await page.evaluate(() => setEditing(true));
+  await expect(page.locator("#binds-offer-text")).toContainText("straight from the game");
+  // Closed for good while it waited: the next start offers it again.
+  await page.click("#binds-offer [data-binds=yes]");
+  await expect(page.locator("#binds-offer-text")).toContainText("Link isn't running");
+  await app.reload("?edit");
+  await expect(page.locator("#binds-offer")).toBeVisible();
+});
+
+// AdobeWan, 2026-12-22: "make the 'use star citizen bindings' more prominent, it should be the easiest way to do it."
+test("the welcome puts it first: above the kind of game, focused, the only filled button, and it answers the game", async ({ app, page }) => {
+  await helper(page);
+  await ready(app, page, { storage: { "joi.game": "" } });
+  await expect(page.locator("#welcome-games")).toBeVisible();
+  const go = page.locator("#welcome-binds-go");
+  await expect(go).toBeFocused();
+  await expect(page.locator("#binds-offer"), "a first run has the welcome instead of the bar").toBeHidden();
+  await expect(page.locator("#welcome button.primary:visible")).toHaveCount(1);
+  const [a, b] = [await go.boundingBox(), await page.locator("#welcome-games").boundingBox()];
+  expect(a.y + a.height).toBeLessThan(b.y);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  expect(await page.evaluate(() => gameType)).toBe("space");
+});

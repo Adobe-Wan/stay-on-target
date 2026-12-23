@@ -173,6 +173,11 @@ test("launch hint: says Ctrl+Alt+E until the editor first opens, then briefly at
   await app.reload("?ingame");
   await expect(hint).toBeVisible();
   await expect(hint).toContainText("Ctrl+Alt+E edits your layout");
+  await expect(hint, "a pilot from before it hears of it").toContainText("straight from Star Citizen");
+  await page.evaluate(() => closeGameOffer());
+  await app.reload("?ingame");
+  await expect(hint).toBeVisible();
+  await expect(hint).not.toContainText("Star Citizen.");
   await app.reload("");
   await expect(hint).toBeHidden();
 });
