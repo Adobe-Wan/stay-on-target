@@ -17,10 +17,10 @@ test("the inlined Verseglass block names the version it carries, and the app kee
 test("a saved frame draws exactly what Verseglass draws for the same spec", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const bad = await page.evaluate(() => { const out = [], P = { l: "left", c: "center", r: "right" };
-    for (const k of FRAME_IDS) for (const pos of ["l", "c", "r"]) for (const x of [{}, { dots: true }, { grad: true, glow: 0.6, back: 30 }, { c2: "#123456" }]) {
+    for (const k of FRAME_IDS) for (const pos of ["l", "c", "r"]) for (const x of [{}, { dots: true }, { dots: true, ds: 2 }, { grad: true, glow: 0.6, back: 30 }, { c2: "#123456" }]) {
       const f = { k, pos, wt: 2, a: 80, r: 4, ...x }, o = { c: "#6edff3", ink: "#bcff28", fill: "rgba(1,2,3,0.5)", fillHex: "#010203", fillA: 0.5 };
       Verseglass.frame.resetIds(); const a = frameSvg(f, 96, 48, o);
-      Verseglass.frame.resetIds(); const b = Verseglass.frame.svg({ style: k, position: P[pos], weight: 2, opacity: 80, radius: 4, dots: !!x.dots, accent2: x.c2, fade: !!x.grad, glow: x.glow, backing: x.back },
+      Verseglass.frame.resetIds(); const b = Verseglass.frame.svg({ style: k, position: P[pos], weight: 2, opacity: 80, radius: 4, dots: !!x.dots, dotSize: x.ds || 3, accent2: x.c2, fade: !!x.grad, glow: x.glow, backing: x.back },
         96, 48, { color: o.c, ink: o.ink, fill: o.fill, fillColor: o.fillHex, fillAlpha: o.fillA, idPrefix: "f", className: "wframe" });
       if (a !== b) out.push(JSON.stringify(f));
       if (frameOutset(f, 96, 48) !== Verseglass.frame.outset({ style: k, position: P[pos], weight: 2, radius: 4 }, 96, 48)) out.push("outset " + JSON.stringify(f));

@@ -181,3 +181,23 @@ test("AdobeWan's pinned notes of 2026-12-21: Drake and Archimedes rows sit small
     return [n, Math.max(...ws.map(w => w._b.h)), Math.min(...ws.map(w => w._b.y))]; }), Object.keys(DASH_TOP));
   for (const [n, h, top] of got) { expect(h, n).toBeLessThanOrEqual(DASH_TOP[n] + 32); expect(top, n).toBeGreaterThan(600); }
 });
+
+// AdobeWan, 2026-12-23: "on the Drake Ships, when we shrank the widgets, shrink the size of the dots as well as the borders
+// so they look less 'chunky'". Border weight, corner dots and the live dot follow the row's height; a full-size Drake row
+// and every other maker keep the weights they had.
+test("a small Drake row draws thinner borders and smaller dots; full-size Drake rows and other makers keep theirs", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const got = await page.evaluate(() => ALL_SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => {
+    const ws = shipLookWidgets(pr, look), by = l => ws.find(w => w.label === l), fr = ws.filter(w => w.frame);
+    return { ship: pr.name, look, drake: pr.theme === "drake", row: by("Roll")._b.h + by("THR")._b.h, maker: (shipFrame(pr) || { spec: {} }).spec.weight,
+      dot: [...new Set(ws.filter(w => w.type === "stick").map(w => w.dot))], wt: [...new Set(fr.map(w => w.frame.wt))], ds: [...new Set(fr.map(w => w.frame.ds ?? 3))] };
+  })));
+  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 5, wt: 2.5, ds: 3 } }, sizes = new Set();
+  for (const g of got) {
+    const n = `${g.ship} / ${g.look}`, want = g.drake ? small[g.row] : { dot: 5, wt: g.maker, ds: 3 };
+    if (g.drake) sizes.add(g.row);
+    expect(g.dot, n).toEqual([g.look === "minimal" ? 4 : want.dot]);   // Minimalist's sticks are full size on every ship
+    if (g.wt.length) { expect(g.wt, n).toEqual([want.wt]); expect(g.ds, n).toEqual([want.ds]); }
+  }
+  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 64, 80]);
+});

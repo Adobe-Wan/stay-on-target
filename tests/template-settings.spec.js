@@ -15,7 +15,7 @@ const CONTROLS = {
   "fonts.title.s": "Size", pad: "Padding", grid: "Grid lines", cross: "Bold Center Lines", outline: "Outer Border", face: "Stick face", dot: "Dot size",
   accent: "Highlight", text: "Text", bg: "Background", bgAlpha: "Background opacity", theme: "Ship manufacturers", bgFit: "Background Behind",
   border: "Border color", "frame.k": "Maker Styles", "frame.wt": "Border weight", "frame.a": "Border opacity", "frame.pos": "Position",
-  "frame.dots": "Corner Dots", "frame.join": "Border joins", titlePos: "Name position", "frame.c2": "Second Color", "frame.grad": "Fill Fades Upward", "frame.glow": "Line glow", "frame.back": "Dark backing",
+  "frame.dots": "Corner Dots", "frame.ds": "Corner dot size", "frame.join": "Border joins", titlePos: "Name position", "frame.c2": "Second Color", "frame.grad": "Fill Fades Upward", "frame.glow": "Line glow", "frame.back": "Dark backing",
   "persp.rx": "Tilt", "persp.ry": "Turn", "persp.rz": "Rotate", "persp.sx": "Skew X", "persp.sy": "Skew Y", "persp.d": "Perspective",
   "proj.glow": "Glow", "proj.scan": "Scanlines",
   "holo.on": "Display mode", "holo.tier": "Projector motion", "holo.intensity": "Intensity", "holo.base.side": "Projector position",
@@ -54,7 +54,7 @@ test("every field a ship layout sets, in every look, has a panel control, and th
 test("every value a ship layout sets is one its control can set (inside the slider's range)", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const bad = await page.evaluate(() => { const out = [];
-    const range = { "dims.cd": DIAL_PX, "dims.box": STICK_PX, "dims.bh": BAR_PX, "dims.bw": [THICK_MIN, BAR_PX[1]], dot: [2, 12], "frame.glow": [0, 4], "frame.back": [0, 100], "frame.a": [0, 100], "frame.wt": [0.5, 8], bgAlpha: [0, 100], pad: [0, 48] };
+    const range = { "dims.cd": DIAL_PX, "dims.box": STICK_PX, "dims.bh": BAR_PX, "dims.bw": [THICK_MIN, BAR_PX[1]], dot: [2, 12], "frame.glow": [0, 4], "frame.back": [0, 100], "frame.a": [0, 100], "frame.wt": [0.5, 8], "frame.ds": [1, 6], bgAlpha: [0, 100], pad: [0, 48] };
     const get = (o, p) => p.split(".").reduce((a, k) => a && a[k], o);
     for (const pr of SHIP_TEMPLATES) for (const look of LOOK_IDS) for (const w of shipLookWidgets(pr, look))
       for (const [p, [lo, hi]] of Object.entries(range)) { const v = get(w, p); if (v != null && (v < lo || v > hi)) out.push(`${pr.name} / ${look} / ${w.label}: ${p} ${v} outside ${lo} to ${hi}`); }
