@@ -14,13 +14,16 @@ test("an unbound or unconnected widget is drawn at full opacity, in Edit Mode an
   expect(await op()).toEqual([[true, "1"], [true, "1"], [true, "1"], [true, "1"]]);
 });
 
+// Instrument Panel's floor counts the glass and any dark backing under it together: that is how much of the cockpit a
+// widget covers. Drake's is 24% amber over a 25% backing, 43% in all, for contrast (AdobeWan, 2026-12-23).
 test("every ship look keeps its glass floor: Projection 12%, Instrument Panel 30%, Minimalist's plates 21%", async ({ app, page }) => {
   await app.open({ profile: empty(), query: "?edit" });
   const low = await page.evaluate(() => {
     const floor = { proj: 12, panel: 30, minimal: 21 }, out = [];
     for (const pr of SHIP_TEMPLATES) for (const look of LOOK_IDS) for (const w of shipLookWidgets(pr, look)) {
       if (look === "minimal" && w.type === "stick") continue;   // Minimalist's sticks are marks with no glass on purpose
-      if (!(w.bgAlpha >= floor[look])) out.push(`${pr.name} ${look} ${w.label} ${w.bgAlpha}`);
+      const back = look === "panel" && w.frame && w.frame.back || 0, cover = 100 - (100 - w.bgAlpha) * (100 - back) / 100;
+      if (!(cover >= floor[look])) out.push(`${pr.name} ${look} ${w.label} ${cover}`);
     }
     return out;
   });
