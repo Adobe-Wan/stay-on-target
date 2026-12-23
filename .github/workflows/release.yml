@@ -171,6 +171,7 @@ jobs:
         run: |
           mkdir -p "dist/Stay On Target"
           cp StayOnTarget.html README.md LICENSE "dist/Stay On Target/"
+          cp -r fonts "dist/Stay On Target/"   # licenses of the fonts inside StayOnTarget.html
           if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "dist/Stay On Target/"; fi   # tester guide, betas only
           if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "dist/Stay On Target/"; fi
           # The README's images only: docs/ also holds working notes (product rules, regression report) pilots don't need.

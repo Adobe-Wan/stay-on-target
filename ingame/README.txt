@@ -1,7 +1,8 @@
 Stay On Target In-Game
 ======================
 
-Shows your stick, throttle, pedal and key inputs over Star Citizen on your own screen, without OBS. It is the same
+For seeing your own stick, throttle, pedal and key inputs over Star Citizen, on your own screen, without OBS. To show them
+to viewers on a stream, get Stay On Target for OBS (StayOnTarget.zip) instead, or use both. This is the same
 StayOnTarget.html as the OBS version, in one transparent window that sits on top of the game. The window is
 click-through: the game keeps your mouse, keyboard and focus. Ship layouts switch by themselves from Star Citizen's
 telemetry (Stay On Target Link is built in).

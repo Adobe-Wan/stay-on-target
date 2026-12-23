@@ -104,7 +104,7 @@ async function gladiusStorage() {
 }
 // The Gladius layout in the editor, nothing selected, sticks a little off center.
 async function editor(look = null, query = "?edit") {
-  const page = await open({ storage: await gladiusStorage(), query });
+  const page = await open({ storage: { ...await gladiusStorage(), "joi.gameBinds": JSON.stringify({ offered: true }) }, query });   // the Star Citizen bindings offer is answered
   await settle(page);
   if (look) { await page.evaluate(l => setShipLook(l, { force: true }), look); await settle(page); }
   await page.evaluate(() => { setSelection([]); window.__fakeGP.set(0, { axes: { 0: 0.35, 1: -0.2, 2: 0.3 } }); window.__fakeGP.set(1, { axes: { 0: -0.25, 1: 0.3, 5: 0.2 } }); });

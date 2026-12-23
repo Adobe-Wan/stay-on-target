@@ -1491,7 +1491,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
         <div><p class="tagline">Easiest</p>
           <h3 id="welcome-binds-title">Fly Star Citizen? Skip the Binding</h3>
           <p>Pitch, yaw, roll, strafe and throttle come straight from the game.</p>
-          <p class="obs-only">Start <b>StayOnTarget-Link.exe</b> from your download first.</p></div>
+          <p class="obs-only">Run <b>Stay On Target Link</b> first. It is a separate download: StayOnTarget-Link.zip.</p></div>
         <button type="button" class="primary" id="welcome-binds-go">Use My Star Citizen Bindings</button>
         <p id="welcome-binds-status" role="status"></p>
       </section>
@@ -3965,7 +3965,7 @@ function syncFollow() {
   const row = (done, warn, text) => el("li", { class: done ? "ok" : warn ? "warn" : "" }, el("span", { class: "fl-m", "aria-hidden": "true" }, done ? "\u2713" : warn ? "!" : "\u2022"),
     el("span", {}, text, done ? el("span", { class: "sr-only" }, " (done)") : null));
   list.replaceChildren(
-    row(running, false, IN_GAME ? "Link is built into Stay On Target In-Game: nothing to start." : "Start StayOnTarget-Link.exe from the Stay On Target Link folder of your download. It sits in the tray by the clock."),
+    row(running, false, IN_GAME ? "Link is built into Stay On Target In-Game: nothing to start." : "Run StayOnTarget-Link.exe. It is a separate download, StayOnTarget-Link.zip, and sits in the tray by the clock."),
     row(live, false, "In Star Citizen, open Options \u203a Comms, FOIP, VR & Head Tracking and set Game Telemetry to Yes."),
     row(live, link.status === "passphrase", `Link reads the passphrase from the game. If it asks, copy it from that same options page, then right-click the tray icon \u203a ${IN_GAME ? "Paste Telemetry Passphrase" : "Paste Passphrase"}.`));
   const st = $("#wiz-follow-status"); if (st) { st.textContent = running ? linkStatusLine() : ""; st.hidden = !running; }   // not running: the first row already says it
@@ -7997,7 +7997,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "2.0.0";
+const JOI_VERSION = "2.1.0";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build.
@@ -10887,7 +10887,7 @@ function saveGameCfg() { try { localStorage.setItem(GAME_BINDS_KEY, JSON.stringi
 const gb = { ws: null, status: "off", jobs: null, want: false, retry: 0, retryT: 0 };
 const GAME_STATUS_TEXT = {
   off: "Off. The bindings you have stay as they are.",
-  looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Start StayOnTarget-Link.exe from your download: this goes on by itself.",
+  looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Run StayOnTarget-Link.exe (a separate download, StayOnTarget-Link.zip): this goes on by itself.",
   old: "Your Stay On Target Link is too old for this. Get the newest download, then start its Link.",
   reading: "Reading your controls\u2026",
   ok: "Following your controls in Star Citizen.",
