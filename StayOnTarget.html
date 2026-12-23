@@ -2394,6 +2394,7 @@ function normalizeLibrary(src, ver) {
     ids.add(e.id);
     const o = { id: e.id, name: layoutName(e.name) || "Profile " + (list.length + 1) };
     const pre = idText(e.preset); if (pre) o.preset = pre;
+    if (typeof e.made === "string" && /^[0-9a-f]{1,8}$/.test(e.made)) o.made = e.made;   // see setupUntouched
     const look = oneOf(e.look, LOOK_IDS); if (look) o.look = look;   // a ship layout's look (Instrument Panel, Minimalist, Projection)
     if (e.id !== src.active) Object.assign(o, normalizeLayout(e, ver));
     list.push(o);
@@ -2853,6 +2854,18 @@ function setupWords(pr) {
   if (ws.some(w => /^Mouse/.test(w.key || ""))) names.push("mouse buttons");
   return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
 }
+// Is this profile still just what setup made? Setup notes how its widgets look (layouts entry .made); bindings don't
+// count, because binding is part of setup. While nothing else changed there is nothing of the pilot's to protect, so a
+// ship layout goes straight onto this profile (AdobeWan, 2026-12-23: "shouldn't it not create a new profile? I didn't
+// customize anything").
+const SETUP_SKIP = new Set(["id", "group", "match", "nth", "slot", "axes", "inv", "center", "game", "button", "hat", "hatDir", "key", "mouse"]);
+function setupSig() {
+  const t = JSON.stringify(profile.widgets.map(w => Object.keys(w).filter(k => !SETUP_SKIP.has(k) && w[k] != null).sort().map(k => [k, w[k]])));
+  let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(16);
+}
+const stampSetup = () => { activeLayout().made = setupSig(); };
+const setupUntouched = () => { const e = activeLayout(); return !!e.made && profile.widgets.length > 0 && !shipOf(e) && e.made === setupSig(); };
 // game: fill the widgets from Star Citizen's controls file first (useGameBinds); what it leaves unbound is asked as usual.
 function addPreset(id, { look = SHIP_LOOK_DEFAULT, game = false } = {}) {
   let pr = typeof id === "object" ? id : [...PRESETS, ...ALL_SHIP_TEMPLATES].find(o => o.id === id); if (!pr) return;
@@ -2874,10 +2887,13 @@ function addPreset(id, { look = SHIP_LOOK_DEFAULT, game = false } = {}) {
     else { profile.widgets = pr.widgets.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) })); rebuildAll(); placeTemplate(profile.widgets); }
     if (pr.reticle) alignToReticle(profile.widgets);
   } else layOutPresetGroups(pr);
-  // A first setup (the inputs picked on the welcome, onto an empty profile) ends by asking how to lay it out.
-  layoutFork = empty && !pr.ship && !pr.template && editing;
+  // A setup (the inputs picked on the welcome, or read from Star Citizen) ends by asking how to lay it out, on a PC that
+  // already has a layout too (AdobeWan, 2026-12-23: "after I let it use my star citizen bindings it doesn't have me pick a
+  // look/feel or choose auto").
+  layoutFork = !pr.ship && !pr.template && editing;
   if (game) { profile.widgets.slice().forEach(gameFill); rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
+  if (!pr.ship && !pr.template) stampSetup();
   saveStep(); renderPanel();
   const made = (kept ? `Created ${activeLayout().name} with ${kept === 1 ? "1 binding" : kept + " bindings"} from ${fromName}` : `Created ${activeLayout().name}`)
     + (pr.zones ? `${kept ? " and" : " with"} ${pr.zones.length} keep-clear zones${pr.ship ? " (hidden: Show Keep-Clear Zones, beside Capture Cockpit, shows them)" : ""}` : "");
@@ -2889,6 +2905,7 @@ function addPreset(id, { look = SHIP_LOOK_DEFAULT, game = false } = {}) {
   else if (game) queueDone();   // nothing left to ask: Check Your Bindings
   // Nothing to move, but the keys are Star Citizen's defaults: show what each one does, with Rebind for any the pilot changed.
   else if (editing && profile.widgets.some(w => w.key && w.job)) openReview();
+  else layoutFork = false;   // every binding came along from the profile before: no dialog, so no steps to finish
 }
 // A template on a canvas other than 1920 x 1080: each widget's center moves with the canvas (a stick beside the
 // reticle stays beside it) while its size stays, then lands on the 4 px grid inside the safe margin, its projector
@@ -2945,6 +2962,7 @@ const PRESET_SUBTLE = { stick: { box: 72 }, throttle: { bw: 12, bh: 72, cd: 40 }
 // Only ships whose name was read from the game's own ship menu, or given by AdobeWan (Sabre Raven EX, Perseus), are here.
 // The home screen's Ship Layouts take the place of the old Cockpit Layouts (AdobeWan, 2026-12-17: "Start with a ship
 // layout"). Its button opens the one Ships window, the same list as Ship Layouts on the toolbar (S).
+const SHIPS_MINE = "Pick your ship. Your bound widgets move into its layout, in its maker's colors; nothing needs binding again.";
 const SHIPS_HINT = "Star Citizen cockpits, by maker. Each places its widgets around that ship's own screens, in its maker's colors and border. Display Style, on the left, switches between Instrument Panel, Projection and Minimalist.";
 // The formation (AdobeWan, 2026-12-15): a tight group read top to bottom: the Roll arc centered, the Strafe and
 // Pitch / Yaw sticks side by side, the Throttle bar centered under them, FORM_GAP between the input areas (the arc,
@@ -3866,8 +3884,8 @@ function skipBinding() { const rest = wiz && wiz.rest; bindQueue.shift(); if (!n
 // I Don't Use This: a setup names flight jobs (Up / Down, Roll...), and not every pilot flies every one on a control.
 // The widget leaves the layout (Ctrl+Z brings it back) and Bind Inputs goes on with the next one.
 function dropBinding() {
-  const id = bindQueue[0], w = profile.widgets.find(o => o.id === id), rest = wiz && wiz.rest;
-  if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; save(); rebuildAll(); }
+  const id = bindQueue[0], w = profile.widgets.find(o => o.id === id), rest = wiz && wiz.rest, plain = setupUntouched();
+  if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
   const said = w ? `Removed ${w.label || "the widget"}. Ctrl+Z brings it back.` : "";
   if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(said); return; }
@@ -3985,7 +4003,7 @@ function forkToShip() {
   layoutFork = false; wiz = null; wizAdded = []; bindQueue = []; renderWiz(); wizBack = null;
   openShips(); if (!$("#ships").classList.contains("open")) return;
   shipsWiz.mine = true;
-  $("#ships-lead").textContent = "Pick your ship. Your bound widgets move into its layout, in its maker's colors; nothing needs binding again.";
+  $("#ships-lead").textContent = SHIPS_MINE;
 }
 // Let Telemetry Pick My Ship turns Ship Detection on through the same disclosure as Settings (Auto mode), then shows the setup
 // checklist, which ticks itself as Link and the game answer.
@@ -4065,9 +4083,11 @@ function wizSetJob(k) {
   const j = PEDAL_JOB_KEYS[k], twin = j && bindQueue.length && profile.widgets.find(o => o.id !== wiz.remap && (o.type === "axis" || o.type === "throttle")
     && isUnbound(o) && bindQueue.includes(o.id) && jobOf(o, o.type === "axis" ? "a" : "t") === j);
   if (twin) {
-    const auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap();
+    const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap();
     profile.widgets = profile.widgets.filter(o => o !== twin); pruneGroups(profile.widgets); delete runtime[twin.id]; save(); rebuildAll();
-    if (auto && formationRoles(profile.widgets)) { placePresetRow(presetAuto.pr); save(); }   // the formation closes the gap it left
+    if (auto && formationRoles(profile.widgets)) placePresetRow(presetAuto.pr);   // the formation closes the gap it left
+    if (plain) stampSetup();
+    save();
     bindQueue = bindQueue.filter(id => id !== twin.id); bindTotal = Math.max(1, bindTotal - 1);
     toast(`Your pedals show ${(PEDAL_NAMES[k].name || PEDAL_NAMES[k].word).toLowerCase()}, so the separate ${twin.label} widget was removed. Ctrl+Z brings it back.`, 5000);
   }
@@ -4085,7 +4105,7 @@ function startRemap(w) {
 }
 function startRemapFromReview(w) { wiz = null; startRemap(w); wiz.review = true; renderWiz(); }
 function finishRemap() {
-  const w = profile.widgets.find(o => o.id === wiz.remap), d = wiz.dev, key = wiz.key;
+  const w = profile.widgets.find(o => o.id === wiz.remap), d = wiz.dev, key = wiz.key, plain = setupUntouched();
   if (w && (d || key)) {
     if (key) { delete w.match; delete w.nth; delete w.slot; } else Object.assign(w, { match: d.id, nth: d.nth, slot: d.pad.index });
     if (wiz.kind === "button") {
@@ -4104,6 +4124,7 @@ function finishRemap() {
     const now = boxOf(w);
     if (was.w && (now.w !== was.w || now.h !== was.h) && !reflowPreset()) regrowInPlace(w, was, now);
     if (wiz.split && !key) splitStick(w, wiz.split);
+    if (plain) stampSetup();
     save();
   }
   const queued = bindQueue[0] === wiz.remap ? bindQueue.slice(1) : null, rest = wiz.rest, review = wiz.review;
@@ -7760,7 +7781,8 @@ function paintShipFrames(box) {
 // marked and named in the lead, and a pick puts that cockpit's zones and colors on this profile (applyShipHere).
 let shipsBack = null, shipsFor = null;
 // The Ship Layouts wizard (design spec, 2026-12-18): 1 Ship (Which Ship Do You Fly?), 2 Look (Projection
-// preselected), 3 Place (This Profile, New Profile, or Replace the ship's group), skipped when the profile is empty.
+// preselected), 3 Place, asked only when there is something of the pilot's to protect: skipped when the profile is empty
+// or still just what setup made (setupUntouched), whose widgets move into the ship's layout on this profile.
 // Cancel saves nothing; Place Layout is one Undo step and does not open Bind Inputs (the group's row in Layers says
 // what is left to bind). Choose Ship after a capture (shipsFor) is one step: a pick applies the ship to this profile.
 const shipsWiz = { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, place: "new" };
@@ -7808,7 +7830,9 @@ function renderShips() {
   } else {
     $("#ships-title").textContent = "Place the Layout";
     $("#ships-lead").textContent = `The ${short} in ${LOOK_NAMES[shipsWiz.look]}: four widgets in one group named ${short}, in ${(MFG_THEMES.find(t => t.id === pr.theme) || {}).name || "its maker"}'s colors.`;
-    const opts = [["here", "This Profile", `Adds the ${short} group to ${shipsWiz.here}. Your widgets stay.`], ["new", "New Profile", `Starts a profile named ${shipLabel(pr)}. Bindings come along by job.`]];
+    if (shipsWiz.place0 === "new") $("#ships-lead").textContent += ` You've made ${shipsWiz.here} your own, so a new profile is suggested: it leaves that one as it is.`;
+    const opts = [["here", "Add Beside My Widgets", `Adds the ${short}'s widgets to ${shipsWiz.here} as a second set. Yours stay where they are.`], ["new", "New Profile", `Starts a profile named ${shipLabel(pr)}, with your bindings. ${shipsWiz.here} stays as it is.`]];
+    if (shipsWiz.move) opts.unshift(["mine", "This Profile", `The widgets in ${shipsWiz.here} move into the ${short} layout, in its colors, still bound. Ctrl+Z puts them back.`]);
     if (shipsWiz.other) { const was = shipLabel(shipsWiz.other).replace(/^\S+\s+/, ""); opts.unshift(["swap", `Replace the ${was} Layout`, `The ${was} widgets become the ${short}'s, keeping their bindings, in its colors. Widgets you added stay where they are.`]); }
     if (shipsWiz.inUse) opts.unshift(["replace", `Replace the ${short} Group`, `Rebuilds the ${short} group in ${LOOK_NAMES[shipsWiz.look]}, keeping its bindings. Your other widgets stay.`]);
     step.append(el("div", { class: "places", role: "group", "aria-label": "Place in" }, ...opts.map(([k, t, d]) => el("button", { type: "button", "data-place": k, "aria-pressed": String(shipsWiz.place === k) }, el("b", {}, t), el("span", {}, d)))));
@@ -7833,7 +7857,13 @@ function lookPreview(pr, look) {
 const placeSteps = () => !shipsWiz.mine && (shipsWiz.had ?? profile.widgets.length > 0);
 function shipsGo(step) {
   // What the profile held before any preview: the Place step asks about that, not about the preview.
-  if (step === "look" && shipsWiz.step === "ship") Object.assign(shipsWiz, { had: profile.widgets.length > 0, inUse: shipInUse(shipsPr()), other: otherShipHere(shipsPr()), here: activeLayout().name, place: shipInUse(shipsPr()) ? "replace" : otherShipHere(shipsPr()) ? "swap" : "new" });
+  if (step === "look" && shipsWiz.step === "ship") {
+    const pr = shipsPr(), e = activeLayout(), inUse = shipInUse(pr), other = otherShipHere(pr), roles = lookRoles(profile.widgets);
+    // A setup from before .made was kept can't say whether it was changed: this profile is suggested, and it still asks.
+    const move = !inUse && !other && LOOK_ROLES.some(k => roles[k]), setup = !e.made && PRESETS.some(p => p.id === e.preset);
+    const place = inUse ? "replace" : other ? "swap" : move && setup ? "mine" : "new";
+    Object.assign(shipsWiz, { had: profile.widgets.length > 0, inUse, other, move, here: e.name, place, place0: place });
+  }
   if (step === "ship") shipsWiz.had = null;
   shipsWiz.step = step;
   if (step === "ship") endShipPreview(); else showShipPreview();
@@ -7862,7 +7892,7 @@ function showShipPreview() {
     shipPreview = { json: JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }), hist: JSON.stringify(hist), refImage, autoPicked, ref, sel: [...selected], zones: zonesShown };
   } else restoreShipPreview(true);
   document.body.classList.add("ship-preview");
-  placeShipLayout(pr, shipsWiz.look, shipsWiz.mine ? "mine" : shipsWiz.inUse ? "replace" : shipsWiz.other ? "swap" : "new");
+  placeShipLayout(pr, shipsWiz.look, shipsWiz.mine || shipsWiz.place0 === "mine" ? "mine" : shipsWiz.inUse ? "replace" : shipsWiz.other ? "swap" : "new");
 }
 function restoreShipPreview(keepRef) {
   const s = shipPreview, was = JSON.parse(s.json), switched = was.layouts.active !== profile.layouts.active;
@@ -7905,7 +7935,7 @@ function placeMine(pr, look, { keepExtras = false } = {}) {
   if (pr.zones) profile.settings.zones = JSON.parse(JSON.stringify(pr.zones));
   setZonesShown(false);
   const was = shipOf(e);
-  e.preset = pr.id; e.look = look;
+  e.preset = pr.id; e.look = look; delete e.made;
   if (was && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
   if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
@@ -7946,14 +7976,14 @@ function openShips(here = null) {
   $("#coach").classList.remove("open");   // a tip waits: it is not marked seen, and comes back the next time it would
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
   shipsFor = here;
-  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, other: null, mine: false }); shipsValues = null;
+  Object.assign(shipsWiz, { step: "ship", ship: null, look: SHIP_LOOK_DEFAULT, had: null, inUse: false, other: null, move: false, place0: null, mine: !here && setupUntouched() }); shipsValues = null;
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
     // made from, and not yet proven on other fields of view.
     const names = here.guess.map(id => shipLabel(SHIP_TEMPLATES.find(t => t.id === id))), has = profile.widgets.length > 0;
     $("#ships-lead").textContent = `Pick your ship and Stay On Target ${has ? "adds its keep-clear zones and its maker's colors to this profile, and moves your widgets where they fit that cockpit" : "starts its layout, with its keep-clear zones and its maker's colors"}. Closest guesses, marked below: ${names.join(", ")}.`;
   } else {
-    $("#ships-lead").textContent = SHIPS_HINT;
+    $("#ships-lead").textContent = shipsWiz.mine ? SHIPS_MINE : SHIPS_HINT;
   }
   $("#ships-find").value = ""; renderShips();
   $("#ships").classList.add("open"); $("#ships-mid").scrollTop = 0;
@@ -8421,13 +8451,14 @@ function toggleRow(p, label, obj, key, after, hint) {
 const gaugeWidgets = () => profile.widgets.filter(w => w.type !== "button" && w.type !== "label");
 const valuesAllOn = () => { const ws = gaugeWidgets(); return ws.length ? ws.every(w => w.showValues !== false) : valuesPref(); };
 function setValuesAll(on, { quiet = false } = {}) {
+  const ws = gaugeWidgets(), plain = setupUntouched();   // one switch for every layout, asked in setup: not a change to this one
   profile.settings.showValues = !!on;
-  const ws = gaugeWidgets();
   for (const w of ws) {
     if (on && w.showValues === false) { w.showValues = true; w.valueIn = true; w.showAxisLabels = false; }
     else if (!on) w.showValues = false;
   }
   if (ws.length) refreshKeepingInputs(ws);
+  if (plain) stampSetup();
   if (quiet) save(); else saveStep();
   syncSelectionClasses(); if (editing) renderPanel(); if (themeWin.open) renderThemeWin();
   for (const c of document.querySelectorAll("input[data-values-all]")) c.checked = !!on;
@@ -9367,7 +9398,7 @@ function renderWiz() {
   } else if (wiz.kind === "twin") {
     // Two sticks of one model: the game's file gives both the same id, so one question tells them apart.
     const what = Object.keys(gb.jobs).filter(j => gb.jobs[j] && gb.jobs[j].d === wiz.d && gb.jobs[j].i === wiz.i).map(j => GAME_JOBS[j]);
-    head(0, layoutFork || !profile.widgets.length ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", `Move the Stick You Use for ${what.length > 1 ? what.slice(0, -1).join(", ") + " and " + what[what.length - 1] : what[0]}`,
+    head(0, "Step 1 of 2 \u00b7 Bind Your Inputs", `Move the Stick You Use for ${what.length > 1 ? what.slice(0, -1).join(", ") + " and " + what[what.length - 1] : what[0]}`,
       "You fly with identical sticks, and Star Citizen's file can't say which is which. Move that one all the way, once. That is the only question.");
     b.append(el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }), noPad());
     actions(el("button", { onclick: closeWizard }, "Cancel"), el("button", { onclick: () => gameFinish(), title: "Bind these widgets by moving each control" }, "Bind Them by Hand"));
@@ -10679,7 +10710,12 @@ function linkApply(d) {
 // Switch means the pilot's own profile for that ship: the first time, one is made from the ship layout with the
 // current profile's bindings (the same path as the Ships window); after that it is reopened, so edits stay. A ship
 // layout never overwrites a profile the pilot didn't make for that ship.
-function linkProfileFor(ship) { return profile.layouts.list.find(e => e.preset === ship.id) || null; }
+// With two for one ship, the one on screen stays, then the one bound from the game: a pilot who set up again with Use My
+// Star Citizen Bindings gets that setup back in the seat, not the older profile.
+function linkProfileFor(ship) {
+  const own = profile.layouts.list.filter(e => e.preset === ship.id);
+  return own.find(e => e.id === profile.layouts.active) || (gameCfg.on && own.find(e => layoutWidgets(e).some(w => w.game))) || own[0] || null;
+}
 function linkSwitch(ship) {
   const e = linkProfileFor(ship);
   if (e && e.id === profile.layouts.active) return true;

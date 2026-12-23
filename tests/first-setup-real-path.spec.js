@@ -30,3 +30,14 @@ test("skipping the last widget still ends on Look and Feel", async ({ g, page })
   const seen = await bind(page, rest);
   expect(seen.map(p => p.title)).toContain("How Should Your Overlay Look?");
 });
+
+// AdobeWan, 2026-12-23: setup "doesn't have me pick a look/feel or choose auto". It ended on Check Your Bindings for anyone
+// who already had a layout: Start Fresh after an update, + New From Template, and Use My Star Citizen Bindings.
+test("a setup beside a layout the pilot already has reaches Look and Feel too", async ({ g, page }) => {
+  await g.open({ devices: [DEV.virpil(), DEV.virpil()] });
+  await page.evaluate(() => { closeWelcome(); tipsSeen.tour = true; addPreset("ship-aegis-gladius"); openWelcome("new"); });
+  await g.pickSetup("HOSAS");
+  const seen = await bind(page, PILOT);
+  expect(seen.map(p => p.title)).toContain("How Should Your Overlay Look?");
+  expect(await page.evaluate(() => profile.layouts.list.length)).toBe(2);
+});

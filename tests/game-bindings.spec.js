@@ -197,7 +197,8 @@ test("a returning pilot gets a new profile, keeps the old one, and can turn foll
   await expect(page.locator("#panel .sec-t", { hasText: "Star Citizen Bindings" })).toHaveCount(0);
   await page.evaluate(() => openWelcome("new"));
   await use(page);
-  await page.click('#wiz-body .actions button:has-text("Done")');
+  await page.click('#wizard [data-fork="next"]');
+  await page.click('#wiz-body [data-look="own"]');
   expect(await page.evaluate(() => [activeLayout().name, profile.layouts.list.length])).toEqual(["Star Citizen Bindings", 2]);
   await page.click('#toolbar [data-act="settings"]');
   await page.click("#panel .sec-t:has-text('Star Citizen Bindings')");
@@ -282,4 +283,65 @@ test("the welcome puts it first: above the kind of game, focused, the only fille
   await use(page);
   await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
   expect(await page.evaluate(() => gameType)).toBe("space");
+});
+
+// AdobeWan, 2026-12-23: "after I let it use my star citizen bindings it doesn't have me pick a look/feel or choose auto.
+// This is supposed to be a self guided, intuitive wizard". Only an empty profile went on to Step 2; a pilot with a layout
+// gets a new profile, and setup ended on Check Your Bindings.
+async function offer(app, page, first = binds(), devices = [LEFT, RIGHT, PEDALS]) {
+  const l = await helper(page, first);
+  await app.open({ devices, profile: mine(), query: "?edit", storage: { "joi.tips": JSON.stringify({ tour: true, groups: true }) } });
+  await page.click("#binds-offer [data-binds=yes]");
+  await page.click("#confirm [data-confirm=yes]");
+  return l;
+}
+const toLook = async page => {
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 · Bind Your Inputs");
+  await page.click('#wizard [data-fork="next"]');
+  await expect(page.locator("#wiz-title")).toHaveText("How Should Your Overlay Look?");
+  await expect(page.locator("#wiz-body [data-look] b")).toHaveText(["Let Telemetry Pick My Ship", "Choose My Ship", "Arrange My Own"]);
+};
+
+test("with a layout already: the bindings go on to Look and Feel, and Choose My Ship uses the same new profile", async ({ app, page }) => {
+  await offer(app, page);
+  await toLook(page);
+  await page.click('#wiz-body [data-look="ship"]');
+  await page.click('#ships-list [data-ship-pick="ship-drake-buccaneer"]');
+  await page.click("#ships [data-ships=next]");
+  await expect(page.locator("#ships-count")).toHaveText("Step 2 of 2");
+  await page.click("#ships [data-ships=next]");
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().preset, profile.widgets.filter(w => w.game).length])).toEqual([2, "ship-drake-buccaneer", 4]);
+});
+
+test("with a layout already: Let Telemetry Pick sets up the ship, and that setup is the one its seat loads", async ({ app, page }) => {
+  let ws = null;
+  await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, s => { ws = s; s.onMessage(() => {}); s.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0" })); });
+  await offer(app, page);
+  // An older profile of the pilot's, for the same ship.
+  await page.evaluate(() => { const e = profile.layouts.list.find(o => o.id !== profile.layouts.active); e.preset = "ship-origin-m80"; });
+  await toLook(page);
+  await page.click('#wiz-body [data-look="follow"]');
+  await page.click("#confirm [data-confirm=yes]");
+  await expect.poll(() => !!ws).toBe(true);
+  ws.send(JSON.stringify({ t: "status", s: "connected" }));
+  ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
+  await expect(page.locator("#wiz-title")).toHaveText("Set Up for Your Origin M80");
+  const at = () => page.evaluate(() => { const m80 = SHIP_TEMPLATES.find(t => t.id === "ship-origin-m80"); return [linkProfileFor(m80).id === activeLayout().id, profile.widgets.filter(w => w.game).length]; });
+  expect(await at()).toEqual([true, 4]);
+  // From another profile, the seat still finds the setup from the game, not the older one listed before it.
+  expect(await page.evaluate(() => { const id = activeLayout().id, other = profile.layouts.list.find(o => o.id !== id); addPreset("ship-aegis-gladius"); profile.layouts.list.sort((a, b) => (b === other) - (a === other)); return linkProfileFor(SHIP_TEMPLATES.find(t => t.id === "ship-origin-m80")).id === id; })).toBe(true);
+});
+
+test("with a layout already: identical sticks and a job the file can't give still end on Look and Feel", async ({ app, page }) => {
+  const t = "3344:0201";
+  await offer(app, page, binds({ pitch: job(t, 1, 1), yaw: job(t, 1, 0), fwd: null }), [LEFT, LEFT, PEDALS]);
+  await expect(page.locator("#wiz-title")).toHaveText("Move the Stick You Use for Pitch and Yaw");
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 · Bind Your Inputs");
+  await app.frames(4);   // the sticks at rest first
+  await set(app, 1, { 0: 1 });
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 1 of 1 · Throttle");
+  await page.click('#wiz-body button:has-text("I Don\'t Use This")');
+  await toLook(page);
 });
