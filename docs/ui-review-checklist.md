@@ -2,6 +2,8 @@
 
 Run this before any release, and before asking AdobeWan to test a build. It exists because a beta build shipped with three capture buttons that all opened the same OBS window, and none of them could capture the game. Every item is something a pilot would notice in the first five minutes.
 
+This list checks screens. To check that the app does the sensible thing on every path between them, run the [logic audit prompt](LOGIC-AUDIT-PROMPT.md) as well.
+
 ## 1. One way in
 
 - [ ] Every action has one visible control. A hotkey may repeat a button; a second button, menu item or panel link may not.
