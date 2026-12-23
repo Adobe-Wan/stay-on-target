@@ -1,0 +1,109 @@
+# Test builds: the same three zips a release ships, built for every pull request and every push to main, so AdobeWan can
+# try a change on a real PC before it is merged or released. How to get them: docs/TEST-BUILDS.md.
+# This workflow only builds. publish-test-builds.yml puts the zips on the "Test Builds" page (a Pre-release, never Latest).
+# It doesn't wait for the tests: a test build can come from a change whose checks are still running or red.
+name: Test Builds
+
+on:
+  pull_request:
+    paths-ignore: ["**.md", "docs/**", "tests/**", "overlay-handoff/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "tests/**", "overlay-handoff/**", "LICENSE", ".github/ISSUE_TEMPLATE/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-builds-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: build ${{ matrix.app }}
+    runs-on: windows-latest
+    timeout-minutes: 40
+    strategy:
+      matrix:
+        include:
+          - { app: ingame, exe: StayOnTarget-InGame, keep: "dist/StayOnTarget-InGame.zip" }
+          - { app: link, exe: StayOnTarget-Link, keep: "dist/Stay On Target Link" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: protoc 29.3 (checked by SHA-256)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip -MaximumRetryCount 6 -RetryIntervalSec 10
+          if ((Get-FileHash protoc.zip -Algorithm SHA256).Hash -ne "57EA59E9F551AD8D71FFAA9B5CFBE0CA1F4E720972A1DB7EC2D12AB44BFF9383") { throw "protoc.zip checksum mismatch" }
+          Expand-Archive protoc.zip -DestinationPath "$env:RUNNER_TEMP\protoc"
+          "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
+      - run: rustup toolchain install stable --profile minimal && rustc -V
+      - name: Build
+        working-directory: ${{ matrix.app }}
+        run: cargo build --release --locked
+      - name: Package
+        shell: pwsh
+        run: ${{ matrix.app }}/package.ps1 -Exe ${{ matrix.app }}/target/release/${{ matrix.exe }}.exe -Out dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: part-${{ matrix.app }}
+          path: ${{ matrix.keep }}
+          if-no-files-found: error
+          retention-days: 1
+
+  pack:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # A pull request is built as it would be after merging. The commit written down is the newest one on its branch.
+      NAME: ${{ github.event_name == 'pull_request' && format('PR {0}', github.event.number) || github.ref_name }}
+      COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: part-link
+          path: link-app
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: part-ingame
+          path: dist
+      - name: Build the OBS zips and write TEST-BUILD.txt into all three
+        run: |
+          .github/package-obs.sh link-app dist
+          cd dist
+          mkdir -p "Stay On Target In-Game"
+          printf 'Build: %s\r\nCommit: %s\r\nBuilt: %s UTC\r\n' "$NAME" "$COMMIT" "$(date -u '+%Y-%m-%d %H:%M')" \
+            | tee "Stay On Target/TEST-BUILD.txt" "Stay On Target In-Game/TEST-BUILD.txt"
+          for z in StayOnTarget.zip StayOnTarget-Full.zip; do zip -q -X "$z" "Stay On Target/TEST-BUILD.txt"; done
+          zip -q -X StayOnTarget-InGame.zip "Stay On Target In-Game/TEST-BUILD.txt"
+          ls -l *.zip
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        with:
+          name: test-build
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  try-script:
+    # tools/Get-Test-Build.cmd on real Windows, with the PowerShell that ships with it and the zips built above.
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: test-build
+          path: built
+      - name: Run Get-Test-Build.cmd
+        shell: powershell
+        run: tests/tools/try-get-test-build.ps1 -Zips built

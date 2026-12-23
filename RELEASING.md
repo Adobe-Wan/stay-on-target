@@ -23,6 +23,10 @@ Add a suffix to test a version with a few people before everyone gets it: `v2.0.
 - A version that already has `StayOnTarget.zip` is never overwritten. If something was wrong, publish the next number.
 - Stay On Target shows the version in the toolbar chip and in Help, from the `JOI_VERSION` line near the top of `StayOnTarget.html`. Change it in the same commit you release.
 
+## Test builds are not releases
+
+The **Test Builds** Pre-release (tag `test-builds`) is filled in automatically so changes can be tried before a release. Don't edit it or give it a version. See [docs/TEST-BUILDS.md](docs/TEST-BUILDS.md).
+
 ## Before you release
 
 Go through [docs/ui-review-checklist.md](docs/ui-review-checklist.md) first. It covers duplicate controls, the first run in OBS and in Chrome, defaults, and settings that carry over between copies.

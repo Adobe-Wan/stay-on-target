@@ -1,6 +1,6 @@
 # Lays out the Stay On Target Link folder (the exe, its read-me, the performance check and the licenses it must carry) and
 # zips it. The Release workflow puts the folder inside both OBS downloads (.github/package-obs.sh); the zip is only for
-# test builds (link.yml) and is not a release download.
+# trying Link on its own and is not a release download.
 param([string]$Exe, [string]$Out = "dist")
 $ErrorActionPreference = "Stop"
 $dir = Join-Path $Out "Stay On Target Link"

@@ -1,10 +1,10 @@
-# Stay On Target In-Game (ingame/): Rust tests on Linux, and the Windows build as a download. The zip is attached to the
-# workflow run (Actions tab > this run > Artifacts > StayOnTarget-InGame). The Release workflow builds the same zip for each release.
+# Stay On Target In-Game (ingame/): Rust tests on Linux. The Windows build is made by test-builds.yml for every pull request
+# (docs/TEST-BUILDS.md) and by release.yml for each release.
 name: In-Game
 
 on:
   pull_request:
-    paths: ["ingame/**", "link/**", "StayOnTarget.html", ".github/workflows/ingame.yml"]
+    paths: ["ingame/**", "link/**", ".github/workflows/ingame.yml"]
   push:
     branches: [main]
     paths: ["ingame/**", "link/**", ".github/workflows/ingame.yml"]
@@ -30,30 +30,3 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - run: rustup toolchain install stable --profile minimal && rustc -V
       - run: cargo test --locked
-
-  windows:
-    runs-on: windows-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
-        with:
-          persist-credentials: false
-      - name: protoc 29.3 (checked by SHA-256)
-        shell: pwsh
-        run: |
-          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip -MaximumRetryCount 6 -RetryIntervalSec 10
-          if ((Get-FileHash protoc.zip -Algorithm SHA256).Hash -ne "57EA59E9F551AD8D71FFAA9B5CFBE0CA1F4E720972A1DB7EC2D12AB44BFF9383") { throw "protoc.zip checksum mismatch" }
-          Expand-Archive protoc.zip -DestinationPath "$env:RUNNER_TEMP\protoc"
-          "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
-      - run: rustup toolchain install stable --profile minimal && rustc -V
-      - name: Build
-        working-directory: ingame
-        run: cargo build --release --locked
-      - name: Zip
-        shell: pwsh
-        run: ingame/package.ps1 -Exe ingame/target/release/StayOnTarget-InGame.exe -Out dist
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
-        with:
-          name: StayOnTarget-InGame
-          path: dist/StayOnTarget-InGame.zip
-          if-no-files-found: error

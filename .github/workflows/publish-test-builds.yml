@@ -1,0 +1,91 @@
+# Puts the zips from a finished Test Builds run on one page: the "Test Builds" Pre-release (tag test-builds), as
+# main-*.zip or PR-<number>-*.zip. Each new build replaces the older one, and closed pull requests are cleared out.
+# It is a Pre-release and never Latest, so the public download links keep serving the last real release.
+# workflow_run always runs the copy of this file on main, so a pull request can't change what gets published.
+name: Publish Test Builds
+
+on:
+  workflow_run:
+    workflows: [Test Builds]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: publish-test-builds-${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  publish:
+    # Builds from this repository only, never from a fork.
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write        # the test-builds Pre-release and its files
+      actions: read          # the zips of the Test Builds run
+      pull-requests: read    # which pull requests are open
+      statuses: write        # the "Test Build" line on the pull request
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      EVENT: ${{ github.event.workflow_run.event }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+      SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Which build is this?
+        id: which
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            n=$(gh api -X GET "repos/$GH_REPO/pulls" -f state=open -f head="${GH_REPO%/*}:$BRANCH" --jq "[.[] | select(.head.sha == \"$SHA\")][0].number // empty")
+            [ -n "$n" ] || { echo "No open pull request is at $SHA any more: nothing to publish."; exit 0; }
+            echo "prefix=PR-$n" >> "$GITHUB_OUTPUT"
+          elif [ "$BRANCH" = main ]; then
+            echo "prefix=main" >> "$GITHUB_OUTPUT"
+          else
+            echo "$BRANCH was built by hand and has no page entry: its zips are on the run itself."
+          fi
+
+      - if: steps.which.outputs.prefix
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+        with:
+          name: test-build
+          path: built
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Publish on the Test Builds page
+        if: steps.which.outputs.prefix
+        env:
+          PREFIX: ${{ steps.which.outputs.prefix }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **Not a release. For flying, get the [latest release](https://github.com/Adobe-Wan/stay-on-target/releases/latest) instead.**
+
+          These are unfinished builds for testing changes. They are replaced all the time and may not work.
+          `main-…` is the newest merged work. `PR-25-…` is pull request 25, before it is merged.
+
+          On Windows, `Get-Test-Build.cmd` downloads and unzips the one you pick. [How it works](https://github.com/Adobe-Wan/stay-on-target/blob/main/docs/TEST-BUILDS.md)
+          NOTES
+          if ! gh release view test-builds >/dev/null 2>&1; then
+            # Two builds may finish together on the very first run: the second finds the page already made.
+            gh release create test-builds --prerelease --latest=false --target main --title "Test Builds (Not a Release)" --notes-file notes.md \
+              || gh release view test-builds >/dev/null
+          fi
+
+          for f in StayOnTarget.zip StayOnTarget-Full.zip StayOnTarget-InGame.zip; do mv "built/$f" "$PREFIX-$f"; done
+          gh release upload test-builds "$PREFIX"-*.zip --clobber
+          if [ "$PREFIX" = main ]; then
+            gh api "repos/$GH_REPO/contents/tools/Get-Test-Build.cmd?ref=$SHA" -H "Accept: application/vnd.github.raw" > Get-Test-Build.cmd
+            gh release upload test-builds Get-Test-Build.cmd --clobber
+          fi
+          gh api "repos/$GH_REPO/statuses/$SHA" -f state=success -f context="Test Build" -f description="Ready to download as $PREFIX" \
+            -f target_url="https://github.com/$GH_REPO/releases/tag/test-builds" >/dev/null
+
+      - name: Clear out closed pull requests
+        if: steps.which.outputs.prefix
+        run: |
+          open=$(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" --jq '.[].number')
+          gh release view test-builds --json assets --jq '.assets[].name' | while read -r name; do
+            [[ "$name" =~ ^PR-([0-9]+)- ]] || continue
+            grep -qx "${BASH_REMATCH[1]}" <<< "$open" || gh release delete-asset test-builds "$name" --yes || true
+          done
