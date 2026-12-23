@@ -41,7 +41,7 @@ jobs:
       - name: protoc 29.3 (checked by SHA-256)
         shell: pwsh
         run: |
-          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip
+          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip -MaximumRetryCount 6 -RetryIntervalSec 10
           if ((Get-FileHash protoc.zip -Algorithm SHA256).Hash -ne "57EA59E9F551AD8D71FFAA9B5CFBE0CA1F4E720972A1DB7EC2D12AB44BFF9383") { throw "protoc.zip checksum mismatch" }
           Expand-Archive protoc.zip -DestinationPath "$env:RUNNER_TEMP\protoc"
           "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
