@@ -244,3 +244,47 @@ test("picking another ship replaces the current ship's layout by default, keepin
   await page.keyboard.press("Control+z");
   expect(await page.evaluate(() => [activeLayout().preset, profile.widgets.length])).toEqual(["ship-aegis-gladius", 5]);
 });
+
+// AdobeWan, 2026-12-23, on Place the Layout with New Profile picked: "This profile system is confusing. If I'm using the
+// suggested Drake Buccaneer profile, shouldn't it not create a new profile? I didn't customize anything".
+const bindAll = page => page.evaluate(() => { let i = 0; for (const w of profile.widgets) if (!w.key) { w.match = "Dev (Vendor: 0001 Product: 0002)"; w.nth = 0; w.axes = w.type === "stick" ? { x: i++, y: i++ } : { a: i++ }; } save(); rebuildAll(); });
+const setup = async (app, page, id = "hosas") => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(id => { closeWelcome(); tipsSeen.tour = tipsSeen.groups = true; addPreset(id); closeWizard(); }, id);
+  await bindAll(page);
+};
+const pickBuccaneer = async page => { await page.evaluate(() => openShips()); await page.click('#ships-list [data-ship-pick="ship-drake-buccaneer"]'); await next(page); };
+const state = page => page.evaluate(() => [profile.layouts.list.length, activeLayout().preset, profile.widgets.length, profile.widgets.filter(isUnbound).length]);
+
+for (const id of ["hosas", "hotas"]) test(`a ${id} setup nobody changed: no Place step, the widgets move into the ship's layout on this profile`, async ({ app, page }) => {
+  await setup(app, page, id);
+  await page.evaluate(() => setValuesAll(false));   // a choice for every layout, not a change to this one
+  await app.flushSave(); await app.reload("?edit");
+  await pickBuccaneer(page);
+  await expect(page.locator("#ships-count")).toHaveText("Step 2 of 2");
+  await next(page);
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+  expect(await state(page)).toEqual([1, "ship-drake-buccaneer", 4, 0]);
+  await page.keyboard.press("Control+z");
+  expect((await state(page)).slice(0, 2)).toEqual([1, id]);
+});
+
+test("a setup the pilot changed is asked about: New Profile is suggested and says why; This Profile moves the widgets, never a second set", async ({ app, page }) => {
+  await setup(app, page);
+  await page.evaluate(() => { profile.widgets[0].x += 40; save(); });
+  await pickBuccaneer(page); await next(page);
+  await expect(page.locator("#ships-lead")).toContainText("a new profile is suggested");
+  await expect(page.locator("#ships-step [data-place] b")).toHaveText(["This Profile", "Add Beside My Widgets", "New Profile"]);
+  await expect(page.locator('#ships-step [data-place="new"]')).toHaveAttribute("aria-pressed", "true");
+  await page.click('#ships-step [data-place="mine"]');
+  await next(page);
+  expect(await state(page)).toEqual([1, "ship-drake-buccaneer", 4, 0]);
+});
+
+test("a setup saved by an older version still asks, with This Profile suggested", async ({ app, page }) => {
+  await setup(app, page);
+  await page.evaluate(() => { delete activeLayout().made; save(); });
+  await pickBuccaneer(page); await next(page);
+  await expect(page.locator('#ships-step [data-place="mine"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#ships-lead")).not.toContainText("suggested");
+});
