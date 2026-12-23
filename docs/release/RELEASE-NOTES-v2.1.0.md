@@ -38,7 +38,7 @@ Stay On Target In-Game is an always-on-top window, and **any** such window can m
 **Updating from 2.0, a beta or JOI?** Download `profile.js` from **Profiles** as a backup, replace your files with the new ones, and in OBS press **Refresh cache of current page** in the Browser source's properties. Replace Link too if you use it: the new features need the new one. Your layouts carry over.
 
 ## Known issues
-- New in this version and only lightly tested on real hardware: Star Citizen bindings, In-Game controller detection, and keycaps through Link. Please tell us how they work for you.
+- Star Citizen bindings and stick detection work on AdobeWan's own setup, but your devices may differ. Keycaps lighting up in OBS through Link haven't been confirmed over the live game yet. Please tell us how they work for you.
 - In-Game: mouse movement widgets don't move yet (mouse buttons do), and Keep-Clear Zones stretch on ultrawide.
 - In-Game: tools that record only the game (ShadowPlay, a Discord stream of the game window) will likely leave the overlay out. Use the OBS version to stream it.
 - With head tracking the cockpit moves and the widgets stay put, which shows most in Projection.
