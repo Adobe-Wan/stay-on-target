@@ -8,22 +8,14 @@ Pick by who should see the overlay. Most people need **one** file.
 
 | I want to... | Download | What it is |
 |---|---|---|
-| **Show my inputs to viewers** on my stream or recording | **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget.zip)** (Lite, about 3 MB) | **Stay On Target for OBS.** One file you add to OBS as a Browser source |
-| The same, and arrange layouts **without the game running** | [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget-Full.zip) (about 18 MB) | The OBS version plus ship cockpit pictures to place widgets against. Get it **instead of** Lite |
-| **See my own inputs on my own screen** while I fly | **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget-InGame.zip)** (about 2 MB) | **Stay On Target In-Game.** A Windows app that draws over the game. No OBS and no Link needed. **Read the G-Sync warning below** |
+| **Show my inputs to viewers** on my stream or recording | **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget.zip)** (Lite, about 5 MB) | **Stay On Target for OBS.** One file you add to OBS as a Browser source |
+| The same, and arrange layouts **without the game running** | [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget-Full.zip) (about 20 MB) | The OBS version plus ship cockpit pictures to place widgets against. Get it **instead of** Lite |
+| **See my own inputs on my own screen** while I fly | **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget-InGame.zip)** (about 2 MB) | **Stay On Target In-Game.** A Windows app that draws over the game. No OBS and no Link needed. |
 | Let the **OBS version** know my ship, my game bindings and my keys | [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.1.0/StayOnTarget-Link.zip) (about 1 MB) | **Stay On Target Link.** An optional helper for the OBS version. It is **not** an overlay and shows nothing by itself |
 
 `SHA256SUMS.txt` has checksums for every zip. "Source code" below is for developers.
 
 **Start here:** [set up in OBS](https://github.com/Adobe-Wan/stay-on-target#set-up-in-obs) or [install In-Game](https://github.com/Adobe-Wan/stay-on-target#install-stay-on-target-in-game). Needs Windows 10 or 11. The apps aren't code-signed yet, so Windows SmartScreen may warn: choose **More info → Run anyway**.
-
-## ⚠️ G-Sync and FreeSync: In-Game only
-Stay On Target In-Game is an always-on-top window, and **any** such window can make Windows turn off G-Sync or FreeSync for the game on some PCs. You'd see tearing or stutter.
-
-- **Check yours:** watch your monitor's own refresh counter with the overlay showing, then hidden (**Ctrl+Alt+H**). If it sticks at the maximum only while the overlay shows, keep it hidden while you fly, or use the OBS version.
-- **On our test PC** recent test windows kept G-Sync working, but earlier ones on the same PC did not. Yours may differ.
-- **Tobii users:** the Tobii app's own on-top window can turn G-Sync off by itself. Quit it and check again.
-- **The OBS version and Link can't affect G-Sync.** [More details](https://github.com/Adobe-Wan/stay-on-target#g-sync-freesync-and-other-overlays-please-read)
 
 ## New in 2.1
 - **Use My Star Citizen Bindings.** Pitch, yaw, roll, strafe and throttle come straight from the game's own controls file, which is read and never changed. Then you check each one. Rebind in the game and the overlay follows. Built into In-Game; in OBS it needs Link.
