@@ -35,13 +35,12 @@ Every file is on the **[latest release page](https://github.com/Adobe-Wan/stay-o
 
 | File | Get it if | What it is |
 |---|---|---|
-| **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)** (Lite, about 5 MB) | **You stream or record with OBS.** Start here | **Stay On Target for OBS.** The overlay file, this guide with its pictures, and 16:9 and 21:9 sample cockpits |
-| [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Full.zip) (about 20 MB) | You use OBS and want to arrange layouts **without the game running** | The same overlay, plus a cockpit picture of the ships in Ship Layouts to place widgets against. Get this **instead of** Lite, not as well |
+| **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip)** (Lite, about 5 MB) | **You stream or record with OBS.** Start here | **Stay On Target for OBS.** The overlay file, this guide with its pictures, 16:9 and 21:9 sample cockpits, and the optional helper **Stay On Target Link** in its own folder |
+| [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Full.zip) (about 20 MB) | You use OBS and want to arrange layouts **without the game running** | The same overlay and helper, plus a cockpit picture of the ships in Ship Layouts to place widgets against. Get this **instead of** Lite, not as well |
 | **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip)** (about 2 MB) | **You want the overlay on your own screen** while you fly | **Stay On Target In-Game.** A Windows app; no OBS needed. Everything Link does is built in. |
-| [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Link.zip) (about 1 MB) | You use the **OBS version** and want it to know your ship, your game bindings or your keys | **Stay On Target Link.** An optional helper for the OBS version, not an overlay: on its own it shows nothing |
 | SHA256SUMS.txt | You want to check a download | Checksums for every zip |
 
-**What Link adds to the OBS version:** [Ship Detection](#ship-detection-with-star-citizen-telemetry) (your layout changes with your ship), [Use My Star Citizen Bindings](#bindings-from-star-citizen) (no binding by hand) and [keycaps that light up while you fly](#keyboard-keys-wasd-overlays). Sticks, throttles and pedals work in OBS without it.
+**Stay On Target Link is optional.** It is a small Windows tray app inside both OBS downloads, in the `Stay On Target Link` folder. It isn't an overlay, and nothing runs until you start `StayOnTarget-Link.exe` yourself. It adds [Ship Detection](#ship-detection-with-star-citizen-telemetry) (your layout changes with your ship), [Use My Star Citizen Bindings](#bindings-from-star-citizen) (no binding by hand) and [keycaps that light up while you fly](#keyboard-keys-wasd-overlays). Sticks, throttles and pedals work in OBS without it, so if you don't want those three, leave the folder alone or delete it. Up to version 2.1.0, Link was a separate download.
 
 **Requirements:** Windows 10 or 11, and any joystick, throttle, pedals, button box or gamepad that Windows sees as a game controller. The OBS version needs OBS Studio 28 or later. The In-Game version needs Microsoft Edge WebView2, which comes with Windows 10 and 11.
 
@@ -121,9 +120,9 @@ To place widgets against your own view, set up [Capture your cockpit](#capture-y
 ## Updating
 
 1. In the version you have, open **Profiles** and press **Download profile.js**. That's your backup.
-2. Download the new zip and replace `StayOnTarget.html` in your folder (same folder, same name).
+2. Download the new zip and replace `StayOnTarget.html` in your folder (same folder, same name). Do you use Stay On Target Link? Right-click its tray icon → **Quit**, replace the `Stay On Target Link` folder too, and start `StayOnTarget-Link.exe` again. If you had Link from its own download, delete that old copy, then in the new one's tray menu untick and tick **Start With Windows** so Windows starts the new one.
 3. In OBS, open the Browser source's properties and press **Refresh cache of current page**.
-4. Open **Interact**. The welcome and **Help** show the version and a build id (for example `2.1.0 · build 4f2c1a`). If the build id hasn't changed, OBS is still showing the old file: restart OBS.
+4. Open **Interact**. The welcome and **Help** show the version and a build id (for example `2.1.1 · build 4f2c1a`). If the build id hasn't changed, OBS is still showing the old file: restart OBS.
 5. The first time a new build opens, it asks whether to **Keep My Layout** or **Start Fresh**. Your old profiles stay in **Profiles** either way.
 
 Your profiles live in OBS's browser storage, not in the HTML file, so refreshing the cache never resets them. To start from nothing, use **Settings → Reset All** (after backing up).
@@ -192,7 +191,7 @@ Ship Detection is **optional and off until you turn it on.** It uses Star Citize
 1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes** (and, if your game shows *Local Services Access*, **Local Only**).
 2. **Start the reader.**
    - **In-Game version:** nothing to start, it's built in.
-   - **OBS version:** download [StayOnTarget-Link.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Link.zip), unzip it, and run `StayOnTarget-Link.exe`. It has no window, only a tray icon. To have it start with Windows, right-click the tray icon and tick **Start With Windows**.
+   - **OBS version:** open the `Stay On Target Link` folder inside your Stay On Target folder and run `StayOnTarget-Link.exe`. It has no window, only a tray icon. To have it start with Windows, right-click the tray icon and tick **Start With Windows**.
 3. **Turn it on in Stay On Target:** in the editor, **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**. During first setup, the **Let Telemetry Pick My Ship** tile does the same and shows a checklist that ticks itself as each part connects.
 
    <p align="center"><img src="docs/settings-ship-detection.png" width="300" alt="Settings with Ship Detection open at the top, under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
@@ -209,7 +208,7 @@ This project is unofficial and independent. It is neither endorsed nor supported
 
 Fly Star Citizen? Stay On Target can take your flight controls from the game, so you don't have to show it each one. It is **optional and off until you press the button.**
 
-1. **OBS version:** download and run [Stay On Target Link](#download) (`StayOnTarget-Link.zip`, separate from the overlay). **In-Game version:** nothing to start, it's built in.
+1. **OBS version:** run `StayOnTarget-Link.exe`, in the `Stay On Target Link` folder of your download ([what Link is](#download)). **In-Game version:** nothing to start, it's built in.
 2. On the welcome, press **Use My Star Citizen Bindings**, the first button. Already set up? The editor offers the same button in a bar at the top until you use it or press **Not Now**. After that, **Profiles → + New From Template** has it. Your other profiles stay as they are.
 3. **Check Your Bindings** opens filled in. Move each control once and **Rebind** any row that's wrong.
 
@@ -233,7 +232,7 @@ Please include your version and build (top of **Help**), whether you use OBS or 
 Everything below covers the editor in detail. It applies to both versions; where something works only in OBS, it says so.
 
 ## Set up in OBS, step by step
-1. [Download](#download) and extract the zip. The folder holds `StayOnTarget.html`, the `Background Images for Edit Mode` sample screenshots, this README with its images and the license. Keep them together.
+1. [Download](#download) and extract the zip. The folder holds `StayOnTarget.html`, the `Background Images for Edit Mode` sample screenshots, the optional `Stay On Target Link` helper, this README with its images and the license. Keep them together.
 2. In OBS, add a **Browser** source, check **Local file** and pick `StayOnTarget.html`.
    - **Width / Height:** use your OBS canvas size (Settings → Video → Base Canvas, usually **1920 × 1080**). The overlay then maps 1:1 to your screen, and you position widgets by dragging them in step 4 rather than by moving the source.
    - **FPS:** check **Use custom frame rate** and set **60**.

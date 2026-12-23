@@ -1,0 +1,46 @@
+// What the OBS downloads hold. The Release workflow builds them with .github/package-obs.sh; this runs the same script
+// with a stand-in for the Windows build of Stay On Target Link and reads the zips.
+// AdobeWan, 2026-12-23: "combine Stay On Target Link into the OBS Packages."
+const { test, expect } = require("@playwright/test");
+const { execFileSync, spawnSync } = require("child_process");
+const fs = require("fs"), path = require("path");
+
+const ROOT = path.resolve(__dirname, "..");
+const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+const LINK_DIR = "Stay On Target/Stay On Target Link/";
+const LINK_FILES = ["StayOnTarget-Link.exe", "README.txt", "LICENSE-STAY-ON-TARGET.txt", "LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt", "THIRD-PARTY-NOTICES.txt"];
+
+test.skip(process.platform === "win32", "the script runs on Linux, as in the Release workflow");
+
+function linkFolder(dir, files = LINK_FILES) {
+  const link = path.join(dir, "link-app"); fs.mkdirSync(link);
+  for (const f of files) fs.writeFileSync(path.join(link, f), "stand-in for " + f);
+  return link;
+}
+const pack = (link, out) => spawnSync("bash", [".github/package-obs.sh", link, out, "v9.9.9"], { cwd: ROOT, encoding: "utf8" });
+const names = zip => execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trim().split("\n");
+
+test("Lite and Full both hold the overlay and Stay On Target Link in its own folder; only Full has the ship cockpits", () => {
+  const out = test.info().outputPath("dist"), r = pack(linkFolder(test.info().outputPath()), out);
+  expect(r.status, r.stdout + r.stderr).toBe(0);
+  const lite = names(path.join(out, "StayOnTarget.zip")), full = names(path.join(out, "StayOnTarget-Full.zip"));
+  for (const zip of [lite, full]) {
+    expect(zip).toEqual(expect.arrayContaining(["Stay On Target/StayOnTarget.html", "Stay On Target/README.md", "Stay On Target/LICENSE", ...LINK_FILES.map(f => LINK_DIR + f)]));
+  }
+  const ships = zip => zip.filter(n => n.includes("Background Images for Edit Mode/Ships/"));
+  expect(ships(lite)).toEqual([]);
+  expect(ships(full).length).toBeGreaterThan(0);
+});
+
+test("no zip is built when Link's exe or a license it must carry is missing", () => {
+  const out = test.info().outputPath("dist"), r = pack(linkFolder(test.info().outputPath(), LINK_FILES.slice(1)), out);
+  expect(r.status).not.toBe(0);
+  expect(r.stdout).toContain("StayOnTarget-Link.exe");
+  expect(fs.existsSync(path.join(out, "StayOnTarget.zip"))).toBe(false);
+});
+
+test("Link has no zip of its own: the app, the README and the release send pilots to the folder instead", () => {
+  for (const f of ["StayOnTarget.html", "README.md", "link/README.txt", ".github/workflows/release.yml"]) expect(read(f), f).not.toContain("StayOnTarget-Link.zip");
+  for (const f of ["StayOnTarget.html", "README.md"]) expect(read(f), f).toMatch(/Stay On Target Link`? folder/);
+  expect(read("README.md")).toContain("**Stay On Target Link is optional.**");
+});

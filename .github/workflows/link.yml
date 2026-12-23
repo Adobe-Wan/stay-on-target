@@ -1,6 +1,6 @@
 # Stay On Target Link (link/): Rust tests on Linux against RSI's mock game, and the Windows build as a download.
-# The zip is attached to the workflow run (Actions tab > this run > Artifacts > StayOnTarget-Link). The Release
-# workflow builds the same zip for a release.
+# The zip is attached to the workflow run (Actions tab > this run > Artifacts > StayOnTarget-Link). A test
+# build only: in a release, Link is a folder inside both OBS downloads (release.yml, .github/package-obs.sh).
 name: Link
 
 on:

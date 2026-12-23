@@ -1,8 +1,8 @@
 # Checks the full gate passed on this commit (waiting for the Checks run, see below), builds every download and publishes a GitHub Release:
-#   StayOnTarget.zip (Lite) and StayOnTarget-Full.zip   Stay On Target for OBS
+#   StayOnTarget.zip (Lite) and StayOnTarget-Full.zip   Stay On Target for OBS, with the optional helper Stay On Target
+#                                                       Link in its own folder (link/, built on Windows)
 #   StayOnTarget-InGame.zip                             Stay On Target In-Game (ingame/, built on Windows)
-#   StayOnTarget-Link.zip                               Stay On Target Link (link/, built on Windows)
-#   SHA256SUMS.txt                                      checksums for all four
+#   SHA256SUMS.txt                                      checksums for all three
 # Runs when a version tag (v1.0.0, v1.1.0, ...) is pushed, or by hand from the Actions tab
 # ("Release" → "Run workflow", type the version), which creates the tag for you.
 # A version with a suffix (v2.0.0-beta.1, v2.0.0-rc.1) is published as a Pre-release:
@@ -68,7 +68,7 @@ jobs:
           CI: "true"
 
   link:
-    # Stay On Target Link, the tray helper for Ship Detection (link/): built on Windows, shipped as StayOnTarget-Link.zip.
+    # Stay On Target Link, the tray helper for Ship Detection (link/): built on Windows, shipped inside both OBS zips.
     runs-on: windows-latest
     timeout-minutes: 30
     permissions:
@@ -88,13 +88,13 @@ jobs:
       - name: Build
         working-directory: link
         run: cargo build --release --locked
-      - name: Zip
+      - name: Lay out the Stay On Target Link folder
         shell: pwsh
         run: link/package.ps1 -Exe link/target/release/StayOnTarget-Link.exe -Out dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: StayOnTarget-Link
-          path: dist/StayOnTarget-Link.zip
+          path: dist/Stay On Target Link
           if-no-files-found: error
 
   ingame:
@@ -160,28 +160,17 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
         with:
           name: StayOnTarget-Link
-          path: dist
+          path: link-app
 
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
         with:
           name: StayOnTarget-InGame
           path: dist
 
-      - name: Build StayOnTarget.zip
+      - name: Build StayOnTarget.zip and StayOnTarget-Full.zip (with Stay On Target Link inside)
         run: |
-          mkdir -p "dist/Stay On Target"
-          cp StayOnTarget.html README.md LICENSE "dist/Stay On Target/"
-          cp -r fonts "dist/Stay On Target/"   # licenses of the fonts inside StayOnTarget.html
-          if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "dist/Stay On Target/"; fi   # tester guide, betas only
-          if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "dist/Stay On Target/"; fi
-          # The README's images only: docs/ also holds working notes (product rules, regression report) pilots don't need.
-          mkdir -p "dist/Stay On Target/docs"
-          for f in $(grep -o 'docs/[A-Za-z0-9_./-]*\.\(png\|jpg\|gif\|svg\)' README.md | sort -u); do mkdir -p "dist/Stay On Target/$(dirname "$f")"; cp "$f" "dist/Stay On Target/$f"; done
-          # Full: every ship's cockpit screenshot too. The plain zip (Lite) carries only the 16:9 and 21:9 samples.
-          cd dist && zip -r -X StayOnTarget-Full.zip "Stay On Target"
-          rm -rf "Stay On Target/Background Images for Edit Mode/Ships"
-          zip -r -X StayOnTarget.zip "Stay On Target"
-          sha256sum StayOnTarget.zip StayOnTarget-Full.zip StayOnTarget-InGame.zip StayOnTarget-Link.zip > SHA256SUMS.txt
+          .github/package-obs.sh link-app dist "$TAG"
+          cd dist && sha256sum StayOnTarget.zip StayOnTarget-Full.zip StayOnTarget-InGame.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish release
@@ -192,13 +181,13 @@ jobs:
               echo "$TAG already has StayOnTarget.zip. Publish a new version (for example the next beta) instead of replacing it."; exit 1
             fi
             # A release made by hand on GitHub for this tag: attach the zip to it.
-            gh release upload "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/StayOnTarget-InGame.zip dist/StayOnTarget-Link.zip dist/SHA256SUMS.txt
+            gh release upload "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/StayOnTarget-InGame.zip dist/SHA256SUMS.txt
           else
             # Release notes: docs/release/RELEASE-NOTES-<version>.md (for example RELEASE-NOTES-v2.0.0-beta.3.md) becomes the
             # release's text. Without that file, GitHub writes notes from the commit list instead.
             NOTES="docs/release/RELEASE-NOTES-$TAG.md"
             if [ -f "$NOTES" ]; then echo "Using $NOTES as the release notes"; BODY=(--notes-file "$NOTES"); else echo "No $NOTES: using GitHub's automatic notes"; BODY=(--generate-notes); fi
             if [[ "$TAG" == *-* ]]; then KIND=(--prerelease --latest=false); else KIND=(--latest); fi
-            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/StayOnTarget-InGame.zip dist/StayOnTarget-Link.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
+            gh release create "$TAG" dist/StayOnTarget.zip dist/StayOnTarget-Full.zip dist/StayOnTarget-InGame.zip dist/SHA256SUMS.txt --target "$GITHUB_SHA" \
               --title "Stay On Target $TAG" "${BODY[@]}" "${KIND[@]}"
           fi
