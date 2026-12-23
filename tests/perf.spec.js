@@ -64,12 +64,15 @@ test("Draw rate 30 also steps Projector motion, which runs freely again at 60", 
   expect(free.every(([s]) => s === "running")).toBe(true);
   await page.evaluate(() => { profile.settings.fps = 30; save(); applySettings(); });
   await page.waitForTimeout(200);
-  const a = await state();
+  const now = () => page.evaluate(() => document.timeline.currentTime);
+  const t0 = await now(), a = await state();
   expect(a.every(([s]) => s === "paused")).toBe(true);
   await page.waitForTimeout(300);
-  const b = await state();
-  expect(b[0][1] - a[0][1]).toBeGreaterThan(200);   // still moving, a step at a time
-  expect(b[0][1] - a[0][1]).toBeLessThan(400);
+  const b = await state(), t1 = await now();
+  // Still moving, a step at a time, and at normal speed. Measured on the page's own clock: on a busy CI runner the
+  // 300 ms wait really takes 400 ms or more, and the motion rightly covers all of it.
+  expect(b[0][1] - a[0][1]).toBeGreaterThan(200);
+  expect(b[0][1] - a[0][1]).toBeLessThan(t1 - t0 + 100);
   // A rebuild makes new animations, which are paused on the next step.
   await page.evaluate(() => rebuildAll());
   await page.waitForTimeout(150);
