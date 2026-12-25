@@ -494,7 +494,7 @@ body.zone-draw .widget { pointer-events: none; opacity: 0.5; }
 body.editing.zones-on .widget.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); outline-offset: 2px; }
 body.zone-draw #panel { opacity: 0.5; }
 body.panel-hidden #zone-bar { left: 50%; max-width: calc(100vw - 2rem); }
-#zone-bar { position: fixed; top: 4.5rem; left: calc(50% - (var(--vg-size-panel-w) + var(--vg-space-3)) / 2); transform: translateX(-50%); z-index: 21; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4); max-width: calc(100vw - var(--vg-size-panel-w) - 3rem); width: max-content; color: var(--vg-text-1); }
+#zone-bar { position: fixed; top: var(--tb-below, 4.5rem); left: calc(50% - (var(--vg-size-panel-w) + var(--vg-space-3)) / 2); transform: translateX(-50%); z-index: 21; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4); max-width: calc(100vw - var(--vg-size-panel-w) - 3rem); width: max-content; color: var(--vg-text-1); }
 body.zone-draw #zone-bar { display: flex; }
 #zone-bar span { max-width: 28rem; }
 #marquee { position: fixed; display: none; border: 1px solid var(--vg-accent-default); background: var(--vg-accent-soft); pointer-events: none; z-index: 15; }
@@ -520,14 +520,14 @@ body.panel-hidden #panel { display: none; }
    A drawer on the left edge, 256 px wide, under the toolbar, as tall as what it lists (AdobeWan, 2026-12-22: "does not
    need to go all the way down to the bottom"); only when the screen is too short does the list scroll. Its 24 x 96
    handle opens and closes it (Shift+L), and closed only the handle shows. P still hides the right panel. */
-#layers { position: fixed; left: 0; top: 4.5rem; min-height: 8rem; max-height: calc(100vh - 4.5rem - var(--vg-space-3)); width: 16rem; box-sizing: border-box; overflow-y: auto; z-index: 20; padding: var(--vg-space-3);
+#layers { position: fixed; left: 0; top: var(--tb-below, 4.5rem); min-height: 8rem; max-height: calc(100vh - var(--tb-below, 4.5rem) - var(--vg-space-3)); width: 16rem; box-sizing: border-box; overflow-y: auto; z-index: 20; padding: var(--vg-space-3);
   display: flex; flex-direction: column;
   border-radius: 0 var(--vg-radius-md) var(--vg-radius-md) 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); transition: transform 160ms ease; }
 body.layers-closed #layers { transform: translateX(-100%); visibility: hidden; transition: transform 160ms ease, visibility 0s 160ms; }
 #layers > * { flex: none; }
 #layers > [role=listbox] { flex: 0 1 auto; min-height: 6rem; overflow-y: auto; overscroll-behavior: contain; }
 #layers[hidden] { display: none; }
-#layers-handle { position: fixed; left: 16rem; top: 5.5rem; width: var(--vg-space-6); height: 6rem; padding: 0; z-index: 21; border-radius: 0 var(--vg-radius-sm) var(--vg-radius-sm) 0;
+#layers-handle { position: fixed; left: 16rem; top: calc(var(--tb-below, 4.5rem) + 1rem); width: var(--vg-space-6); height: 6rem; padding: 0; z-index: 21; border-radius: 0 var(--vg-radius-sm) var(--vg-radius-sm) 0;
   display: grid; place-items: center; transition: left 160ms ease; }
 #layers-handle svg { width: var(--vg-space-4); height: var(--vg-space-4); stroke: currentColor; fill: none; stroke-width: 1.8; transition: transform 160ms ease; }
 body.layers-closed #layers-handle { left: 0; }
@@ -8800,10 +8800,13 @@ function tabBar(head, ids) {
   const bar = el("div", { class: "ptabs", role: "tablist", "aria-label": "Widget options" });
   for (const id of ids) bar.append(el("button", { type: "button", role: "tab", id: "ptab-" + id, "aria-selected": String(id === cur), tabindex: id === cur ? "0" : "-1", onclick: () => setPanelTab(id, true) }, PANEL_TABS[id]));
   bar.addEventListener("keydown", e => {
+  document.body.style.removeProperty("--tb-below");
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
     e.preventDefault(); e.stopPropagation();
     setPanelTab(ids[(ids.indexOf(cur) + d + ids.length) % ids.length], true);
   });
+  // A small window still wraps it: Layers and the zone bar start under the last row, on the 4 px grid.
+  if (rows()) document.body.style.setProperty("--tb-below", Math.ceil((tb.getBoundingClientRect().bottom + 4) / 4) * 4 + "px");
   head.append(bar);
   return cur;
 }
@@ -9318,7 +9321,7 @@ function renderWiz() {
   host.classList.toggle("open", !!wiz);
   b.innerHTML = "";
   if (wiz) wake();   // the steps poll the devices every frame
-  if (!wiz) { host.classList.remove("placed"); return; }   // closeWizard puts focus back
+  if (!wiz) { host.classList.remove("placed"); b._view = ""; return; }   // closeWizard puts focus back
   if (wiz.remap && wiz.stage === "name") return finishRemap();   // re-detecting keeps the widget's name
   const total = 3;
   const queued = !!wiz.remap && bindQueue[0] === wiz.remap;
@@ -9516,7 +9519,7 @@ function renderWiz() {
   setTimeout(() => {
     if (!wiz || !b.isConnected || !$("#wizard").classList.contains("open")) return;
     const f = b.querySelector("[data-autofocus]") || b.querySelector(".types button, .actions button.primary, .actions button");
-    if (f) { f.focus(); if (f.select) f.select(); }
+    if (f) { f.focus({ preventScroll: f.classList.contains("look-tile") }); if (f.select) f.select(); }
   }, 0);
 }
 $("#wizard").addEventListener("keydown", e => {
@@ -9534,6 +9537,9 @@ $("#wizard").addEventListener("pointerdown", e => { if (e.target.id === "wizard"
     const btn = el("button", { role: "menuitem", tabindex: "-1", "aria-label": "Add " + it.name,
       style: `--x:0.25rem;--y:${-(ADD_ITEMS.length - i) * 3.5}rem;--d:${(ADD_ITEMS.length - 1 - i) * 25}ms`,
       html: `<svg viewBox="0 0 24 24">${it.icon}</svg><span aria-hidden="true">${it.name}</span>` });
+  // A new step starts at its top, not where the last one was scrolled to.
+  const view = [wiz.kind, wiz.stage, wiz.step].join("|"); if (b._view !== view) b.scrollTop = 0;
+  b._view = view;
     btn.addEventListener("click", () => wizChooseType(it.key));
     m.append(btn);
   });
