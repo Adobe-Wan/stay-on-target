@@ -2410,21 +2410,34 @@ function loadProfile() {
   try { raw = localStorage.getItem(STORE_KEY) || localStorage.getItem(OLD_STORE_KEY); } catch (e) {}
   firstRun = !raw;
   profile = newProfile();
-  if (raw) profile = normalize(JSON.parse(raw));
+  if (!raw) return;
+  const p = JSON.parse(raw); profile = normalize(p);
+  // Text that parses but holds no layout we can read is damaged too, unless another profile in it came through.
+  if ((!isObj(p) || !Array.isArray(p.widgets) || (p.widgets.length && !profile.widgets.length)) && profile.layouts.list.length < 2) throw new Error("no layout in the saved profile");
 }
 // A saved layout that can't be read or built would stop the app on every load, with Reset All out of reach. It moves
-// to BACKUP_KEY, where it can still be recovered by hand, and the app starts with an empty layout.
+// to BACKUP_KEY, where it can still be recovered by hand, and the app starts as on a first run. A second one goes
+// beside the first, never over it.
 const BACKUP_KEY = "joi.profile.unreadable";
 function setAsideSavedProfile(err) {
+let setAside = false;   // the pilot hasn't been told yet
   console.error("Stay On Target: the saved layout couldn't be loaded", err);
   try {
-    const raw = localStorage.getItem(STORE_KEY) || localStorage.getItem(OLD_STORE_KEY);
-    // Removed first, so the copy fits in the room the original took.
-    localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY);
-    if (raw) localStorage.setItem(BACKUP_KEY, raw);
+    const key = localStorage.getItem(STORE_KEY) ? STORE_KEY : OLD_STORE_KEY, raw = localStorage.getItem(key);
+    localStorage.removeItem(key);   // first, so the copy fits in the room the original took
+    if (raw) localStorage.setItem(BACKUP_KEY + (localStorage.getItem(BACKUP_KEY) === null ? "" : ".2"), raw);
   } catch (e) {}
   profile = newProfile(); rebuildAll();
-  toast("Your saved layout couldn't be loaded, so you're starting with an empty one. The old copy is kept in this browser's storage.", 8000);
+  setAside = firstRun = true;
+}
+// Said in the editor, never on stream, and once profile.js had its chance to bring a layout.
+async function tellSetAside() {
+  if (!setAside) return; setAside = false;
+  const kept = `The damaged copy is kept in ${window.obsstudio ? "OBS's" : "this browser's"} storage.`;
+  if (profile.widgets.length) return toast(`Your saved profiles couldn't be read, so profile.js is shown. ${kept}`, 8000);
+  const go = await confirmDialog({ title: "Your Saved Profiles Couldn't Be Read", danger: false, ok: "Start Setup", cancel: "Not Now",
+    body: `The saved data is damaged, so Stay On Target starts with an empty profile. ${kept} Do you have a backup? Start Setup has Import a Profile.` });
+  if (go && editing) openWelcome("first");
 }
 let firstRun = false;
 let saveTimer = null;
@@ -11205,7 +11218,7 @@ if (new URLSearchParams(location.search).has("edit")) setEditing(true);
 wake(true);
 if (IN_GAME && !editing) inGameHint();
 // First run (no saved setup and no profile.js): open the editor with the getting-started dialog.
-window.addEventListener("load", () => { if (firstRun && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) { setEditing(true); openWelcome("first"); } });
+window.addEventListener("load", () => { if (firstRun && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) { const lost = setAside; setEditing(true); if (!lost) openWelcome("first"); } if (editing) tellSetAside(); });
 </script>
 <!-- Optional saved profile; ignored if the file doesn't exist. -->
 <script src="profile.js"></script>
