@@ -235,7 +235,7 @@ test("a ship layout keeps each control's measured center, on a bar that reads a 
 test("nothing of the editor stays on stage once editing ends", async ({ app, page }) => {
   await app.open({ profile: FLYER(), devices: [DEV.virpil(), DEV.virpil()], query: "?transparent&edit" });
   const opens = {
-    coach: () => $("#coach").classList.add("open"), confirm: () => { confirmDialog({ title: "T", body: "B", ok: "OK" }); }, ships: () => openShips(),
+    confirm: () => { confirmDialog({ title: "T", body: "B", ok: "OK" }); }, ships: () => openShips(),
     help: () => openHelp(), welcome: () => openWelcome("new"), wizard: () => startDeviceWizard(), tour: () => startTour(), obs: () => { captureGameView(); },
     copy: () => copyDialog("profile.js", "x"), toast: () => toast("Editor message", 9000), menu: () => openCtx(100, 100), background: () => openBgMenu(),
     drag: () => $("#drag-hint").classList.add("open"), marquee: () => { $("#marquee").style.display = "block"; }, offer: () => $("#ship-offer").classList.add("open"),
@@ -251,7 +251,7 @@ test("nothing of the editor stays on stage once editing ends", async ({ app, pag
       .filter(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return s.display !== "none" && s.visibility !== "hidden" && +s.opacity > 0 && r.width > 1 && r.height > 1; }).map(e => e.id || e.className || e.tagName));
     expect(left, name).toEqual([]);
     await page.evaluate(() => setEditing(true));
-    expect(await page.evaluate(() => [...document.querySelectorAll("#coach, #confirm, #ships, #help, #welcome, #wizard, #obs-dlg, #save-copy")].filter(e => e.classList.contains("open")).map(e => e.id)), name + ", back in the editor").toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll("#confirm, #ships, #help, #welcome, #wizard, #obs-dlg, #save-copy")].filter(e => e.classList.contains("open")).map(e => e.id)), name + ", back in the editor").toEqual([]);
   }
 });
 
@@ -289,16 +289,16 @@ for (const [name, text] of [["cut off", '{"ver":3,"widgets":[{"id":"a"'], ["not 
 
 test.describe("a 960 x 600 window", () => {
   test.use({ viewport: { width: 960, height: 600 } });
-  test("Layers stays clear of the toolbar's second row, and Look and Feel opens at its top", async ({ app, page }) => {
+  test("Layers stays clear of the toolbar's second row, and Pick Your Ship opens at its top", async ({ app, page }) => {
     await app.open({ profile: FLYER(), devices: [DEV.virpil(), DEV.virpil()], query: "?edit" });
     for (const sel of ["#toolbar button:visible", "#toolbar .switch"]) for (const b of await page.locator(sel).all())
       expect(await b.evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(at); }), await b.evaluate(e => e.id || e.textContent)).toBe(true);
     await page.evaluate(() => { addPreset("wasd-mouse"); layoutFork = true; wiz = { kind: "review" }; renderWiz(); });
     await page.waitForTimeout(100);
-    await page.evaluate(() => { $("#wiz-body").scrollTop = 9999; });
+    await page.evaluate(() => { $("#wizard .wiz-mid").scrollTop = 9999; });
     await page.locator('#wizard [data-fork="next"]').click(); await page.waitForTimeout(100);
-    await expect(page.locator("#wiz-title")).toHaveText("How Should Your Overlay Look?");
-    expect(await page.evaluate(() => $("#wiz-title").closest(".dialog").scrollTop)).toBe(0);
-    await expect(page.locator("#wizard .kicker")).toBeInViewport({ ratio: 1 });
+    await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
+    expect(await page.evaluate(() => $("#ships-mid").scrollTop)).toBe(0);
+    await expect(page.locator("#ships-steps")).toBeInViewport({ ratio: 1 });
   });
 });

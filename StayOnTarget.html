@@ -1126,6 +1126,9 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
 /* Setup's four screens (AdobeWan's yes, 2026-12-24): one line that says where the pilot is, on each of them. */
 .setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--vg-space-2); list-style: none; margin: 0 0 var(--vg-space-4); padding: 0; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); color: var(--vg-text-3); }
+/* A setup screen stands alone: the editor behind it (toolbar, Layers, panel) has nothing a new pilot can use yet. The
+   widgets stay, because Bind Inputs points at them. */
+#welcome.open ~ #ui, #ships.open:has(#ships-steps:not([hidden])) ~ #ui, #wizard.open:has(.setup-steps) ~ #ui { visibility: hidden; }
 .setup-steps li { padding-top: var(--vg-space-1); border-top: 2px solid var(--vg-line-subtle); }
 .setup-steps li.done { color: var(--vg-text-2); border-color: var(--vg-status-ok); }
 .setup-steps [aria-current] { color: var(--vg-text-accent); border-color: var(--vg-accent-default); }
@@ -9673,7 +9676,13 @@ function renderWiz() {
     head(0, "", wiz.followed && pr ? `You're Set in Your ${shipLabel(pr)}` : "You're Set",
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
       + (wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
-    if (pr) b.append(el("div", { class: "set-pic" }, lookPreview(pr, activeLayout().look || SHIP_LOOK_DEFAULT)));
+    if (pr) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out
+      const pic = el("div", { class: "set-pic" }, lookPreview(pr, activeLayout().look || SHIP_LOOK_DEFAULT)), bs = shipLookWidgets(pr, activeLayout().look || SHIP_LOOK_DEFAULT).map(w => w._b);
+      const x = Math.min(...bs.map(o => o.x)), r = Math.max(...bs.map(o => o.x + o.w)), y = Math.min(...bs.map(o => o.y)), bot = Math.max(...bs.map(o => o.y + o.h));
+      const w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * 8 / 3)), h = w * 3 / 8;
+      pic.querySelector("svg").setAttribute("viewBox", [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "));
+      b.append(pic);
+    }
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
       : document.body.classList.contains("preview") ? "<b>Next</b><span>This is a preview in your browser. To take it to OBS, open Profiles, press Download profile.js and save it beside StayOnTarget.html. Then add that page to OBS as a Browser source.</span>"
