@@ -223,7 +223,7 @@ test.describe("R18: the browser preview chip", () => {
     await page.mouse.move(800, 450);
     const chip = page.locator("#preview-chip");
     await expect(chip).toBeVisible();
-    await expect(chip).toContainText("Browser preview. In OBS this background is transparent.");
+    await expect(chip).toContainText("Browser preview. For OBS: in Profiles, save profile.js beside StayOnTarget.html, then drag StayOnTarget.html onto OBS.");
     const full = await rectOf(page, "#preview-chip");
     expect([Math.round(full.left), Math.round(full.top)]).toEqual([16, 16]);
     for (const w of await widgetRects(page)) expect(meet(full, w), w.id).toBe(false);
