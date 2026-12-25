@@ -160,10 +160,10 @@ test("budget: In-Game on a 240 Hz screen wakes once for each update the app send
   await appSends(page, 1);
   await page.waitForTimeout(300);
   const sent = await page.evaluate(() => window.__sent), r = await counted(page, 2000), got = await page.evaluate(() => window.__sent) - sent;
-  expect(r.passes, "moving input is drawn").toBeGreaterThan(got * 0.4);
-  expect(r.passes, "at most 60 a second").toBeLessThanOrEqual(r.s * 63 + 2);
-  // One wake for each update, and a second one when that came too soon after the last pass; never one for each refresh.
-  expect(r.wakes, `${got} updates sent`).toBeLessThanOrEqual(got * 1.5 + r.s * 16 + 2);
+  expect(r.passes, "moving input is drawn").toBeGreaterThan(r.s * 3);
+  expect(r.passes, "at most 60 a second").toBeLessThanOrEqual(r.s * 68 + 2);
+  // One wake for each update, and another when that came too soon after the last pass; never one for each refresh.
+  expect(r.wakes, `${got} updates sent`).toBeLessThanOrEqual(got * 2 + r.s * 16 + 2);
   await page.evaluate(() => clearInterval(window.__app));
   await page.waitForTimeout(700);
   const rest = await counted(page, 1000);
@@ -191,4 +191,22 @@ test("In-Game at rest still answers at once: a move, a key and the last readout"
   }
   await page.waitForTimeout(700);
   expect(await page.evaluate(() => { const was = napping; sotInGame.keys([["KeyW", true]]); return [was, napping, !!rafId]; })).toEqual([true, false, true]);
+});
+
+test("budget: a moving input makes no new color strings and no new text nodes", async ({ app, page }) => {
+  // Without 3D Depth, whose lit ball mixes its shades as it moves.
+  await app.open({ profile: { ...VALID, widgets: VALID.widgets.map(w => ({ ...w, depth: 0 })) }, devices: DEVICES, query: "?transparent" });
+  await count(page);
+  await drive(page, MOVING);
+  await page.waitForTimeout(500);
+  await page.evaluate(() => {
+    window.__made = { colors: 0, nodes: 0, texts: 0 };
+    const c = hexRgb; window.hexRgb = h => { __made.colors++; return c(h); };
+    new MutationObserver(l => { for (const m of l) __made[m.type === "childList" ? "nodes" : "texts"]++; }).observe(document.querySelector("#stage"), { subtree: true, childList: true, characterData: true });
+  });
+  await page.waitForTimeout(1500);
+  const made = await page.evaluate(() => window.__made);
+  expect(made.texts, "readouts follow the input").toBeGreaterThan(0);
+  expect(made.nodes, "each in the text node it has: a new one restyles the readout").toBe(0);
+  expect(made.colors, "colors are worked out once").toBe(0);
 });

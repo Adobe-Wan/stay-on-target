@@ -2044,8 +2044,17 @@ function onColor(hex) {
   const L = 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
   return L > 0.18 ? "#031018" : "#ffffff";
 }
+// Remembered: the draw loop asks for the same few colors every frame. Dragging a color picker makes new ones, so the
+// store starts over when it is full.
+const hexAs = new Map();
 function hexA(hex, a) {
-  const c = hexRgb(hex); return c ? `rgba(${c.join(",")},${a})` : `rgba(79,209,255,${a})`;   // UI cyan for a missing color
+  const k = hex + "|" + a; let s = hexAs.get(k);
+  if (s === undefined) {
+    const c = hexRgb(hex); s = c ? `rgba(${c.join(",")},${a})` : `rgba(79,209,255,${a})`;   // UI cyan for a missing color
+    if (hexAs.size >= 500) hexAs.clear();
+    hexAs.set(k, s);
+  }
+  return s;
 }
 
 // ---------- devices ----------
@@ -4891,7 +4900,11 @@ function setText(span, v, zero) {
 function writeText(span) {
   span._due = false;
   const v = span._v, zero = span._z, t = fmt(v, zero), full = Math.abs(zero ? (v + 1) / 2 : v) >= 0.98;
-  if (span._t !== t) { span._t = t; span.textContent = t; }
+  if (span._t !== t) {
+    span._t = t;
+    const n = span.firstChild;   // the text node keeps its place: a new one would have the browser work out the span's style again
+    if (n && n === span.lastChild && n.nodeType === 3) n.data = t; else span.textContent = t;
+  }
   if (span._full !== full) { span._full = full; span.classList.toggle("full", full); }
   if (span._sign) {   // the rudder's split readout grows away from its "0" (see .ped-split)
     const p = pct(v), s = p > 0 ? 1 : p < 0 ? -1 : 0;
@@ -6199,9 +6212,9 @@ function heatSettle(rt) {
 }
 function heatCredit(w, rt, pad) {
   heatSettle(rt);
-  const was = rt.heatSeen ? rt.hc2 + "|" + Object.keys(rt.hc1).map(k => k + rt.hc1[k]).join() : null;
+  const was = rt.heatSeen && !rt.heatLive ? rt.hc2 + "|" + Object.keys(rt.hc1).map(k => k + rt.hc1[k]).join() : null;
   heatCells(w, rt, pad);
-  if (was !== null && !rt.heatLive && was !== rt.hc2 + "|" + Object.keys(rt.hc1).map(k => k + rt.hc1[k]).join()) rt.heatLive = true;
+  if (was !== null && was !== rt.hc2 + "|" + Object.keys(rt.hc1).map(k => k + rt.hc1[k]).join()) rt.heatLive = true;
   rt.heatSeen = !!pad;
 }
 function heatCells(w, rt, pad) {
@@ -6370,7 +6383,7 @@ window.addEventListener("obsSourceActiveChanged", e => { obsState.active = !(e.d
 function frame(now, timed) {
   // Next frame first: an error below skips this frame's work, never the overlay.
   napping = told(now);
-  if (timed || napping) { rafId = 0; tickT = setTimeout(tick, napping ? NAP_MS : pollMs()); } else rafId = requestAnimationFrame(frame);
+  if (timed || napping) { rafId = 0; clearTimeout(tickT); tickT = setTimeout(tick, napping ? NAP_MS : pollMs()); } else rafId = requestAnimationFrame(frame);
   if (loopPaused()) { stopLoop(); return; }
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
   heatClock += dt;
@@ -10731,6 +10744,7 @@ function inGameMerge(own) {
 }
 // Pressed the way Chromium counts an XInput trigger (over 30 of 255); HID buttons are 0 or 1.
 const IN_GAME_PRESS = 30 / 255;
+const BTN_UP = Object.freeze({ pressed: false, touched: false, value: 0 }), BTN_DOWN = Object.freeze({ pressed: true, touched: true, value: 1 });   // shared: a hundred buttons, 60 times a second
 function inGameSetPads(list) {
   const prev = inGamePads, next = [];
   for (const d of Array.isArray(list) ? list : []) {
@@ -10741,7 +10755,7 @@ function inGameSetPads(list) {
       // A pad's timestamp moves only when its inputs did, as the browser's do: the draw loop skips unmoved pads.
       timestamp: old && old.id === d.id && old.seq === seq ? old.timestamp : performance.now(),
       axes: (Array.isArray(d.a) ? d.a : []).slice(0, 16).map(v => +v || 0),
-      buttons: (Array.isArray(d.b) ? d.b : []).slice(0, 128).map(v => { v = +v || 0; return { pressed: v > IN_GAME_PRESS, touched: v > 0, value: v }; })
+      buttons: (Array.isArray(d.b) ? d.b : []).slice(0, 128).map(v => { v = +v || 0; return v === 0 ? BTN_UP : v === 1 ? BTN_DOWN : { pressed: v > IN_GAME_PRESS, touched: v > 0, value: v }; })
     };
   }
   for (let i = 0; i < next.length; i++) if (!next[i]) next[i] = null;
