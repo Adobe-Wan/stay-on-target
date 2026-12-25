@@ -177,6 +177,30 @@ test.describe("binding wizard hardening", () => {
     expect(await page.evaluate(() => profile.widgets.map(w => w.label))).toEqual(["Strafe"]);
   });
 
+  test("a stick whose yaw is on the pedals is never told to drop Pitch / Yaw, which would lose pitch", async ({ app, page }) => {
+    await app.open({ devices: THREE, confirm: true, query: "?edit", profile: { savedAt: Date.now(), settings: {}, widgets: [
+      { id: "p", type: "pedals", label: "Pedals", axisNames: "yaw", x: 300, y: 500, match: DEV.trudder().id, nth: 0, slot: P, axes: { r: AX.rudder }, inv: {}, size: 1 },
+      { id: "s", type: "stick", label: "Pitch / Yaw", axisNames: "flight", x: 600, y: 500, axes: {}, inv: {}, size: 1 }] } });
+    await page.evaluate(() => startBinding());
+    await capture(app, page, P, AX.rudder, 0, 1, { warn: true });
+    await expect(page.locator("#wiz-check-dup")).toContainText("already shows yaw on your Pedals widget. If you use it here too");
+    await expect(page.locator("#wiz-body .actions button", { hasText: "I Don't Use This" })).toHaveCount(0);
+  });
+
+  test("a controller unplugged while its find is shown says so, and the words go when it is back", async ({ app, page }) => {
+    const XBOX = DEV.xbox();
+    await app.open({ devices: [XBOX], confirm: true });
+    await app.pickInputs({ controller: true });
+    await capture(app, page, 0, 0, 0, 1);
+    await expect(page.locator("#wiz-body .found")).toContainText("Xbox 360 Controller");
+    await expect(page.locator("#wiz-body .found"), "a name a pilot knows").not.toContainText("XInput");
+    await page.evaluate(() => window.__fakeGP.unplug(0));
+    await expect(page.locator("#wiz-check-noise")).toContainText("Xbox 360 Controller disconnected");
+    await expect(page.locator("#wiz-auto")).toHaveText("");
+    await page.evaluate(d => window.__fakeGP.plug(d, 0), XBOX);
+    await expect(page.locator("#wiz-check-noise")).toHaveText("");
+  });
+
   test("rebinding a widget to the control it already uses never warns", async ({ app, page }) => {
     await app.open({ devices: THREE, confirm: true, query: "?edit", profile: { savedAt: Date.now(), settings: {}, widgets: [
       { id: "r", type: "axis", label: "Roll", orient: "c", x: 300, y: 500, match: DEV.virpil().id, nth: 1, slot: R, axes: { a: AX.twist }, inv: {}, size: 1 },

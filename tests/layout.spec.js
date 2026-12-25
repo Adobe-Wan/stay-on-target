@@ -37,3 +37,33 @@ for (const [width, height] of SIZES) {
     }
   });
 }
+
+// Found by a random walk (2026-12-25): the layout moves to fit when the window changes shape, and Undo after that put
+// every widget where it was on the old shape, off its place.
+test.describe("a layout saved on another screen shape", () => {
+  test.use({ viewport: { width: 960, height: 600 } });
+  test("undoing the first edit puts back only that edit", async ({ app, page }) => {
+    const SAVED = JSON.parse(readFixture("profiles", "v2.0.0.json"));   // saved at 1920 x 1080
+    await app.open({ profile: SAVED, query: "?edit" });
+    const spots = () => page.evaluate(() => Object.fromEntries(profile.widgets.map(w => [w.id, [w.x, w.y]])));
+    const before = await spots(), low = SAVED.widgets.find(w => w.type === "stick");
+    expect(before[low.id][1], "moved to fit the taller screen").toBeGreaterThan(low.y);
+    await page.locator(`#layers .lrow[data-id="${low.id}"]`).click();
+    await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press("ArrowUp");
+    const after = await spots();
+    expect(after).not.toEqual(before);
+    await page.keyboard.press("Control+z");
+    expect(await spots()).toEqual(before);
+    await page.keyboard.press("Control+y");
+    expect(await spots()).toEqual(after);
+    // The window changes shape between the edit and the Undo: the layout is back as it opened, on that shape.
+    await page.setViewportSize({ width: 960, height: 540 }); await app.frames(4);
+    await page.keyboard.press("Control+z");
+    expect((await spots())[low.id]).toEqual([low.x, low.y]);
+    await page.setViewportSize({ width: 960, height: 600 }); await app.frames(4);
+    expect(await spots()).toEqual(before);
+    await page.keyboard.press("Control+y");
+    expect(await spots()).toEqual(after);
+  });
+});

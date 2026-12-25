@@ -285,3 +285,15 @@ test("a setup saved by an older version still asks, with This Profile suggested"
   await expect(page.locator('#ships-step [data-place="mine"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#ships-lead")).not.toContainText("suggested");
 });
+
+test("Back from the Look step returns the ship step whole: its own words, and the keyboard on the picked ship", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  const lead = await page.locator("#ships-lead").innerText();
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await next(page);
+  await page.click("#ships [data-ships=back]");
+  await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
+  await expect(page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]')).toBeFocused();
+  await expect(page.locator("#ships-lead")).toHaveText(lead);
+});
