@@ -1,0 +1,303 @@
+{
+  "ver": 3,
+  "savedAt": 1798157699027,
+  "settings": {
+    "scaleMode": "auto",
+    "scale": 1,
+    "uiScale": "auto",
+    "background": "transparent",
+    "bgColor": "#00ff00",
+    "accent": "#e9a23b",
+    "text": "#f0a77a",
+    "panel": "#1e1a0d",
+    "panelAlpha": 100,
+    "border": "#8c6e4d",
+    "theme": "drake",
+    "spaceGap": "",
+    "gridSnap": true,
+    "gridSize": 16,
+    "smartGuides": true,
+    "centerLines": true,
+    "margin": 24,
+    "fps": 60,
+    "reduceTransparency": false,
+    "layoutW": 1920,
+    "layoutH": 1080
+  },
+  "widgets": [
+    {
+      "id": "nchtwkh",
+      "x": 565,
+      "y": 605,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "valueLayout": "axes",
+      "showAxisLabels": false,
+      "label": "Left Stick",
+      "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)",
+      "nth": 0,
+      "slot": 0,
+      "type": "stick",
+      "axes": {
+        "x": 0,
+        "y": 1
+      },
+      "inv": {
+        "x": false,
+        "y": true
+      },
+      "border": "#8c6e4d",
+      "holo": {
+        "on": true,
+        "tier": "static",
+        "intensity": 70,
+        "base": {
+          "side": "below",
+          "dx": 0,
+          "dy": 0,
+          "size": 100
+        },
+        "rays": 9,
+        "rayMode": "corners",
+        "falloff": null,
+        "cone": true,
+        "float": false,
+        "flicker": false,
+        "fringe": false,
+        "footage": "dark",
+        "prev": {}
+      },
+      "proj": {
+        "glow": 0,
+        "scan": false
+      }
+    },
+    {
+      "id": "itcb5s2",
+      "x": 691,
+      "y": 845,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1.3,
+      "bgFit": "input",
+      "valueLayout": "axes",
+      "showAxisLabels": false,
+      "label": "Right Stick",
+      "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)",
+      "nth": 1,
+      "slot": 1,
+      "type": "stick",
+      "axes": {
+        "x": 0,
+        "y": 1
+      },
+      "inv": {
+        "x": false,
+        "y": true
+      },
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "91pcmmd",
+      "x": 857,
+      "y": 905,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Throttle",
+      "match": "VPC MongoosT-50CM3 Throttle (Vendor: 3344 Product: 0194)",
+      "nth": 0,
+      "slot": 2,
+      "type": "throttle",
+      "axes": {
+        "t": 2
+      },
+      "inv": {
+        "t": false
+      },
+      "border": "#8c6e4d",
+      "persp": {
+        "rx": 4,
+        "ry": 30
+      },
+      "proj": {
+        "glow": 20
+      }
+    },
+    {
+      "id": "vpd10sy",
+      "x": 960,
+      "y": 960,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Pedals",
+      "match": "T-Rudder (Vendor: 231d Product: 011f)",
+      "nth": 0,
+      "slot": 3,
+      "type": "pedals",
+      "axes": {
+        "r": 5,
+        "bl": 0,
+        "br": 1
+      },
+      "inv": {
+        "r": false,
+        "bl": false,
+        "br": false
+      },
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "xxxxw6r",
+      "x": 1177,
+      "y": 905,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Mining",
+      "match": "VPC MongoosT-50CM3 Throttle (Vendor: 3344 Product: 0194)",
+      "nth": 0,
+      "slot": 2,
+      "type": "axis",
+      "axes": {
+        "a": 3
+      },
+      "inv": {
+        "a": true
+      },
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "debupbu",
+      "x": 1258,
+      "y": 1031,
+      "accent": "#ff4040",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Fire",
+      "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)",
+      "nth": 0,
+      "slot": 0,
+      "type": "button",
+      "button": 3,
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "oyjq6hg",
+      "type": "label",
+      "x": 738,
+      "y": 326,
+      "label": "Pilot Cam",
+      "size": 1,
+      "accent": "#4fd1ff",
+      "text": "#ffffff",
+      "bg": "#121212",
+      "bgAlpha": 0
+    }
+  ],
+  "layouts": {
+    "active": "p61vw2t",
+    "list": [
+      {
+        "id": "p61vw2t",
+        "name": "My Profile"
+      }
+    ]
+  },
+  "_source": {
+    "tag": "v2.1.1",
+    "commit": "f82bf8734b4914c4a949f05a27ba7103fdd6fefd",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "features": [
+      "projector",
+      "perspective"
+    ],
+    "key": "joi.profile"
+  },
+  "_rendered": [
+    {
+      "id": "nchtwkh",
+      "type": "stick",
+      "x": 565,
+      "y": 605,
+      "w": 150,
+      "h": 151
+    },
+    {
+      "id": "itcb5s2",
+      "type": "stick",
+      "x": 691,
+      "y": 845,
+      "w": 179,
+      "h": 180
+    },
+    {
+      "id": "91pcmmd",
+      "type": "throttle",
+      "x": 857,
+      "y": 905,
+      "w": 87,
+      "h": 151
+    },
+    {
+      "id": "vpd10sy",
+      "type": "pedals",
+      "x": 960,
+      "y": 960,
+      "w": 201,
+      "h": 96
+    },
+    {
+      "id": "xxxxw6r",
+      "type": "axis",
+      "x": 1177,
+      "y": 905,
+      "w": 65,
+      "h": 151
+    },
+    {
+      "id": "debupbu",
+      "type": "button",
+      "x": 1258,
+      "y": 1031,
+      "w": 64,
+      "h": 25
+    },
+    {
+      "id": "oyjq6hg",
+      "type": "label",
+      "x": 738,
+      "y": 326,
+      "w": 93,
+      "h": 30
+    }
+  ]
+}

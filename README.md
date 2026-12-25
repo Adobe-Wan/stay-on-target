@@ -520,7 +520,7 @@ They report the same hardware name, so Stay On Target tells them apart by the co
 For a permanent fix, give one stick a different USB Product ID in VPC Configurator, then re-add that stick.
 
 ## Starting over
-**Reset All** (in **Settings → Start Over**, and on the home panel of an empty profile) asks for confirmation, then removes every widget and returns all settings, colors, the reference screenshot and the OBS connection to their defaults. It can't be undone, so use **Profile → Download profile.js** first if you might want the layout back.
+**Reset All** (in **Settings → Start Over**, and on the home panel of an empty profile) asks for confirmation, then removes every profile and its widgets, returns the settings, colors, reference screenshot and OBS connection to their defaults, and turns off Ship Detection and Star Citizen Bindings. It can't be undone, so use **Profile → Download profile.js** first if you might want the layout back.
 
 ## A device isn't showing up
 Open the editor and click **Check Devices** on the home panel. It lists every controller your browser is passing to Stay On Target, live, and which widgets are still waiting for theirs.
