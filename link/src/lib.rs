@@ -159,6 +159,17 @@ impl Hub {
     }
 }
 
+/// Starts everything the overlay can ask for, on the current runtime: the socket, the ship and seat, the flight
+/// bindings, the three hotkeys and the keycap widgets' keys. Link and In-Game both start here, so OBS gets the same from
+/// either. `down` reads one key's state.
+pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static) {
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    tokio::spawn(run_game(hub.clone(), lookup));
+    tokio::spawn(bindings::run(hub.clone(), controls));
+    tokio::spawn(keys::watch(hub.clone(), down));
+    tokio::spawn(keys::watch_display(hub.clone(), down));
+}
+
 /// Where the passphrase comes from: the game's profile first (it follows Regenerate), then a pasted one.
 pub type Lookup = Arc<dyn Fn() -> Option<Passphrase> + Send + Sync>;
 

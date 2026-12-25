@@ -5,7 +5,7 @@
 
 use std::sync::Arc;
 
-use stay_on_target_link::{bindings, keys, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
+use stay_on_target_link::{bindings, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
 
 struct Args {
     game: String,
@@ -35,11 +35,7 @@ fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + Copy 
         .spawn(move || {
             rt.block_on(async move {
                 let mut status = hub.status.subscribe();
-                tokio::spawn(server::serve(hub.clone(), listeners));
-                tokio::spawn(stay_on_target_link::run_game(hub.clone(), lookup));
-                tokio::spawn(bindings::run(hub.clone(), bindings::Watcher::of_the_game()));
-                tokio::spawn(keys::watch(hub.clone(), key_down));
-                tokio::spawn(keys::watch_display(hub.clone(), key_down));   // the keycap widgets' keys
+                stay_on_target_link::spawn_all(&hub, listeners, lookup, bindings::Watcher::of_the_game(), key_down);
                 loop {
                     let s = *status.borrow_and_update();
                     changed(s);

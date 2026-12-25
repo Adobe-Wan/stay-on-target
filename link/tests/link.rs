@@ -200,6 +200,35 @@ async fn bindings_have_their_own_connection_follow_the_file_and_never_start_the_
     let _ = std::fs::remove_dir_all(root.parent().unwrap());
 }
 
+// Link and In-Game both host the port with spawn_all, so OBS's keycaps light up from either. In-Game left the keycap
+// watcher out: it took OBS's "watch" and never answered.
+#[tokio::test]
+async fn whichever_app_hosts_the_port_obs_gets_its_keycaps_and_hotkeys() {
+    let game = MockServer::builder().frames(vec![on_foot()]).passphrase("mock").start().await;
+    let hub = Hub::new(&game.addr().to_string());
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    let t0 = std::time::Instant::now();
+    // Space is held; Insert goes down once everything is up.
+    stay_on_target_link::spawn_all(&hub, listeners, Arc::new(|| Passphrase::parse("mock").unwrap()), bindings::Watcher::new(Vec::new),
+        move |vk| vk == 0x20 || (vk == 0x2D && t0.elapsed() > Duration::from_secs(1)));
+    let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+    req.headers_mut().insert("Origin", "http://absolute".parse().unwrap());
+    let (mut ws, _) = tokio_tungstenite::connect_async(req).await.unwrap();
+    ws.send(Message::Text(r#"{"t":"keys","keys":{"show":"Insert"}}"#.into())).await.unwrap();
+    ws.send(Message::Text(r#"{"t":"watch","codes":["Space"]}"#.into())).await.unwrap();
+    let (mut seat, mut kd, mut key) = (false, false, false);
+    while !(seat && kd && key) {
+        let m = next(&mut ws).await;
+        match m["t"].as_str() {
+            Some("seat") => seat = true,
+            Some("kd") => { assert_eq!((m["c"].as_str(), m["d"].as_bool()), (Some("Space"), Some(true))); kd = true; }
+            Some("key") => { assert_eq!(m["a"], "show"); key = true; }
+            _ => {}
+        }
+    }
+}
+
 // A sandboxed frame on any website sends Origin: null, as a page opened from a file does, so neither gets keys. OBS
 // sends http://absolute and does.
 #[tokio::test]
