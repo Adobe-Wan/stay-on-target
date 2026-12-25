@@ -83,7 +83,15 @@ const test = base.test.extend({
         await frames(page, 2);
         return page;
       },
-      async reload(query = "") { await page.goto(APP_URL + query); await page.waitForLoadState("load"); await frames(page, 2); },
+      // Headless Chromium now and then hands a file:// page the storage as it was a moment before the reload (seen on a
+      // bare page too). A save older than the one just read is that, so the page is loaded again; a save the app really
+      // lost stays lost however often it loads.
+      async reload(query = "") {
+        const savedAt = () => page.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)).savedAt || 0; } catch (e) { return 0; } }, STORE_KEY);
+        const before = await savedAt();
+        for (let i = 0; i < 3; i++) { await page.goto(APP_URL + query); await page.waitForLoadState("load"); if (await savedAt() >= before) break; }
+        await frames(page, 2);
+      },
       frames: n => frames(page, n),
       play: (timeline, tail) => play(page, timeline, tail),
       // Import a profile through the real file picker. `file` is a path, or { name, mimeType, buffer }.
@@ -110,8 +118,8 @@ const test = base.test.extend({
       },
       toast: () => page.evaluate(() => document.querySelector("#toast").textContent),
       storedProfile: () => page.evaluate(k => { const s = localStorage.getItem(k); return s && JSON.parse(s); }, STORE_KEY),
-      // Wait until the debounced save (150 ms) has reached localStorage.
-      flushSave: () => page.waitForTimeout(250),
+      // Wait until the debounced save (150 ms) has reached localStorage, however slow the machine is.
+      async flushSave() { await page.waitForTimeout(250); await page.waitForFunction(() => !saveTimer, null, { polling: 50 }); },
       profile: () => page.evaluate(() => JSON.parse(JSON.stringify(profile))),
       // What the page shows: each widget's box in layout pixels, read from the app's own geometry.
       boxes: () => page.evaluate(() => profile.widgets.map(w => ({ id: w.id, type: w.type, ...boxOf(w) }))),
