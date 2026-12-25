@@ -199,3 +199,33 @@ async fn bindings_have_their_own_connection_follow_the_file_and_never_start_the_
     tokio::time::timeout(Duration::from_secs(3), async { while *hub.binding_clients.borrow() > 0 { tokio::time::sleep(Duration::from_millis(20)).await; } }).await.expect("the file is left alone after the overlay leaves");
     let _ = std::fs::remove_dir_all(root.parent().unwrap());
 }
+
+// A sandboxed frame on any website sends Origin: null, as a page opened from a file does, so neither gets keys. OBS
+// sends http://absolute and does.
+#[tokio::test]
+async fn keys_go_to_obs_and_never_to_a_null_origin() {
+    let hub = Hub::new("127.0.0.1:9");
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), |_| true));   // every key held
+    let open = |origin: &'static str| async move {
+        let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+        req.headers_mut().insert("Origin", origin.parse().unwrap());
+        let (mut ws, _) = tokio_tungstenite::connect_async(req).await.unwrap();
+        ws.send(Message::Text(r#"{"t":"keys","keys":{"show":"Insert"}}"#.into())).await.unwrap();
+        ws.send(Message::Text(r#"{"t":"watch","codes":["KeyW"]}"#.into())).await.unwrap();
+        ws
+    };
+    let mut site = open("null").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert!(hub.watched().is_empty(), "no key is read for it");
+    assert!(hub.keys.lock().unwrap().is_empty(), "nor a hotkey set");
+    let mut obs = open("http://absolute").await;
+    while next(&mut obs).await["t"] != "kd" {}
+    hub.key_events.send("show".into()).unwrap();
+    // OBS's keys are watched now, and still none of them reach the other page.
+    while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_millis(400), site.next()).await {
+        if let Message::Text(t) = m { assert!(!t.contains("\"kd\"") && !t.contains("\"key\""), "{t}"); }
+    }
+}
