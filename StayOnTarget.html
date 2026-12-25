@@ -1159,7 +1159,12 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
    welcome, and the same card over the editor for a pilot who already has a layout. The one filled button of either. */
 .easy, #binds-offer.easy { border: 1px solid var(--vg-line-accent); box-shadow: inset 4px 0 0 var(--vg-accent-default); }
 #welcome .easy { display: grid; gap: var(--vg-space-4); margin: 0 0 var(--vg-space-4); padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-6); background: var(--vg-surface-ink-2); }
-#welcome-binds-go { width: 100%; }
+/* Two ways in, side by side and with equal weight: one needs Stay On Target Link, which a new pilot may not trust yet (AdobeWan, 2026-12-25) */
+#welcome-ways { display: grid; grid-template-columns: 1fr 1fr; gap: var(--vg-space-4); margin: 0 0 var(--vg-space-4); }
+#welcome #welcome-ways .easy { grid-template-rows: 1fr auto; margin: 0; }
+#welcome-ways p + p { margin-top: var(--vg-space-2); }
+#welcome-binds-go, #welcome-hand-go { width: 100%; }
+@media (max-width: 45rem) { #welcome-ways { grid-template-columns: 1fr; } }
 .easy h3 { font-family: var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-lg); line-height: var(--vg-leading-lg); font-weight: var(--vg-weight-semibold); color: var(--vg-text-1); }
 .easy p { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .easy .tagline { color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -1168,6 +1173,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #welcome-binds-status:empty { display: none; }
 #welcome [hidden] { display: none; }
 #welcome .foot .main { margin-left: auto; }
+#welcome-back[hidden] + .btns { margin-left: calc(-1 * var(--vg-space-4)); }   /* the first words line up with the cards */
 .easy small, .telemetry small { display: block; margin-top: var(--vg-space-1); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #wizard .follow-list { list-style: none; padding: 0; margin: var(--vg-space-4) 0 var(--vg-space-2); display: grid; gap: var(--vg-space-2); }
 #wizard .follow-list li { display: grid; grid-template-columns: 24px 1fr; gap: var(--vg-space-2); align-items: start; }
@@ -1515,15 +1521,25 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       <p class="lead where" id="welcome-where" hidden><b>This is a preview in your browser.</b> For your stream, drag <code>StayOnTarget.html</code> from its folder onto OBS, right-click the new source there, choose Interact and set it up in that window. For your own screen, get <a href="https://github.com/Adobe-Wan/stay-on-target#install-stay-on-target-in-game" target="_blank" rel="noopener noreferrer">Stay On Target In-Game</a>.</p>
     </div>
     <div class="mid" id="welcome-mid">
+      <div id="welcome-ways">
       <section id="welcome-binds" class="easy" aria-labelledby="welcome-binds-title">
-        <div><p class="tagline">Easiest</p>
-          <h3 id="welcome-binds-title">Fly Star Citizen? Skip the Questions</h3>
-          <p>Pitch, yaw, roll, strafe and throttle come straight from the game.</p>
-          <p class="obs-only">First open <b>StayOnTarget-Link.exe</b>, in the same folder as this overlay. It can start with Windows from then on.</p>
+        <div><p class="tagline">Fewest Steps</p>
+          <h3 id="welcome-binds-title">Bindings From Star Citizen</h3>
+          <p>Your flight controls come straight from the game.</p>
+          <p class="obs-only">First open <b>StayOnTarget-Link.exe</b>, in this folder. Windows may warn you: it isn't signed, but its code is public.</p>
           <small data-game-reads id="welcome-binds-reads"></small></div>
         <button type="button" class="primary" id="welcome-binds-go" aria-describedby="welcome-binds-reads">Use My Star Citizen Bindings</button>
         <p id="welcome-binds-status" role="status"></p>
       </section>
+      <section id="welcome-by-hand" class="easy" aria-labelledby="welcome-by-hand-title">
+        <div><p class="tagline"><span class="obs-only">No Other App Needed</span><span class="ingame-only">Any Space Sim</span></p>
+          <h3 id="welcome-by-hand-title">Bindings by Hand</h3>
+          <p>Pick what you fly with, then move each control when asked. Two sticks take six movements.</p>
+          <p class="obs-only">Everything happens in this window, for any space sim. There's nothing else to open, and no game files are read.</p>
+          <p class="ingame-only">No game files are read.</p></div>
+        <button type="button" class="primary" data-welcome="hand" id="welcome-hand-go">Set Up by Hand</button>
+      </section>
+      </div>
       <div id="welcome-hand" hidden>
       <div id="welcome-game">
         <h3 class="wq" id="welcome-game-title">What kind of game are you showing?</h3>
@@ -1539,7 +1555,6 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     </div>
     <div class="foot">
       <button type="button" data-welcome="start" id="welcome-back" hidden>Back</button>
-      <button type="button" data-welcome="hand" id="welcome-hand-go">Set Up by Hand</button>
       <span class="btns"><button class="text" data-welcome="import">Import a Profile</button></span>
       <span class="btns" id="welcome-btns-first"><button class="text" data-welcome="close">Explore on My Own</button><button class="text" data-welcome="device">Add Devices One by One</button></span>
       <span class="btns" id="welcome-btns-new" hidden><button class="text" data-welcome="close">Cancel</button><button class="text" data-welcome="blank">Blank Profile</button></span>
@@ -8333,8 +8348,8 @@ $("#welcome-game-change").addEventListener("click", () => { gameOpen = true; ren
 // Start has two views: Star Citizen's own controls first, and Set Up by Hand (the kind of game, then the inputs).
 let welcomeMode = "new";
 function showWelcomeHand(hand, focus = true) {
-  $("#welcome-hand").hidden = !hand; $("#welcome-binds").hidden = hand;
-  $("#welcome-back").hidden = !hand; $("#welcome-hand-go").hidden = hand;
+  $("#welcome-hand").hidden = !hand; $("#welcome-ways").hidden = hand;
+  $("#welcome-back").hidden = !hand;
   const first = welcomeMode === "first";
   $("#welcome-title").textContent = hand ? "Set Up by Hand" : first ? "See Your Hands Fly" : "New Profile From a Template";
   $("#welcome-lead").textContent = hand ? "Say what you fly with. Then you move each control once, and Stay On Target learns it." : first ? WELCOME_LEAD : "This starts a new profile with its widgets in place. The profiles you already have stay as they are.";

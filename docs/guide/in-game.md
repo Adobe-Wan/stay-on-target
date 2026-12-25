@@ -18,7 +18,7 @@ If Star Citizen or the RSI Launcher runs as administrator, run Stay On Target In
 
 The first time, setup opens over your game.
 
-<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Use My Star Citizen Bindings, and Set Up by Hand below"></p>
+<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Use My Star Citizen Bindings and Set Up by Hand, side by side"></p>
 
 1. **Start.** Press **Use My Star Citizen Bindings**, and your flight controls come [from the game](bindings.md#bindings-from-star-citizen). Or press **Set Up by Hand**, pick **Space Sim** and what you fly with, press **Set Up These Inputs**, and make each move it asks for.
 2. **Check Your Controls.** Move each control once: its line turns green. **Rebind** any that are wrong, then press **Next**.

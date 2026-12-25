@@ -22,7 +22,7 @@ Most people need **one** file. Windows 10 or 11.
 
 **Setup is four short screens,** the same in OBS and In-Game:
 
-1. **Start:** press **Use My Star Citizen Bindings** and skip the questions, or **Set Up by Hand**.
+1. **Start:** press **Use My Star Citizen Bindings**, or **Set Up by Hand** with no other app needed.
 2. **Check Your Controls:** move each one once, and its line turns green.
 3. **Pick Your Ship.**
 4. **You're Set** says what works and what to do next.

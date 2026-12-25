@@ -74,6 +74,7 @@ AdobeWan, 2026-12-15 (also quality gate 4 below):
 
 - Never presume what a device or axis maps to. **Ask for the flight job, then let the pilot show the input on whatever device they use.** This is also an accessibility rule: setups vary.
 - In Star Citizen the game itself can answer (AdobeWan, 2026-12-22): **Use My Star Citizen Bindings** reads each job's control from the game's file, then **Check Your Controls** opens filled in and the pilot checks it. Reading what the pilot set in the game is not assuming. Any job the file can't answer (a hat, a button, a second slider, one of two identical sticks) is asked as above, that job only. A stick with one of its two jobs in the file keeps that one bound and is asked only the other. A widget the pilot bound by hand is never changed by the file.
+- On Start, **Use My Star Citizen Bindings** and **Set Up by Hand** have equal weight (AdobeWan, 2026-12-25: "they don't know they can trust me"): same size, side by side. The card says that Link isn't signed, before Windows does, and that setting up by hand needs no other app.
 - Pedals may be throttle, roll or yaw (or strafe). Pedals are not "yaw" by default.
 - HOTAS and HOSAS do **not** imply pedals. Pedals are something the pilot adds.
 - The same job must not be asked for twice (for example a strafe stick with up/down plus a separate Up / Down bar).

@@ -48,7 +48,7 @@ These open in the **Interact** window. Close it whenever you like: the overlay s
 
 ### 1. Start
 
-<p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, See Your Hands Fly: Use My Star Citizen Bindings with what it reads above it, and Set Up by Hand, Import a Profile, Explore on My Own and Add Devices One by One below"></p>
+<p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, See Your Hands Fly: Use My Star Citizen Bindings and Set Up by Hand side by side, with Import a Profile, Explore on My Own and Add Devices One by One below"></p>
 
 - **Use My Star Citizen Bindings** is the quickest. First open `StayOnTarget-Link.exe`, in the same folder as the overlay. It offers to start with Windows, so you only do this once. [What it reads](bindings.md#bindings-from-star-citizen).
 - **Set Up by Hand** asks what kind of game you show (**Space Sim** is ready, the others are coming) and what you fly with. Pick everything you use and press **Set Up These Inputs**.

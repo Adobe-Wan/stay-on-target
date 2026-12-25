@@ -270,14 +270,20 @@ test("the offer says when Link isn't running; leaving the editor stops waiting, 
 });
 
 // AdobeWan, 2026-12-22: "make the 'use star citizen bindings' more prominent, it should be the easiest way to do it."
-test("the welcome puts it first: the kind of game is behind Set Up by Hand; focused, the only filled button, and it answers the game", async ({ app, page }) => {
+// AdobeWan, 2026-12-25: "I'm a little concerned that the alternate paths are de-emphasized on page 1. Either you run the
+// exe, which right now is a little risky since they don't know they can trust me, or you can bind manually."
+test("the welcome puts it first and focused, with Set Up by Hand beside it at the same size, and it answers the game", async ({ app, page }) => {
   await helper(page);
   await ready(app, page, { storage: { "joi.game": "" } });
   await expect(page.locator("#welcome-games")).toBeHidden();
   const go = page.locator("#welcome-binds-go");
   await expect(go).toBeFocused();
   await expect(page.locator("#binds-offer"), "a first run has the welcome instead of the bar").toBeHidden();
-  await expect(page.locator("#welcome button.primary:visible")).toHaveCount(1);
+  await expect(page.locator("#welcome button.primary:visible")).toHaveText(["Use My Star Citizen Bindings", "Set Up by Hand"]);
+  const [a, b] = await Promise.all(["#welcome-binds-go", "#welcome-hand-go"].map(s => page.locator(s).boundingBox()));
+  expect([b.y, b.width, b.height]).toEqual([a.y, a.width, a.height]);
+  await expect(page.locator("#welcome-binds"), "said before it is opened, not by Windows after").toContainText("isn't signed");
+  await expect(page.locator("#welcome-by-hand")).toContainText("No Other App Needed", { ignoreCase: true });
   await use(page);
   await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   expect(await page.evaluate(() => gameType)).toBe("space");

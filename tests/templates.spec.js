@@ -149,7 +149,7 @@ test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replac
     await page.click("#toolbar [data-act=profiles]");
     await page.click("#new-from-template");
     await expect(page.locator("#welcome-title")).toHaveText("New Profile From a Template");
-    await expect(page.locator('#welcome .foot button:visible')).toHaveText(["Set Up by Hand", "Import a Profile", "Cancel", "Blank Profile"]);
+    await expect(page.locator('#welcome .foot button:visible')).toHaveText(["Import a Profile", "Cancel", "Blank Profile"]);
     await page.click('#welcome .foot button:has-text("Cancel")');
     await page.click("#ships-btn");
     await page.click("#ships-list [data-ship-pick=ship-drake-cutlass-black]");

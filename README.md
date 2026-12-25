@@ -23,7 +23,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 1. **Unzip** [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip) into a folder that can stay.
 2. **Drag `StayOnTarget.html` onto OBS.** Drop it on the picture in the middle of the OBS window. It appears under **Sources**, at the right size.
 3. **Set it up.** Right-click it there → **Interact**, and follow the four screens:
-   - **Start:** press **Use My Star Citizen Bindings** (first open `StayOnTarget-Link.exe`, in the same folder). Or press **Set Up by Hand**.
+   - **Start:** press **Set Up by Hand** (no other app needed) or **Use My Star Citizen Bindings** (first open `StayOnTarget-Link.exe`, in the same folder).
    - **Check Your Controls:** move each one until it turns green.
    - **Pick Your Ship:** choose it, then **Place Layout**.
    - **You're Set:** press **Done** and close the window. You're live.
