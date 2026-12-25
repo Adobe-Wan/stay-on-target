@@ -85,6 +85,8 @@ test("Cockpit Look: Flat is only the Style, the default screen look is Straight 
   await expect(screens.first()).toHaveText("Straight On");
   await expect(screens.first()).toHaveAttribute("aria-pressed", "true");
   await expect(look.locator(".look-tile", { hasText: /^Flat$/ })).toHaveCount(0);
+  // They draw their own corner marks, so the shared cut corner stays off them.
+  expect(await screens.first().evaluate(b => [getComputedStyle(b).clipPath, getComputedStyle(b, "::after").width, getComputedStyle(b, "::after").height])).toEqual(["none", "12px", "12px"]);
   await expect(head.locator(".sum")).toHaveText("Flat · Straight On");
   await look.locator('.look-tile[aria-label="Left Screen"]').click();
   await expect(page.locator('#panel .sec-t[aria-controls="sec-look"] .sum')).toHaveText("Flat · Left Screen");

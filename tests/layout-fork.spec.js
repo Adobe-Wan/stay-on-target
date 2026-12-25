@@ -19,7 +19,7 @@ async function bindAll(page) {
       w.match = vid; w.nth = 0;
       w.axes = w.type === "stick" ? { x: i++, y: i++ } : w.type === "throttle" ? { t: i++ } : { a: i++ };
     }
-    closeWizard(); layoutFork = true; save(); rebuildAll(); queueDone();
+    layoutFork = keepFork(closeWizard); save(); rebuildAll(); queueDone();
   }, VID);
 }
 

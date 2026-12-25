@@ -188,3 +188,31 @@ for (const where of ["mine", "here", "swap", "replace"]) test(`Undo after ${wher
   const now = await snap(), same = s => ({ widgets: s.widgets, preset: s.layouts.list[0].preset, name: s.layouts.list[0].name, zones: s.settings.zones, accent: s.settings.accent, names: s.settings.groupNames, values: s.settings.showValues });
   expect(same(now)).toEqual(same(was));
 });
+
+test("every ship layout is still that ship's, unchanged, after a reload", async ({ app, page }) => {
+  await open(app, HOSAS());
+  const lost = await page.evaluate(() => {
+    const start = JSON.stringify(profile), out = [];
+    for (const t of ALL_SHIP_TEMPLATES) {
+      Object.assign(profile, normalize(JSON.parse(start))); rebuildAll(); placeShip(t, "panel", "mine");
+      Object.assign(profile, normalize(JSON.parse(JSON.stringify(profile)))); rebuildAll();
+      if (shipOf(activeLayout()) !== t || !setupUntouched()) out.push(t.id);
+    }
+    return out;
+  });
+  expect(lost).toEqual([]);
+});
+
+// The Ships window says it: "A ship you pick here shows until you sit in another."
+test("a ship picked by hand stays when the editor closes, though Ship Detection held a switch back meanwhile", async ({ app, page }) => {
+  await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, s => {
+    s.onMessage(() => {}); s.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "2.1.2" })); s.send(JSON.stringify({ t: "status", s: "connected" }));
+    s.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
+  });
+  await app.open({ profile: save(HOSAS()), devices: [h.DEV.virpil()], query: "?edit", storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode: "auto" }) } });
+  await expect(page.locator("#ship-offer")).toBeVisible();
+  await place(page, GLADIUS, { where: "mine" });
+  await expect(page.locator("#ship-offer")).toBeHidden();
+  await page.evaluate(() => setEditing(false)); await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => [activeLayout().preset, profile.layouts.list.length])).toEqual([GLADIUS, 1]);
+});

@@ -143,6 +143,9 @@ test("Back to Start leaves nothing behind, and the inputs are still picked", asy
   await expect(page.locator("#welcome")).toHaveClass(/open/);
   await expect(page.locator('#welcome-presets [data-input="joystick"]')).toContainText("2 Joysticks");
   expect(await page.evaluate(() => [profile.widgets.length, profile.layouts.list.length, hist.undo ? hist.undo.length : 0, layoutFork])).toEqual([0, 1, 0, false]);
+  // Still a first run if the page closes here, however often setup was started and taken back.
+  await page.click("#welcome-go"); await h.clickAction(page, "Back"); await app.flushSave();
+  expect(await app.storedProfile()).toBe(null);
 });
 
 test.describe("from the keyboard", () => {
@@ -193,4 +196,70 @@ test("Take the Tour starts from You're Set only when asked for", async ({ app, p
   await expect(page.locator("#tour")).not.toHaveClass(/open/);
   await h.clickAction(page, "Take the Tour");
   await expect(page.locator("#tour")).toHaveClass(/open/);
+});
+
+// What Back may undo: this setup, and nothing else.
+test("Back is gone once setup was left: Bind Inputs later never takes back what the pilot did since", async ({ app, page }) => {
+  await hosas(app, page);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => { const id = profile.layouts.active; addPreset("ship-aegis-gladius"); stashActive(); openLayout(id); save(); });
+  await page.evaluate(() => startBinding());
+  await expect(kicker(page)).toContainText("1 of 4");
+  await expect(page.locator("#wiz-body .actions button", { hasText: /^Back$/ })).toHaveCount(0);
+  for (let i = 0; i < 4; i++) await h.clickAction(page, "Skip for Now");
+  await h.clickAction(page, "Next");
+  await page.click("#ships [data-setup=back]");
+  await expect(title(page)).toHaveText("Check Your Controls");
+  expect(await page.evaluate(() => [!!setupStart, profile.layouts.list.map(e => e.preset)])).toEqual([false, ["hosas", "ship-aegis-gladius"]]);
+});
+
+test("the same after leaving at Pick Your Ship, and with Ctrl+Alt+E", async ({ app, page }) => {
+  for (const leave of [() => page.keyboard.press("Escape"), () => page.evaluate(() => { setEditing(false); setEditing(true); })]) {
+    if (await page.evaluate(() => !!window.__fakeGP).catch(() => false)) await page.evaluate(() => openWelcome()); else await app.open({ ...two, query: "?edit" });
+    await app.pickInputs("hosas");
+    for (let i = 0; i < 4; i++) await h.clickAction(page, "Skip for Now");
+    await h.clickAction(page, "Next"); await expect(page.locator("#ships")).toHaveClass(/open/);
+    expect(await page.evaluate(() => !!setupStart)).toBe(true);
+    await leave();
+    await expect(page.locator("#ships")).not.toHaveClass(/open/);
+    expect(await page.evaluate(() => !!setupStart)).toBe(false);
+  }
+});
+
+test("Back to Start keeps the settings of a pilot who has no widgets yet, and Star Citizen's bindings on another profile", async ({ app, page }) => {
+  await page.routeWebSocket(/^ws:\/\/localhost:2943/, () => {});
+  await app.open({ ...two, query: "?edit", storage: { "joi.gameBinds": JSON.stringify({ on: true, agreed: true, offered: true }) } });
+  await page.evaluate(() => { closeWelcome(); profile.settings.fps = 30; save(); });
+  await app.flushSave();
+  await page.evaluate(() => openWelcome()); await app.pickInputs("hosas"); await h.clickAction(page, "Back");
+  await app.flushSave();
+  expect((await app.storedProfile())?.settings.fps).toBe(30);
+  await page.evaluate(() => { gameCfg.on = true; closeWelcome(); addPreset("ship-aegis-gladius"); profile.widgets[0].game = "x"; save(); newLayout("Other"); save(); inputSel = newInputSel(); openWelcome(); });
+  await app.pickInputs("hosas"); await h.clickAction(page, "Back");
+  expect(await page.evaluate(() => [gameCfg.on, profile.layouts.list.length])).toEqual([true, 2]);
+});
+
+test("Back from Check Your Controls keeps what was rebound on the list", async ({ app, page }) => {
+  await hosas(app, page, { confirm: false });
+  for (const [slot, axis, dir] of [[L, AX.x, 1], [L, AX.y, -1], [L, 2, 1], [L, 3, 1], [R, AX.x, 1], [R, AX.y, -1]]) { await app.play(throwAxis(slot, 5, axis, 0, dir), 5); await app.frames(5); }
+  await expect(title(page)).toHaveText("Check Your Controls");
+  const roll = () => page.evaluate(() => profile.widgets.find(w => w.label === "Roll").axes.a);
+  const was = await roll();
+  await page.locator("#wiz-review li", { hasText: "Roll" }).getByRole("button").click(); await app.frames(4);
+  await app.play(throwAxis(L, 5, 5, 0, 1), 5); await app.frames(5);
+  await expect(title(page)).toHaveText("Check Your Controls");
+  expect(was).not.toBe(5); expect(await roll()).toBe(5);
+  await h.clickAction(page, "Back");
+  expect(await step(page)).toEqual(["Pitch / Yaw", "steps", 1]);
+  expect(await roll()).toBe(5);
+});
+
+test("dragging inside the Ships window never selects the widgets behind it", async ({ app, page }) => {
+  await app.open({ ...two, query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius"); setSelection([]); openShips(); });
+  const b = await page.locator("#ships .dialog").boundingBox();
+  await page.mouse.move(b.x + 20, b.y + 120); await page.mouse.down(); await page.mouse.move(b.x + b.width - 20, b.y + b.height + 40, { steps: 4 });
+  expect(await page.evaluate(() => !!marquee)).toBe(false);
+  await page.mouse.up();
+  expect(await page.evaluate(() => selected.size)).toBe(0);
 });
