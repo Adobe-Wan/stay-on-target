@@ -2766,7 +2766,7 @@ function regrowInPlace(w, was, now) {
   w.y = Math.round(clamp(w.y, 0, Math.max(0, C.h - now.h)));
   positionWidget(w);
 }
-const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "game"];
+const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "center", "game"];   // center: where the control rests, measured when it was bound
 // Copies one widget's binding onto another doing the same job. A Throttle keeps its axis under "t" and a single axis
 // under "a", so a throttle's binding moved onto a ship layout's THR bar (an axis) is renamed, and back.
 function copyBinding(src, w) {
@@ -2774,7 +2774,7 @@ function copyBinding(src, w) {
   if (src.mouse) w.mouse = true; else delete w.mouse;   // the mouse is that widget's input
   if (src.type !== w.type && [src.type, w.type].includes("throttle")) {
     const a = src.type === "throttle" ? "t" : "a", b = w.type === "throttle" ? "t" : "a";
-    for (const f of ["axes", "inv"]) if (isObj(w[f]) && a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; }
+    for (const f of ["axes", "inv", "center"]) if (isObj(w[f]) && a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; }
   }
 }
 // The names a forward / back control goes by: a Throttle widget, a "Throttle" or "Rev / Fwd" bar, and a ship
