@@ -8,7 +8,8 @@ const { brokenLinks, guidePages } = require("./fixtures/doc-links");
 
 const ROOT = path.resolve(__dirname, "..");
 const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
-const LINK_DIR = "Stay On Target/Stay On Target Link/";
+// AdobeWan, 2026-12-24: "putting the link .exe in a separate file is a barrier to adoption": it is beside the overlay.
+const inZip = f => "Stay On Target/" + (f.endsWith(".exe") ? f : "docs/link/" + f);
 const LINK_FILES = ["StayOnTarget-Link.exe", "README.txt", "LICENSE-STAY-ON-TARGET.txt", "LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt", "THIRD-PARTY-NOTICES.txt"];
 
 test.skip(process.platform === "win32", "the script runs on Linux, as in the Release workflow");
@@ -21,12 +22,12 @@ function linkFolder(dir, files = LINK_FILES) {
 const pack = (link, out) => spawnSync("bash", [".github/package-obs.sh", link, out, "v9.9.9"], { cwd: ROOT, encoding: "utf8" });
 const names = zip => execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trim().split("\n");
 
-test("Lite and Full both hold the overlay and Stay On Target Link in its own folder; only Full has the ship cockpits", () => {
+test("Lite and Full both hold the overlay and Link's exe side by side; only Full has the ship cockpits", () => {
   const out = test.info().outputPath("dist"), r = pack(linkFolder(test.info().outputPath()), out);
   expect(r.status, r.stdout + r.stderr).toBe(0);
   const lite = names(path.join(out, "StayOnTarget.zip")), full = names(path.join(out, "StayOnTarget-Full.zip"));
   for (const zip of [lite, full]) {
-    expect(zip).toEqual(expect.arrayContaining(["Stay On Target/StayOnTarget.html", "Stay On Target/START HERE.txt", "Stay On Target/README.md", "Stay On Target/docs/guide/obs.md", "Stay On Target/LICENSE", ...LINK_FILES.map(f => LINK_DIR + f)]));
+    expect(zip).toEqual(expect.arrayContaining(["Stay On Target/StayOnTarget.html", "Stay On Target/START HERE.txt", "Stay On Target/README.md", "Stay On Target/docs/guide/obs.md", "Stay On Target/LICENSE", ...LINK_FILES.map(inZip)]));
   }
   // Offline, every link and picture of the README and the guide is in the folder; the working notes in docs/ are not.
   const dir = test.info().outputPath("unzipped"); execFileSync("unzip", ["-q", path.join(out, "StayOnTarget.zip"), "-d", dir]);
@@ -54,9 +55,9 @@ test("both downloads start with a short way in: how to add the page to OBS, and 
   expect(ingame.slice(ingame.indexOf("START HERE"), ingame.indexOf("About")).trim().split("\n").length).toBeLessThanOrEqual(12);
 });
 
-test("Link has no zip of its own: the app, the README and the release send pilots to the folder instead", () => {
+test("Link has no zip of its own: the app, the README and the release say it is beside the overlay", () => {
   for (const f of ["StayOnTarget.html", "README.md", "link/README.txt", ".github/workflows/release.yml"]) expect(read(f), f).not.toContain("StayOnTarget-Link.zip");
-  for (const f of ["StayOnTarget.html", "README.md"]) expect(read(f), f).toMatch(/Stay On Target Link`? folder/);
+  for (const f of ["StayOnTarget.html", "README.md", "docs/START-HERE.txt", "docs/guide/obs.md", "docs/guide/bindings.md"]) { expect(read(f), f).toMatch(/StayOnTarget-Link\.exe/); expect(read(f), f).not.toMatch(/in the `?Stay On Target Link`? folder/); }
   expect(read("README.md")).toContain("**Stay On Target Link is optional.**");
 });
 

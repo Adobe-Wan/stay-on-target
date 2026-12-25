@@ -1,10 +1,12 @@
 //! Stay On Target Link. On Windows it lives in the tray by the clock and has no window of its own: nothing is ever
 //! drawn over the game, so it can't change how the game is presented (G-Sync, frame pacing). Its menu opens only from
-//! the tray icon. Elsewhere (for development) it runs in a terminal.
+//! the tray icon, and it speaks up only when the pilot starts it: the first time, or when it is already running. Elsewhere (for development) it runs in a terminal.
 #![cfg_attr(windows, windows_subsystem = "windows")]
 
 use std::sync::Arc;
 
+#[cfg(windows)]
+use stay_on_target_link::startup_outdated;
 use stay_on_target_link::{bindings, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
 
 struct Args {
@@ -93,6 +95,7 @@ mod tray {
     const CRED_TARGET: &str = "StayOnTargetLink/TelemetryPassphrase";
     const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
     const RUN_NAME: &str = "Stay On Target Link";
+    const APP_KEY: &str = r"Software\Stay On Target Link";
 
     static HWND_ALL: AtomicIsize = AtomicIsize::new(0);
     static HUB: OnceLock<Arc<Hub>> = OnceLock::new();
@@ -107,7 +110,10 @@ mod tray {
         unsafe {
             // One copy at a time.
             let mutex = CreateMutexW(null(), 0, w("Local\\StayOnTargetLink").as_ptr());
-            if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
+            let running = GetLastError() == ERROR_ALREADY_EXISTS;
+            if mutex.is_null() || running {
+                // Without a word, opening it twice looks like it doesn't work.
+                if running { say("Stay On Target Link is already running.\n\nIt has no window: look for its icon in the tray by the clock (press ^ if it's hidden).", MB_OK | MB_ICONINFORMATION); }
                 return;
             }
             let hinst = GetModuleHandleW(null());
@@ -131,6 +137,8 @@ mod tray {
                 let _ = START_ERROR.set(e);
             }
             add_icon(hwnd);
+            mend_startup();
+            first_run();
             let mut msg: MSG = std::mem::zeroed();
             while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
                 TranslateMessage(&msg);
@@ -320,6 +328,49 @@ mod tray {
         found
     }
 
+    unsafe fn say(text: &str, kind: MESSAGEBOX_STYLE) -> i32 {
+        MessageBoxW(null_mut(), w(text).as_ptr(), w("Stay On Target Link").as_ptr(), kind | MB_SETFOREGROUND)
+    }
+
+    /// The first time Link is opened: say that it runs, and offer to start it with Windows, so opening it is a one-time
+    /// step. Asked once; nothing is set without a Yes, and the tray menu changes it any time.
+    unsafe fn first_run() {
+        let mut key: HKEY = null_mut();
+        if startup_on() || RegCreateKeyExW(HKEY_CURRENT_USER, w(APP_KEY).as_ptr(), 0, null(), 0, KEY_READ | KEY_WRITE, null(), &mut key, null_mut()) != ERROR_SUCCESS {
+            return;
+        }
+        let asked = w("AskedStartWithWindows");
+        if RegQueryValueExW(key, asked.as_ptr(), null(), null_mut(), null_mut(), null_mut()) != ERROR_SUCCESS {
+            if let Some(e) = START_ERROR.get() {
+                say(&format!("Stay On Target Link couldn't start.\n\n{e}\n\nUsing Stay On Target In-Game? Link is built into it: you don't need this app while it runs."), MB_OK | MB_ICONWARNING);
+            } else {
+                let yes = say("Stay On Target Link is running. Go back to OBS: setup goes on by itself.\n\nStart it with Windows from now on, so you never have to open it again?\n\nIt has no window, only an icon in the tray by the clock. Right-click the icon to change this or quit.", MB_YESNO | MB_ICONQUESTION) == IDYES;
+                if yes { set_startup(true); }
+                let one = 1u32;
+                RegSetValueExW(key, asked.as_ptr(), 0, REG_DWORD, &one as *const u32 as *const u8, 4);
+            }
+        }
+        RegCloseKey(key);
+    }
+
+    /// After an update Windows may still start the copy that was replaced: point it at this one. A copy that is still
+    /// there, somewhere else, is the pilot's to choose.
+    unsafe fn mend_startup() {
+        let (Some(old), Ok(exe)) = (startup_path(), std::env::current_exe()) else { return };
+        if startup_outdated(std::path::Path::new(&old), &exe, std::path::Path::new(&old).exists()) { set_startup(true); }
+    }
+
+    /// The program Windows starts, as set_startup wrote it.
+    unsafe fn startup_path() -> Option<String> {
+        let k = run_key(false)?;
+        let mut buf = [0u16; 1024];
+        let mut len = (buf.len() * 2) as u32;
+        let ok = RegQueryValueExW(k, w(RUN_NAME).as_ptr(), null(), null_mut(), buf.as_mut_ptr() as *mut u8, &mut len) == ERROR_SUCCESS;
+        RegCloseKey(k);
+        let end = (len as usize / 2).min(buf.len());
+        ok.then(|| String::from_utf16_lossy(&buf[..end]).trim_end_matches('\0').trim_matches('"').to_owned())
+    }
+
     unsafe fn set_startup(on: bool) {
         let Some(k) = run_key(true) else { return };
         if on {
@@ -333,10 +384,11 @@ mod tray {
         RegCloseKey(k);
     }
 
-    /// README.txt beside the exe, in the pilot's text editor. Nothing is fetched from the internet.
+    /// Link's read-me, in docs/link beside the exe (or right beside it, in a test build), in the pilot's text editor. Nothing is fetched from the internet.
     unsafe fn readme() {
         if let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(|d| d.to_path_buf())) {
-            let f = w(&dir.join("README.txt").display().to_string());
+            let f = Some(dir.join("docs").join("link").join("README.txt")).filter(|f| f.exists()).unwrap_or_else(|| dir.join("README.txt"));
+            let f = w(&f.display().to_string());
             ShellExecuteW(null_mut(), w("open").as_ptr(), f.as_ptr(), null(), null(), SW_SHOWNORMAL);
         }
     }

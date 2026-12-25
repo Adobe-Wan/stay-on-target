@@ -332,7 +332,7 @@ test.describe("keys over the game", () => {
     expect(await page.evaluate(() => linkOn())).toBe(false);
     // On, but Link isn't answering yet: the next step is Link. Once it does, the keys follow.
     await page.evaluate(() => { linkCfg.agreed = true; return linkSetSource("telemetry"); });
-    await expect(note).toContainText("run StayOnTarget-Link.exe");
+    await expect(note).toContainText("open StayOnTarget-Link.exe");
     await expect.poll(() => !!link).toBe(true);
     link.send(JSON.stringify({ t: "hello", v: 1, ver: "0.2.0" }));
     await expect(note).not.toContainText("Your keys");

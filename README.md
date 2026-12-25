@@ -23,7 +23,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 1. **Unzip** [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip) into a folder that can stay.
 2. **Add it to OBS.** Under **Sources**, press **+** → **Browser**. Tick **Local file**, choose `StayOnTarget.html`, and set **Width** and **Height** to your canvas size, usually 1920 and 1080.
 3. **Set it up.** Right-click the source → **Interact**, and follow the four screens:
-   - **Start:** press **Use My Star Citizen Bindings** (first run `StayOnTarget-Link.exe`, in the `Stay On Target Link` folder). Or press **Set Up by Hand**.
+   - **Start:** press **Use My Star Citizen Bindings** (first open `StayOnTarget-Link.exe`, in the same folder). Or press **Set Up by Hand**.
    - **Check Your Controls:** move each one until it turns green.
    - **Pick Your Ship:** choose it, then **Place Layout**.
    - **You're Set:** press **Done** and close the window. You're live.
@@ -55,7 +55,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 - [Looks and themes](docs/guide/looks-and-themes.md)
 - [Privacy](docs/guide/privacy.md)
 
-**Stay On Target Link is optional.** It is a small helper inside the OBS download. It reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
+**Stay On Target Link is optional.** It is a small helper in the OBS download: one double-click, once. It reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
 
 ### Positioning
 

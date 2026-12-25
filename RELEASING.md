@@ -2,7 +2,7 @@
 
 1. Replace `StayOnTarget.html` in the repository with the new file and commit it (on GitHub: open the file, click the pencil or **Add file → Upload files**, then **Commit changes**).
 2. Go to the **Actions** tab → **Release** → **Run workflow**, type the new version (for example `v1.1.0`) and click **Run workflow**.
-3. After the tests and the two Windows builds (about 40 minutes), the release appears on the **Releases** page with `StayOnTarget.zip`, `StayOnTarget-Full.zip`, `StayOnTarget-InGame.zip` and `SHA256SUMS.txt` attached. Stay On Target Link has no zip of its own: `.github/package-obs.sh` puts it in both OBS zips, as the `Stay On Target Link` folder. If any test or build fails, nothing is published.
+3. After the tests and the two Windows builds (about 40 minutes), the release appears on the **Releases** page with `StayOnTarget.zip`, `StayOnTarget-Full.zip`, `StayOnTarget-InGame.zip` and `SHA256SUMS.txt` attached. Stay On Target Link has no zip of its own: `.github/package-obs.sh` puts its exe beside `StayOnTarget.html` in both OBS zips, and its read-me and licenses in `docs/link`. If any test or build fails, nothing is published.
 
 Pushing a version tag from the command line (`git tag v1.1.0 && git push origin v1.1.0`) does the same thing.
 

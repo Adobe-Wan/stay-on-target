@@ -271,3 +271,25 @@ fn classify(status: &tonic::Status) -> Outcome {
         _ => Outcome::Unreachable,
     }
 }
+
+/// Should Windows start `exe` instead of `old`, the copy it starts now? Yes when that copy is gone, or when it is the one
+/// in the "Stay On Target Link" folder that downloads before 3.0 kept beside the overlay, where `exe` is now.
+pub fn startup_outdated(old: &std::path::Path, exe: &std::path::Path, old_exists: bool) -> bool {
+    let before = exe.parent().map(|d| d.join("Stay On Target Link"));
+    old != exe && (!old_exists || (before.is_some() && old.parent() == before.as_deref()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_starts_the_copy_that_is_there() {
+        let p = std::path::Path::new;
+        let exe = p("/sot/StayOnTarget-Link.exe");
+        assert!(!startup_outdated(exe, exe, true));
+        assert!(startup_outdated(p("/gone/StayOnTarget-Link.exe"), exe, false));
+        assert!(startup_outdated(p("/sot/Stay On Target Link/StayOnTarget-Link.exe"), exe, true)); // left behind by an update
+        assert!(!startup_outdated(p("/other/StayOnTarget-Link.exe"), exe, true)); // another copy: the pilot's choice
+    }
+}

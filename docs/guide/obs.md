@@ -38,7 +38,7 @@ Right-click the source and choose **Interact**. Setup opens.
 
 <p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, See Your Hands Fly: Use My Star Citizen Bindings with what it reads above it, and Set Up by Hand, Import a Profile, Explore on My Own and Add Devices One by One below"></p>
 
-- **Use My Star Citizen Bindings** is the quickest. First run `StayOnTarget-Link.exe`, in the `Stay On Target Link` folder of your download. [What it reads](bindings.md#bindings-from-star-citizen).
+- **Use My Star Citizen Bindings** is the quickest. First open `StayOnTarget-Link.exe`, in the same folder as the overlay. It offers to start with Windows, so once is enough. [What it reads](bindings.md#bindings-from-star-citizen).
 - **Set Up by Hand** asks what kind of game you show (**Space Sim** is ready, the others are coming) and what you fly with. Pick everything you use and press **Set Up These Inputs**.
 - **Add Devices One by One** builds a layout one widget at a time. **Explore on My Own** opens the empty editor.
 
@@ -81,7 +81,7 @@ When you like it, [back it up](profiles.md#back-up).
 
 1. Open **Profiles** and press **Download profile.js**. That is your backup.
 2. Replace the files in your folder with the ones from the new zip.
-3. Using Stay On Target Link? Right-click its tray icon → **Quit** before you replace its folder. Then start the new `StayOnTarget-Link.exe`. If it starts with Windows, untick and tick **Start With Windows** once.
+3. Using Stay On Target Link? Right-click its tray icon → **Quit** before you replace the files. Then open the new `StayOnTarget-Link.exe`. Updating from before 3.0? Delete the old `Stay On Target Link` folder too: Link now sits beside `StayOnTarget.html`.
 4. In the Browser source's properties, press **Refresh cache of current page**.
 5. Open **Interact**. The first time, it asks **Keep My Layout** or **Start Fresh**. Your old profiles stay in **Profiles** either way.
 

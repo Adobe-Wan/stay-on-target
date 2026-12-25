@@ -28,6 +28,8 @@ Pick by who should see the overlay. Most people need **one** file.
 
 **Ship layouts take your things along.** Pedals, keys, mouse buttons and labels move with you to the next ship, also when Ship Detection switches. The next ship starts in the look you chose last.
 
+**Link is one double-click, once.** `StayOnTarget-Link.exe` sits right beside the overlay in the OBS download, says that it runs, and offers to start with Windows.
+
 Also new:
 - **Keyboard and mouse pilots are told the truth.** You're Set in OBS says when keys won't show over the game yet, and the one step that fixes it.
 - **Pedals that already do a job aren't asked about it again.**
@@ -44,7 +46,7 @@ Also new:
 Your profiles, layouts and settings carry over.
 
 1. Press **Download profile.js** in **Profiles**, as a backup.
-2. Quit Stay On Target Link or In-Game from the tray icon, if you use it. Replace the whole folder's files, Link included, and start it again.
+2. Quit Stay On Target Link or In-Game from the tray icon, if you use it. Replace the whole folder's files, and start it again. In the OBS version, delete the old `Stay On Target Link` folder: Link now sits beside `StayOnTarget.html`.
 3. In OBS, press **Refresh cache of current page** in the Browser source's properties.
 
 **Coming from a version before 2.1.2?** That was a [security update](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.1.2). Replace Link and In-Game too, not just the overlay file.

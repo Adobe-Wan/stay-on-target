@@ -1490,7 +1490,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
         <div><p class="tagline">Easiest</p>
           <h3 id="welcome-binds-title">Fly Star Citizen? Skip the Questions</h3>
           <p>Pitch, yaw, roll, strafe and throttle come straight from the game.</p>
-          <p class="obs-only">First run <b>StayOnTarget-Link.exe</b>, in the Stay On Target Link folder.</p>
+          <p class="obs-only">First open <b>StayOnTarget-Link.exe</b>, in the same folder as this overlay. Once is enough.</p>
           <small data-game-reads id="welcome-binds-reads"></small></div>
         <button type="button" class="primary" id="welcome-binds-go" aria-describedby="welcome-binds-reads">Use My Star Citizen Bindings</button>
         <p id="welcome-binds-status" role="status"></p>
@@ -4230,7 +4230,7 @@ function keysNotLive() {
   const keys = !keysLive() && profile.widgets.some(w => w.key), mouse = !IN_GAME && profile.widgets.find(w => w.mouse);
   return [keys ? "Your keys don't show over the game yet: OBS doesn't pass them on while you fly. To see them, "
     + (!linkOn() ? "press Edit My Layout, turn on Settings \u203a Ship Detection and run Stay On Target Link." : !linkCfg.keys ? "press Edit My Layout and turn on Settings \u203a Ship Detection \u203a Show Keys While You Fly."
-      : link.status === "version" ? "get the newest Stay On Target Link and run it." : "run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download.") : "",
+      : link.status === "version" ? "get the newest Stay On Target Link and run it." : "open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder.") : "",
     mouse ? `${spokenName(mouse)} is on the mouse, which moves here only while OBS's Interact window is in front.` : ""].filter(Boolean).join(" ");
 }
 function syncFollow() {
@@ -4240,7 +4240,7 @@ function syncFollow() {
   const row = (done, warn, text) => el("li", { class: done ? "ok" : warn ? "warn" : "" }, el("span", { class: "fl-m", "aria-hidden": "true" }, done ? "\u2713" : warn ? "!" : "\u2022"),
     el("span", {}, text, done ? el("span", { class: "sr-only" }, " (done)") : null));
   list.replaceChildren(
-    row(running, false, IN_GAME ? "Link is built into Stay On Target In-Game: nothing to start." : "Run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download. It sits in the tray by the clock."),
+    row(running, false, IN_GAME ? "Link is built into Stay On Target In-Game: nothing to start." : "Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder. It sits in the tray by the clock."),
     row(live, false, "In Star Citizen, open Options \u203a Comms, FOIP, VR & Head Tracking and set Game Telemetry to Yes."),
     row(live, link.status === "passphrase", `Link reads the passphrase from the game. If it asks, copy it from that same options page, then right-click the tray icon \u203a ${IN_GAME ? "Paste Telemetry Passphrase" : "Paste Passphrase"}.`));
   const st = $("#wiz-follow-status"); if (st) { st.textContent = running ? linkStatusLine() : ""; st.hidden = !running; }   // not running: the first row already says it
@@ -11455,7 +11455,7 @@ function saveGameCfg() { try { localStorage.setItem(GAME_BINDS_KEY, JSON.stringi
 const gb = { ws: null, status: "off", jobs: null, want: false, retry: 0, retryT: 0, slow: false, slowT: 0 };
 const GAME_STATUS_TEXT = {
   off: "Off. The bindings you have stay as they are.",
-  looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download: this goes on by itself.",
+  looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder: this goes on by itself.",
   old: "Your Stay On Target Link is too old for this. Get the newest download, then start its Link.",
   reading: "Reading your controls\u2026",
   ok: "Following your controls in Star Citizen.",
@@ -11466,7 +11466,7 @@ const GAME_STATUS_TEXT = {
 // Still waiting after a few seconds: what to check, and the way on that needs neither the game nor Link.
 const GAME_SLOW_MS = 6000;
 const GAME_SLOW_TEXT = (IN_GAME ? "Star Citizen's controls still aren't here. Another copy of Stay On Target may be in the way: close it (look in the tray by the clock), then start Stay On Target In-Game again. "
-  : "Still no answer from Stay On Target Link. Look for its icon in the tray by the clock: if it isn't there, run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download; if it is, right-click it, quit it and run it again. ") + "Set Up by Hand works without it.";
+  : "Still no answer from Stay On Target Link. Look for its icon in the tray by the clock: if it isn't there, open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder; if it is, right-click it, quit it and run it again. ") + "Set Up by Hand works without it.";
 function gameStatus(s) {
   if (s !== gb.status) gameSlowOff();
   gb.status = s;
