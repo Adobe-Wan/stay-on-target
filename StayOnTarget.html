@@ -6052,12 +6052,14 @@ function drawFailed(rt, w, err) {
 // While inputs move it runs on requestAnimationFrame, in step with the display. Once nothing has moved for IDLE_MS
 // it polls on a 16 ms timer instead: the page then asks for no frames of its own, so the browser does no per-frame
 // work for it and the Projector's CSS animations stay on the compositor. A movement seen by the timer is drawn
-// straight away and switches back.
+// straight away and switches back. At Draw Rate 30 it always runs on the timer, every 33 ms: half the wakes as well as
+// half the drawing.
 const IDLE_MS = 500, POLL_MS = 16;
 let movePending = false, drawnAt = 0;
 let rafId = 0, tickT = 0, passDue = true, redrawAll = true, hasInputs = false, idleT = 0, checkAt = 0, movedAt = 0;
 const obsState = { visible: true, active: true };
 // Hidden by Ship Detection (on foot, in a menu): nothing is drawn at all until it shows again.
+const pollMs = () => profile.settings.fps === 30 ? 1000 / 30 : POLL_MS;
 let linkHidden = false;
 const loopPaused = () => document.hidden || (!editing && (!obsState.visible || !obsState.active || linkHidden));
 const loopNeeded = () => passDue || (hasInputs && padList.length > 0) || mouseBusy() || (editing && !!wiz) || textQueue.length > 0 || perfPending();
@@ -6115,7 +6117,7 @@ window.addEventListener("obsSourceVisibleChanged", e => { obsState.visible = !(e
 window.addEventListener("obsSourceActiveChanged", e => { obsState.active = !(e.detail && e.detail.active === false); wake(); });
 function frame(now, timed) {
   // Next frame first: an error below skips this frame's work, never the overlay.
-  if (timed) tickT = setTimeout(tick, POLL_MS); else rafId = requestAnimationFrame(frame);
+  if (timed) tickT = setTimeout(tick, pollMs()); else rafId = requestAnimationFrame(frame);
   if (loopPaused()) { stopLoop(); return; }
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
   heatClock += dt;
@@ -6163,7 +6165,7 @@ function frame(now, timed) {
   const capturing = editing && wiz && (wiz.stage === "steps" || wiz.stage === "press");   // detection counts frames
   const smooth = now - movedAt < IDLE_MS || perfPending() || capturing;   // the frame-time check needs real frames
   if (smooth && timed) { clearTimeout(tickT); tickT = 0; rafId = requestAnimationFrame(frame); }
-  else if (!smooth && !timed) { cancelAnimationFrame(rafId); rafId = 0; tickT = setTimeout(tick, POLL_MS); }
+  else if (!smooth && !timed) { cancelAnimationFrame(rafId); rafId = 0; tickT = setTimeout(tick, pollMs()); }
 }
 // ---------- projector motion ----------
 // Subtle and Full move without script: the opacity ripple and the idle float are CSS keyframes, built here once and
@@ -10420,7 +10422,7 @@ function inGameSetPads(list) {
   const changed = !prev || prev.length !== next.length || next.some((p, i) => (p && p.id) !== (prev[i] && prev[i].id));
   inGamePads = next;
   if (changed) window.dispatchEvent(new Event(prev && prev.filter(Boolean).length > next.filter(Boolean).length ? "gamepaddisconnected" : "gamepadconnected"));
-  wake();
+  if (!rafId && !tickT) wake();   // a running loop sees the new timestamps itself: waking it would skip the draw rate
 }
 // Tray › Controller Report: the browser's own list, for the app to put beside what it reads itself.
 function inGameReport() {

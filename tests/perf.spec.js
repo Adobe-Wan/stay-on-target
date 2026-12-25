@@ -79,3 +79,64 @@ test("Draw rate 30 also steps Projector motion, which runs freely again at 60", 
   expect(c.every(([s]) => s === "running")).toBe(true);
   expect(await page.evaluate(() => stepT)).toBe(0);
 });
+
+// ---- Performance budget ----
+// Counted in frames, never timed: a busy machine draws fewer, so only the ceilings can fail, and only by doing more work.
+// `wakes` are passes of the draw loop, `passes` the ones that drew something.
+async function count(page) {
+  await page.evaluate(() => {
+    window.__n = { wakes: 0, passes: 0, at: performance.now() }; let drew = false;
+    const f = frame, d = drawWidget;
+    window.drawWidget = (...a) => { drew = true; return d(...a); };
+    window.frame = (...a) => { drew = false; window.__n.wakes++; const r = f(...a); if (drew) window.__n.passes++; return r; };
+  });
+  await expect.poll(() => page.evaluate(() => perfPending()), "the one-time frame-time check is over").toBe(false);
+}
+const counted = async (page, ms) => {
+  await page.evaluate(() => { window.__n = { wakes: 0, passes: 0, at: performance.now() }; });
+  await page.waitForTimeout(ms);
+  return page.evaluate(() => ({ ...window.__n, s: (performance.now() - window.__n.at) / 1000, raf: !!rafId }));
+};
+const MOVING = "Math.sin(t / (20 + 7 * i + s))";
+const atMost30 = r => {
+  expect(r.wakes, "the loop wakes at most about 30 times a second").toBeLessThanOrEqual(r.s * 31 + 2);
+  expect(r.passes, "and draws no more than that").toBeLessThanOrEqual(r.wakes);
+  expect(r.passes, "moving input is drawn").toBeGreaterThan(r.s * 3);
+  expect(r.raf, "no frame of its own is asked for").toBe(false);
+};
+
+test("budget: an idle overlay draws nothing, at 60 and at 30, in OBS and In-Game", async ({ app, page }) => {
+  await page.addInitScript(() => { if (location.search.includes("ingame")) window.ipc = { postMessage() {} }; });
+  for (const query of ["?transparent", "?ingame"]) {
+    await app.open({ profile: VALID, devices: DEVICES, query });
+    await count(page);
+    for (const fps of [60, 30]) {
+      await page.evaluate(v => { profile.settings.fps = v; }, fps);
+      await page.waitForTimeout(700);   // past the last move
+      const r = await counted(page, 700);
+      expect(r.passes, `${query} at ${fps}`).toBe(0);
+      expect(r.raf, `${query} at ${fps}: requestAnimationFrame`).toBe(false);
+    }
+  }
+});
+
+test("budget: Draw Rate 30 wakes and draws at most 30 times a second while inputs move, in OBS", async ({ app, page }) => {
+  await app.open({ profile: VALID, devices: DEVICES, query: "?transparent" });
+  await count(page);
+  await drive(page, MOVING);
+  await page.evaluate(() => { profile.settings.fps = 30; });
+  await page.waitForTimeout(300);
+  atMost30(await counted(page, 2000));
+});
+
+test("budget: Draw Rate 30 holds In-Game too, however often the app sends controllers", async ({ app, page }) => {
+  await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
+  await app.open({ profile: VALID, query: "?ingame" });
+  await count(page);
+  await page.evaluate(ds => {
+    profile.settings.fps = 30; let n = 0;
+    setInterval(() => { n++; sotInGame.pads(ds.map((d, i) => ({ i, id: d.id, m: "", a: d.axes.map((_, k) => Math.sin(n / (20 + 7 * k + i))), b: [], n }))); }, 8);
+  }, DEVICES);
+  await page.waitForTimeout(300);
+  atMost30(await counted(page, 2000));
+});
