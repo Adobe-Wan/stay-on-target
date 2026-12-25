@@ -5,8 +5,8 @@ body:
     id: version
     attributes:
       label: Stay On Target version
-      description: Shown at the top of Help and in the welcome, with the build id (for example 2.1.2 · build 4f2c1a).
-      placeholder: 2.1.2
+      description: Shown at the top of Help and in the welcome, with the build id (for example 3.0.0 · build 4f2c1a).
+      placeholder: 3.0.0
     validations:
       required: true
   - type: input

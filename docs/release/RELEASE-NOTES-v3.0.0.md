@@ -29,6 +29,10 @@ Pick by who should see the overlay. Most people need **one** file.
 **Ship layouts take your things along.** Pedals, keys, mouse buttons and labels move with you to the next ship, also when Ship Detection switches. The next ship starts in the look you chose last.
 
 Also new:
+- **Keyboard and mouse pilots are told the truth.** You're Set in OBS says when keys won't show over the game yet, and the one step that fixes it.
+- **Pedals that already do a job aren't asked about it again.**
+- **Undo keeps every widget in its place** after the window changes shape, and three long-named ships are no longer forgotten on reload.
+- **Lighter at rest.** In-Game does about a quarter of the work it did while your controls are still.
 - **Draw rate 30 FPS** does less work, In-Game too.
 - **A damaged save no longer stops the app.** It says so, keeps a copy and starts setup.
 - **Reset All** also turns off Ship Detection and Star Citizen Bindings.
