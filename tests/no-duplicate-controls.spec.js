@@ -92,7 +92,7 @@ const visibleControls = page => page.evaluate(sel => [...document.querySelectorA
   const name = (b.getAttribute("aria-label") || b.textContent || b.title || "").replace(/\s+/g, " ").trim();
   const shown = r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && !b.disabled && !b.closest("[hidden], [inert]");
   return { i, name, shown, covered: shown && !reachable(b),
-    inside: Object.fromEntries(["#welcome", "#help", "#obs-dlg", "#ships", "#theme-win"].map(d => [d, !!b.closest(d)])) };
+    inside: Object.fromEntries(["#welcome", "#help", "#obs-dlg", "#ships", "#theme-win", "#wizard"].map(d => [d, !!b.closest(d)])) };
   // Whether a click can land on it: the same hit test Playwright makes before it clicks, tried at the same scroll
   // positions it tries. A button behind an open dialog fails it, and Playwright would only wait out its timeout there.
   function reachable(el) {

@@ -75,7 +75,7 @@ async function bindUntil(page, title) {
       await page.waitForFunction(() => { const b = [...document.querySelectorAll("#wiz-body button")].find(b => /Use This/.test(b.innerText)); return b && !b.disabled; }, null, { timeout: 5000 });
       await click(page, "Use This"); continue;
     }
-    if (/check your bindings/i.test(s.title)) { await click(page, "Next"); continue; }
+    if (/^found:/i.test(s.title)) { await page.waitForTimeout(100); i--; continue; }   // goes on by itself
     const name = (s.kicker.split("·")[2] || "").trim().toLowerCase();   // the kicker shows in capitals
     const spec = Object.entries(HOSAS).find(([k]) => k.toLowerCase() === name)?.[1];
     if (!spec) { await click(page, "Skip for Now"); continue; }
@@ -85,18 +85,20 @@ async function bindUntil(page, title) {
   throw new Error("never reached " + title);
 }
 
+// Set Up by Hand, two joysticks (SEEN has the kind of game answered).
+async function toBinding(page) { await page.click("#welcome-hand-go"); await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go"); }
+// On to Pick Your Ship.
+async function toShips(page) { await toBinding(page); await bindUntil(page, /check your controls/i); await click(page, "Next"); await page.waitForSelector("#ships.open"); }
+
 // Everything the browser saved after setup with the Gladius layout (made once, then reused by later pictures).
 let gladius = null;
 async function gladiusStorage() {
   if (gladius) return gladius;
   const page = await open({ storage: SEEN(), query: "" });
-  await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-  await bindUntil(page, /how should your overlay look/i);
-  await page.locator("#wiz-body [data-look=ship]").click();
-  await page.waitForSelector("#ships.open");
+  await toShips(page);
   await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
-  await page.locator("#ships button", { hasText: /^Next/ }).first().click();
   await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
+  await click(page, "Edit My Layout");
   await page.waitForTimeout(800);
   gladius = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k !== "__seeded").map(k => [k, localStorage.getItem(k)])));
   await page.context().close();
@@ -159,60 +161,44 @@ const around = (page, pad = 24) => page.evaluate(pad => {
 }, pad);
 
 const SHOTS = {
-  // Step 1: the welcome, with Space Sim chosen and two joysticks picked.
+  // Start.
   async welcome() {
-    const page = await open({ query: "" });
-    await page.locator("#welcome-games button", { hasText: "Space Sim" }).first().click();
-    await page.click('#welcome-presets [data-sticks="2"]');
+    const page = await open({ query: "?transparent" });
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await settle(page);
     await jpg(page, "setup-1-welcome.jpg");
   },
-  // Step 1: "Is This the Right Control?" after the first move, the stick still held to the right.
+  // Found: Strafe right, after the first move, the stick still held to the right.
   async check() {
     const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
+    await toBinding(page);
     await gp.frames(page, 6);
     await gp.play(page, [...gp.move(0, 5, gp.ms(250), { [AX.x]: [0, 1] })], 20);
-    await page.waitForFunction(() => /is this the right/i.test((document.querySelector("#wiz-title") || {}).innerText || ""), null, { timeout: 8000 });
+    await page.waitForFunction(() => /^found/i.test((document.querySelector("#wiz-title") || {}).innerText || ""), null, { timeout: 8000 });
     await page.evaluate(() => window.__fakeGP.set(0, { axes: { 0: 0.82 } }));
     await settle(page);
     await jpg(page, "setup-2-check-control.jpg");
   },
-  // Step 1 ends with Check Your Bindings.
+  // Check Your Controls, every control moved.
   async review() {
     const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-    await bindUntil(page, /check your bindings/i);
+    await toBinding(page);
+    await bindUntil(page, /check your controls/i);
     await page.evaluate(() => { window.__fakeGP.set(0, { axes: { 0: 0.4, 1: -0.25 } }); window.__fakeGP.set(1, { axes: { 0: -0.2, 1: 0.3, 5: 0.15 } }); });
     await settle(page);
     await jpg(page, "setup-3-check-bindings.jpg");
   },
-  // Step 2: How Should Your Overlay Look?
-  async look() {
-    const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-    await bindUntil(page, /how should your overlay look/i);
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    await settle(page);
-    await jpg(page, "setup-4-look-and-feel.jpg");
-  },
-  // Choose My Ship: the Ships window, grouped by maker.
+  // Pick Your Ship, then You're Set as OBS shows it.
   async ships() {
-    const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-    await bindUntil(page, /how should your overlay look/i);
-    await page.locator("#wiz-body [data-look=ship]").click();
-    await page.waitForSelector("#ships.open");
+    const page = await open({ storage: SEEN(), query: "?transparent" });
+    await toShips(page);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.waitForTimeout(1500);   // cockpit thumbnails load from Background Images for Edit Mode/Ships
     await jpg(page, "setup-5-ships.jpg");
-    // The Look step for the Gladius.
     await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
-    await gp.frames(page, 4);
-    const next = page.locator("#ships button", { hasText: /^Next/ });
-    if (await next.count() && await next.first().isVisible()) await next.first().click();
+    await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
     await page.waitForTimeout(1200);
-    await jpg(page, "setup-6-ship-look.jpg");
+    await jpg(page, "setup-4-youre-set.jpg");
   },
   // The editor after Place Layout: Layers on the left, Make It Yours on the right.
   async editor() { const page = await editor(); await jpg(page, "setup-7-editor.jpg"); },

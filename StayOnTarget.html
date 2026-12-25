@@ -1136,7 +1136,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .easy h3 { font-family: var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-lg); line-height: var(--vg-leading-lg); font-weight: var(--vg-weight-semibold); color: var(--vg-text-1); }
 .easy p { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .easy .tagline { color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; }
-.easy button.primary { min-height: 48px; padding: 0 var(--vg-space-6); font-size: var(--vg-text-md); }
+.easy button.primary { min-height: 3rem; padding: 0 var(--vg-space-6); font-size: var(--vg-text-md); }
 #welcome-binds-status { color: var(--vg-text-accent); }
 #welcome-binds-status:empty { display: none; }
 #welcome [hidden] { display: none; }
@@ -1172,7 +1172,7 @@ body.editing #ship-offer.open { display: flex; }
 #binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-6);
   width: min(560px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 #binds-offer .tagline { position: absolute; top: var(--vg-space-4); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
-#binds-offer > div { flex: 1 1 100%; } #binds-offer [data-binds=no] { min-height: 48px; }
+#binds-offer > div { flex: 1 1 100%; } #binds-offer [data-binds=no] { min-height: 3rem; }
 body.editing #binds-offer.open { display: flex; }
 #welcome.open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }
 /* Which Ship Is This?: the closest matches as a short list of buttons, the rest on request */

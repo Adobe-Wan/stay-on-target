@@ -56,7 +56,7 @@ async function shipAndFinish(g, page, mode, tag) {
 }
 const job = (d, i, a, v = false) => ({ d, i, a, v, n: "Stick" });
 
-for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1080]]) {
+for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1080], ...(mode === "obs" ? [[3840, 2160]] : [])]) {
   const tag = `${mode}-${w}-`;
   test.describe(`${mode} at ${w} x ${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
@@ -76,6 +76,7 @@ for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1
       await expect(page.locator("#confirm")).not.toHaveClass(/open/);
       // Each line turns green as its control moves.
       await expect(page.locator("#wiz-review .tick.ok")).toHaveCount(0);
+      await gp.frames(page, 6);   // at rest first: a big screen draws slowly here
       await g.set(0, { axes: { 0: 0.8, 2: 0.8 } });
       await expect(page.locator("#wiz-review .tick.ok")).toHaveCount(2);
       await g.set(0, { axes: { 0: 0, 2: 0 } });
@@ -86,7 +87,7 @@ for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1
       expect(await page.evaluate(() => [gameCfg.on, linkOn()]), "only what the words cover is on").toEqual([true, false]);
     });
 
-    test("two sticks by hand: 7 clicks and 6 moves", async ({ g, page }) => {
+    if (w < 3840) test("two sticks by hand: 7 clicks and 6 moves", async ({ g, page }) => {
       const P = { strafe: { x: [0, AX.x, 0, 1], y: [0, AX.y, 0, -1] }, throttle: { a: [0, 2, -1, 1, "stay"] }, roll: { a: [0, AX.twist, 0, 1] }, "pitch / yaw": { x: [1, AX.x, 0, 1], y: [1, AX.y, 0, -1] } };
       await start(g, page, mode, [DEV.virpil(), DEV.virpil()]);
       await page.click("#welcome-hand-go");

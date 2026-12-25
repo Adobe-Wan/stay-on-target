@@ -126,6 +126,17 @@ test("leaving early: no tour, the controls still to set up by name, and Bind Inp
   await expect(page.locator("#wiz-left")).toContainText("Not set up yet: Throttle, Roll and Pitch / Yaw");
 });
 
+test("In-Game, the editor closed in the middle of setup (Ctrl+Alt+E): it says what is left when it opens again", async ({ app, page }) => {
+  await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
+  await hosas(app, page, { query: "?ingame&edit" });
+  await page.evaluate(() => setEditing(false));   // what the app's hotkey calls
+  await expect(page.locator("#wizard")).toBeHidden();
+  await page.waitForTimeout(300);
+  await page.evaluate(() => { $("#toast").classList.remove("show"); setEditing(true); });
+  await expect(page.locator("#toast")).toHaveClass(/show/);
+  await expect(page.locator("#toast")).toContainText("Not set up yet: Strafe, Throttle, Roll and Pitch / Yaw");
+});
+
 test("Back to Start leaves nothing behind, and the inputs are still picked", async ({ app, page }) => {
   await hosas(app, page);
   await h.clickAction(page, "Back");
