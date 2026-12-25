@@ -267,7 +267,8 @@ test.describe("binding wizard hardening", () => {
     const at = await page.evaluate(() => [performance.now() - wiz.found.at, $("#wiz-use").disabled]);
     if (at[0] < 400) expect(at[1]).toBe(true);
     await expect(page.locator("#wiz-use")).toBeEnabled();
-    await expect(page.locator("#wiz-use")).toBeFocused();
+    await expect(page.locator("#wiz-title")).toBeFocused();   // a clean move goes on by itself; its button is there for whoever won't wait
+    await page.focus("#wiz-use");
     await page.keyboard.press("Enter");
     expect((await stage(page)).step).toBe(1);
   });

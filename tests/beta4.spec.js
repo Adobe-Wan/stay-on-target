@@ -89,7 +89,7 @@ test.describe("the flight model", () => {
       await page.evaluate(() => startRemap(profile.widgets[0]));
       await capture(app, page, 0, AX.x, 0, 1); await use(page);
       // While the stick moves, the demo's dot leaves its loop and follows the move toward the target.
-      await app.play(h.hold(0, 2, 12, { [AX.y]: to * 0.45 }), 2);
+      await app.play(h.hold(0, 8, 12, { [AX.y]: to * 0.45 }), 2);   // a few frames in: no hand is there before the screen is
       await expect(page.locator("#wiz-body .wiz-demo svg")).toHaveClass(/live/);
       await app.play(h.hold(0, 2, 30, { [AX.y]: 0 }), 10);
       await capture(app, page, 0, AX.y, 0, to); await use(page);
@@ -303,6 +303,7 @@ test("first run: the kind of game is asked before any hardware, and only Space c
   await app.open({ storage: { "joi.game": "" } });
   await expect(page.locator("#welcome")).toHaveClass(/open/);
   await expect(page.locator("#welcome-hw")).toBeHidden();
+  await page.click("#welcome-hand-go");
   const games = await page.locator("#welcome-games button").evaluateAll(bs => bs.map(b => [b.dataset.game, b.disabled, b.textContent.includes("Coming Soon")]));
   expect(games).toEqual([["space", false, false], ["flight", true, true], ["racing", true, true], ["fps", true, true]]);
   await expect(page.locator('#welcome-games [data-game="space"]')).toContainText("strafe left / right, strafe up / down, and throttle forward / back");
@@ -319,6 +320,7 @@ test("first run: the kind of game is asked before any hardware, and only Space c
   // Remembered: the next New Profile goes straight to hardware.
   await app.reload("?edit");
   await page.evaluate(() => openWelcome("first"));
+  await page.click("#welcome-hand-go");
   await expect(page.locator("#welcome-hw")).toBeVisible();
   // Every setup and template belongs to a kind of game, and a kind's jobs are spelled out.
   expect(await page.evaluate(() => [PRESETS.every(p => (p.game || "space") === "space"), GAME_TYPES.find(g => g.id === "space").jobs])).toEqual(

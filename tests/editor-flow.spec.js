@@ -148,8 +148,12 @@ test.describe("widget panel tabs", () => {
 });
 
 test.describe("tour", () => {
-  test("runs once for a pilot with widgets, steps through seven stops and is not shown again", async ({ app, page }) => {
-    await open(app, { tips: false, storage: { "joi.tips": JSON.stringify({ groups: true }) } });
+  // It never starts by itself (AdobeWan's yes, 2026-12-24): You're Set and Help have it.
+  test("starts only when asked for, and steps through seven stops", async ({ app, page }) => {
+    await open(app, { tips: false });
+    await page.waitForTimeout(800);
+    await expect(page.locator("#tour")).not.toHaveClass(/open/);
+    await page.click('#toolbar [data-act="help"]'); await page.click('#help [data-help="tour"]');
     await expect(page.locator("#tour")).toHaveClass(/open/);
     await expect(page.locator("#tour-title")).toHaveText("Add Widgets");
     await expect(page.locator("#tour-count")).toHaveText("1 of 7");
@@ -167,11 +171,11 @@ test.describe("tour", () => {
     await app.reload("?edit");
     await expect(page.locator("#tour")).not.toHaveClass(/open/);
   });
-  test("Skip ends it for good, and Help brings it back", async ({ app, page }) => {
-    await open(app, { tips: false, storage: { "joi.tips": JSON.stringify({ groups: true }) } });
+  test("Skip and Esc end it, and Help brings it back", async ({ app, page }) => {
+    await open(app, { tips: false });
+    await page.click('#toolbar [data-act="help"]'); await page.click('#help [data-help="tour"]');
     await page.click('#tour [data-tour="skip"]');
     await expect(page.locator("#tour")).not.toHaveClass(/open/);
-    expect(await page.evaluate(() => JSON.parse(localStorage.getItem("joi.tips")).tour)).toBe(true);
     await page.click('#toolbar [data-act="help"]');
     await page.click('#help [data-help="tour"]');
     await expect(page.locator("#help")).not.toHaveClass(/open/);
@@ -198,9 +202,10 @@ test.describe("home panel and template picker", () => {
     expect(text).not.toContain("What do you fly with");
     await expect(page.locator("#welcome")).not.toHaveClass(/open/);
   });
-  test("the first visit welcomes with the full name, and New From Template never replaces a profile", async ({ app, page }) => {
+  test("the first visit says what this is and which version, and New From Template never replaces a profile", async ({ app, page }) => {
     await app.open({ query: "?edit" });
-    await expect(page.locator("#welcome-title")).toHaveText("Welcome to Stay On Target");
+    await expect(page.locator("#welcome-title")).toHaveText("See Your Hands Fly");
+    await expect(page.locator("#welcome-lead")).toHaveText("Stay On Target for OBS shows your sticks, throttle and pedals live on your stream.");
     await app.pickInputs("hosas", { pedals: true });
     await page.evaluate(() => closeWizard());
     const before = await page.evaluate(() => ({ n: profile.layouts.list.length, first: activeLayout().id }));
@@ -208,9 +213,10 @@ test.describe("home panel and template picker", () => {
     await page.click("#new-from-template");
     await expect(page.locator("#welcome")).toHaveClass(/open/);
     await expect(page.locator("#welcome-title")).toHaveText("New Profile From a Template");
+    await page.click("#welcome-hand-go");
     expect(await page.locator("#welcome").innerText()).toContain("Select the flight inputs that you use");
     // No Cockpit Layouts (AdobeWan, 2026-12-17), and no Start With a Ship Layout either: ship layouts come after
-    // binding, in Look and Feel, or from Ship Layouts in the toolbar (AdobeWan said go, 2026-12-20).
+    // binding, on Pick Your Ship, or from Ship Layouts in the toolbar (AdobeWan said go, 2026-12-20).
     expect(await page.locator("#welcome").innerText()).not.toContain("Cockpit Layouts");
     expect(await page.locator("#welcome-ships-go").count()).toBe(0);
     await app.pickInputs({ keyboard: true });

@@ -117,9 +117,15 @@ const test = base.test.extend({
       },
       // First run: leave the welcome without picking a setup.
       async explore() { await page.locator("#welcome button", { hasText: "Explore on My Own" }).click(); await g.settle(); },
+      // Since 2026-12-24 (AdobeWan's yes to the four screens) the kind of game and the inputs are behind Set Up by Hand.
+      async byHand() {
+        const b = page.locator("#welcome button", { hasText: "Set Up by Hand" });
+        if (await b.count() && await b.first().isVisible()) { await b.first().click(); await gp.frames(page, 2); }
+      },
       // First run: pick a setup tile by the name on it.
       // A build that asks "What kind of game are you showing?" first gets the answer "Space Sim".
       async pickGame() {
+        await g.byHand();
         const t = page.locator("#welcome-games button", { hasText: "Space Sim" });
         if (await t.count() && await t.first().isVisible()) { await t.first().click(); await gp.frames(page, 2); }
       },

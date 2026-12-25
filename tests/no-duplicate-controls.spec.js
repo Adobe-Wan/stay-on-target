@@ -35,6 +35,8 @@ const stick = (o = {}) => ({ id: "s1", type: "stick", x: 400, y: 300, label: "St
 const withWidgets = () => ({ ver: 3, savedAt: 1, settings: { background: "solid", bgColor: "#24303c" },
   widgets: [stick(), stick({ id: "s2", x: 800, label: "Unbound", match: undefined, axes: {} })] });
 
+const toShip = async p => { await p.evaluate(() => { closeWelcome(); addPreset("hotas"); }); for (let i = 0; i < 4; i++) await h.clickAction(p, "Skip for Now"); await h.clickAction(p, "Next"); };
+
 // Each view: how to reach it on a fresh page, and where its controls are.
 const VIEWS = {
   "Setup panel, nothing on screen": { open: app => app.open({ query: "?edit" }), then: p => p.evaluate(() => closeWelcome()) },
@@ -46,6 +48,9 @@ const VIEWS = {
   // The dialogs a pilot meets on the way in (Fable review of PR 50, 2026-12-17): each one's buttons, together with
   // whatever stays clickable behind it.
   "Welcome open": { open: app => app.open({ query: "?edit" }), dialog: "#welcome" },
+  // Setup's last two screens (2026-12-24), as a pilot with sticks set up by hand meets them.
+  "Setup: Pick Your Ship": { open: app => app.open({ query: "?edit", devices: [h.DEV.virpil()] }), then: p => toShip(p), dialog: "#ships" },
+  "Setup: You're Set": { open: app => app.open({ query: "?edit", devices: [h.DEV.virpil()] }), then: async p => { await toShip(p); await p.click("#ships [data-setup=own]"); }, dialog: "#wizard" },
   "Help open": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click('#toolbar [data-act="help"]'), dialog: "#help" },
   "Capture dialog open": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#capture-btn"), dialog: "#obs-dlg" },
   // The two windows the ship looks build added (Fable review of PR 52, 2026-12-17): the Ships window (one list of
@@ -56,7 +61,7 @@ const VIEWS = {
 };
 // Layers rows count as controls: each selects its own widget, and no button elsewhere may do the same. The stage
 // card on an empty editor and the dialogs' buttons count too (each shows only in the views where it is visible).
-const CONTROLS = "#toolbar button, #panel button, #bg-menu button, #fab-menu button, #layers [role=option], #layers button, #empty-edit button, #welcome button, #help button, #obs-dlg button, #ships button, #theme-win button";
+const CONTROLS = "#toolbar button, #panel button, #bg-menu button, #fab-menu button, #layers [role=option], #layers button, #empty-edit button, #welcome button, #help button, #obs-dlg button, #ships button, #theme-win button, #wizard button";
 
 // Clicks run this many at a time, each on its own page. A slow or busy machine only makes each one wait longer:
 // every wait below also waits for the page to finish its work and paint twice (settled), so nothing is read early.

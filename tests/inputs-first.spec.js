@@ -22,6 +22,7 @@ const shot = async (page, name) => { if (shots) await page.screenshot({ path: `$
 test.describe("select the flight inputs that you use", () => {
   test("six inputs; two joysticks make a HOSAS; nothing is set up until something is picked", async ({ app, page }) => {
     await app.open({ devices: THREE });
+    await page.click("#welcome-hand-go");
     await expect(page.locator("#welcome-hw-title")).toHaveText("Select the flight inputs that you use");
     await expect(page.locator("#welcome-presets [data-input]")).toHaveText([/^Joystick/, /^Throttle/, /^Pedals/, /^Keyboard/, /^Mouse/, /^Controller/]);
     await expect(page.locator("#welcome-pedals")).toHaveCount(0);   // no orphaned pedals checkbox
@@ -106,7 +107,7 @@ test.describe("one control, one widget", () => {
     expect(await page.evaluate(() => wiz.label)).toBe("Roll");  // and binding goes on
     // Nothing shares an axis in the end.
     await skip(page); await skip(page);
-    await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+    await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
     await expect(page.locator("#wiz-body")).not.toContainText("Shares an axis");
     await expect(page.locator("#wiz-body")).toContainText("F/B");
   });

@@ -44,20 +44,30 @@ async function bind(page, setup, { type = null, max = 60 } = {}) {
   for (let i = 0; i < max; i++) {
     await gp.frames(page, 4);
     const s = await read(page);
-    if (!s.open) return seen;
+    if (!s.open) {
+      // Setup's third screen, Pick Your Ship (2026-12-24): Arrange My Own leaves the widgets where setup put them.
+      const own = page.locator("#ships.open button", { hasText: "Arrange My Own" });
+      if (await own.count() && await own.first().isVisible()) { seen.push({ kicker: "", title: await page.locator("#ships-title").innerText(), text: "" }); await own.first().click(); continue; }
+      return seen;
+    }
     const key = s.kicker + "|" + s.title;
     same = key === last ? same + 1 : 0; last = key;
     if (same >= 3) throw new Error(`binding is stuck at "${s.title}" (${s.kicker}). Prompts so far:\n` + seen.map(p => " - " + p.title).join("\n"));
     seen.push({ kicker: s.kicker, title: s.title, text: s.text });
 
     // Dialogs that are not a "make this move" prompt.
+    if (/^found:/i.test(s.title)) {                               // a clean move: it goes on by itself (AdobeWan's yes, 2026-12-24)
+      await page.waitForFunction(k => { const t = document.querySelector("#wiz-title"); return !t || !document.querySelector("#wizard.open") || t.innerText.trim() !== k; }, s.title, { timeout: 8000 });
+      same = -1; continue;
+    }
+    if (/^you're set/i.test(s.title)) { await click(page, "Edit My Layout"); continue; }
     if (/is this the right/i.test(s.title)) {                     // a check of what was found: accept it
       await page.waitForFunction(() => { const b = [...document.querySelectorAll("#wiz-body button")].find(b => /Use This/.test(b.innerText)); return b && !b.disabled; }, null, { timeout: 5000 });
       await click(page, "Use This"); same = -1; continue;
     }
-    // First setup ends step 1 with Next on Check Your Bindings, then asks how to lay the widgets out (Look and Feel):
+    // Setup goes on with Next from Check Your Controls. Before 2026-12-24 it then asked how to lay the widgets out (Look and Feel):
     // Arrange My Own leaves them where setup put them, which is what Done did before (2026-12-20).
-    if (/check your bindings/i.test(s.title)) { await click(page, has(s, "Next") ? "Next" : "Done"); continue; }
+    if (/check your (bindings|controls)/i.test(s.title)) { await click(page, has(s, "Next") ? "Next" : "Done"); continue; }
     if (/how should your overlay look/i.test(s.title)) { await page.locator("#wiz-body [data-look=own]").click(); continue; }
     if (s.jobs.length) {                                        // "what do your pedals do?": answer, or take the last (neutral) choice
       const want = s.jobs.find(j => setup.pedalsJob && j.includes(setup.pedalsJob)) || s.jobs[s.jobs.length - 1];
