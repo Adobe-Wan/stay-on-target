@@ -8163,11 +8163,11 @@ async function checkCarryover() {
 }
 async function resetAll() {
   const ok = await confirmDialog({ title: "Reset Everything?",
-    body: "This removes every widget and puts all settings, colors, the reference screenshot and the OBS connection back to their defaults. This can't be undone. To keep a copy, cancel and use Profiles first.",
+    body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect. This can't be undone. To keep a copy, cancel and use Profiles first.",
     ok: "Reset All" });
   if (!ok) return;
   closeWizard();
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); } catch (e) {}
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
   if (live) stopLive(false);
   obsCfg = { port: 4455, source: "", password: "" }; obsSessionPw = ""; capWay = "";
   profile = newProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
@@ -8192,6 +8192,7 @@ $("#welcome").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopPropagation(); closeWelcome(); }
   trapTab(e, $("#welcome"), "button");
 });
+  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect();
 
 function togglePanel() {
   const hidden = document.body.classList.toggle("panel-hidden");
