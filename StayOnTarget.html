@@ -8063,7 +8063,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "2.1.1";
+const JOI_VERSION = "2.1.2";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build.
@@ -10380,8 +10380,9 @@ function renderReviewPanel(p) {
 // them, so a layout bound in OBS finds the same device, axes and buttons) and sends them to sotInGame.pads.
 function inGameSay(m) { if (IN_GAME) try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) { /* the app is closing */ } }
 let inGameSent = "";
+let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
 function inGameKeys() {
-  const codes = [...new Set(profile.widgets.filter(w => w.key).map(w => w.key))].sort(), k = codes.join(" ");
+  const codes = [...new Set([...profile.widgets.filter(w => w.key).map(w => w.key), ...Object.keys(inGameActions)])].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
 // The app's controllers first (slots 0-7), then any the browser lists that the app doesn't (slot 8 + the browser's
@@ -10462,6 +10463,7 @@ if (IN_GAME) window.sotInGame = {
     for (const it of Array.isArray(list) ? list : []) {
       const [code, down] = Array.isArray(it) ? it : [];
       if (typeof code !== "string") continue;
+      if (down && Object.hasOwn(inGameActions, code)) linkAction(inGameActions[code]);
       if (down && !keysDown.has(code)) { keysDown.add(code); ch = true; } else if (!down && keysDown.delete(code)) ch = true;
     }
     if (ch) wake();
@@ -10624,7 +10626,7 @@ function linkConnect() {
   link.ws = ws;
   ws.onopen = () => { link.retry = 0; link.watchSent = null; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; linkReleaseKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; linkReleaseKeys(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -10636,13 +10638,19 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = ""; linkReleaseKeys();
+  const ws = link.ws; link.ws = null; link.helper = ""; linkReleaseKeys(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
 }
 function linkSendKeys() {
-  const ws = link.ws; if (!ws || ws.readyState !== 1) return;
+  const ws = link.ws, up = ws && ws.readyState === 1;
+  if (IN_GAME) {   // the app reads them, as it does the keycaps' keys
+    inGameActions = {};
+    if (up) for (const [a] of LINK_ACTIONS) { const b = linkCfg.binds[a]; if (b && b.key) inGameActions[b.key] = a; }
+    inGameKeys(); return;
+  }
+  if (!up) return;
   const keys = {}; for (const [a] of LINK_ACTIONS) { const b = linkCfg.binds[a]; keys[a] = b && b.key ? b.key : ""; }
   ws.send(JSON.stringify({ t: "keys", keys }));
 }

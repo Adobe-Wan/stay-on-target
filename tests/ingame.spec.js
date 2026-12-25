@@ -233,3 +233,19 @@ test("in-game: C and L do nothing (no Capture Cockpit or Live View), and Help le
   await expect(page.locator("#help dd", { hasText: "Capture Cockpit: a picture" })).toBeHidden();
   await expect(page.locator("#help-bind")).toBeVisible();
 });
+
+// Link answers a page opened from a file (In-Game's page is one) with no keys at all since 2.1.2, so the app reads Ship
+// Detection's hotkeys, as it reads the keycaps' keys.
+test("Ship Detection's hotkeys come from the app: never asked of Link, only while it is connected", async ({ app, page }) => {
+  await fakeIpc(page);
+  const sent = [];
+  await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, s => { s.onMessage(m => sent.push(JSON.parse(m).t)); s.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0" })); });
+  await app.open({ query: "?ingame", storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: true }) } });
+  const codes = async () => (await said(page)).filter(m => m.t === "keys").at(-1)?.codes;
+  await expect.poll(codes).toEqual(["Insert"]);
+  expect(sent).not.toContain("keys"); expect(sent).not.toContain("watch");
+  await page.evaluate(() => { link.hidden = true; linkHidden = true; sotInGame.keys([["Insert", true]]); });
+  expect(await page.evaluate(() => [link.forceShow, linkHidden])).toEqual([true, false]);   // Show Anyway
+  await page.evaluate(() => { linkCfg.on = false; linkDisconnect(); });
+  await expect.poll(codes).toEqual([]);
+});

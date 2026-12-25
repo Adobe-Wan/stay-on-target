@@ -21,7 +21,8 @@ What it shares
   pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. No other binding is passed on.
 - The up and down of the keys your keycap widgets show (W, Space ...), only while Ship Detection is on. Never any other
-  key, and never a log. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
+  key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
+  normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
   refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only).
 - It never presses anything in the game. It doesn't use the game's Actions.

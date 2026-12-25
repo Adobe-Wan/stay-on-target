@@ -60,13 +60,21 @@ pub fn origin_ok(origin: Option<&str>) -> bool {
     }
 }
 
+/// Whether this page may ask for keys. `null` may not: a page opened from a file sends it, but so can a sandboxed frame
+/// on any website, and the two can't be told apart. No public website can send the other origins allowed here.
+pub fn keys_ok(origin: Option<&str>) -> bool {
+    origin_ok(origin) && !origin.is_some_and(|o| o.trim().trim_end_matches('/').eq_ignore_ascii_case("null"))
+}
+
 async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     if *hub.clients.borrow() >= MAX_CLIENTS {
         return;
     }
+    let mut keys = false;
     let check = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
         let origin = req.headers().get("origin").and_then(|v| v.to_str().ok());
         if origin_ok(origin) {
+            keys = keys_ok(origin);
             Ok(resp)
         } else {
             let mut e = ErrorResponse::new(Some("Stay On Target Link only talks to the overlay opened from a file.".into()));
@@ -80,12 +88,12 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(tcp, check, Some(cfg)).await else { return };
     hub.clients.send_modify(|n| *n += 1);
     let id = hub.client_id();
-    let _ = talk(&hub, ws, id).await;
+    let _ = talk(&hub, ws, id, keys).await;
     hub.set_watch(id, Vec::new());
     hub.clients.send_modify(|n| *n = n.saturating_sub(1));
 }
 
-async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: u64) -> Result<(), ()> {
+async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: u64, keys_ok: bool) -> Result<(), ()> {
     let (mut tx, mut rx) = ws.split();
     let mut status = hub.status.subscribe();
     let mut seat = hub.seat.subscribe();
@@ -103,7 +111,7 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     loop {
         tokio::select! {
             m = rx.next() => match m {
-                Some(Ok(Message::Text(t))) => { if !read(hub, &t, id, &mut mine) { return Ok(()); } }
+                Some(Ok(Message::Text(t))) => { if !read(hub, &t, id, keys_ok, &mut mine) { return Ok(()); } }
                 Some(Ok(Message::Ping(p))) => tx.send(Message::Pong(p)).await.map_err(|_| ())?,
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
                 _ => {}
@@ -119,7 +127,7 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                 if let Some(st) = st { tx.send(send(st.message())).await.map_err(|_| ())?; }
             }
             k = keys.recv() => {
-                if let Ok(a) = k { tx.send(send(json!({ "t": "key", "a": a }))).await.map_err(|_| ())?; }
+                if let (Ok(a), true) = (k, keys_ok) { tx.send(send(json!({ "t": "key", "a": a }))).await.map_err(|_| ())?; }
             }
             k = states.recv() => {
                 if let Ok((c, d)) = k { if mine.contains(&c) { tx.send(send(json!({ "t": "kd", "c": c, "d": d }))).await.map_err(|_| ())?; } }
@@ -145,9 +153,10 @@ pub fn watch_list(v: &Value) -> Vec<(String, u16)> {
 }
 
 /// One message from the overlay. False means the overlay asked to stop.
-fn read(hub: &Hub, text: &str, id: u64, mine: &mut Vec<String>) -> bool {
+fn read(hub: &Hub, text: &str, id: u64, keys_ok: bool, mine: &mut Vec<String>) -> bool {
     let Ok(v) = serde_json::from_str::<Value>(text) else { return true };
     match v.get("t").and_then(Value::as_str) {
+        Some("keys" | "watch") if !keys_ok => true,   // this page may be a website: no key is watched for it
         Some("keys") => {
             let mut list = Vec::new();
             if let Some(map) = v.get("keys").and_then(Value::as_object) {
@@ -195,5 +204,14 @@ mod tests {
         assert!(!origin_ok(Some("https://example.com")));
         assert!(!origin_ok(Some("http://localhost:8080")));
         assert!(!origin_ok(Some("chrome-extension://abc")));
+    }
+    #[test]
+    fn a_page_that_may_be_a_website_gets_no_keys() {
+        assert!(keys_ok(None));
+        assert!(keys_ok(Some("http://absolute")));   // OBS, Local file ticked
+        assert!(keys_ok(Some("file://")));
+        assert!(!keys_ok(Some("null")));
+        assert!(!keys_ok(Some(" NULL/ ")));
+        assert!(!keys_ok(Some("https://example.com")));
     }
 }

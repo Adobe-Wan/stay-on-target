@@ -122,7 +122,7 @@ To place widgets against your own view, set up [Capture your cockpit](#capture-y
 1. In the version you have, open **Profiles** and press **Download profile.js**. That's your backup.
 2. Download the new zip and replace `StayOnTarget.html` in your folder (same folder, same name). Do you use Stay On Target Link? Right-click its tray icon → **Quit**, replace the `Stay On Target Link` folder too, and start `StayOnTarget-Link.exe` again. If you had Link from its own download, delete that old copy, then in the new one's tray menu untick and tick **Start With Windows** so Windows starts the new one.
 3. In OBS, open the Browser source's properties and press **Refresh cache of current page**.
-4. Open **Interact**. The welcome and **Help** show the version and a build id (for example `2.1.1 · build 4f2c1a`). If the build id hasn't changed, OBS is still showing the old file: restart OBS.
+4. Open **Interact**. The welcome and **Help** show the version and a build id (for example `2.1.2 · build 4f2c1a`). If the build id hasn't changed, OBS is still showing the old file: restart OBS.
 5. The first time a new build opens, it asks whether to **Keep My Layout** or **Start Fresh**. Your old profiles stay in **Profiles** either way.
 
 Your profiles live in OBS's browser storage, not in the HTML file, so refreshing the cache never resets them. To start from nothing, use **Settings → Reset All** (after backing up).
@@ -184,7 +184,7 @@ Both work while the game has focus. Right-click the tray icon for **Edit Layout*
 
 Ship Detection is **optional and off until you turn it on.** It uses Star Citizen's official Game Telemetry, on your own PC, to tell Stay On Target which ship and seat you're in. Your layout for that ship loads by itself, and the overlay hides on foot, in menus and in gunner or crew seats.
 
-**What it shares:** the ship's name, maker and type, and your seat. In OBS, also the up and down of the keys your keycap widgets show, so they light up while you fly (**Show Keys While You Fly** in the same settings turns that off). Only between the game and Stay On Target on the same PC (`127.0.0.1`). Nothing goes on the internet, and nothing is ever pressed in the game.
+**What it shares:** the ship's name, maker and type, and your seat. In OBS, also the up and down of the keys your keycap widgets show, so they light up while you fly (**Show Keys While You Fly** in the same settings turns that off). Link sends keys only to an OBS Browser source with **Local file** ticked, never to a page in a normal browser. Only between the game and Stay On Target on the same PC (`127.0.0.1`). Nothing goes on the internet, and nothing is ever pressed in the game.
 
 **Set it up (once):**
 
