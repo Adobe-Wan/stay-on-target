@@ -3137,7 +3137,7 @@ function stackBoxes(cx, bottom, S = 56) {
 }
 function shipLookBoxes(pr, look) {
   const L = pr.look, cx = hudCx(pr), cy = L.cy ?? 540, B = L.B ?? 1056, b = { pos: { strafe: "l", flight: "r", roll: "c", thr: "c" } };
-  if (L.row) { const p = L.row; Object.assign(b, rowBoxes(p.cx ?? cx, p.y + p.S, p.size ? { S: p.size, W: p.size + 24 } : ROW, p.gap || 0));
+  if (L.row) { const p = L.row; Object.assign(b, rowBoxes(p.cx ?? cx, p.y + p.S, p.size ? { S: p.size, W: p.W || p.size + 24 } : ROW, p.gap || 0));   // W: a plate as wide as the panel it covers
     // sticks: the two sticks apart from the plate, centered on two points of the dash, mirrored on the HUD center like
     // the Corsair's (AdobeWan, 2026-12-21, on the Hurricane: "Move Left stick here, right stick opposite (symmetrical)")
     if (p.sticks) { const S = b.strafe[2], { lx, y } = p.sticks, rx = 2 * (p.cx ?? cx) - lx; b.strafe = [lx - S / 2, y - S / 2, S, S]; b.flight = [rx - S / 2, y - S / 2, S, S]; } }   // size: a smaller Row where the cockpit has less room (sticks size x size, plates size + 24 wide); cx: off center, onto a dash beside the radar or screens (AdobeWan, 2026-12-21: no widget over the window)
@@ -3231,7 +3231,7 @@ const SHIP_GROUND = {
   "Drake Buccaneer": [349, 308], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
   "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [4, 55],
   "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [2, 3], "Esperia Talon": [74, 51], "Gatac Hyun": [36, 5],
-  "Gatac Railen": [26, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [3, 4], "Kruger L-22 Alpha Wolf": [14, 8],
+  "Gatac Railen": [26, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [130, 50], "Kruger L-22 Alpha Wolf": [14, 8],
   "Kruger P-72 Archimedes": [8, 14], "MISC Freelancer": [56, 57], "MISC Hull A": [6, 4], "MISC Hull B": [20, 12], "MISC Hull C": [20, 20],
   "MISC Prospector": [6, 22], "MISC Reliant Tana": [9, 5], "MISC Starfarer": [36, 35], "MISC Starlancer Max": [32, 31], "Mirai Fury": [6, 8],
   "Mirai Guardian": [8, 4], "Mirai Razor": [7, 32], "Origin 125a": [25, 89], "Origin 325a": [7, 10], "Origin 400i": [548, 918],
@@ -3241,7 +3241,7 @@ const SHIP_GROUND = {
 };
 function shipGlass(pr, k) {
   const G = SHIP_GROUND[pr.name], ground = (G ? G[k === "roll" || k === "thr" ? 1 : 0] : 30) / 1000, drake = pr.theme === "drake";
-  const back = ground > GLASS_TARGET ? clamp(Math.round((1 - 1.3 * GLASS_TARGET / ground) * 100), 0, 70) : 0;
+  const back = Math.max(pr.look.back || 0, ground > GLASS_TARGET ? clamp(Math.round((1 - 1.3 * GLASS_TARGET / ground) * 100), 0, 70) : 0);   // look.back: at least this much, where a gauge of the cockpit is covered on purpose (the Shiv)
   return { back, tint: drake ? (back ? 16 : 28) : (back ? 14 : 12) };
 }
 // A ship's colors in a look: its maker's MFD set, with the background in the glass its own cockpit shows. Drake puts a
@@ -3360,9 +3360,12 @@ function shipLookWidgets(pr, look) {
   // right before the glass", the Archimedes' "between the 0 m/s and afterburner widgets") has no room for the 12 px
   // names, so its plate shows the gauges alone, as tall as the sticks. (Names at the left of the gauges were tried: they
   // squeeze the gauges to a few pixels.) Every larger plate keeps its names (AdobeWan, 2026-12-16).
-  const named = b.roll[3] >= 32 && b.thr[3] >= 32 || !b.join;
+  // row.names false: a larger plate without names too, its gauges as large as the plate allows (the Shiv, as AdobeWan set it).
+  const named = b.roll[3] >= 32 && b.thr[3] >= 32 && (L.row || {}).names !== false || !b.join;
   const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - 14 - 2 } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, a 12 px name and 2 px under it, and 2 px spare
-  const R = cell("roll"), T = cell("thr"), cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
+  const R = cell("roll"), T = cell("thr");
+  if (!named && b.roll[3] >= 32) R.room -= 6;   // a full-size plate: the border grows round an arc too near its edge, which would make the plate taller than the sticks
+  const cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
   return [
     plate("roll", { type: "axis", label: "Roll", orient: "c", arc: "half", dims: { cd } }, "b"),
     stick("strafe", "Strafe", "strafe", { valueSide: "left" }),
@@ -3648,7 +3651,7 @@ const SHIP_LOOKS = [
   { id: "ship-gatac-railen", name: "Gatac Railen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.38, row: {y: 1012, S: 64, gap: 260, size: 64}} },   // a smaller Row on the bottom edge, off the radar (disc bottom 1010)
   { id: "ship-gatac-syulen", name: "Gatac Syulen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.36, row: {y: 1024, S: 48}} },
   { id: "ship-greys-basher", name: "Grey's Basher", theme: "greys", look: {light: "#9cf57a", sh: 0.62, row: {y: 1024, S: 48}} },
-  { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {light: "#9cf57a", sh: 0.28, row: {y: 784, S: 48, size: 48, sticks: {lx: 804, y: 808}}, lit: {y: 784}} },   // the Clipper's layout (AdobeWan, 2026-12-21: "follow the same adjusted layout as Drake"): sticks either side of the center console, Roll and THR on it
+  { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {light: "#9cf57a", sh: 0.28, glass: 0.9, back: 84, row: {y: 676, S: 72, size: 72, W: 104, cx: 960, names: false}, lit: 0} },   // housed in the console over the radar screen (AdobeWan placed it there, 2026-12-23: "Like those existing elements were purpose-built to house this"): the sticks on its two round gauges, the plate as wide as the strip between them, the glass darker so they don't show through. Measured in flight, where the dash sits about 84 px higher than in our cockpit screenshot
   { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, light: "#8bcff2", sh: 0.33, gs: 1.7, hw: "#10191c", pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
   { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {light: "#8bcff2", sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
   { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {light: "#66b3f2", sh: 0.26, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
