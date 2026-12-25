@@ -131,6 +131,7 @@ body.editing { background-color: #11161d; background-size: contain; background-r
 /* In-game: the live game is the background, in the editor too, so there is no cockpit picture to capture or show. */
 body.ingame, body.ingame.editing { background: transparent !important; }
 body.ingame .tb-pair:has(#capture-btn), body.ingame #preview-chip { display: none !important; }
+body.ingame #enter-edit, body:not(.ingame) .ingame-only { display: none !important; }   /* the Open Editor card can't be clicked over the game and E doesn't reach it: #ingame-hint says Ctrl+Alt+E instead */
 body.ingame .obs-only { display: none !important; }   /* Help lines about OBS and Capture Cockpit, which In-Game doesn't have */
 /* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in OBS, never in the editor. */
 #ingame-hint {
@@ -1531,7 +1532,10 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       <h3 id="help-keys-title">Keyboard Shortcuts</h3>
       <p class="sub">Single keys work when no button or field has focus: click an empty part of the screen first.</p>
       <dl class="keys" aria-labelledby="help-keys-title">
-        <div><dt><kbd>E</kbd></dt><dd>Open or close the editor</dd></div>
+        <div class="obs-only"><dt><kbd>E</kbd></dt><dd>Open or close the editor</dd></div>
+        <div class="ingame-only"><dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd></dt><dd>Open or close the editor, also while you fly</dd></div>
+        <div class="ingame-only"><dt><kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>H</kbd></dt><dd>Hide or show the overlay, also while you fly</dd></div>
+        <div class="ingame-only"><dt><kbd>E</kbd></dt><dd>Close the editor</dd></div>
         <div><dt><kbd>A</kbd></dt><dd>+ Add: add a widget</dd></div>
         <div><dt><kbd>P</kbd></dt><dd>Hide or show the side panel and Layers</dd></div>
         <div><dt><kbd>T</kbd></dt><dd>Open or close the Theme window</dd></div>
@@ -6055,11 +6059,11 @@ function drawFailed(rt, w, err) {
 // straight away and switches back. At Draw Rate 30 it always runs on the timer, every 33 ms: half the wakes as well as
 // half the drawing.
 const IDLE_MS = 500, POLL_MS = 16;
+const pollMs = () => profile.settings.fps === 30 ? 1000 / 30 : POLL_MS;
 let movePending = false, drawnAt = 0;
 let rafId = 0, tickT = 0, passDue = true, redrawAll = true, hasInputs = false, idleT = 0, checkAt = 0, movedAt = 0;
 const obsState = { visible: true, active: true };
 // Hidden by Ship Detection (on foot, in a menu): nothing is drawn at all until it shows again.
-const pollMs = () => profile.settings.fps === 30 ? 1000 / 30 : POLL_MS;
 let linkHidden = false;
 const loopPaused = () => document.hidden || (!editing && (!obsState.visible || !obsState.active || linkHidden));
 const loopNeeded = () => passDue || (hasInputs && padList.length > 0) || mouseBusy() || (editing && !!wiz) || textQueue.length > 0 || perfPending();
@@ -6163,7 +6167,7 @@ function frame(now, timed) {
   holoPerf(now, dt);
   if (!loopNeeded()) { stopLoop(); if (!padList.length) idleCheck(); return; }
   const capturing = editing && wiz && (wiz.stage === "steps" || wiz.stage === "press");   // detection counts frames
-  const smooth = now - movedAt < IDLE_MS || perfPending() || capturing;   // the frame-time check needs real frames
+  const smooth = (now - movedAt < IDLE_MS && profile.settings.fps !== 30) || perfPending() || capturing;   // the frame-time check needs real frames
   if (smooth && timed) { clearTimeout(tickT); tickT = 0; rafId = requestAnimationFrame(frame); }
   else if (!smooth && !timed) { cancelAnimationFrame(rafId); rafId = 0; tickT = setTimeout(tick, pollMs()); }
 }
@@ -6951,6 +6955,7 @@ function setEditing(on) {
   else { fitToolbar(); setTimeout(maybeTour, 0); }
   linkOnEdit(on);
   if (IN_GAME) inGameSay({ t: "edit", on });
+  if (IN_GAME && leaving) inGameHint(true);
   if (IN_GAME && on) inGameHintEdited();   // the app makes its window take the mouse, or click-through again
 }
 function addLabel() {
@@ -9235,7 +9240,7 @@ const TOUR = [
   { at: "#heat-btn", title: "Review", body: "After a session, Review paints where each stick and pedal spent its time and says if one leans to a side or lives at its stops. It counts from when the page opened." },
   { at: "#panel .ptabs", title: "Layout, Style and Input", body: "Select a widget and the panel sorts its options into three tabs. Layout is where it sits and what it shows. Style is its colors, effects, and Tilt and Light. Input is the device it listens to.",
     before: () => { showPanel(); const w = profile.widgets.find(o => o.type !== "label") || profile.widgets[0]; if (w && !(selected.size === 1 && selected.has(w.id))) setSelection([w.id]); } },
-  { at: "#toolbar .switch", title: "Leave Edit Mode", body: "Press E or flip this switch when you're done. The overlay keeps running, and E brings the editor back.", before: () => { if (selected.size) setSelection([]); } }
+  { at: "#toolbar .switch", title: "Leave Edit Mode", body: "Press E or flip this switch when you're done. The overlay keeps running, and " + (IN_GAME ? "Ctrl+Alt+E" : "E") + " brings the editor back.", before: () => { if (selected.size) setSelection([]); } }
 ];
 let tourAt = -1, tourBack = null;
 function maybeTour() {
@@ -10381,11 +10386,6 @@ function renderReviewPanel(p) {
 // its focus back. Sticks, throttles and pedals: the app reads them (Raw Input and XInput, numbered as Chromium numbers
 // them, so a layout bound in OBS finds the same device, axes and buttons) and sends them to sotInGame.pads.
 function inGameSay(m) { if (IN_GAME) try { window.ipc.postMessage(JSON.stringify(m)); } catch (e) { /* the app is closing */ } }
-let inGameSent = "";
-let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
-function inGameKeys() {
-  const codes = [...new Set([...profile.widgets.filter(w => w.key).map(w => w.key), ...Object.keys(inGameActions)])].sort(), k = codes.join(" ");
-  if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 // Hidden by Ship Detection: nothing on screen follows a stick, so the app sends the controllers only when a button
 // changes (Show Anyway may be one). Shown again, or in the editor, it sends them all at once and goes on as before.
 let inGameQuietSent = false;
@@ -10393,6 +10393,11 @@ function inGameQuiet() {
   const on = linkHidden && !editing;
   if (on !== inGameQuietSent) { inGameQuietSent = on; inGameSay({ t: "quiet", on }); }
 }
+let inGameSent = "";
+let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
+function inGameKeys() {
+  const codes = [...new Set([...profile.widgets.filter(w => w.key).map(w => w.key), ...Object.keys(inGameActions)])].sort(), k = codes.join(" ");
+  if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
 // The app's controllers first (slots 0-7), then any the browser lists that the app doesn't (slot 8 + the browser's
 // index). Xbox-style pads come from the app through XInput, so the browser's standard-mapping copies are left out.
@@ -10439,22 +10444,24 @@ function inGameReport() {
   inGameSay({ t: "report", lines });
 }
 // At launch the window is click-through, so it says how to start: until the first time the editor opens, and for
-// 12 seconds at each later launch. Always while the layout has no widgets yet.
+// 12 seconds at each later launch. Always while the layout has no widgets yet. After leaving the editor it says the
+// way back, for as long, until Ctrl+Alt+E has opened the editor once (E, which closes it, does nothing over the game).
 let inGameHintT = 0;
-function inGameHint() {
+function inGameHint(left) {
   const h = $("#ingame-hint");
   if (!IN_GAME || !h) return;
   let fresh = true;
-  try { fresh = !localStorage.getItem("sot.ingame.edited"); } catch (e) { /* storage off: say it all */ }
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey")) return; } catch (e) { /* storage off: say it all */ }
   const empty = !(profile && profile.widgets.length);
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
     : "Stay On Target In-Game is running. <b>Ctrl+Alt+E</b> edits your layout, <b>Ctrl+Alt+H</b> hides it.";
-  if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
+  if (left && !empty) h.innerHTML = "<b>Ctrl+Alt+E</b> opens the editor.";
+  else if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));
   clearTimeout(inGameHintT);
-  if (!empty && !fresh) inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
+  if (!empty && (left || !fresh)) inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
 }
 function inGameHintEdited() {
   if (!IN_GAME) return;
@@ -10464,7 +10471,10 @@ function inGameHintEdited() {
   if (h) { h.classList.remove("show"); h.hidden = true; }
 }
 if (IN_GAME) window.sotInGame = {
-  edit(on) { if (editing !== !!on) setEditing(!!on); },
+  edit(on) {   // Ctrl+Alt+E, or the tray's Edit Layout, which names it
+    if (on) try { localStorage.setItem("sot.ingame.hotkey", "1"); } catch (e) { /* storage off: the way back is just said again */ }
+    if (editing !== !!on) setEditing(!!on);
+  },
   pads: inGameSetPads,
   report: inGameReport,
   keys(list) {
@@ -10767,6 +10777,7 @@ function linkSetHidden(on) {
   link.hidden = linkHidden = hide;
   document.body.classList.toggle("link-hidden", hide);
   if (hide) linkWatchPads(); else { clearTimeout(link.padT); wake(true); }
+  inGameQuiet();
   syncLinkUi();
 }
 function linkAction(a) {
@@ -10777,7 +10788,6 @@ function linkAction(a) {
   } else if (a === "load") {
     const o = link.offer; if (o && o.ship) { link.offer = null; hideShipOffer(); linkSwitch(o.ship); }
   } else if (a === "pause") {
-  inGameQuiet();
     link.paused = !link.paused;
     if (!link.paused && link.seat) { const s = link.seat; link.seat = null; linkSeat(s); }
   }
