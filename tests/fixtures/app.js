@@ -14,6 +14,7 @@ const { pathToFileURL } = require("url");
 const base = require("@playwright/test");
 const { expect } = base;
 const { frames, play } = require("./gamepad");
+const { markStorage, openReal, firstOpen } = require("./storage");
 
 const APP_PATH = process.env.APP ? path.resolve(process.env.APP) : path.resolve(__dirname, "..", "..", "StayOnTarget.html");
 const APP_URL = pathToFileURL(APP_PATH).href;
@@ -41,6 +42,7 @@ const test = base.test.extend({
     page.on("console", m => { if (m.type() === "error" && !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) consoleErrors.push(m.text()); });
     page.on("request", r => { if (!LOCAL.test(r.url())) seen.push(r.url()); });
     await context.route(u => !LOCAL.test(u.href), r => { external.push(r.request().url()); return r.abort(); });
+    await markStorage(page);
     await page.addInitScript({ path: FAKE_GAMEPAD });
 
     const app = {
@@ -59,47 +61,27 @@ const test = base.test.extend({
         const seed = { "joi.seenVersion": APP_VERSION, "joi.seenBuild": APP_BUILD, "joi.game": "space", ...storage };
         if (profile != null) seed[STORE_KEY] = typeof profile === "string" ? profile : JSON.stringify(profile);
         if (tips) seed["joi.tips"] = JSON.stringify({ groups: true, tour: true });
-        // The "seeded" mark lives in both storages: sessionStorage normally, and localStorage as a backstop, because
-        // on a file:// page Chromium now and then hands a reload a fresh sessionStorage, and re-seeding would throw
-        // away what the app had saved (a reload test then sees the seed, not the save). The app never clears the
-        // localStorage mark on its own; Reset All removes only its own keys.
+        // The "seeded" mark: the app never clears it on its own, and Reset All removes only its own keys.
         const token = String(Date.now()) + Math.random().toString(36).slice(2);
-        await page.addInitScript(([devs, cfg, seed, token, key]) => {
+        await page.addInitScript(([devs, cfg, seed, token]) => {
           window.__fakeGP.config(cfg);
           // Bind's check of what was found: the detection tests skip it to time the detector alone;
           // tests of the check itself open with confirm: true.
           if (!cfg.confirm) window.__sotAutoConfirm = true;
           for (const d of devs) window.__fakeGP.plug(d);
           try {
-            window.__savedAtStart = localStorage.getItem(key);   // for reload()
-            if (sessionStorage.getItem("__seeded") !== token && localStorage.getItem("__seeded") !== token) {
+            if (localStorage.getItem("__seeded") !== token) {
               for (const k in seed) localStorage.setItem(k, seed[k]);
-              sessionStorage.setItem("__seeded", token);
               localStorage.setItem("__seeded", token);
             }
           } catch (e) { /* storage disabled */ }
-        }, [devices, { gestureGate, maxSlots, confirm }, seed, token, STORE_KEY]);
-        await page.goto(APP_URL + query);
-        await page.waitForLoadState("load");
+        }, [devices, { gestureGate, maxSlots, confirm }, seed, token]);
+        await firstOpen(page, APP_URL + query);
         await frames(page, 2);
         return page;
       },
-      // Headless Chromium now and then hands a file:// page the storage as it was a moment before the reload (seen on a
-      // bare page too), and the app would then save on top of that. So the save is noted before the reload and again
-      // before any of the app's code runs in the new page: when the browser lost it in between, it is put back and the
-      // page loads again. What the app itself loses is never put back.
-      async reload(query = "") {
-        const asked = Date.now(), before = await page.evaluate(k => localStorage.getItem(k), STORE_KEY);
-        const read = t => { try { return JSON.parse(t) || {}; } catch (e) { return {}; } }, was = read(before);
-        // The page that closes may save once more: that save lists the one before it, or is newer.
-        const kept = t => t === before || (t !== null && (before === null ? read(t).savedAt > asked : was.revs ? (read(t).revs || []).includes(was.revs[0]) : read(t).savedAt >= (was.savedAt || 0)));
-        for (let i = 0; i < 4; i++) {
-          await page.goto(APP_URL + query); await page.waitForLoadState("load");
-          if (i === 3 || kept(await page.evaluate(() => window.__savedAtStart))) break;
-          await page.evaluate(([k, t]) => { clearTimeout(saveTimer); saveTimer = null; if (t === null) localStorage.removeItem(k); else localStorage.setItem(k, t); }, [STORE_KEY, before]);
-        }
-        await frames(page, 2);
-      },
+      // Open the page again; an edit made just before is saved as it closes.
+      async reload(query = "") { await openReal(page, APP_URL + query); await frames(page, 2); },
       frames: n => frames(page, n),
       play: (timeline, tail) => play(page, timeline, tail),
       // Import a profile through the real file picker. `file` is a path, or { name, mimeType, buffer }.

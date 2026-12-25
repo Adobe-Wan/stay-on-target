@@ -4,6 +4,7 @@
 const path = require("path");
 const { test, expect, APP_URL } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { markStorage, openReal } = require("./fixtures/storage");
 
 const KEY = "joi.profile", VID = h.DEV.virpil().id;
 const stick = (id, x, extra = {}) => ({ id, type: "stick", label: id, x, y: 700, match: VID, nth: 0, axes: { x: 0, y: 1 }, inv: {}, ...extra });
@@ -21,15 +22,11 @@ const watch = page => page.addInitScript(k => {
 async function second(app, context, { query = "", devices = [], before } = {}) {
   const p = await context.newPage();
   p.on("pageerror", e => app.errors.push("second page: " + (e.stack || e)));
+  await markStorage(p);
   await p.addInitScript({ path: path.join(__dirname, "fixtures", "fake-gamepad.js") });
   await p.addInitScript(ds => { for (const d of ds) window.__fakeGP.plug(d); }, devices);
   await watch(p); if (before) await before(p);
-  // Opened again when it was handed older, empty storage (headless Chromium does that now and then on file://).
-  for (let i = 0; i < 3; i++) {
-    await p.goto(APP_URL + query); await p.waitForLoadState("load");
-    const has = q => q.evaluate(k => localStorage.getItem(k) !== null, KEY);
-    if (await has(p) === await has(app.page)) break;
-  }
+  await openReal(p, APP_URL + query);
   return p;
 }
 // Past the page's own second look at storage, a second after it loads.
