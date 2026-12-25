@@ -9,6 +9,7 @@
 //   - a stick's values hang off its gate, on the side the pilot picks.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 const { DEV, AX, throwAxis } = h;
 
 const THREE = [DEV.virpil(), DEV.virpil(), DEV.trudder()];   // slot 0 left stick, slot 1 right stick, slot 2 pedals
@@ -253,7 +254,7 @@ test.describe("a stick's values hang off its gate", () => {
     expect(Math.abs(a.xmid - a.gx)).toBeLessThanOrEqual(1);
     // Layout tab, Values, Side: Left. The gate stays where it was on screen; the value moves to its other side.
     await page.evaluate(() => setSelection([profile.widgets.find(o => o.label === "Pitch / Yaw").id]));
-    await page.click('#panel [role=tab]:has-text("Layout")');
+    await page.click('#panel [role=tab]:has-text("Layout")'); await openMore(page);
     await page.locator('#panel [aria-label="Side for the up and down value"] button', { hasText: "Left" }).click();
     await app.frames(2);
     const b = await read();

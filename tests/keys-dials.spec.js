@@ -2,6 +2,7 @@
 // the WASD shortcut; and old layouts (no shape, no key) loading unchanged.
 const { test, expect } = require("./fixtures/app");
 const { DEV } = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 
 const pad = DEV.virpil();
 const COLORS = { accent: "#4fd1ff", text: "#f2f7fb", bg: "#05080c", bgAlpha: 88 };
@@ -59,6 +60,7 @@ test.describe("Circular display", () => {
     await page.evaluate(() => setSelection(["ax"]));
     await page.click('#panel [aria-label="Display"] button:has-text("Circular")');
     expect(await page.evaluate(() => profile.widgets[0].orient)).toBe("c");
+    await openMore(page);
     await expect(page.locator("#panel .crow, #panel .srow, #panel label, #panel span").filter({ hasText: /^Dial size$/ }).first()).toBeVisible();
     await page.evaluate(() => { profile.widgets[0].dims = { cd: 120 }; refreshWidget(profile.widgets[0]); });
     expect(await page.evaluate(() => runtime.ax.canvas._w)).toBe(120);

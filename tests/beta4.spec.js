@@ -12,6 +12,7 @@
 //   - with a mixed selection, Grid applies to every stick in it.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 const { DEV, AX, throwAxis } = h;
 
 const THREE = [DEV.virpil(), DEV.virpil(), DEV.trudder()];   // slot 0 left stick, slot 1 right stick, slot 2 pedals
@@ -279,6 +280,7 @@ test.describe("editor", () => {
       { id: "b1", type: "button", x: 1200, y: 300, label: "Fire", match: VID, nth: 0, button: 0 }]), devices: [DEV.virpil()], query: "?edit" });
     await page.keyboard.press("Control+a");
     expect(await page.evaluate(() => selected.size)).toBe(4);
+    await openMore(page);
     const grid = page.locator('#panel [aria-label="Grid lines"]');
     await expect(grid).toBeVisible();
     await grid.locator("button, label", { hasText: "2×2" }).first().click();

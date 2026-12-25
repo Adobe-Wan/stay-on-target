@@ -4,6 +4,7 @@
 // grows outward round it and may overlap a neighbor; the pilot fixes that. Golden-style: one check per control.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 
 const VID = h.DEV.virpil().id;
 const quiet = { showTitle: false, showValues: false, showAxisLabels: false };
@@ -44,7 +45,7 @@ for (const kind of Object.keys(W)) {
 
 test("stick: where the values sit, the axis names and the text size leave the input area where it is", async ({ app, page }) => {
   await open(app, { ...W.stick, showValues: true, showAxisLabels: true, showTitle: true });
-  await page.evaluate(() => { setEditing(true); setPanelTab("layout"); setSelection(["w"]); });
+  await page.evaluate(() => { setEditing(true); setPanelTab("layout"); setSelection(["w"]); }); await openMore(page);
   const at = await area(page);
   for (const [aria, v] of [["Place values", "axes"], ["Side for the up and down value", "left"], ["Side for the left and right value", "above"], ["Axis names", "strafe"], ["Place values", "below"]]) {
     await page.click(`#panel .tiles[aria-label="${aria}"] button[data-v="${v}"]`);
@@ -56,7 +57,7 @@ test("stick: where the values sit, the axis names and the text size leave the in
 
 test("bar: Place value above, left, right and back leaves the bar where it is", async ({ app, page }) => {
   await open(app, { ...W.bar, showValues: true });
-  await page.evaluate(() => { setEditing(true); setPanelTab("layout"); setSelection(["w"]); });
+  await page.evaluate(() => { setEditing(true); setPanelTab("layout"); setSelection(["w"]); }); await openMore(page);
   const at = await area(page);
   for (const v of ["above", "left", "right", "below"]) {
     await page.click(`#panel .tiles[aria-label="Place value"] button[data-v="${v}"]`);

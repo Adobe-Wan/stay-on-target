@@ -2,6 +2,7 @@
 // the Width / Height pair and Fill, draggable projector bases, fonts, and the Aegis projector light.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 
 const VID = h.DEV.virpil().id;
 const stick = (o = {}) => ({ id: "s1", type: "stick", x: 400, y: 300, label: "Stick", match: VID, nth: 0, axes: { x: 0, y: 1 }, inv: {}, ...o });
@@ -69,6 +70,74 @@ test.describe("sections", () => {
       expect(o.fams, t + " has no eyebrow repeating the tab").toBe(0);
       expect(o.secs, t).toBeGreaterThan(0); expect(o.icons, t).toBe(o.secs);
     }
+  });
+});
+
+// Each tab opens with what pilots change most; the rest sits behind one More fold (release 3 plan: "move rarely used
+// controls under More").
+test.describe("More", () => {
+  const more = page => page.locator("#panel .more-t");
+  const kinds = [stick(), bar(), { id: "a1", type: "axis", label: "Roll", orient: "c", arc: "half", axes: { a: 5 } }, { id: "p1", type: "pedals", label: "Pedals", axes: { r: 5, bl: 3, br: 4 } },
+    { id: "k1", type: "button", label: "Boost", key: "ShiftLeft", shape: "keycap" }, { id: "l1", type: "label", label: "HOSAS" }]
+    .map((w, i) => ({ y: 300, inv: {}, nth: 0, ...(w.key || w.type === "label" ? {} : { match: VID }), ...w, x: 200 + i * 160, showAxisLabels: false }));
+  test("starts closed, and one widget's Layout then fits a 1080p screen with at most 27 controls, for every kind", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await open(app, base(kinds));
+    for (const w of kinds) {
+      await edit(page, [w.id]);
+      await expect(more(page), w.type).toHaveAttribute("aria-expanded", "false");
+      const r = await page.evaluate(() => { const p = document.querySelector("#panel"); return { over: p.scrollHeight - p.clientHeight, n: [...p.querySelectorAll("button, input")].filter(e => (e.closest(".switch") || e).getClientRects().length).length }; });
+      expect(r.over, w.type).toBeLessThanOrEqual(0); expect(r.n, w.type).toBeLessThanOrEqual(27);
+    }
+  });
+  test("works from the keyboard, remembers being open on its own tab, and brings its contents into view", async ({ app, page }) => {
+    await page.setViewportSize({ width: 960, height: 600 });
+    await open(app, base([stick(), bar()]));
+    await edit(page, ["s1"]);
+    await more(page).focus(); await page.keyboard.press("Enter");
+    await expect(more(page)).toHaveAttribute("aria-expanded", "true");
+    await expect(more(page)).toBeFocused();
+    await expect(page.locator("#more-layout")).toBeVisible();
+    await expect(page.locator('#panel input[data-pos="x"]')).not.toBeInViewport();
+    await expect(page.getByRole("spinbutton", { name: "Width in pixels" })).toBeInViewport();
+    await app.reload("?edit");
+    await page.evaluate(() => setSelection(["t1"]));
+    await expect(more(page)).toHaveAttribute("aria-expanded", "true");
+    await page.click("#ptab-style");
+    await expect(more(page)).toHaveAttribute("aria-expanded", "false");
+  });
+  test("counts what differs from its default in there, live during a drag, without moving the slider", async ({ app, page }) => {
+    await open(app, base([stick(), bar()]));
+    await edit(page, ["s1"]);
+    await expect(more(page)).not.toContainText("custom");
+    await more(page).click();
+    const s = page.getByRole("slider", { name: "Padding" }), top = () => s.evaluate(e => e.getBoundingClientRect().top), at = await top();
+    await s.evaluate(e => { e.value = 20; e.dispatchEvent(new Event("input", { bubbles: true })); });
+    await expect(more(page)).toContainText("1 custom");
+    await expect(page.locator('#panel .sec-t[aria-controls="sec-box"]')).toContainText("1 custom");
+    await expect(more(page)).toHaveAttribute("title", "Not at the default: Padding");
+    expect(await top()).toBe(at);
+    await s.evaluate(e => { e.value = 4; e.dispatchEvent(new Event("input", { bubbles: true })); });
+    await expect(more(page)).not.toContainText("custom");
+    // Closed, and with several selected, it still says so.
+    await page.evaluate(() => { profile.widgets[1].fx = { boxGlow: { on: true } }; profile.widgets[1].persp = { rx: 20 }; setPanelTab("style"); setSelection(["s1", "t1"]); });
+    await expect(more(page)).toHaveAttribute("aria-expanded", "false");
+    await expect(more(page)).toContainText("2 custom");
+  });
+  test("a new widget starts with nothing custom", async ({ app, page }) => {
+    await open(app, base([stick()]));
+    await page.evaluate(() => { setEditing(true); addAndPlace({ ...newWidgetBase(), ...STICK_NEW, type: "stick", label: "New", axes: { x: 0, y: 1 }, inv: {}, match: profile.widgets[0].match, nth: 0 }); setSelection([profile.widgets.at(-1).id]); });
+    for (const t of ["layout", "style"]) { await page.evaluate(t => setPanelTab(t), t); await expect(more(page), t).not.toContainText("custom"); }
+  });
+  test("several widgets have Align above the tabs; one has Place, on Layout alone, and its Align under More", async ({ app, page }) => {
+    await open(app, base([stick(), bar()]));
+    await edit(page, ["s1", "t1"]);
+    for (const t of ["layout", "style"]) { await page.evaluate(t => setPanelTab(t), t); await expect(page.getByRole("group", { name: "Align to each other" })).toBeVisible(); }
+    await edit(page, ["s1"]);
+    await expect(page.locator("#panel .p-head .icon-row")).toHaveCount(0);
+    await page.evaluate(() => setPanelTab("layout"));
+    await expect(page.locator("#panel .p-head .icon-row")).toHaveCount(1);
+    await expect(page.locator('#more-layout [aria-label="Align to screen"] button')).toHaveCount(6);
   });
 });
 
@@ -225,7 +294,7 @@ test.describe("projector base", () => {
 test.describe("fonts", () => {
   test("one Text font and size by default, each piece of text on its own behind a switch", async ({ app, page }) => {
     await open(app, base([stick()]));
-    await edit(page, ["s1"]);
+    await edit(page, ["s1"]); await openMore(page);
     const fontPickers = () => page.evaluate(() => [...document.querySelectorAll("#panel .tiles[aria-label$=\" font\"]")].filter(e => e.offsetParent !== null).map(e => e.getAttribute("aria-label")));
     expect(await fontPickers()).toEqual(["Text font"]);
     // One choice reaches the name, the values and the axis labels.

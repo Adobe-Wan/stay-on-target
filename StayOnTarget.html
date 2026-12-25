@@ -676,6 +676,11 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
    the bars are opaque navy because content scrolls under them. */
 #panel .p-head { position: sticky; top: calc(-1 * var(--vg-space-4)); z-index: 3; margin: calc(-1 * var(--vg-space-4)) calc(-1 * var(--vg-space-4)) 0; padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-3);
   background: var(--vg-navy-900); border-bottom: 1px solid var(--vg-line-subtle); border-radius: calc(var(--vg-radius-lg) - 1px) calc(var(--vg-radius-lg) - 1px) 0 0; }
+#panel .p-head > .icon-row { margin-top: var(--vg-space-2); }
+#panel .place-row { display: flex; align-items: center; gap: var(--vg-space-3); margin-top: var(--vg-space-2); }
+#panel .place-row .hint { margin: 0; }
+#panel .place-row .icon-row { flex: 1; }
+#panel .p-head + .fam { margin-top: var(--vg-space-3); }
 #panel .p-head h3 { margin-bottom: var(--vg-space-2); }
 #panel .p-head .row { margin: var(--vg-space-2) 0 var(--vg-space-1); }
 #panel .p-foot { position: sticky; bottom: calc(-1 * var(--vg-space-4)); z-index: 3; margin: var(--vg-space-3) calc(-1 * var(--vg-space-4)) calc(-1 * var(--vg-space-4)); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4);
@@ -776,6 +781,18 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 .sec-t .chev { margin-left: auto; flex: none; font-size: 0.625rem; color: var(--vg-text-3); transition: transform var(--vg-duration-base) var(--vg-ease-out); }
 .sec-t .sum + .chev { margin-left: 0; }
 .sec-t[aria-expanded=false] .chev { transform: rotate(-90deg); }
+/* More: the one fold at the end of a tab. No keel and no icon, so it reads as the tab's own fold and not as one more
+   section; its cards line up with the ones above it. */
+.more { margin: var(--vg-space-3) 0 0; border-top: 1px solid var(--vg-line-default); }
+.more-t { display: flex; align-items: center; gap: var(--vg-space-2); width: 100%; min-height: var(--vg-size-control); margin-top: var(--vg-space-1); padding: var(--vg-space-1) var(--vg-space-3) var(--vg-space-1) var(--vg-space-2); border-color: transparent; background: transparent; text-align: left; }
+.more-t .name { flex: none; font-weight: var(--vg-weight-semibold); }
+.more-t .sum { min-width: 0; color: var(--vg-text-3); font-family: var(--vg-font-ui); font-weight: var(--vg-weight-regular); font-size: var(--vg-text-xs); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.more-n { flex: none; margin-left: auto; color: var(--vg-text-accent); font-family: var(--vg-font-ui); font-weight: var(--vg-weight-regular); font-size: var(--vg-text-xs); letter-spacing: 0; white-space: nowrap; }
+.more-t .chev { flex: none; font-size: 0.625rem; color: var(--vg-text-3); transition: transform var(--vg-duration-base) var(--vg-ease-out); }
+.more-t[aria-expanded=false] .chev { transform: rotate(-90deg); }
+.more-b { padding: 0; }
+#panel .more:not(.open) + .p-foot { margin-top: var(--vg-space-1); }
+.sec-t .sum[data-changed] { color: var(--vg-text-accent); }
 .sec-h .switch { flex: none; padding: var(--vg-space-1); }
 .trow .switch { flex: none; padding-left: 0; }
 .sec-b { padding: var(--vg-space-1) 0 var(--vg-space-3); }
@@ -8834,18 +8851,83 @@ const SEC_ICONS = {
   projector: '<path d="M9 14V9M5 3.5 9 9l4-5.5"/><ellipse cx="9" cy="14.5" rx="5.5" ry="1.8"/>',
   device: '<rect x="2" y="5" width="14" height="8" rx="3"/><path d="M6 7.5v3M4.5 9h3"/><circle cx="12" cy="9" r=".7"/>'
 };
+function foldOn(t, body, box, key) {
+  t.addEventListener("click", () => { const o = body.hidden; body.hidden = !o; box.classList.toggle("open", o); t.setAttribute("aria-expanded", String(o)); secState[key] = o; persistSec(); });
+}
 let famNow = null;   // the family label last drawn, so one label heads each run of sections
-function section(p, title, { key, open = true, summary, extra, fam, icon } = {}) {
+function section(p, title, { key, open = true, summary, extra, fam, icon, changed } = {}) {
   const isOpen = secOpen(key, open);
   const body = el("div", { class: "sec-b", id: "sec-" + key }); body.hidden = !isOpen;
   const t = el("button", { type: "button", class: "sec-t", "aria-expanded": String(isOpen), "aria-controls": body.id },
     icon ? el("span", { class: "ico", "aria-hidden": "true", html: `<svg viewBox="0 0 18 18">${SEC_ICONS[icon]}</svg>` }) : null, el("span", { class: "name" }, title),
-    summary ? el("span", { class: "sum" }, summary) : null, el("span", { class: "chev", "aria-hidden": "true" }, "▼"));
+    summary || changed ? el("span", { class: "sum", ...(changed ? { "data-changed": changed } : {}) }, summary || "") : null, el("span", { class: "chev", "aria-hidden": "true" }, "▼"));
   const box = el("div", { class: "sec" + (isOpen ? " open" : ""), "data-fam": fam || "" }, el("div", { class: "sec-h" }, t, extra || null), body);
-  t.addEventListener("click", () => { const o = body.hidden; body.hidden = !o; box.classList.toggle("open", o); t.setAttribute("aria-expanded", String(o)); secState[key] = o; try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch (e) {} });
+  foldOn(t, body, box, key);
   if (fam && fam !== famNow) { famNow = fam; if (!tabbed || fam === "pos" || fam === "widget") p.append(el("div", { class: "fam", "data-fam": fam, role: "presentation" }, FAMILIES[fam])); }
   p.append(box);
   return body;
+}
+// More: each tab opens with what pilots change most, and everything else sits behind this one fold at the tab's end. It
+// starts closed, remembers being opened like the sections do, and says what is inside and how many settings in there
+// are away from their default, so nothing custom is ever out of sight without a sign. "Custom" and not
+// "changed": a ship layout or setup may have set it, not the pilot.
+function moreSection(p, tab, inside, ws) {
+  const key = "more-" + tab, isOpen = secOpen(key, false), body = el("div", { class: "more-b sec-b", id: key }); body.hidden = !isOpen;
+  const count = el("span", { class: "more-n" });
+  const t = el("button", { type: "button", class: "more-t", "aria-expanded": String(isOpen), "aria-controls": key },
+    el("span", { class: "name" }, "More"), el("span", { class: "sum" }, inside), count, el("span", { class: "chev", "aria-hidden": "true" }, "▼"));
+  const box = el("div", { class: "more" + (isOpen ? " open" : "") }, t, body);
+  // Text only, in room it already has: the count follows a drag without moving the slider under the pointer.
+  body._sync = () => {
+    const by = moreChanges(tab, ws), names = Object.values(by).flat();
+    count.textContent = names.length ? names.length + " custom" : "";
+    t.title = names.length ? "Not at the default: " + names.join(", ") : "";
+    for (const n of body.querySelectorAll("[data-changed]")) n.textContent = by[n.dataset.changed] ? by[n.dataset.changed].length + " custom" : "";
+  };
+  for (const ev of ["input", "change", "click"]) body.addEventListener(ev, body._sync);
+  foldOn(t, body, box, key);
+  // Opened near the panel's foot, its contents would start out of sight: bring the More row up under the head.
+  t.addEventListener("click", () => {
+    const host = $("#panel"), foot = $(".p-foot", host), head = $(".p-head", host); if (body.hidden || !foot || !head) return;
+    const r = t.getBoundingClientRect(); if (foot.getBoundingClientRect().top - r.bottom < 200) host.scrollTop += r.top - head.getBoundingClientRect().bottom - 8;
+  });
+  p.append(box);
+  return body;
+}
+// A section inside More, with its own count in the header.
+const moreCard = (more, title, key, icon) => section(more, title, { key, icon, changed: key });
+// What sits under More and differs from its default, by section, each named as its control is. Not counted, because
+// more than one answer is somebody's default: whether values sit inside or outside (older layouts have them outside).
+function moreChanges(tab, ws) {
+  const out = {}, has = fn => ws.some(fn), every = fn => ws.every(fn);
+  const put = (sec, name, on) => { if (on) (out[sec] = out[sec] || []).push(name); };
+  if (tab === "style") {
+    for (const [part, name] of [["textShadow", "Text Drop Shadow"], ["textGlow", "Text Outer Glow"], ["boxShadow", "Container Drop Shadow"], ["boxGlow", "Container Outer Glow"]]) put("effects", name, has(w => fxOf(w, part).on));
+    // A theme brings its own border color, so only a color no theme has is the pilot's.
+    const themed = new Set([...FEATURED_THEMES, ...MFG_THEMES].map(t => themeColors(t).border).filter(Boolean).map(c => c.toLowerCase()));
+    put("border", "Border Color", has(w => w.border && !w.theme && !themed.has(w.border.toLowerCase())));
+    for (const [k, name] of [["k", "Border Style"], ["a", "Border opacity"], ["wt", "Border weight"], ["pos", "Position"], ["dots", "Corner Dots"], ["join", "Joins"], ["c2", "Second Color"], ["glow", "Line glow"], ["grad", "Fill Fades Upward"], ["back", "Dark backing"]])
+      put("border", name, has(w => (frameOf(w)[k] || "") !== (FRAME_DEF[k] || "")));
+    put("look", "Projector", has(w => holoOf(w).on));
+    for (const [k, name] of [["rx", "Tilt"], ["ry", "Turn"], ["rz", "Rotate"], ["sx", "Skew X"], ["sy", "Skew Y"], ["d", "Perspective"]]) put("look", name, has(w => perspOf(w)[k] !== PERSP_DEFAULT[k]));
+    put("look", "Glow", has(w => projOf(w).glow !== PROJ_DEFAULT.glow)); put("look", "Scanlines", has(w => projOf(w).scan));
+    return out;
+  }
+  const w0 = ws[0], one = every(w => w.type === w0.type), sticks = ws.filter(w => w.type === "stick"), gauges = ws.filter(w => FILL_TYPES.has(w.type));
+  put("box", "W", has(w => w.boxW)); put("box", "H", has(w => w.boxH)); put("box", "Content", gauges.length === ws.length && has(w => w.fill));
+  put("box", "Padding", has(w => (w.pad ?? PAD) !== PAD)); put("box", "Corner radius", has(w => (w.radius ?? RADIUS) !== RADIUS)); put("box", "3D depth", has(w => w.depth));
+  if (ws.length > 1) {   // several widgets: their kind's own choice is in here too
+    put("detail", "Face", sticks.some(w => (w.face || "square") !== "square")); put("detail", "Display", ws.some(w => w.orient)); put("detail", "Shape", ws.some(w => w.type === "button" && w.shape && w.shape !== "box"));
+  }
+  put("detail", "Marker", sticks.some(w => w.dot));
+  if (one && gauges.length) for (const axis of ["w", "h"]) if (axis === "w" || !(w0.type === "stick" || every(isDial)))
+    put("detail", w0.type === "stick" ? "Stick area" : every(isDial) ? "Dial size" : axis === "w" ? "Width" : "Height", has(w => { const k = dimKeys(w)[axis]; return dimsOf(w)[k] !== dimsOfDefault(w)[k]; }));
+  put("detail", "Width scale", every(w => w.type === "button") && has(w => (w.scaleW || 1) !== 1)); put("detail", "Height scale", every(w => w.type === "button") && has(w => (w.scaleH || 1) !== 1));
+  put("detail", "Lines", sticks.some(w => w.face !== "radar" && gridOf(w) !== GRID_DEF)); put("detail", "Rings", sticks.some(w => w.face === "radar" && ringsOf(w) !== RINGS_DEF));
+  put("detail", "Bold Center Lines", sticks.some(w => w.cross)); put("detail", "Outer Border", sticks.some(w => w.outline === false));
+  put("text", "Name Position", gauges.some(w => w.type !== "stick" && w.titlePos)); put("text", "Value side", gauges.some(w => w.valueSide || w.valueSideX));
+  if (w0.type !== "label" || ws.length > 1) { const parts = w => Object.values(w.fonts || {}), sec = gauges.length ? "text" : "detail"; put(sec, "Font", has(w => parts(w).some(f => f.f))); put(sec, "Text size", has(w => parts(w).some(f => f.s && f.s !== TEXT_SIZE))); }
+  return out;
 }
 // Slider with its value: label and value on one line, the slider full width below. fmt turns a value into text.
 // Click the value to type one instead: it turns into a number box, Enter or leaving it applies (clamped to the
@@ -8976,7 +9058,7 @@ const ICONS = {
   vcenter: '<path d="M2 9h14M5 4v10h3V4zM10 6v6h3V6z"/>',
   bottom: '<path d="M2 15h14M5 3v9h3V3zM10 7v5h3V7z"/>'
 };
-// The align icons, first thing under the panel's title as in Figma: to the screen for one widget, to each other for several.
+// The align icons, for several widgets first thing under the panel's title as in Figma: to the screen for one widget, to each other for several.
 function alignRow(p) {
   const n = selected.size;
   const tips = { left: "Align left", hcenter: "Align centers horizontally", right: "Align right", top: "Align top", vcenter: "Align middles vertically", bottom: "Align bottom" };
@@ -8997,13 +9079,19 @@ function placeRow(p) {
   for (const k in PLACE_ICONS) r.append(el("button", { title: tips[k], "aria-label": tips[k], onclick: () => { placeOnScreen(k); placeResize(); renderPanel(); }, html: `<svg viewBox="0 0 18 18">${PLACE_ICONS[k]}</svg>` }));
   p.append(r);
 }
-// Sticky top of a widget or group panel: what is selected, its name, and the align icons, so they stay in reach
+// Sticky top of a widget or group panel: what is selected, its name, the tabs and the align icons, so they stay in reach
 // while the sections scroll under them.
 function panelHead(p, title, sub, nameRow, tabs) {
   const h = el("div", { class: "p-head" }, el("h3", {}, title), sub ? el("div", { class: "hint small" }, sub) : null, nameRow || null);
-  alignRow(h); placeRow(h); p.append(h);
-  tabbed = !!tabs;
-  return tabs ? tabBar(h, tabs) : null;
+  // Several widgets are there to be lined up, so Align stays on every tab. One widget is placed on the screen instead,
+  // which is Layout's business (its Align to the screen's edges is under More).
+  const several = selected.size > 1;
+  if (several) alignRow(h);
+  p.append(h);
+  tabbed = true;
+  const tab = tabBar(h, tabs);
+  if (!several && tab === "layout") { const row = el("div", { class: "place-row" }, el("span", { class: "hint small", "aria-hidden": "true" }, "Place")); placeRow(row); h.append(row); }
+  return tab;
 }
 // Sticky foot: Duplicate and Remove always in reach instead of at the end of a long scroll.
 function panelFoot(p, removeLabel, removeName = removeLabel) {
@@ -9035,6 +9123,12 @@ function positionSection(p, ws) {
   p.append(el("div", { class: "fields" },
     fld("X", posIn("x", ws.length > 1 ? "Group left edge" : "Left edge"), "px"),
     fld("Y", posIn("y", ws.length > 1 ? "Group top edge" : "Top edge"), "px")));
+  sizeRow(p, ws, () => { refreshKeepingCenters(ws); syncSelectionClasses(); });
+}
+// Under More: the box's exact size, what fills it, the space round the content, and the screen placement not up front.
+function boxSection(p, ws) {
+  const upd = () => { refreshKeepingCenters(ws); syncSelectionClasses(); };
+  p = moreCard(p, "Box and Spacing", "box", "layout");
   boxSizeRows(p, ws, body => {
     if (!ws.every(w => FILL_TYPES.has(w.type))) return;
     const fill = { get v() { return ws[0].fill ? "fill" : "fit"; }, set v(x) { for (const w of ws) { if (x === "fill") w.fill = true; else delete w.fill; } } };
@@ -9042,7 +9136,12 @@ function positionSection(p, ws) {
       ["fill", "Fill", "The stick, bar or rudder grows to fill the box. Drag a handle or type W and H to size it."]],
       () => { refreshKeepingCenters(ws); syncSelectionClasses(); placeResize(); }, { aria: "Content sizing" });
   });
-  sizeRow(p, ws, () => { refreshKeepingCenters(ws); syncSelectionClasses(); });
+  const slider = (label, key, def, max, unit, hint) => sliderRow(p, label, { get v() { return ws[0][key] ?? def; }, set v(x) { for (const w of ws) w[key] = x; } }, "v", 0, max, unit, upd, { hint });
+  slider("Padding", "pad", PAD, 48, " px");
+  slider("Corner radius", "radius", RADIUS, 32, " px");
+  slider("3D depth", "depth", 0, 100, "%", ws.some(w => holoOf(w).on) ? "Off while Projector is on: a hologram has no bezel." : null);
+  p.append(el("h5", {}, ws.length > 1 ? "Place on Screen" : "Align to Screen"));
+  if (ws.length > 1) placeRow(p); else alignRow(p);
   p.append(el("div", { class: "hint small" }, "Arrow keys nudge 1 px (Shift + Arrow: 10 px). Hold Ctrl or Shift while dragging to move without snapping."));
 }
 // Rebuilds the widgets with their input area (grid, bar, dial) exactly where it was on screen: a Name, Values or Axis
@@ -9069,25 +9168,27 @@ function refreshKeepingInputs(ws) {
   syncPositionFields(ws);
 }
 // What to show inside the widget, and which words to use for the axes. Every switch and choice here keeps each
-// widget's input area where it is (refreshKeepingInputs).
-function showSection(p, ws) {
+// widget's input area where it is (refreshKeepingInputs). What shows is up front; where it sits and its font are under More.
+function showSection(p, more, ws) {
   const live = ws.filter(w => w.type !== "button" && w.type !== "label");
   if (!live.length) return;
   const upd = () => { refreshKeepingInputs(ws); syncSelectionClasses(); };
   const flag = key => new Proxy({}, { get: () => ws[0][key] !== false, set: (_, k, v) => { for (const w of ws) w[key] = v; return true; } });
   p = section(p, "Show", { key: "show", fam: "widget", icon: "show" });
+  const text = moreCard(more, "Names and Text", "text", "show");
   toggleRow(p, "Name", flag("showTitle"), "v", upd);
-  if (live.some(w => w.type !== "stick")) choiceRow(p, "Name Position", { get v() { return ws[0].titlePos || "c"; }, set v(x) { for (const w of ws) { if (x === "c") delete w.titlePos; else w.titlePos = x; } } }, "v",
+  if (live.some(w => w.type !== "stick")) choiceRow(text, "Name Position", { get v() { return ws[0].titlePos || "c"; }, set v(x) { for (const w of ws) { if (x === "c") delete w.titlePos; else w.titlePos = x; } } }, "v",
     [["c", "Centered", "Centered over the gauge (a half dial: inside its arc)."], ["above", "Above", "Centered above the gauge, close to it, as on a ship layout's plate."], ["top", "Top Left", "Above the gauge, at the left edge."],
       ["left", "Beside", "Left of the gauge, on one row, so stacked rows share one name edge and one gauge column."]], upd, { aria: "Name position" });
   const vals = flag("showValues"), place = placeValueRows(ws, live, upd);
   const paintPlace = () => { if (place) place.hidden = !vals.v; };
-  toggleRow(p, "Values", vals, "v", () => { paintPlace(); upd(); }, "The percentage readouts under the widget.");
-  if (place) { paintPlace(); p.append(place); }
+  toggleRow(p, "Values", vals, "v", () => { paintPlace(); upd(); });
+  if (place) { paintPlace(); text.append(place); }
   const labels = flag("showAxisLabels"), names = axisNameRows(ws, upd);
   names.hidden = !labels.v;
   toggleRow(p, "Axis labels", labels, "v", () => { names.hidden = !labels.v; upd(); });
   p.append(names);
+  p = text;
   // Text: one font and size for everything on the widget, or each piece of text on its own.
   p.append(el("h5", {}, "Text"));
   const split = { get v() { return secOpen("fonts-split", fontsDiffer(ws)); }, set v(x) { secState["fonts-split"] = x; persistSec(); } };
@@ -9099,12 +9200,12 @@ function showSection(p, ws) {
   show(); p.append(all, each);
 }
 // Where a stick's values sit: both under the gate, or each along its axis (w.valueLayout), with the up and down value
-// on the right or the left (w.valueSide). Nested under the Values switch; only when every live widget is a stick.
+// on the right or the left (w.valueSide). Shown while the Values switch is on; only when every live widget is a stick.
 // Switching keeps each gate where it was on screen: the box is rebuilt around its center as for the other Show
 // switches, then moved by however far the gate went, so the box grows or shifts around the gate.
 function placeValueRows(ws, live, upd) {
   const bars = live.every(w => w.type !== "pedals" && isBar(w) && !isDial(w));
-  const nest = el("div", { class: "nest" });
+  const nest = el("div", {});
   if (!bars && !live.every(w => w.type === "stick")) {
     // A dial or pedals: Inside (small, under the arc or under the rudder's center, so the box never grows) or the
     // standard place (a dial's middle, a readout row under pedals).
@@ -9181,13 +9282,12 @@ function fontRows(ws, part, upd) {
   return nest;
 }
 // Arrange: spacing and rows and columns for a group (Figma keeps Tidy Up with its align tools). One widget has
-// nothing to arrange, so it gets no section. Placing on the screen lives with Align in the panel's head.
-function arrangeSection(p) {
+// nothing to arrange, so it gets no section. Rows and Columns is the rarer half, so it is under More.
+function arrangeSection(p, more) {
   if (selected.size < 2) return;
   p = section(p, "Arrange", { key: "arrange", fam: "pos", icon: "arrange" });
   {
     const s = profile.settings;
-    p.append(el("h5", {}, "Spacing"));
     const gapIn = el("input", { type: "number", min: 0, max: 4000, step: 1, placeholder: "Auto", "aria-label": "Gap between widgets in pixels" });
     gapIn.value = s.spaceGap ?? "";
     gapIn.addEventListener("change", () => { s.spaceGap = gapIn.value === "" ? "" : Math.max(0, Math.round(+gapIn.value)); gapIn.value = s.spaceGap; save(); });
@@ -9196,11 +9296,11 @@ function arrangeSection(p) {
     p.append(el("div", { class: "wide-row" },
       el("button", { onclick: () => distribute(true, s.spaceGap) }, "Space Horizontally"),
       el("button", { onclick: () => distribute(false, s.spaceGap) }, "Space Vertically")));
-    p.append(el("h5", {}, "Rows and Columns"));
+    p = section(more, "Rows and Columns", { key: "rows", icon: "arrange" });
     const colsObj = { get v() { return String(s.gridCols || 0); }, set v(x) { s.gridCols = +x; } };
     choiceRow(p, "Columns", colsObj, "v", [["0", "Auto", "Keeps the rows your widgets already roughly sit in."], ...[1, 2, 3, 4, 5, 6].map(n => [String(n), String(n), `${n} per row, in reading order.`])], null, { aria: "Grid columns" });
     p.append(el("div", { class: "actions" }, el("button", { onclick: () => arrangeGrid(s.gridCols || 0, s.spaceGap), title: "Line the selected widgets up in rows and columns" }, "Arrange in Grid")));
-    p.append(el("div", { class: "hint small" }, "Uses the Gap above, or the grid size on Auto. For even cells, use Match Both first."));
+    p.append(el("div", { class: "hint small" }, "Uses the Gap in Arrange, or the grid size on Auto. For even cells, use Match Both first."));
   }
 }
 
@@ -9313,13 +9413,13 @@ function commonTheme(ws) {
   return [...FEATURED_THEMES, ...MFG_THEMES].find(t => t.id === id) || null;
 }
 // The picture behind the editor, as one line of status. Every control for it lives in one place, the toolbar's
-// Capture Cockpit and the ▾ beside it, so the panel only says what is showing and where to change it.
+// Capture Cockpit and the ▾ beside it (Make It Yours points there), so the panel only says what is showing.
 function backgroundStatus(p) {
   if (IN_GAME) return;   // In-Game is see-through over the game: there is no cockpit picture, and Capture Cockpit is hidden
   const sample = availableSamples.find(sm => refImage === SAMPLE_DIR + sm.file);
   const shipBg = SHIP_TEMPLATES.find(t => refImage === shipShot(t));
   const what = live ? "live from OBS (" + obsCfg.source + ")" : sample ? "the " + sample.label : shipBg ? "the " + shipLabel(shipBg) + " cockpit" : refImage ? "your capture" : "none";
-  p.append(el("div", { class: "hint small", id: "bg-status" }, `Cockpit background: ${what}. Capture Cockpit in the toolbar takes a new one; ▾ beside it has samples, Live View and Keep-Clear Zones.`));
+  p.append(el("div", { class: "hint small", id: "bg-status" }, `Cockpit background: ${what}.`));
   if (live && live.paused) p.append(el("div", { class: "hint warn" }, "Live is paused while OBS records or streams."));
   else if (live && live.waiting) p.append(el("div", { class: "hint warn" }, "Live is waiting for a picture from OBS. Is the game minimized?"));
 }
@@ -9355,6 +9455,7 @@ function renderHome(p) {
   if (cover) p.append(el("div", { class: "hint warn", id: "zone-warn" }, `${widgetsAre(cover)} covering a keep-clear zone. Drag ${cover > 1 ? "them" : "it"} off the amber boxes.`));
   if (!has || missing.length) p.append(check());
   devTimer = setInterval(() => { if (connectedPads().length !== pads.length) renderPanel(); }, 500);   // the lines above flip as devices wake
+  let textSizeAt = p;
   if (has) {
     nextSteps(p, unbound);
     backgroundStatus(p);
@@ -9362,10 +9463,11 @@ function renderHome(p) {
     dv.append(seen()); if (!missing.length) dv.append(check());
     const hw = section(p, "Add and Arrange", { key: "h-how", open: false });
     hw.append(el("div", { class: "hint" }, how), addRow(), el("div", { class: "actions" }, el("button", { class: "text", onclick: () => startTour() }, "Take the Tour")));
+    textSizeAt = hw;
   } else {
     backgroundStatus(p);
   }
-  p.append(el("div", { class: "hint small" }, "Text too small? Settings, the sliders at the right of the toolbar, has the editor text size."));
+  textSizeAt.append(el("div", { class: "hint small" }, "Text too small? Settings, the sliders at the right of the toolbar, has the editor text size."));
   if (!has) p.append(el("div", { class: "actions" }, el("button", { class: "danger subtle", onclick: resetAll, title: "Remove every widget and setting" }, "Reset All")));
 }
 
@@ -9383,11 +9485,12 @@ function nextSteps(p, unbound) {
   ];
   const done = steps.filter(st => st[2]).length;
   if (done === steps.length) return;
-  const b = section(p, "Make It Yours", { key: "h-next", open: true, summary: `${done} of ${steps.length}` });
+  // An unfinished setup comes first: until every widget is bound the list starts folded, so Bind Inputs is the one next step.
+  const b = section(p, "Make It Yours", { key: "h-next", open: !unbound, summary: `${done} of ${steps.length}` });
   const list = el("ul", { class: "steps" });
   for (const [name, why, ok, go] of steps) list.append(el("li", { class: ok ? "done" : "" },
     el("button", { type: "button", onclick: go, "aria-label": `${name}${ok ? ", done" : ""}. ${why}` },
-      el("span", { class: "tick", "aria-hidden": "true" }, ok ? "✓" : ""), el("span", { class: "what" }, el("b", {}, name), el("span", {}, why)))));
+      el("span", { class: "tick", "aria-hidden": "true" }, ok ? "✓" : ""), el("span", { class: "what" }, el("b", {}, name), ok ? null : el("span", {}, why)))));
   b.append(list);
 }
 
@@ -9687,7 +9790,7 @@ const TOUR = [
   { at: "#toolbar .tb-pair", title: "Capture Cockpit", body: "Puts a picture of your game behind the editor, so you can place widgets around this ship's radar and MFDs. The arrow beside it has a live view, sample cockpits and Draw Keep-Clear Zones, which warns you when a widget covers an MFD." },
   { at: "#profile-btn", title: "Profiles and Templates", body: "Keep one profile for each ship. New From Template starts a profile from a ready-made layout and leaves the ones you have alone." },
   { at: "#heat-btn", title: "Review", body: "After a session, Review paints where each stick and pedal spent its time and says if one leans to a side or lives at its stops. It counts from when the page opened." },
-  { at: "#panel .ptabs", title: "Layout, Style and Input", body: "Select a widget and the panel sorts its options into three tabs. Layout is where it sits and what it shows. Style is its colors, effects, and Tilt and Light. Input is the device it listens to.",
+  { at: "#panel .ptabs", title: "Layout, Style and Input", body: "Select a widget and the panel sorts its options into three tabs. Layout is where it sits and what it shows. Style is its colors, effects, and Tilt and Light. Input is the device it listens to. More, at the end of a tab, has what you change less often.",
     before: () => { showPanel(); const w = profile.widgets.find(o => o.type !== "label") || profile.widgets[0]; if (w && !(selected.size === 1 && selected.has(w.id))) setSelection([w.id]); } },
   { at: "#toolbar .switch", title: "Leave Edit Mode", body: IN_GAME ? "Press Ctrl+Alt+E or flip this switch when you're done, and the game has its mouse back. Ctrl+Alt+E brings the editor back." : `Press E or flip this switch when you're done. The overlay keeps running. To come back, ${window.obsstudio ? "right-click the source in OBS, choose Interact and press E" : "press E"}.`, before: () => { if (selected.size) setSelection([]); } }
 ];
@@ -10292,10 +10395,10 @@ function dimRows(p, ws, upd) {
     let row = null;
     const r = sliderRow(p, label, obj, "v", min, max, mode === "px" ? " px" : "%", () => {
       upd();
-      if (!overridden && row.classList.contains("overridden")) { row.classList.remove("overridden"); const n = row.querySelector(".fill-note"); if (n) n.remove(); }
+      if (!overridden && row.classList.contains("overridden")) { row.classList.remove("overridden"); const n = row.querySelector(".fill-note"); if (n) n.style.visibility = "hidden"; }
     });
     row = r.parentNode;
-    r.addEventListener("change", () => renderPanel());   // the Content tiles in Position and Size follow
+    r.addEventListener("change", () => renderPanel());   // the Content tiles in Box and Spacing follow
     if (overridden) {
       row.classList.add("overridden");
       row.append(el("div", { class: "hint small fill-note" }, "Fill sets this from the box's W and H. Drag it to override Fill and switch Content to Fit."));
@@ -10326,12 +10429,15 @@ function gridRows(p, ws, upd) {
   toggleRow(p, "Outer Border", flag("outline", true), "v", upd, "Off leaves the grid open at its edges.");
 }
 const dimsOfDefault = w => ({ ...(DIMS[w.type] || {}), ...(isBar(w) && w.orient === "h" ? DIMS_H : {}) });
-// Padding, corner radius, what to show, and the inner container sizes (same-type selections).
-function layoutSection(p, ws) {
+// What the widget is drawn as. One widget has its kind's own choice up front (a stick's Face, a bar's or rudder's
+// Display, a button's Shape, a label's Text); its marker, size and grid are under More. Several widgets, which may be of
+// different kinds, have all of it under More.
+function layoutSection(p, more, ws) {
   const w0 = ws[0], upd = () => { refreshKeepingCenters(ws); syncSelectionClasses(); };
-  const all = (get, set) => new Proxy({}, { get: (_, k) => get(w0, k), set: (_, k, v) => { for (const w of ws) set(w, k, v); return true; } });
   const slider = (label, obj, key, min, max, unit = " px", hint) => sliderRow(p, label, obj, key, min, max, unit, upd, { hint });
-  p = section(p, "Layout", { key: "layout", fam: "widget", icon: "layout" });
+  const kind = ws.every(w => w.type === w0.type) ? w0.type : "", dial = ws.every(isDial);
+  const rest = kind === "label" ? null : moreCard(more, { stick: "Marker, Size and Grid", pedals: dial ? "Dial Size" : "Rudder Size", button: "Button Size and Text", "": "Layout by Kind" }[kind] ?? (dial ? "Dial Size" : "Bar Size"), "detail", "layout");
+  p = ws.length > 1 ? rest || moreCard(more, "Text", "detail", "layout") : section(p, "Layout", { key: "layout", fam: "widget", icon: "layout" });
   // A setting that only some widget types have still shows in a mixed selection and applies to the widgets that
   // have it: select everything, set the grid to 2×2, and every stick takes it (AdobeWan, 2026-12-15).
   const some = (list, word) => list.length < ws.length ? p.append(el("div", { class: "hint small", "data-subset": word }, `Applies to the ${list.length === 1 ? "1 " + word : list.length + " " + word + "s"} in this selection.`)) : null;
@@ -10341,14 +10447,12 @@ function layoutSection(p, ws) {
     const face = new Proxy({}, { get: () => stickWs[0].face || "square", set: (_, k, v) => { for (const w of stickWs) w.face = v; return true; } });
     choiceRow(p, "Face", face, "v", [["square", "Square", "A square gate with a grid."], ["radar", "Radar", "A round radar disc with rings and rim ticks."],
       ["ticks", "Marks", "Four short marks at the edges and the dot, no grid: the Minimalist look."]], () => { upd(); renderPanel(); }, { aria: "Stick face" });
+    p = rest;
     const mark = new Proxy({}, { get: (_, k) => k === "v" ? (stickWs[0].dot ? "dot" : "cross") : stickWs[0].dot || 5,
       set: (_, k, v) => { for (const w of stickWs) { if (k === "v") { if (v === "dot") w.dot = w.dot || 5; else delete w.dot; } else w.dot = v; } return true; } });
     choiceRow(p, "Marker", mark, "v", [["cross", "Crosshair", "Dashed lines across the gate to the dot."], ["dot", "Dot", "A small dot with a soft ring, no lines: the ship layouts' marker."]], () => { upd(); renderPanel(); }, { aria: "Stick marker" });
     if (stickWs[0].dot) slider("Dot size", mark, "r", 2, 12, " px");
   }
-  slider("Padding", all(w => w.pad ?? PAD, (w, k, v) => { w.pad = v; }), "v", 0, 48);
-  slider("Corner radius", all(w => w.radius ?? RADIUS, (w, k, v) => { w.radius = v; }), "v", 0, 32);
-  slider("3D depth", all(w => w.depth || 0, (w, k, v) => { w.depth = v; }), "v", 0, 100, "%", ws.some(w => holoOf(w).on) ? "Off while Projector is on: a hologram has no bezel." : null);
   const barWs = ws.filter(w => isBar(w) || w.type === "pedals");
   if (barWs.length) {
     const def = w => w.orient === "c" && w.arc === "half" && isBar(w) ? "half" : w.orient || (w.type === "pedals" ? "h" : "v");
@@ -10366,14 +10470,18 @@ function layoutSection(p, ws) {
       ["square", "Rounded Square", "As tall as it is wide."], ["keycap", "Keycap", "Looks like a key on a keyboard, and sinks when pressed."]], upd, { aria: "Button/Key shape", wrap: true });
     some(btnWs, "button");
   }
-  if (ws.every(w => w.type === "button" || w.type === "label")) { p.append(el("h5", {}, "Text")); p.append(fontRows(ws, "title", upd)); }
+  if (rest) p = rest;
   if (ws.every(w => w.type === "button")) {
     pctRow(p, "Width scale", ws, w => w.scaleW || 1, (w, v) => { w.scaleW = v; }, 25, 400, upd);
     pctRow(p, "Height scale", ws, w => w.scaleH || 1, (w, v) => { w.scaleH = v; }, 25, 400, upd);
   }
+  if (ws.every(w => w.type === "button" || w.type === "label")) { if (rest) p.append(el("h5", {}, "Text")); p.append(fontRows(ws, "title", upd)); }
   if (ws.every(w => w.type === w0.type && FILL_TYPES.has(w.type))) dimRows(p, ws, upd);
   if (sticks) { gridRows(p, stickWs, upd); some(stickWs, "stick"); }   // last, so its heading groups only the grid
-  p.append(el("div", { class: "actions" }, el("button", { class: "subtle", onclick: () => {
+}
+function resetLayoutRow(p, ws) {
+  const upd = () => { refreshKeepingCenters(ws); syncSelectionClasses(); };
+  p.append(el("div", { class: "actions" }, el("button", { class: "subtle", title: "Back to the default box, size, grid, text and what shows", onclick: () => {
     const keys = ["pad", "radius", "depth", "dims", "grid", "rings", "outline", "cross", "showTitle", "showValues", "showAxisLabels", "scaleW", "scaleH", "orient", "boxW", "boxH", "fill", "fonts", "shape"];
     for (const w of ws) for (const k of keys) delete w[k];
     upd(); save(); renderPanel();
@@ -10559,6 +10667,20 @@ function pctRow(p, label, ws, get, set, MIN, MAX, upd) {
 }
 const sizeRow = (p, ws, upd) => pctRow(p, "Size", ws, w => w.size || 1, (w, v) => { w.size = v; }, 50, 250, upd);
 
+// The two styling tabs, the same for one widget and several: what pilots change most, then More.
+function layoutTab(p, ws) {
+  const kinds = new Set(ws.map(w => w.type)), kind = kinds.size === 1 ? ws[0].type : "";
+  const more = moreSection(el("div"), "layout", ws.length > 1 ? "Box, rows, layout, text" : kind === "label" ? "Box and spacing" : kind === "stick" ? "Box, grid, text" : "Box, size, text", ws);
+  positionSection(p, ws); arrangeSection(p, more);
+  boxSection(more, ws); layoutSection(p, more, ws); showSection(p, more, ws); resetLayoutRow(more, ws);
+  p.append(more.parentNode); more._sync();
+}
+function styleTab(p, ws) {
+  colorSection(themeSection(p, ws), ws);
+  const more = moreSection(p, "style", "Effects, border, tilt", ws);
+  effectsSection(more, ws); borderSection(more, ws); perspectiveSection(more, ws); projectorSection(more, ws); more._sync();
+}
+
 function renderWidgetPanel(p) {
   const w = selectedWidgets()[0]; if (!w) return;
   const names = { stick: "Stick", throttle: "Throttle", pedals: "Pedals", axis: "Single Axis", button: "Button/Key", label: "Label" };
@@ -10569,8 +10691,8 @@ function renderWidgetPanel(p) {
     el("button", { onclick: () => setSelection(mates), title: "Select every widget in this group" }, "Select Group"), resetShipBtn([w])) : null;
   const tab = panelHead(p, w.mouse ? "Mouse" : names[w.type] || w.type, "", el("div", {}, el("div", { class: "fields" }, fld("Name", textIn(w, "label", upd), null, true)), bindRow(w, seen), inGroup),
     w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]);
-  if (tab === "layout") { positionSection(p, [w]); arrangeSection(p); layoutSection(p, [w]); showSection(p, [w]); }
-  else if (tab === "style") { colorSection(themeSection(p, [w]), [w]); effectsSection(p, [w]); borderSection(p, [w]); perspectiveSection(p, [w]); projectorSection(p, [w]); }
+  if (tab === "layout") layoutTab(p, [w]);
+  else if (tab === "style") styleTab(p, [w]);
   else if (w.key) {
     const d = section(p, "Key", { key: "device", fam: "input", icon: "device", summary: keyLabel(w.key) });
     d.append(el("div", { class: "hint small" }, `Lights while ${keyLabel(w.key)} is held. In OBS, keys reach the overlay only while its Interact window has focus.`));
@@ -10615,8 +10737,7 @@ function renderMultiPanel(p) {
   const tab = panelHead(p, whole ? groupName(ws[0].group, ws.length) : ws.length + " widgets selected",
     whole ? "Drag any of them to move the group. Double-click a widget to edit just that one." : "Changes apply to all selected widgets. Shift+click a widget to add or remove it.",
     el("div", { class: "actions" }, whole ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), ["layout", "style"]);
-  if (tab === "layout") { positionSection(p, ws); arrangeSection(p); layoutSection(p, ws); showSection(p, ws); }
-  else { colorSection(themeSection(p, ws), ws); effectsSection(p, ws); borderSection(p, ws); perspectiveSection(p, ws); projectorSection(p, ws); }
+  if (tab === "layout") layoutTab(p, ws); else styleTab(p, ws);
   panelFoot(p, "Remove " + ws.length, "Remove " + ws.length + " widgets");
 }
 
