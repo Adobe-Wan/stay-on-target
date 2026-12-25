@@ -2,7 +2,7 @@
 // the label + bar inside the widget boxes"); sign, number and percent only, no axis letters. Sticks: up / down on the
 // gate's center line at the outer side, left / right at the bottom center (AdobeWan picked this on 2026-12-21). Roll:
 // small text under the arc. Throttle: under the bar's center mark, signed when centered. One Show Values switch for
-// every widget: the Theme window (V), first setup's Look and Feel step and the Ship Layouts Look step. Saved layouts
+// every widget: the Theme window (V), setup's Check Your Controls and the Ship Layouts Look step. Saved layouts
 // keep what they had. Ship Layouts in the Lite download (no screenshots) keep their tile size and show a layout map.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
@@ -95,7 +95,7 @@ test("turning values on puts them inside a quiet widget, so a saved tight layout
   expect(await size()).toEqual(was);
 });
 
-test("first setup's Look and Feel step has Show Values, on by default; turning it off hides every value", async ({ app, page }) => {
+test("setup's Check Your Controls has Show Values, on by default; turning it off hides every value", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   await page.evaluate(vid => {
     closeWelcome(); tipsSeen.tour = true; addPreset("hotas");
@@ -103,7 +103,6 @@ test("first setup's Look and Feel step has Show Values, on by default; turning i
     for (const w of profile.widgets) if (isUnbound(w) && !w.key) { w.match = vid; w.nth = 0; w.axes = w.type === "stick" ? { x: i++, y: i++ } : w.type === "throttle" ? { t: i++ } : { a: i++ }; }
     closeWizard(); layoutFork = true; save(); rebuildAll(); queueDone();
   }, VID);
-  await page.click('#wizard [data-fork="next"]');
   const box = page.locator("#wizard input[data-values-all]");
   await expect(box).toBeChecked();
   await expect(page.locator("#wizard .values-all label")).toContainText("Show Values");

@@ -28,7 +28,7 @@ test.describe("ship layout tiles", () => {
     await app.open({ query: "?edit" });
     await expect(page.locator("#welcome")).toHaveClass(/open/);
     // AdobeWan, 2026-12-17: one list of ships, in the Ships window. Since 2026-12-20 the welcome has no button for it:
-    // Look and Feel (after binding) and Ship Layouts in the toolbar open it.
+    // Pick Your Ship (after binding) and Ship Layouts in the toolbar open it.
     expect(await page.locator("#welcome-ships-go, #welcome-ships-title").count()).toBe(0);
     expect(await page.locator("#welcome [data-welcome-preset^=ship-], #welcome [data-ship-pick]").count()).toBe(0);
     await page.evaluate(() => { closeWelcome(); openShips(); });

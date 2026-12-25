@@ -28,23 +28,21 @@ async function helper(page, first = binds(), hello = { binds: true }) {
   l.send = m => l.ws.send(JSON.stringify(m));
   return l;
 }
-const use = async page => { await page.click("#welcome-binds-go"); await page.click("#confirm [data-confirm=yes]"); };
+// What is read is said beside the button, so the press is the yes (AdobeWan, 2026-12-24): no dialog follows it.
+const use = async page => { await page.click("#welcome-binds-go"); await expect(page.locator("#confirm")).not.toHaveClass(/open/); };
 const widgets = page => page.evaluate(() => Object.fromEntries(profile.widgets.map(w => [w.label, { match: w.match, nth: w.nth, axes: w.axes, inv: w.inv, center: w.center, game: w.game, type: w.type }])));
 const shows = (page, label, key) => page.evaluate(([label, key]) => { const w = profile.widgets.find(o => o.label === label); return Math.round(readAxis(padFor(w, connectedPads()), w, key) * 100); }, [label, key]);
 const set = async (app, slot, axes) => { await app.page.evaluate(([s, a]) => window.__fakeGP.set(s, { axes: a }), [slot, axes]); await app.frames(4); };
 const ready = async (app, page, opts = {}) => { await app.open({ devices: [LEFT, RIGHT, PEDALS], query: "?edit", ...opts }); };
 
-test("first run: one press fills all six jobs and opens Check Your Bindings, then Look and Feel", async ({ app, page }) => {
+test("first run: one press fills all six jobs and opens Check Your Controls, then Pick Your Ship", async ({ app, page }) => {
   const l = await helper(page);
   await ready(app, page);
   expect(l.opened, "nothing connects before the pilot says yes").toBe(0);
-  await page.click("#welcome-binds-go");
-  await expect(page.locator("#confirm-body")).toContainText("Nothing leaves your PC");
-  await page.click("#confirm [data-confirm=no]");
-  expect(l.opened).toBe(0);
+  for (const t of ["actionmaps.xml", "only which stick or pedal flies what", "Nothing leaves your PC", "never changed", "Settings \u203a Star Citizen Bindings"]) await expect(page.locator("#welcome-binds")).toContainText(t);
   await use(page);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
-  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 · Bind Your Inputs");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  await expect(page.locator("#wiz-body .setup-steps [aria-current]")).toHaveText("Check Your Controls");
   await expect(page.locator("#wiz-review small", { hasText: "from Star Citizen" })).toHaveCount(4);
   const w = await widgets(page);
   expect(w["Strafe"]).toMatchObject({ match: LEFT.id, axes: { x: 0, y: 1 }, inv: { x: false, y: true } });
@@ -54,7 +52,7 @@ test("first run: one press fills all six jobs and opens Check Your Bindings, the
   await set(app, 2, { 0: -1 });
   expect(await shows(page, "Throttle", "a"), "inverted in the game: the other end is forward").toBe(100);
   await page.click('#wizard [data-fork="next"]');
-  await expect(page.locator("#wiz-title")).toHaveText("How Should Your Overlay Look?");
+  await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
   expect(await page.evaluate(() => linkOn()), "Ship Detection stays off").toBe(false);
 });
 
@@ -75,7 +73,7 @@ test("a job the file can't give is the only one Bind Inputs asks for", async ({ 
   await use(page);
   await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 1 of 1 · Throttle");
   await page.click('#wiz-body button:has-text("I Don\'t Use This")');
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   expect(Object.keys(await widgets(page)).sort()).toEqual(["Pitch / Yaw", "Roll", "Strafe"]);
 });
 
@@ -83,7 +81,7 @@ test("yaw on the pedals and pitch on the stick become two widgets", async ({ app
   await helper(page, binds({ yaw: job("231d:011f", 3, 1) }));
   await ready(app, page);
   await use(page);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   const w = await widgets(page);
   expect(w["Yaw"]).toMatchObject({ type: "axis", match: PEDALS.id, axes: { a: 1 }, game: "yaw=231d:011f#0/1+" });
   expect(w["Pitch"]).toMatchObject({ type: "axis", match: RIGHT.id, axes: { a: 1 }, game: "pitch=3344:40c8#0/1+" });
@@ -98,7 +96,7 @@ test("identical sticks: one question tells them apart", async ({ app, page }) =>
   await set(app, 2, { 0: 1 });   // the pedals aren't one of the two
   await expect(page.locator("#wiz-title")).toHaveText("Move the Stick You Use for Pitch and Yaw");
   await set(app, 1, { 0: 1 });
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   const w = await widgets(page);
   expect([w["Pitch / Yaw"].nth, w["Strafe"].nth, w["Roll"].nth]).toEqual([1, 0, 0]);
   expect([await shows(page, "Pitch / Yaw", "x"), await shows(page, "Strafe", "x")]).toEqual([100, 0]);
@@ -108,11 +106,11 @@ test("a change in the game moves the widgets it bound, and never one bound by ha
   const l = await helper(page);
   await ready(app, page);
   await use(page);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   // Bind Roll by hand, to the right stick's twist.
   await page.locator("#wiz-review li", { hasText: "Roll" }).getByRole("button", { name: "Rebind" }).click();
   await app.play(h.throwAxis(1, 5, 5, 0, 1), 30);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   expect((await widgets(page))["Roll"]).toMatchObject({ match: RIGHT.id, axes: { a: 5 } });
   expect((await widgets(page))["Roll"].game).toBeUndefined();
   l.send(binds({ roll: job("3344:0201", 2, 3), fwd: job("3344:0201", 2, 6) }));
@@ -131,7 +129,7 @@ test("a job that goes to a button in the game leaves its widget as it was", asyn
   const l = await helper(page);
   await ready(app, page);
   await use(page);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   const before = await widgets(page);
   l.send(binds({ lr: null, roll: { d: "<b>", i: 1, a: 1 }, pitch: { ...JOBS.pitch, a: 99 } }));
   await page.waitForTimeout(200);
@@ -157,7 +155,7 @@ test("Link not running: it says so, waits, and goes on by itself when Link start
   await use(page);
   await expect(page.locator("#welcome-binds-status")).toContainText("Link isn't running");
   up = true;
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
 });
 
 test("no file, no joystick and an old Link each say what to do, and picking inputs still works", async ({ app, page }) => {
@@ -167,6 +165,7 @@ test("no file, no joystick and an old Link each say what to do, and picking inpu
   await expect(page.locator("#welcome-binds-status")).toContainText("wasn't found");
   l.send({ t: "binds", s: "ok", jobs: {} });
   await expect(page.locator("#welcome-binds-status")).toContainText("no joystick axis");
+  await page.click("#welcome-hand-go");
   await page.click('#welcome-presets [data-input="joystick"]');
   await page.click("#welcome-go");
   await expect(page.locator("#wiz-body .kicker")).toContainText("Bind Inputs · 1 of");
@@ -198,7 +197,8 @@ test("a returning pilot gets a new profile, keeps the old one, and can turn foll
   await page.evaluate(() => openWelcome("new"));
   await use(page);
   await page.click('#wizard [data-fork="next"]');
-  await page.click('#wiz-body [data-look="own"]');
+  await page.click("#ships [data-setup=own]");
+  await h.clickAction(page, "Edit My Layout");
   expect(await page.evaluate(() => [activeLayout().name, profile.layouts.list.length])).toEqual(["Star Citizen Bindings", 2]);
   await page.click('#toolbar [data-act="settings"]');
   await page.click("#panel .sec-t:has-text('Star Citizen Bindings')");
@@ -216,7 +216,7 @@ test("a ship layout keeps the bindings and goes on following the game", async ({
   const l = await helper(page);
   await ready(app, page);
   await use(page);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   await page.evaluate(() => { closeWizard(); addPreset("ship-aegis-gladius"); });
   expect(await page.evaluate(() => profile.widgets.filter(w => w.game).length)).toBe(4);
   l.send(binds({ fwd: job("3344:0201", 2, 6) }));
@@ -234,8 +234,7 @@ test("a pilot who already has a layout is offered it in the editor, and one pres
   await expect(bar).toBeVisible();
   expect(l.opened, "nothing connects before the pilot says yes").toBe(0);
   await bar.getByRole("button", { name: "Use My Star Citizen Bindings" }).click();
-  await page.click("#confirm [data-confirm=yes]");
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   await expect(page.locator("#wiz-review small", { hasText: "from Star Citizen" })).toHaveCount(4);
   await expect(bar).toBeHidden();
   expect(await page.evaluate(() => profile.layouts.list.length), "the old profile is still there").toBe(2);
@@ -255,8 +254,8 @@ test("the offer: Not Now ends it for good", async ({ app, page }) => {
 test("the offer says when Link isn't running; leaving the editor stops waiting, and it is offered again", async ({ app, page }) => {
   await page.routeWebSocket(BINDS, ws => ws.close());
   await ready(app, page, { profile: mine() });
+  await expect(page.locator("#binds-offer")).toContainText("Nothing leaves your PC");
   await page.click("#binds-offer [data-binds=yes]");
-  await page.click("#confirm [data-confirm=yes]");
   await expect(page.locator("#binds-offer-text")).toContainText("Link isn't running");
   await page.evaluate(() => setEditing(false));
   expect(await page.evaluate(() => [gb.want, gameCfg.on])).toEqual([false, false]);
@@ -270,46 +269,40 @@ test("the offer says when Link isn't running; leaving the editor stops waiting, 
 });
 
 // AdobeWan, 2026-12-22: "make the 'use star citizen bindings' more prominent, it should be the easiest way to do it."
-test("the welcome puts it first: above the kind of game, focused, the only filled button, and it answers the game", async ({ app, page }) => {
+test("the welcome puts it first: the kind of game is behind Set Up by Hand; focused, the only filled button, and it answers the game", async ({ app, page }) => {
   await helper(page);
   await ready(app, page, { storage: { "joi.game": "" } });
-  await expect(page.locator("#welcome-games")).toBeVisible();
+  await expect(page.locator("#welcome-games")).toBeHidden();
   const go = page.locator("#welcome-binds-go");
   await expect(go).toBeFocused();
   await expect(page.locator("#binds-offer"), "a first run has the welcome instead of the bar").toBeHidden();
   await expect(page.locator("#welcome button.primary:visible")).toHaveCount(1);
-  const [a, b] = [await go.boundingBox(), await page.locator("#welcome-games").boundingBox()];
-  expect(a.y + a.height).toBeLessThan(b.y);
   await use(page);
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   expect(await page.evaluate(() => gameType)).toBe("space");
 });
 
 // AdobeWan, 2026-12-23: "after I let it use my star citizen bindings it doesn't have me pick a look/feel or choose auto.
 // This is supposed to be a self guided, intuitive wizard". Only an empty profile went on to Step 2; a pilot with a layout
-// gets a new profile, and setup ended on Check Your Bindings.
+// gets a new profile, and setup ended on the check. Since 2026-12-24 the step after it is Pick Your Ship.
 async function offer(app, page, first = binds(), devices = [LEFT, RIGHT, PEDALS]) {
   const l = await helper(page, first);
   await app.open({ devices, profile: mine(), query: "?edit", storage: { "joi.tips": JSON.stringify({ tour: true, groups: true }) } });
+  await expect(page.locator("#binds-offer")).toContainText("Nothing leaves your PC");
   await page.click("#binds-offer [data-binds=yes]");
-  await page.click("#confirm [data-confirm=yes]");
   return l;
 }
-const toLook = async page => {
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
-  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 · Bind Your Inputs");
+const toShip = async page => {
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  await expect(page.locator("#wiz-body .setup-steps [aria-current]")).toHaveText("Check Your Controls");
   await page.click('#wizard [data-fork="next"]');
-  await expect(page.locator("#wiz-title")).toHaveText("How Should Your Overlay Look?");
-  await expect(page.locator("#wiz-body [data-look] b")).toHaveText(["Let Telemetry Pick My Ship", "Choose My Ship", "Arrange My Own"]);
+  await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
 };
 
-test("with a layout already: the bindings go on to Look and Feel, and Choose My Ship uses the same new profile", async ({ app, page }) => {
+test("with a layout already: the bindings go on to Pick Your Ship, which uses the same new profile", async ({ app, page }) => {
   await offer(app, page);
-  await toLook(page);
-  await page.click('#wiz-body [data-look="ship"]');
+  await toShip(page);
   await page.click('#ships-list [data-ship-pick="ship-drake-buccaneer"]');
-  await page.click("#ships [data-ships=next]");
-  await expect(page.locator("#ships-count")).toHaveText("Step 2 of 2");
   await page.click("#ships [data-ships=next]");
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
   expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().preset, profile.widgets.filter(w => w.game).length])).toEqual([2, "ship-drake-buccaneer", 4]);
@@ -321,27 +314,26 @@ test("with a layout already: Let Telemetry Pick sets up the ship, and that setup
   await offer(app, page);
   // An older profile of the pilot's, for the same ship.
   await page.evaluate(() => { const e = profile.layouts.list.find(o => o.id !== profile.layouts.active); e.preset = "ship-origin-m80"; });
-  await toLook(page);
-  await page.click('#wiz-body [data-look="follow"]');
-  await page.click("#confirm [data-confirm=yes]");
+  await toShip(page);
+  await page.click("#ships [data-setup=follow]");
   await expect.poll(() => !!ws).toBe(true);
   ws.send(JSON.stringify({ t: "status", s: "connected" }));
   ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
-  await expect(page.locator("#wiz-title")).toHaveText("Set Up for Your Origin M80");
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set in Your Origin M80");
   const at = () => page.evaluate(() => { const m80 = SHIP_TEMPLATES.find(t => t.id === "ship-origin-m80"); return [linkProfileFor(m80).id === activeLayout().id, profile.widgets.filter(w => w.game).length]; });
   expect(await at()).toEqual([true, 4]);
   // From another profile, the seat still finds the setup from the game, not the older one listed before it.
   expect(await page.evaluate(() => { const id = activeLayout().id, other = profile.layouts.list.find(o => o.id !== id); addPreset("ship-aegis-gladius"); profile.layouts.list.sort((a, b) => (b === other) - (a === other)); return linkProfileFor(SHIP_TEMPLATES.find(t => t.id === "ship-origin-m80")).id === id; })).toBe(true);
 });
 
-test("with a layout already: identical sticks and a job the file can't give still end on Look and Feel", async ({ app, page }) => {
+test("with a layout already: identical sticks and a job the file can't give still go on to Pick Your Ship", async ({ app, page }) => {
   const t = "3344:0201";
   await offer(app, page, binds({ pitch: job(t, 1, 1), yaw: job(t, 1, 0), fwd: null }), [LEFT, LEFT, PEDALS]);
   await expect(page.locator("#wiz-title")).toHaveText("Move the Stick You Use for Pitch and Yaw");
-  await expect(page.locator("#wiz-body .kicker")).toHaveText("Step 1 of 2 · Bind Your Inputs");
+  await expect(page.locator("#wiz-body .setup-steps [aria-current]")).toHaveText("Check Your Controls");
   await app.frames(4);   // the sticks at rest first
   await set(app, 1, { 0: 1 });
   await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 1 of 1 · Throttle");
   await page.click('#wiz-body button:has-text("I Don\'t Use This")');
-  await toLook(page);
+  await toShip(page);
 });

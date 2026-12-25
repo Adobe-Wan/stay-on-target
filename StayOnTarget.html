@@ -512,7 +512,7 @@ body.editing .widget.has-input.selected .inp-area { outline: 2px solid var(--vg-
    Editor text size, and every length is a token. Only the editor chrome lives here; the widgets on the stage keep
    their own --font, --mono and per-widget Color Theme, so nothing in this block changes what OBS shows. ---------- */
 html { font-size: 16px; }   /* set from JS: grows with the viewport so 4K stays readable */
-#ui, #welcome, #ships, #help, #wizard, #confirm, #save-copy, #obs-dlg, #enter-edit, #empty-edit, #coach, #toast, #preview-chip, .cpop {
+#ui, #welcome, #ships, #help, #wizard, #confirm, #save-copy, #obs-dlg, #enter-edit, #empty-edit, #toast, #preview-chip, .cpop {
   font-family: var(--vg-font-ui); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-1); }
 #ui { display: none; }
 body.editing #ui { display: block; }
@@ -605,7 +605,7 @@ input[type=search]::-webkit-search-cancel-button { -webkit-appearance: none; wid
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23c9d3df' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M4 4l8 8M12 4l-8 8'/%3E%3C/svg%3E") center / 0.75rem no-repeat; }
 /* Native dropdown lists: dark menu with light text. Without this, Windows draws the open list
    white while the options inherit our light text color, which is unreadable. */
-#ui, #wizard, #welcome, #ships, #help, #coach { color-scheme: dark; }
+#ui, #wizard, #welcome, #ships, #help { color-scheme: dark; }
 select { background-color: var(--vg-navy-800); }
 select option, select optgroup { background-color: var(--vg-navy-800); color: var(--vg-text-1); }
 select option:checked { background-color: var(--vg-navy-600); color: #ffffff; }
@@ -889,7 +889,6 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 /* First-run dialog */
 #welcome { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); }
 #welcome.open { display: flex; }
-/* One-time tips: a card beside the side panel pointing at it, never blocking the stage. */
 /* Toolbar: Theme with a dot of the layout's accent, Capture Cockpit with its options caret, the active profile's name,
    then the quiet buttons that are used least. */
 #toolbar button.quiet { border-color: transparent; padding-inline: var(--vg-space-2); color: var(--vg-text-2); }
@@ -960,16 +959,6 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #tour .card p { margin: 0 0 var(--vg-space-2); color: var(--vg-text-2); }
 #tour .foot { display: flex; align-items: center; gap: var(--vg-space-2); margin-top: var(--vg-space-3); }
 #tour .count { margin-right: auto; color: var(--vg-text-3); font: var(--vg-weight-regular) var(--vg-text-xs) / 1 var(--vg-font-data); }
-#coach { position: fixed; right: calc(var(--vg-size-panel-w) + 2rem); top: 5rem; z-index: 45; width: min(22rem, calc(100vw - 26rem)); padding: var(--vg-space-4) var(--vg-space-5); display: none; }
-body.panel-hidden #coach { right: var(--vg-space-6); }
-#coach.open { display: block; }
-
-#coach::after { content: ""; position: absolute; right: -0.4375rem; top: 1.625rem; width: 0.75rem; height: 0.75rem; background: var(--vg-surface-glass);
-  border-top: 1px solid var(--vg-line-default); border-right: 1px solid var(--vg-line-default); transform: rotate(45deg); }
-body.panel-hidden #coach::after { display: none; }
-#coach h2 { margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); font-weight: var(--vg-weight-semibold); }
-#coach p { margin: 0 0 var(--vg-space-2); color: var(--vg-text-2); }
-#coach .foot { display: flex; justify-content: flex-end; gap: var(--vg-space-2); margin-top: var(--vg-space-3); }
 #confirm, #obs-dlg { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); color-scheme: dark; }
 #confirm.open, #obs-dlg.open { display: flex; }
 #confirm .dialog, #obs-dlg .dialog { width: min(30rem, calc(100vw - 2rem)); padding: var(--vg-space-6); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
@@ -1011,6 +1000,7 @@ body.panel-hidden #coach::after { display: none; }
 #welcome .presets { grid-template-columns: repeat(3, 1fr); margin: 0 0 var(--vg-space-3); }
 /* A tile's name and its hardware icons share the first line, so the tiles stay short */
 #welcome #welcome-games { grid-template-columns: 1fr 1fr; }
+#welcome #welcome-games > button { grid-column: auto; }
 #welcome .presets.games button[aria-pressed=true] { border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
 #welcome .presets.games button:disabled { opacity: 0.6; cursor: default; }
 #welcome .presets.games button .soon { grid-column: 1 / -1; color: var(--vg-text-accent); font-size: var(--vg-text-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -1029,7 +1019,7 @@ body.panel-hidden #coach::after { display: none; }
 #welcome .presets.inputs button[aria-pressed=true] { border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); background: var(--vg-surface-ink-2); }
 #welcome .presets.inputs .cnt { position: absolute; top: var(--vg-space-2); right: var(--vg-space-2); display: flex; gap: var(--vg-space-1); }
 #welcome .presets.inputs .cnt button { display: block; min-width: var(--vg-space-8); min-height: var(--vg-space-8); padding: 0 var(--vg-space-2); text-align: center; }
-#welcome .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-2); flex-wrap: wrap; color: var(--vg-text-2); }
+#welcome .foot { display: flex; justify-content: flex-start; align-items: center; gap: var(--vg-space-2); flex-wrap: wrap; color: var(--vg-text-2); }
 #welcome .foot .btns { display: flex; gap: var(--vg-space-2); flex-wrap: wrap; }
 #welcome .foot .btns[hidden] { display: none; }
 .trow .lab { cursor: pointer; }
@@ -1056,8 +1046,7 @@ body.panel-hidden #coach::after { display: none; }
 .lockup { display: inline-flex; align-items: center; gap: var(--vg-space-2); }
 .lockup b { font-weight: var(--vg-weight-semibold); letter-spacing: 0.04em; color: var(--vg-text-1); }
 #welcome .head { position: relative; }
-#welcome .lockup { position: absolute; top: 0; right: 0; margin: 0; font-size: var(--vg-text-sm); }
-#welcome h2 { padding-right: 10rem; }
+#welcome .lockup { margin: 0 0 var(--vg-space-3); font-size: var(--vg-text-sm); }
 #help .lockup { font-size: var(--vg-text-sm); }
 #help .head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--vg-space-4); flex-wrap: wrap; }
 #help .head .lockup { margin: 0; }
@@ -1135,36 +1124,26 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .hud-dd { display: grid; grid-template-columns: 1fr 1fr; gap: var(--vg-space-2); margin: 0; }
 .hud-dd figure { margin: 0; display: grid; gap: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-2); }
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
-#welcome .wstep { margin: 0 0 var(--vg-space-3); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
-#welcome .wstep[hidden] { display: none; }
+/* Setup's four screens (AdobeWan's yes, 2026-12-24): one line that says where the pilot is, on each of them. */
+.setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--vg-space-2); list-style: none; margin: 0 0 var(--vg-space-4); padding: 0; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); color: var(--vg-text-3); }
+.setup-steps li { padding-top: var(--vg-space-1); border-top: 2px solid var(--vg-line-subtle); }
+.setup-steps li.done { color: var(--vg-text-2); border-color: var(--vg-status-ok); }
+.setup-steps [aria-current] { color: var(--vg-text-accent); border-color: var(--vg-accent-default); }
+#welcome-title:focus, #wiz-title:focus { outline: none; }   /* focus starts on the heading so a screen reader reads from the top; it is not a control */
 /* The easiest way in (AdobeWan, 2026-12-22: "more prominent, it should be the easiest way to do it"): first on the
    welcome, and the same card over the editor for a pilot who already has a layout. The one filled button of either. */
 .easy, #binds-offer.easy { border: 1px solid var(--vg-line-accent); box-shadow: inset 4px 0 0 var(--vg-accent-default); }
-#welcome .easy { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: var(--vg-space-6); padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-6); background: var(--vg-surface-ink-2); }
+#welcome .easy { display: grid; gap: var(--vg-space-4); margin: 0 0 var(--vg-space-4); padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-6); background: var(--vg-surface-ink-2); }
+#welcome-binds-go { width: 100%; }
 .easy h3 { font-family: var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-lg); line-height: var(--vg-leading-lg); font-weight: var(--vg-weight-semibold); color: var(--vg-text-1); }
 .easy p { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .easy .tagline { color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; }
-.easy button.primary { min-height: 48px; padding: 0 var(--vg-space-6); font-size: var(--vg-text-md); }
-#welcome-binds-status { grid-column: 1 / -1; color: var(--vg-text-accent); }
-#welcome-binds-status:not(:empty) { margin-top: var(--vg-space-2); }
-#welcome .or { display: flex; align-items: center; gap: var(--vg-space-3); margin: var(--vg-space-4) 0 var(--vg-space-3); color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
-#welcome .or::before, #welcome .or::after { content: ""; flex: 1; height: 1px; background: var(--vg-line-subtle); }
-@media (max-width: 800px) { #welcome .easy { grid-template-columns: 1fr; row-gap: var(--vg-space-3); } }
-#wizard .look-tiles { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-4) 0 0; }
-#wizard .lt-choose { margin: var(--vg-space-4) 0 0; font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
-#wizard .lt-choose + .look-tiles { margin-top: var(--vg-space-2); }
-/* AdobeWan, 2026-12-21: "make these look more clickable". Each tile is a raised card with a chevron, and it lights on hover and press. */
-#wizard .look-tile { position: relative; display: grid; gap: var(--vg-space-1); text-align: left; padding: var(--vg-space-3) var(--vg-space-12) var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-sm); white-space: normal; height: auto;
-  cursor: pointer; border-color: var(--vg-line-control); box-shadow: var(--vg-shadow-raised); transition: border-color 120ms, background-color 120ms, transform 120ms; }
-#wizard .look-tile::after { content: ""; position: absolute; right: var(--vg-space-4); top: 50%; width: 12px; height: 12px; margin-top: -8px; border: solid var(--vg-text-2); border-width: 2px 2px 0 0; transform: rotate(45deg); transition: border-color var(--vg-duration-fast), right var(--vg-duration-fast); }
-#wizard .look-tile:hover { border-color: var(--vg-line-accent); background: var(--vg-surface-ink-2); transform: translateY(-1px); }
-#wizard .look-tile:hover::after, #wizard .look-tile:focus-visible::after { border-color: var(--vg-text-accent); right: calc(var(--vg-space-4) - 4px); }
-#wizard .look-tile:active { transform: translateY(0); }
-#wizard .look-tile b { font-size: var(--vg-text-md); }
-#wizard .look-tile .lt-tag { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-accent); }
-#wizard .look-tile span { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-2); font-weight: normal; }
-#wizard .look-tile[data-look=follow] { border-color: var(--vg-line-accent); background: var(--vg-accent-soft); }
-#ships .head p#ships-auto { margin: var(--vg-space-2) 0 var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-3); }
+.easy button.primary { min-height: 3rem; padding: 0 var(--vg-space-6); font-size: var(--vg-text-md); }
+#welcome-binds-status { color: var(--vg-text-accent); }
+#welcome-binds-status:empty { display: none; }
+#welcome [hidden] { display: none; }
+#welcome .foot .main { margin-left: auto; }
+.easy small, .telemetry small { display: block; margin-top: var(--vg-space-1); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #wizard .follow-list { list-style: none; padding: 0; margin: var(--vg-space-4) 0 var(--vg-space-2); display: grid; gap: var(--vg-space-2); }
 #wizard .follow-list li { display: grid; grid-template-columns: 24px 1fr; gap: var(--vg-space-2); align-items: start; }
 #wizard .follow-list .fl-m { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--vg-line-default); color: var(--vg-text-2); }
@@ -1192,9 +1171,11 @@ body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
   color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 body.editing #ship-offer.open { display: flex; }
 /* The same bar, for a pilot who already has a layout and so never sees the welcome. A ship's offer goes first. */
-#binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-6);
+#binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-3) var(--vg-space-6);
   width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
-#binds-offer > div { flex: 1 1 100%; } #binds-offer [data-binds=no] { min-height: 48px; }
+#binds-offer .tagline { position: absolute; top: var(--vg-space-3); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
+#binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 40px; }
+#binds-offer p { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 body.editing #binds-offer.open { display: flex; }
 #welcome.open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }
 /* Which Ship Is This?: the closest matches as a short list of buttons, the rest on request */
@@ -1230,9 +1211,26 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 /* Setup wizard: walks through each device in the middle of the screen */
 #wizard { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); }
 #wizard.open { display: flex; }
-#wizard .dialog { position: relative; width: min(38rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: var(--vg-space-6) var(--vg-space-8); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
+#wizard .dialog { position: relative; display: flex; flex-direction: column; width: min(38rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: hidden; padding: var(--vg-space-6) var(--vg-space-8); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 #wizard .close { position: absolute; top: var(--vg-space-3); right: var(--vg-space-3); min-height: var(--vg-size-control-sm); padding: 0 var(--vg-space-2); color: var(--vg-text-2); }
 /* The kicker is the eyebrow: accent tick, caps label. */
+/* The buttons stay put and only what is above them scrolls, so the way on is on screen in OBS's Interact window too. */
+#wizard .wiz-mid { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 calc(-1 * var(--vg-space-8)); padding: 0 var(--vg-space-8); scrollbar-color: var(--vg-surface-ink-3) transparent; }
+#wizard .dialog > .actions { flex: none; }
+#wizard.wide .dialog { width: min(48rem, calc(100vw - 2rem)); }
+#wizard .dialog > .setup-steps { padding-right: var(--vg-space-8); }
+.wiz-auto { position: relative; margin: var(--vg-space-3) 0 0; padding-top: var(--vg-space-1); min-height: var(--vg-space-8); }
+.wiz-auto i { position: absolute; left: 0; top: 0; height: 2px; width: 0; background: var(--vg-accent-default); }
+.wiz-auto .tip { margin: var(--vg-space-1) 0 0; }
+.step-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
+.step-row .step { margin: 0; padding: var(--vg-space-2) var(--vg-space-3); }
+.set-pic svg { display: block; width: 100%; height: auto; max-height: clamp(8rem, calc(100vh - 28rem), 40vh); background: var(--vg-surface-ground); border: 1px solid var(--vg-line-default); }
+.set-next { display: grid; grid-template-columns: max-content 1fr; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; padding: var(--vg-space-3) var(--vg-space-4); border: 1px solid var(--vg-line-accent); box-shadow: inset 4px 0 0 var(--vg-accent-default); background: var(--vg-surface-ink-2); }
+.set-next b { color: var(--vg-text-accent); }
+#ships .telemetry { display: flex; align-items: center; gap: var(--vg-space-4); flex: none; padding: var(--vg-space-3) 0 var(--vg-space-4); border-top: 1px solid var(--vg-line-default); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+#ships .telemetry[hidden] { display: none; }
+#ships .telemetry > div { flex: 1; }
+#ships .telemetry button { flex: none; }
 #wizard .kicker { display: flex; align-items: center; gap: var(--vg-space-2); color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; font-weight: var(--vg-weight-semibold); }
 #wizard .kicker::before { content: ""; flex: none; width: 0.75rem; height: 0.125rem; border-radius: 1px; background: var(--vg-accent-default); }
 /* Step tracker: earlier steps are buttons you can jump back to. */
@@ -1295,9 +1293,12 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #wiz-check-return:empty { display: none; }
 #wiz-bstate.on { color: var(--vg-text-accent); }
 #wizard .review { list-style: none; margin: var(--vg-space-3) 0; padding: 0; display: grid; gap: var(--vg-space-2); }
-#wizard .review li { display: grid; grid-template-columns: 1fr max-content; gap: 0 var(--vg-space-3); align-items: center; padding: var(--vg-space-2) var(--vg-space-3); border: 1px solid var(--vg-line-default); border-radius: var(--vg-radius-sm); }
+#wizard .review li { display: grid; grid-template-columns: 1fr 6rem 5.5rem; gap: 0 var(--vg-space-3); align-items: center; padding: var(--vg-space-2) var(--vg-space-3); border: 1px solid var(--vg-line-default); border-radius: var(--vg-radius-sm); }
 #wizard .review li > b, #wizard .review li > small, #wizard .review li > .rv { grid-column: 1; }
-#wizard .review li > button { grid-column: 2; grid-row: 1 / span 4; }
+#wizard .review li > .tick { grid-column: 2; grid-row: 1 / span 4; font-size: var(--vg-text-sm); color: var(--vg-text-3); }
+#wizard .review li > .tick.ok { color: var(--vg-status-ok); }
+#wizard .review li > .tick.ok::before { content: "\2713"; margin-right: var(--vg-space-1); }
+#wizard .review li > button { grid-column: 3; grid-row: 1 / span 4; }
 #wizard .review li small { color: var(--vg-text-2); }
 #wizard .review li .rv { font: var(--vg-weight-medium) var(--vg-text-sm) / var(--vg-leading-sm) var(--vg-font-data); font-variant-numeric: tabular-nums; white-space: pre; min-height: var(--vg-leading-sm); }
 #wizard .review li.dup, #wizard .review li.unbound { border-color: var(--vg-status-warn); }
@@ -1391,13 +1392,13 @@ button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard 
    color, width and style (inherited, so hover, selection and focus colors follow, and a borderless control draws
    nothing). Without it the top and right edges stop short. */
 :where(button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li) { position: relative; }
-button:not(.theme-tile):not(.look-tile)::after, #panel .fld::after, .cpick::after, kbd::after, .link-chip::after, #wizard .wsteps > li > *::after, #wizard .added li::after {
+button:not(.theme-tile)::after, #panel .fld::after, .cpick::after, kbd::after, .link-chip::after, #wizard .wsteps > li > *::after, #wizard .added li::after {
   content: ""; position: absolute; top: -1px; left: calc(100% + 1px - var(--vg-cut-sm)); width: calc(var(--vg-cut-sm) * 1.4142); height: 0;
   border: 0; border-top-style: inherit; border-top-width: inherit; border-top-color: inherit; transform: rotate(45deg); transform-origin: 0 0; pointer-events: none; }
 /* Fields and menus keep square corners: a native field can't draw the line across a cut. */
 select, input[type=text], input[type=number], input[type=search] { clip-path: none; }
 /* Tiles that draw their own corner marks with ::before and ::after keep square corners too. */
-.theme-tile, .look-tile { clip-path: none; }
+.theme-tile { clip-path: none; }
 /* Ship tiles draw their maker's own border, which can reach past the tile: never clip it. */
 .ship-groups .sg button { clip-path: none; }
 /* A ring drawn outside a clipped control would be cut away, so selection rings on clipped controls sit inside the edge. */
@@ -1419,7 +1420,7 @@ input[type=search]::placeholder { font-family: var(--vg-font-label); font-weight
 #panel .p-head { background-color: var(--vg-surface-panel); background-position: top -1px right -1px; }
 #panel .p-foot { background-color: var(--vg-surface-panel); }
 /* Titles: condensed bold, a touch of tracking. */
-#panel h3, .dialog h2, .dialog h3, #welcome h1, #welcome h2, #wizard h2, #ships h2, #coach h2 { font-family: var(--vg-font-label); font-weight: var(--vg-weight-bold); letter-spacing: var(--vg-tracking-wide); }
+#panel h3, .dialog h2, .dialog h3, #welcome h1, #welcome h2, #wizard h2, #ships h2 { font-family: var(--vg-font-label); font-weight: var(--vg-weight-bold); letter-spacing: var(--vg-tracking-wide); }
 /* Caps labels: the section markers, field keys and kickers, in condensed semibold with the wide caps tracking. */
 #panel h4, .fam, #layers h3, #wizard .kicker, #panel .fld > .k, #panel h5 { font-family: var(--vg-font-label); font-weight: var(--vg-weight-semibold); letter-spacing: var(--vg-tracking-caps); }
 #panel h4, .fam, #layers h3, #wizard .kicker, #panel h5 { text-transform: var(--vg-case-label); }
@@ -1483,21 +1484,22 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <div class="dialog paper pinned">
     <div class="head">
       <p class="lockup" aria-hidden="true"><img class="mark" alt="" width="24" height="24" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAWfmNhQlgAABZ+anVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAFlhqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOjE4OGYxOThkLTI2ZmMtNGQxZS05YWRhLWUzNWMyNmUwZjM4ZQAAAAOTanVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAAuGp1bWIAAABEanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5pbmdyZWRpZW50LnYzAAAAABhjMnNo1eXI8nel6cTgsaXM1NKuEwAAAGxjYm9yo2lkYzpmb3JtYXRpaW1hZ2UvcG5namluc3RhbmNlSUR4LHhtcDppaWQ6NDlkMjE5YmYtNWI5OS00Mzk5LTkzNmUtZWEzNjY2ZmFmZjhmbHJlbGF0aW9uc2hpcGhwYXJlbnRPZgAAAeJqdW1iAAAAQWp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuYWN0aW9ucy52MgAAAAAYYzJzaNQOtAIaA8yKPTeqSTUSnDYAAAGZY2JvcqJnYWN0aW9uc4KiZmFjdGlvbmtjMnBhLm9wZW5lZGpwYXJhbWV0ZXJzoWtpbmdyZWRpZW50c4GiY3VybHgtc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5pbmdyZWRpZW50LnYzZGhhc2hYIH1T6bvfGDdRWuoR89s48yl8S/MwYJi1xRReqV7IVa5NpGZhY3Rpb254HWNvbS5hbnRocm9waWMuY2xhdWRlLnByb3ZpZGVkanBhcmFtZXRlcnOheB9jb20uYW50aHJvcGljLm9yaWdpbi1jb25maWRlbmNlZ3Vua25vd25rZGVzY3JpcHRpb254ZkNsYXVkZSBwcm92aWRlZCB0aGlzIGZpbGUgYXQgdGhlIHJlcXVlc3Qgb2YgYSB1c2VyIGFuZCBtYXkgaGF2ZSBjcmVhdGVkIG9yIG1vZGlmaWVkIHRoZSBmaWxlIGNvbnRlbnRzLm1zb2Z0d2FyZUFnZW50oWRuYW1lZkNsYXVkZXJhbGxBY3Rpb25zSW5jbHVkZWT1AAAAyGp1bWIAAABAanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5oYXNoLmRhdGEAAAAAGGMyc2hEGzxENzYXX+t7nvx4uroJAAAAgGNib3KlY2FsZ2ZzaGEyNTZjcGFkTQAAAAAAAAAAAAAAAABkaGFzaFgghaHgQWnNMaZYErna6Mhe3eriKXgU18Kr4Ef8s/x7vmNkbmFtZW5qdW1iZiBtYW5pZmVzdGpleGNsdXNpb25zgaJlc3RhcnQYIWZsZW5ndGgZFooAAAI+anVtYgAAACdqdW1kYzJjbAARABCAAACqADibcQNjMnBhLmNsYWltLnYyAAAAAg9jYm9ypWNhbGdmc2hhMjU2aXNpZ25hdHVyZXhNc2VsZiNqdW1iZj0vYzJwYS91cm46YzJwYToxODhmMTk4ZC0yNmZjLTRkMWUtOWFkYS1lMzVjMjZlMGYzOGUvYzJwYS5zaWduYXR1cmVqaW5zdGFuY2VJRHgseG1wOmlpZDoxNTFlNTAyZi1kODVkLTQ1YjktOTBkNy00OGJlYTc2MGJlNmZyY3JlYXRlZF9hc3NlcnRpb25zg6JjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggfVPpu98YN1Fa6hHz2zjzKXxL8zBgmLXFFF6pXshVrk2iY3VybHgqc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5hY3Rpb25zLnYyZGhhc2hYIIGm+Vr6j4r8DB92Elcq4CfBckSJL0P1T0cwtOAE4cIzomN1cmx4KXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaGFzaC5kYXRhZGhhc2hYILBumpz1UDM714pjvSF0hTDjInRoJbyTafnEKY2imOdAdGNsYWltX2dlbmVyYXRvcl9pbmZvo2RuYW1lb0FudGhyb3BpYyBGaWxlc2d2ZXJzaW9uZTEuMC4wa3NwZWNWZXJzaW9uZTIuNC4wAAAQOGp1bWIAAAAoanVtZGMyY3MAEQAQgAAAqgA4m3EDYzJwYS5zaWduYXR1cmUAAAAQCGNib3LShFkCEqIBJhghWQIKMIICBjCCAY2gAwIBAgIUQOWgCu7COdC+uIP6BkIFPWdVEwAwCgYIKoZIzj0EAwMwSTEXMBUGA1UEChMOQW50aHJvcGljLCBQQkMxLjAsBgNVBAMTJUFudGhyb3BpYyBDb250ZW50IENyZWRlbnRpYWxzIFJvb3QgQ0EwHhcNMjYwODA3MTg0MzU2WhcNMjgwODA2MTk0MzU2WjBEMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEpMCcGA1UEAxMgQW50aHJvcGljIENsYXVkZSBDb250ZW50IFNpZ25pbmcwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASYegpry1AYBRTVNL1CpTlbROnY3dey+UrsF9C3phYrATN3ZHf93Mo8RQN0KOUuOn19P4oWNFWe5n2/She9N7eTo1gwVjAOBgNVHQ8BAf8EBAMCB4AwFQYDVR0lBA4wDAYKKwYBBAGD6F4CATAMBgNVHRMBAf8EAjAAMB8GA1UdIwQYMBaAFM5R4gSBTmRbI/jjxM+aPpzB11zCMAoGCCqGSM49BAMDA2cAMGQCMDFzHRSeAXrSy1WOzkbhPZ6Km2wGTmZ/2gK18k8BQGXyqz88Rdrz6CTX9flAnYNVxgIwcF9c3fVhqmJKpi+UhasNUMko69cyX6STPfta3Q8EjyzDjzoyrol46FP6VFHhvUcJoWNwYWRZDZ4AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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"><b>Stay On Target</b><span class="build" data-build></span></p>
-      <h2 id="welcome-title">Welcome to Stay On Target</h2>
-      <p class="lead" id="welcome-lead">This is Stay On Target for OBS. Show your sticks, throttle and pedals on stream, then watch your replays to see what your hands and feet were doing.</p>
+      <ol class="setup-steps" data-setup-step="1"></ol>
+      <h2 id="welcome-title" tabindex="-1">See Your Hands Fly</h2>
+      <p class="lead" id="welcome-lead"></p>
       <p class="lead where" id="welcome-where" hidden>You're previewing in a browser. When the layout is ready, add <code>StayOnTarget.html</code> to OBS as a Browser source; it is transparent there.</p>
     </div>
     <div class="mid" id="welcome-mid">
-      <p class="wstep" id="welcome-step">Step 1 of 2 &middot; Bind Your Inputs</p>
       <section id="welcome-binds" class="easy" aria-labelledby="welcome-binds-title">
         <div><p class="tagline">Easiest</p>
-          <h3 id="welcome-binds-title">Fly Star Citizen? Skip the Binding</h3>
+          <h3 id="welcome-binds-title">Fly Star Citizen? Skip the Questions</h3>
           <p>Pitch, yaw, roll, strafe and throttle come straight from the game.</p>
-          <p class="obs-only">First run <b>StayOnTarget-Link.exe</b>, in the Stay On Target Link folder.</p></div>
-        <button type="button" class="primary" id="welcome-binds-go">Use My Star Citizen Bindings</button>
+          <p class="obs-only">First run <b>StayOnTarget-Link.exe</b>, in the Stay On Target Link folder.</p>
+          <small data-game-reads id="welcome-binds-reads"></small></div>
+        <button type="button" class="primary" id="welcome-binds-go" aria-describedby="welcome-binds-reads">Use My Star Citizen Bindings</button>
         <p id="welcome-binds-status" role="status"></p>
       </section>
-      <p class="or" id="welcome-or"><span>Or bind your inputs yourself</span></p>
+      <div id="welcome-hand" hidden>
       <div id="welcome-game">
         <h3 class="wq" id="welcome-game-title">What kind of game are you showing?</h3>
         <div class="presets games" id="welcome-games" role="group" aria-labelledby="welcome-game-title"></div>
@@ -1506,24 +1508,28 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       <div id="welcome-hw" hidden>
       <h3 class="wq" id="welcome-hw-title">Select the flight inputs that you use</h3>
       <div class="presets inputs" id="welcome-presets" role="group" aria-labelledby="welcome-hw-title"></div>
-      <div class="go-row"><p class="wsub" id="welcome-hw-sub"><span id="welcome-sum" aria-live="polite"></span> <span id="welcome-game-picked" hidden><span id="welcome-game-now"></span> <button type="button" class="text" id="welcome-game-change" title="Pick another kind of game">Change</button></span></p>
-        <button type="button" id="welcome-go" disabled>Set Up These Inputs</button></div>
+      <p class="wsub" id="welcome-hw-sub"><span id="welcome-sum" aria-live="polite"></span> <span id="welcome-game-picked" hidden><span id="welcome-game-now"></span> <button type="button" class="text" id="welcome-game-change" title="Pick another kind of game">Change</button></span></p>
+      </div>
       </div>
     </div>
     <div class="foot">
-      <span><span id="welcome-import-q">Already have a setup?</span> <button class="text" data-welcome="import">Import a Profile</button></span>
-      <span class="btns" id="welcome-btns-first"><button data-welcome="close">Explore on My Own</button><button data-welcome="device">Add Devices One by One</button></span>
-      <span class="btns" id="welcome-btns-new" hidden><button data-welcome="close">Cancel</button><button data-welcome="blank">Blank Profile</button></span>
+      <button type="button" data-welcome="start" id="welcome-back" hidden>Back</button>
+      <button type="button" data-welcome="hand" id="welcome-hand-go">Set Up by Hand</button>
+      <span class="btns"><button class="text" data-welcome="import">Import a Profile</button></span>
+      <span class="btns" id="welcome-btns-first"><button class="text" data-welcome="close">Explore on My Own</button><button class="text" data-welcome="device">Add Devices One by One</button></span>
+      <span class="btns" id="welcome-btns-new" hidden><button class="text" data-welcome="close">Cancel</button><button class="text" data-welcome="blank">Blank Profile</button></span>
+      <button type="button" class="primary main" id="welcome-go" disabled hidden>Set Up These Inputs</button>
     </div>
   </div>
 </div>
 <svg id="ship-rings" aria-hidden="true" focusable="false"><defs><filter id="ring-sel" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="foc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-sel-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMorphology in="a" operator="dilate" radius="4" result="d1"/><feFlood class="foc" result="c1"/><feComposite in="c1" in2="d1" operator="in" result="k1"/><feComposite in="k1" in2="a" operator="out" result="r1"/><feMerge><feMergeNode in="r1"/><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
 <div id="ships" role="dialog" aria-modal="true" aria-labelledby="ships-title">
   <div class="dialog paper pinned">
-    <div class="head"><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p><p class="hint small" id="ships-auto" hidden></p>
+    <div class="head"><ol class="setup-steps" data-setup-step="3" id="ships-steps" hidden></ol><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p><p class="hint small" id="ships-auto" hidden></p>
       <input type="search" id="ships-find" placeholder="Find a ship or maker" aria-label="Find a ship or maker" autocomplete="off"></div>
     <div class="mid" id="ships-mid"><div class="ship-groups" id="ships-list" role="group" aria-labelledby="ships-title"></div><div id="ships-step"></div></div>
-    <div class="foot"><span id="ships-count" role="status"></span><span class="btns"><button type="button" data-ships="close">Cancel</button><button type="button" data-ships="back" hidden>Back</button><button type="button" class="primary" data-ships="next" hidden>Next</button></span></div>
+    <div class="telemetry" id="ships-setup" hidden><div><b>Or let the game say which ship it is</b><small id="ships-follow-reads"></small></div><button type="button" data-setup="follow" aria-describedby="ships-follow-reads">Let Telemetry Pick My Ship</button></div>
+    <div class="foot"><span id="ships-count" role="status"></span><span class="btns"><button type="button" data-setup="own" hidden>Arrange My Own</button><button type="button" data-setup="back" hidden>Back</button><button type="button" data-ships="close">Cancel</button><button type="button" data-ships="back" hidden>Back</button><button type="button" class="primary" data-ships="next" hidden>Next</button></span></div>
   </div>
 </div>
 <div id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
@@ -1579,12 +1585,6 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     </div>
   </div>
 </div>
-<div id="coach" class="paper" role="dialog" aria-labelledby="coach-title">
-  <h2 id="coach-title">Edit Widgets Together</h2>
-  <p>Drag a box around several widgets, or Shift+click them, and the side panel edits all of them at once.</p>
-  <p>Use it to match sizes, line them up in rows and columns, or give the whole set one color theme and Tilt and Light.</p>
-  <div class="foot"><button data-coach="ok">Got It</button><button class="primary" data-coach="show">Show Me</button></div>
-</div>
 <div id="tour" role="dialog" aria-modal="true" aria-labelledby="tour-title"><div class="spot"></div>
   <div class="card paper"><h2 id="tour-title"></h2><p id="tour-body"></p>
     <div class="foot"><span class="count" id="tour-count"></span><button data-tour="skip">Skip</button><button data-tour="back">Back</button><button class="primary" data-tour="next">Next</button></div></div>
@@ -1598,7 +1598,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 </div>
 <div id="link-note" class="paper" role="status" hidden></div>
 <div id="ship-offer" class="paper" role="status"><span id="ship-offer-text"></span><button class="primary" data-offer="load" hidden>Load Layout</button><button class="primary" data-offer="choose">Choose Ship</button><button data-offer="no">Not Now</button></div>
-<div id="binds-offer" class="paper easy" role="region" aria-labelledby="binds-offer-title"><div><p class="tagline">Easiest</p><h3 id="binds-offer-title">Fly Star Citizen? Skip the Binding</h3><p id="binds-offer-text" role="status"></p></div><button type="button" class="primary" data-binds="yes">Use My Star Citizen Bindings</button><button type="button" data-binds="no">Not Now</button></div>
+<div id="binds-offer" class="paper easy" role="region" aria-labelledby="binds-offer-title"><div><p class="tagline">Easiest</p><h3 id="binds-offer-title">Fly Star Citizen? Skip the Questions</h3><p id="binds-offer-text" role="status"></p></div><button type="button" class="primary" data-binds="yes">Use My Star Citizen Bindings</button><button type="button" data-binds="no">Not Now</button></div>
 <div id="save-copy" role="dialog" aria-modal="true" aria-labelledby="save-copy-title" aria-describedby="save-copy-steps">
   <div class="dialog paper">
     <h2 id="save-copy-title"></h2>
@@ -1649,7 +1649,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <div class="foot"><button data-obs="cancel">Cancel</button><button class="primary" id="obs-go">Connect</button></div>
   </div>
 </div>
-<div id="wizard" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><div class="dialog paper" id="wiz-body"></div></div>
+<div id="wizard" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><p class="sr-only" id="wiz-say" role="status"></p><div class="dialog paper" id="wiz-body"></div></div>
 
 <div id="ui">
   <div id="toolbar" class="paper">
@@ -2693,7 +2693,7 @@ async function deleteLayout(id) {
 // press-it steps, since only the pilot's own devices can say which axis is which.
 // A group is one widget, keys / buttons on a grid of [col, row] cells, or a few widgets stacked and centered (no
 // cells, like Roll over the rudder between two sticks); groups sit side by side, bottom-aligned, PLACE_GAP apart.
-// job: what the key does in Star Citizen with its default keybindings, shown in Check Your Bindings beside the key.
+// job: what the key does in Star Citizen with its default keybindings, shown in Check Your Controls beside the key.
 const PRESET_KEY = (code, label, col, row, job) => ({ w: { type: "button", label, key: code, button: 0, shape: "keycap", ...(job ? { job } : {}) }, at: [col, row] });
 const PRESET_HAT = (label, col, row) => ({ w: { type: "button", label, button: 0, shape: "circle" }, at: [col, row] });
 // New sticks show their values along the axes (up / down on the right, left / right underneath), as plain percents
@@ -2835,7 +2835,7 @@ function withPedals(pr) {
 //   Throttle: the throttle; without one, the W / S keys, or a bar for whichever control the pilot shows.
 //   Roll: a dial for whichever control the pilot shows; on a keyboard alone, Q / E.
 const INPUT_KINDS = [
-  { id: "joystick", name: "Joystick", hint: "One or two. Two make a HOSAS.", icon: '<circle cx="12" cy="6" r="3"/><path d="M12 9v8M6 20h12M9 17h6"/>' },
+  { id: "joystick", name: "Joystick", hint: "One or two. Two sticks are often called a HOSAS.", icon: '<circle cx="12" cy="6" r="3"/><path d="M12 9v8M6 20h12M9 17h6"/>' },
   { id: "throttle", name: "Throttle", hint: "A throttle unit or lever.", icon: '<rect x="8.5" y="3" width="7" height="5" rx="1.5"/><path d="M12 8v9M6 20h12M9 17h6"/>' },
   { id: "pedals", name: "Pedals", hint: "You say what they do when you bind them.", icon: '<path d="M4 20l2-13h4l-1 13zM15 20l-1-13h4l2 13z"/>' },
   { id: "keyboard", name: "Keyboard", hint: "W A S D, Q E, Space and Ctrl. Rebind any key.", icon: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14h8"/>' },
@@ -2910,6 +2910,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   let pr = typeof id === "object" ? id : [...PRESETS, ...ALL_SHIP_TEMPLATES].find(o => o.id === id); if (!pr) return;
   if (pr.ship) return placeShip(pr, look, "new");
   closeWizard();
+  const before = JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }), histBefore = JSON.stringify(hist);   // Back on setup's screens puts this back
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
@@ -2920,10 +2921,11 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
     profile.widgets = pr.widgets.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) })); rebuildAll(); placeTemplate(profile.widgets);
     if (pr.reticle) alignToReticle(profile.widgets);
   } else layOutPresetGroups(pr);
-  // A setup (the inputs picked on the welcome, or read from Star Citizen) ends by asking how to lay it out, on a PC that
-  // already has a layout too (AdobeWan, 2026-12-23: "after I let it use my star citizen bindings it doesn't have me pick a
-  // look/feel or choose auto").
+  // A setup (the inputs picked on the welcome, or read from Star Citizen) goes on to Pick Your Ship and You're Set, on a PC
+  // that already has a layout too (AdobeWan, 2026-12-23: "after I let it use my star citizen bindings it doesn't have me
+  // pick a look/feel or choose auto").
   layoutFork = !pr.template && editing;
+  if (layoutFork) { setupOf = activeLayout().id; setupStart = { json: before, hist: histBefore, hand: !game, sel: game ? null : setupSel }; bindHeard.clear(); }
   if (game) { profile.widgets.slice().forEach(gameFill); rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
   if (!pr.template) stampSetup();
@@ -2931,7 +2933,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   const made = createdWords(kept, fromName) + (pr.zones ? `${kept ? " and" : " with"} ${pr.zones.length} keep-clear zones` : "");
   if (pr.hudOff) toast(`${made}. ${HUD_OFF_NOTE}`, 12000); else toast(made);
   if (profile.widgets.some(isUnbound)) startBinding();
-  else if (game) queueDone();   // nothing left to ask: Check Your Bindings
+  else if (game) queueDone();   // nothing left to ask: Check Your Controls
   // Nothing to move, but the keys are Star Citizen's defaults: show what each one does, with Rebind for any the pilot changed.
   else if (editing && profile.widgets.some(w => w.key && w.job)) openReview();
   else layoutFork = false;   // every binding came along from the profile before: no dialog, so no steps to finish
@@ -2991,7 +2993,7 @@ const PRESET_SUBTLE = { stick: { box: 72 }, throttle: { bw: 12, bh: 72, cd: 40 }
 // Only ships whose name was read from the game's own ship menu, or given by AdobeWan (Sabre Raven EX, Perseus), are here.
 // The home screen's Ship Layouts take the place of the old Cockpit Layouts (AdobeWan, 2026-12-17: "Start with a ship
 // layout"). Its button opens the one Ships window, the same list as Ship Layouts on the toolbar (S).
-const SHIPS_MINE = "Pick your ship. Your bound widgets move into its layout, in its maker's colors; nothing needs binding again.";
+const SHIPS_MINE = "Your widgets move around that cockpit's screens, in its maker's colors, and keep your controls. You can change this any time.";
 const SHIPS_HINT = "Star Citizen cockpits, by maker. Each places its widgets around that ship's own screens, in its maker's colors and border. Display Style, on the left, switches between Instrument Panel, Projection and Minimalist.";
 // The formation (AdobeWan, 2026-12-15): a tight group read top to bottom: the Roll arc centered, the Strafe and
 // Pitch / Yaw sticks side by side, the Throttle bar centered under them, FORM_GAP between the input areas (the arc,
@@ -3927,7 +3929,27 @@ function placePresetRow(pr) {
 // Bind Inputs: Bind for each widget still waiting for an input, one after another. Closing the dialog stops;
 // Skip leaves that one for later.
 let bindQueue = [], bindTotal = 0;
+// The way back: what each widget of this run was before its controls were taken, so Previous Step still reaches a
+// control after setup moved on to the next widget by itself (AdobeWan's yes, 2026-12-24).
+let bindBack = [];
+function bindMark() {
+  if (!wiz || !wiz.remap || bindQueue[0] !== wiz.remap || wiz.kind !== "device") return;
+  const { type, job, name, label, verb, axes, inv, center, dev, split, step, stage, remap } = wiz;
+  bindBack.push({ widgets: JSON.stringify(profile.widgets), made: activeLayout().made, queue: bindQueue.slice(), total: bindTotal,
+    wiz: { kind: "device", type, job, name, label, verb, remap, axes: { ...axes }, inv: { ...inv }, center: { ...(center || {}) }, dev, split, step, stage: stage === "check" ? "steps" : stage } });
+}
+function bindGoBack() {
+  const s = bindBack.pop(), e = activeLayout(); if (!s) return;
+  profile.widgets = JSON.parse(s.widgets); if (s.made) e.made = s.made; else delete e.made;
+  bindQueue = s.queue; bindTotal = s.total; bindHeard.delete(s.wiz.remap);
+  rebuildAll(); save(); setSelection([s.wiz.remap]);
+  wiz = { ...s.wiz, rest: knownRest };
+  const last = TYPES[wiz.type].steps.length;
+  if (wiz.step >= last) { wiz.step = last; wiz.stage = "steps"; wizBackStep(); } else renderWiz();
+}
 function startBinding() {
+  if (setupOf === activeLayout().id && setupUntouched()) layoutFork = true;   // setup was left early: Bind Inputs goes on with it, to the end
+  bindBack = [];
   // Pedals go first: what they do is asked, and a job they take (forward / back, roll) isn't asked for again.
   const todo = profile.widgets.filter(isUnbound);
   bindQueue = [...todo.filter(w => w.type === "pedals"), ...todo.filter(w => w.type !== "pedals")].map(w => w.id); bindTotal = bindQueue.length;
@@ -3942,15 +3964,16 @@ function nextBinding(rest) {
   if (rest) wiz.rest = rest;
   return true;
 }
-// closeWizard() ends a first setup's two-step flow (layoutFork). Moving from one widget to the next inside Bind Inputs
-// is not the end of it, so these keep the flag across the close: without that, a first setup with more than one
-// widget never reached Step 2, Look and Feel (found walking the first run, 2026-12-20).
-function keepFork(fn) { const fork = layoutFork; fn(); return fork; }
-function skipBinding() { const rest = wiz && wiz.rest; bindQueue.shift(); if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(); } }
+// closeWizard() ends a setup's screens (layoutFork). Moving from one widget to the next inside Bind Inputs
+// is not the end of it, so these keep the flag and the way back across the close: without that, a first setup with more than one
+// widget never reached the next screen (found walking the first run, 2026-12-20).
+function keepFork(fn) { const fork = layoutFork, back = bindBack; fn(); bindBack = back; return fork; }
+function skipBinding() { bindMark(); const rest = wiz && wiz.rest; bindQueue.shift(); if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(); } }
 // I Don't Use This: a setup names flight jobs (Up / Down, Roll...), and not every pilot flies every one on a control.
 // The widget leaves the layout (Ctrl+Z brings it back) and Bind Inputs goes on with the next one.
 function dropBinding() {
   const id = bindQueue[0], w = profile.widgets.find(o => o.id === id), rest = wiz && wiz.rest, plain = setupUntouched();
+  bindMark();
   if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
   const said = w ? `Removed ${w.label || "the widget"}. Ctrl+Z brings it back.` : "";
@@ -3960,7 +3983,7 @@ function dropBinding() {
 // The end of Bind Inputs: every binding in one list, live, to check before streaming (see the review stage).
 function queueDone(said = "") {
   const ws = profile.widgets.filter(w => AXIS_TYPES.has(w.type) || w.type === "button");
-  if (!editing || !ws.some(w => !isUnbound(w) && !w.key && !w.mouse)) {
+  if (!editing || !(layoutFork && ws.length) && !ws.some(w => !isUnbound(w) && !w.key && !w.mouse)) {
     const left = profile.widgets.filter(isUnbound).length;
     toast(said || (left ? `${widgetsAre(left)} still not bound. Bind Inputs on the home panel finishes ${left > 1 ? "them" : "it"}.` : "All inputs bound"));
     return;
@@ -4060,24 +4083,84 @@ function noteWizOpener() {
   const a = document.activeElement;
   wizBack = a && a.closest && a.closest("#fab-menu") ? $("#fab") : a;
 }
-// After the first setup's bindings (AdobeWan, 2026-12-18: "After you map your inputs, it should ask you if you want to
-// start laying them out, or start the visual layout from a ship layout"): Check Your Bindings ends on that question,
-// and Start From a Ship Layout opens the Ships wizard in "mine" mode, which moves the pilot's own bound widgets into
-// the ship's layout.
+// ---------- setup's four screens ----------
+// Start, Check Your Controls, Pick Your Ship, You're Set (AdobeWan's yes to the plan, 2026-12-24), the same in OBS and
+// In-Game, for a first setup and for every later one. Start is the welcome; Check Your Controls is Bind Inputs and its
+// list; Pick Your Ship is the Ships window, moving the pilot's own bound widgets into the ship's layout; You're Set says
+// what works and the one next thing. layoutFork: setup is on, so its screens follow one another.
+const SETUP_STEPS = ["Start", "Check Your Controls", "Pick Your Ship", "You're Set"];
 let layoutFork = false;
-function forkToShip() {
-  layoutFork = false; wiz = null; wizAdded = []; bindQueue = []; renderWiz(); wizBack = null;
-  openShips(); if (!$("#ships").classList.contains("open")) return;
-  shipsWiz.mine = true;
-  $("#ships-lead").textContent = SHIPS_MINE;
+let setupOf = null;      // the profile a setup is making, until You're Set: Bind Inputs carries a setup left early on to its end
+let setupStart = null;   // what was there before it, for Back to Start
+let setupSel = null;     // the inputs picked on Start, so Back finds them still picked
+const bindHeard = new Set();   // widgets whose control has been seen moving in this setup: green on Check Your Controls
+function setupSteps(n, ol = el("ol", {})) {
+  ol.className = "setup-steps"; ol.setAttribute("aria-label", "Setup");
+  ol.replaceChildren(...SETUP_STEPS.map((t, i) => el("li", { class: i + 1 < n ? "done" : "", ...(i + 1 === n ? { "aria-current": "step" } : {}) }, t, i + 1 < n ? el("span", { class: "sr-only" }, " (done)") : null)));
+  return ol;
 }
-// Let Telemetry Pick My Ship turns Ship Detection on through the same disclosure as Settings (Auto mode), then shows the setup
-// checklist, which ticks itself as Link and the game answer.
-async function lookFollow() {
+// Back to Start: the profile, and Undo, are as they were before this setup.
+function setupToStart() {
+  const s = setupStart; if (!s) return;
+  layoutFork = false; wiz = null; bindQueue = []; bindBack = []; setupOf = setupStart = null; renderWiz();
+  const was = JSON.parse(s.json); if (was.layouts.active !== profile.layouts.active) layoutFor = null;
+  Object.assign(profile, was); Object.assign(hist, JSON.parse(s.hist));
+  selected.clear(); panelMode = "home"; rebuildAll(); renderPanel(); syncUndoButtons();
+  const nothing = !profile.widgets.length && profile.layouts.list.length < 2;
+  profile.savedAt = Date.now(); persist();
+  if (nothing) { clearTimeout(saveTimer); saveTimer = null; try { localStorage.removeItem(STORE_KEY); } catch (e) {} }   // still a first run, if the page closes here
+  if (!profile.widgets.some(w => w.game)) { gameCfg.on = false; saveGameCfg(); gameDisconnect(); }
+  openWelcome(welcomeMode);
+  if (s.sel) inputSel = s.sel;
+  if (s.hand) showWelcomeHand(true);
+}
+function setupToShip() {
+  layoutFork = false; setupOf = null; wiz = null; wizAdded = []; bindQueue = []; renderWiz(); wizBack = null;
+  openShips(); if (!$("#ships").classList.contains("open")) return;
+  shipsWiz.mine = shipsWiz.setup = true;
+  $("#ships-lead").textContent = SHIPS_MINE; renderShips();
+}
+// What Pick Your Ship has beside the ships: telemetry, with what it reads said beside its button, and going without one.
+function syncShipsSetup() {
+  const on = !!shipsWiz.setup, next = $("#ships [data-ships=next]");
+  for (const e of [$("#ships-steps"), $("#ships-setup"), ...document.querySelectorAll("#ships .foot [data-setup]")]) e.hidden = !on;
+  $("#ships [data-ships=close]").hidden = on;
+  if (!on) return;
+  setupSteps(3, $("#ships-steps")); $("#ships-auto").hidden = true;
+  $("#ships-follow-reads").textContent = LINK_READS;
+  setShipsNext(next, "Place Layout");
+}
+// The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
+// start with; Display Style changes it in the editor.
+function setupPlace(pr, followed = false) {
+  closeShips(false);
+  if ($("#ships").contains(document.activeElement)) document.activeElement.blur();
+  placeShipLayout(pr, SHIP_LOOK_DEFAULT, "mine");
+  $("#toast").classList.remove("show");   // You're Set says it
+  setupDone(followed);
+}
+function setupDone(followed = false) {
+  layoutFork = false; setupOf = setupStart = null; bindQueue = []; bindBack = [];
+  setSelection([]);
+  wiz = { kind: "set", followed }; renderWiz();
+}
+// You're Set's main button: the overlay as viewers (or the pilot) will see it. In-Game this gives the game its mouse back.
+function setupFinish() { closeWizard(); setEditing(false); }
+$("#ships").addEventListener("click", e => {
+  const a = e.target.closest("[data-setup]")?.dataset.setup; if (!a) return;
+  if (a === "follow") return setupFollow();
+  closeShips(false);
+  if (a === "own") setupDone();
+  else { layoutFork = true; setupOf = activeLayout().id; openReview(); }
+});
+// Let Telemetry Pick My Ship turns Ship Detection on (Auto mode). What it reads is said beside the button, so there is no
+// second dialog; the next screen ticks itself as Link and the game answer.
+async function setupFollow() {
+  closeShips(false);
+  linkCfg.agreed = true;
   if (!linkOn()) await linkSetSource("telemetry");
-  if (!linkOn() || !wiz || wiz.kind !== "look") return;   // Cancel on the disclosure: stay on Look and Feel
   linkCfg.mode = "auto"; saveLink();
-  wiz = { kind: "follow" }; renderWiz();
+  layoutFork = true; wiz = { kind: "follow" }; renderWiz();
 }
 function syncFollow() {
   const list = $("#wiz-follow"); if (!list || !wiz || wiz.kind !== "follow") return;
@@ -4097,42 +4180,37 @@ function syncFollow() {
 }
 function followDetected(ship) {
   if (!wiz || wiz.kind !== "follow" || !ship) return;
-  layoutFork = false; wiz = { kind: "followed", ship: ship.id };
   link.offer = null; hideShipOffer();   // it is this profile's ship now: no "Load this layout?" bar after setup
-  placeShipLayout(ship, nextLook(), "mine");
-  $("#toast").classList.remove("show");   // the step says it
-  renderWiz();
+  setupPlace(ship, true);
 }
 function startDeviceWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "device", stage: "type" }; renderWiz(); }
 function startButtonWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "button", stage: "press" }; renderWiz(); }
 function closeWizard() {
-  const was = !!wiz, finished = wiz && wiz.kind === "done";
+  const was = !!wiz;
   layoutFork = false;
   const stopped = bindQueue.length > 0;
-  wiz = null; wizAdded = []; bindQueue = []; renderWiz();
-  if (stopped) setSelection([]);   // back to Setup, which has Bind Inputs on it
+  wiz = null; wizAdded = []; bindQueue = []; bindBack = []; renderWiz();
+  if (stopped) setSelection([]);   // back to the home panel, which has Bind Inputs on it
   if (was && editing) refocus(wizBack);
   if (was) wizBack = null;
-  if (finished && !maybeTour()) maybeTip("groups");
-  else if (was && !finished) setTimeout(maybeTour, 0);   // setup left early: the tour still greets the layout
+  if (was && stopped) { bindLeft = true; setTimeout(tellBindLeft, 0); }   // moving on to the next widget comes through here too: by then its dialog is open
 }
-// ---------- one-time tips ----------
-// Shown once per browser. "groups": after setup ends with two or more widgets, point at editing them together.
+// Bind Inputs closed with controls still to set up: say which, and point at the one way to go on. In-Game the editor can
+// close under the dialog (Ctrl+Alt+E), so then it waits for the editor to open again.
+let bindLeft = false;
+const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(isUnbound).map(w => w.job || w.label || TYPES[w.type]?.name || "Button/Key"))]; return ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0] || ""; };
+function tellBindLeft() {
+  if (!bindLeft || !editing) return;
+  bindLeft = false;
+  if (wiz || !profile.widgets.some(isUnbound) || ["#welcome", "#ships", "#help", "#confirm"].some(q => $(q).classList.contains("open"))) return;
+  showPanel(); setSelection([]);
+  pointTo("#home-bind", `Not set up yet: ${unboundNames()}. Bind Inputs, in the panel, goes on from there.`, false);   // the focus stays free, so P, E and the arrow keys work
+}
+// What the pilot has seen or tried, kept per browser.
 const TIPS_KEY = "joi.tips";
 let tipsSeen = {}; try { tipsSeen = JSON.parse(localStorage.getItem(TIPS_KEY) || "{}"); } catch (e) {} if (!isObj(tipsSeen)) tipsSeen = {};
-function maybeTip(id) {
-  // Never over the Ships window (AdobeWan, 2026-12-18: "the tutorial and the style selection are blocking each other").
-  if (tipsSeen[id] || !editing || $("#tour").classList.contains("open") || $("#ships").classList.contains("open")) return;
-  if (id === "groups" && profile.widgets.filter(w => w.type !== "label").length < 2) return;
-  $("#coach").classList.add("open");
-  setTimeout(() => $("#coach [data-coach=show]").focus(), 0);
-}
 // Things the pilot has tried, for the home panel's "Make It Yours" list. Kept with the tips, per browser.
 function did(id) { if (tipsSeen[id]) return; tipsSeen[id] = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {} }
-function closeTip(id) {
-  $("#coach").classList.remove("open");
-  tipsSeen[id] = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
-}
 function wizChooseType(t) {
   noteWizOpener(); closeFab(); closeWelcome();
   if (t === "button") return startButtonWizard();
@@ -4143,6 +4221,7 @@ function wizChooseType(t) {
 // Pedals: what they do in the game, asked before the first move (never assumed), so the move is asked in the
 // pilot's own flight words and the widget is named for it.
 function wizSetJob(k) {
+  bindMark();
   Object.assign(wiz, { job: k, stage: "steps", det: null });
   // During Bind Inputs, a single-axis widget still waiting for the same job (a Throttle bar when the pedals are the
   // throttle) would ask for the same control twice: it leaves the layout, and says so.
@@ -4169,9 +4248,11 @@ function startRemap(w) {
     : { kind: "device", type: w.type, name: w.label, label: w.label, stage: w.type === "pedals" && verb === "Bind" ? "job" : "steps", step: 0, axes: {}, inv: {}, remap: w.id, verb };
   renderWiz();
 }
+function wizCancel() { if (wiz && wiz.review) { wiz = null; openReview(); } else closeWizard(); }   // out of one Rebind, back to the list it came from
 function startRemapFromReview(w) { wiz = null; startRemap(w); wiz.review = true; renderWiz(); }
 function finishRemap() {
   const w = profile.widgets.find(o => o.id === wiz.remap), d = wiz.dev, key = wiz.key, plain = setupUntouched();
+  bindMark();
   if (w && (d || key)) {
     if (key) { delete w.match; delete w.nth; delete w.slot; } else Object.assign(w, { match: d.id, nth: d.nth, slot: d.pad.index });
     if (wiz.kind === "button") {
@@ -4190,13 +4271,15 @@ function finishRemap() {
     const now = boxOf(w);
     if (was.w && (now.w !== was.w || now.h !== was.h) && !reflowPreset()) regrowInPlace(w, was, now);
     if (wiz.split && !key) splitStick(w, wiz.split);
+    bindHeard.add(w.id); if (wiz.split && !key) bindHeard.add(profile.widgets[profile.widgets.indexOf(w) + 1].id);   // the pilot just moved them
     if (plain) stampSetup();
     save();
   }
   const queued = bindQueue[0] === wiz.remap ? bindQueue.slice(1) : null, rest = wiz.rest, review = wiz.review;
   const fork = keepFork(closeWizard);
+  bindLeft = false;
   if (queued) { bindQueue = queued; layoutFork = fork; if (nextBinding(rest)) return; if (w) queueDone(); return; }
-  if (review) { layoutFork = fork; return openReview(); }   // Rebind from Check Your Bindings goes back to it, still Step 1 of 2
+  if (review) { layoutFork = fork; return openReview(); }   // Rebind from Check Your Controls goes back to it, still in setup
   if (w) setSelection([w.id]);
   if (w && (d || key)) toast(`${w.label || "Widget"} now uses ${key ? "the " + keyLabel(key) + " key" : devName(d)}`);
 }
@@ -4213,6 +4296,7 @@ function wizAfterStep() {
 // first values are taken as its rest, not as movement. After the first step, an axis takes part only once it is
 // back at its rest, so what the last step left moving (a toe brake rolled while pushing the rudder) can't finish
 // this one.
+const CLEAN = 0.5;   // another axis that moved half as far as the one found, or more, makes it a question
 const DET = { ARM: 0.5, FRAMES: 3, GRACE_MS: 250, RATIO: 1.25, WAIT_MS: 1500, HAT: 1.01, END: 0.9, REST: 0.2, STILL: 0.04,
   STILL_MS: 150, PARK_MS: 1500, SETTLE_MS: 400, BTN_MS: 50, BTN_WIN_MS: 150, HINT_MS: 8000 };
 const detKey = d => d.pad.index + "|" + d.id;
@@ -4256,6 +4340,37 @@ function placeWiz() {
   Object.assign(d.style, { left: "", top: "", right: "", bottom: "" });
   host.classList.remove("placed");
 }
+// While a move is awaited: a control that can't be it, said by name, so the screen never claims that nothing moves while
+// something does. A control this widget took already, one on another device than the widget reads, a button or a hat.
+// Each is measured from its rest, and counts only once it has been near it (one still on its way back is no news).
+function wrongMove(pads, det, step) {
+  const now = performance.now(), used = Object.entries(wiz.axes), three = (o, k, on) => { o[k] = on ? (o[k] || 0) + 1 : 0; return o[k] === DET.FRAMES; };
+  const want = stepShort(step);
+  for (const d of pads) {
+    const k = detKey(d), o = (det.other = det.other || {})[k], v = Array.from(d.pad.axes);
+    if (!o || (o.blank && v.some(x => x))) { det.other[k] = { v, held: d.pad.buttons.map(b => b.pressed), near: [], n: {}, blank: v.every(x => x === 0) }; continue; }   // reads 0 until its first report
+    const elsewhere = wiz.dev && (wiz.anyDev ? sameDev(d, wiz.dev) : !sameDev(d, wiz.dev)), rest = wiz.rest[k] || o.v;
+    let moved = false;
+    v.forEach((x, i) => {
+      if (Math.abs(o.v[i]) > DET.HAT) { if (three(o.n, "h" + i, Math.abs(x) <= DET.HAT)) det.said = { at: now, text: `That was a hat on ${devName(d)}. ${want} needs a stick, twist, slider or pedal, moved all the way.` }; return; }
+      const far = Math.abs(x - (rest[i] ?? o.v[i]));
+      if (far >= DET.ARM / 2) moved = true;
+      if (far < DET.REST) o.near[i] = true;
+      const again = wiz.dev && sameDev(d, wiz.dev) && !wiz.anyDev && used.find(([, a]) => a === i);
+      if (!o.near[i] || !(elsewhere || again) || !three(o.n, "a" + i, far >= DET.ARM)) return;
+      det.said = { at: now, text: again ? `That was ${stepShort(TYPES[wiz.type].steps.find(s => s.key === again[0]))} again. ${want} is a different move: make the one shown.`
+        : wiz.anyDev ? `That was ${devName(d)}. Move the control on your other device.`
+        : `${devName(d)} moved, but this widget reads ${devName(wiz.dev)}. Make the ${want} move on ${devName(wiz.dev)}${wiz.type === "stick" ? ", or choose It's on Another Device" : ""}.` };
+    });
+    d.pad.buttons.forEach((b, i) => {
+      if (!b.pressed) { o.held[i] = false; o.n["b" + i] = 0; return; }
+      if (o.held[i] || moved || (b.value > 0 && b.value < 1)) return;   // a switch left on, a detent on the way of a real move, a trigger
+      if (three(o.n, "b" + i, true)) det.said = { at: now, text: `That was button ${i + 1} on ${devName(d)}. ${want} needs a stick, twist, slider or pedal, moved all the way.` };
+    });
+  }
+  return det.said && now - det.said.at < DET.HINT_MS ? det.said.text : "";
+}
+const say = text => { const p = $("#wiz-say"); if (p.textContent !== text) p.textContent = text; };   // for a screen reader: it stays put while the screens change
 function wizHint(text) {
   const h = $("#wiz-hint"); if (h && h.textContent !== text) h.textContent = text;
 }
@@ -4330,8 +4445,10 @@ function wizardTick(pads) {
   const demo = document.querySelector("#wiz-body .wiz-demo svg");
   if (demo) { const on = lead > 0.08; if (demo.classList.contains("live") !== on) demo.classList.toggle("live", on); if (on) demo.style.setProperty("--p", clamp(lead / 0.9, 0, 1).toFixed(2)); }
   if (!det.pick) {
+    const wrong = wrongMove(pads, det, step);
     if (!det.armedAt) {
-      if (wiz.dev && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
+      if (wrong && lead < DET.ARM / 2) wizHint(wrong);
+      else if (wiz.dev && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
       else wizHint(now - det.t0 < DET.HINT_MS ? "" : lead > 0.15 ? "Almost there. Move it all the way to the end."
         : wiz.dev && !wiz.anyDev && wiz.type === "stick" ? `Nothing is moving on ${devName(wiz.dev)} yet. If this move is on another device, choose It's on Another Device.`
         : "Nothing is moving yet. Move it all the way, or open Check Devices if it isn't listed.");
@@ -4348,7 +4465,7 @@ function wizardTick(pads) {
     const growing = c.some(o => o.ps.grew && (det.frame - o.ps.grew[o.i] <= 2 || now - o.ps.grewAt[o.i] < DET.STILL_MS));
     if (growing && Math.abs(c[0].e) < DET.END && now - det.armedAt < DET.WAIT_MS) return;
     if (c[1] && Math.abs(c[0].e) < DET.RATIO * Math.abs(c[1].e) && now - det.armedAt < DET.WAIT_MS) { wizHint("Two directions moved together. Make only the move shown."); return; }
-    det.pick = { ...c[0], at: now, last: null };
+    det.pick = { ...c[0], at: now, last: null, also: c[1] && Math.abs(c[1].e) >= CLEAN * Math.abs(c[0].e) ? c[1] : null };
   }
   const p = det.pick;
   let sign = Math.sign(p.e);
@@ -4362,9 +4479,11 @@ function wizardTick(pads) {
   // the Windows calibration the game uses) gets that rest as its 0%, so it doesn't sit at -29% on the overlay.
   const rest = p.ps.base[p.i], springy = !step.stays && step.key !== "bl" && step.key !== "br" && jobOf(wizWidget() || { type: wiz.type }, step.key, wiz.job) !== "fwd";
   const center = springy && rest != null && Math.abs(rest) >= 0.05 && Math.abs(rest) < DET.END ? rest : null;
-  wiz.found = { key: step.key, i: p.i, inv: sign !== step.dir, dev: p.ps.d, at: now, prev: null, jumps: [], seenLo: Infinity, seenHi: -Infinity,
+  wiz.found = { also: p.also && { dev: p.also.ps.d, i: p.also.i }, bases: Object.fromEntries(Object.entries(det.pads).filter(([, ps]) => ps.base).map(([k, ps]) => [k, ps.base.slice()])),
+    key: step.key, i: p.i, inv: sign !== step.dir, dev: p.ps.d, at: now, prev: null, jumps: [], seenLo: Infinity, seenHi: -Infinity,
     rest, center, springy, returned: !!step.stays, endRaw: (rest ?? 0) + p.e, settle: null };
-  // Nothing is bound on a guess: the dialog shows what it found, live, and the pilot says if it is right.
+  // Nothing is bound on a guess: the dialog shows what it found, live. A clean move goes on by itself after a pause, with
+  // Try Again there (AdobeWan's yes, 2026-12-24); anything in doubt waits for the pilot to say if it is right.
   // (The detection tests set __sotAutoConfirm to measure the detector alone; the check stage has its own tests.)
   if (window.__sotAutoConfirm) return useFound();
   wiz.stage = "check"; renderWiz();
@@ -4435,6 +4554,7 @@ function usePedalMerge() {
   const word = (PEDAL_NAMES[m.job].name || PEDAL_NAMES[m.job].word).toLowerCase(), barName = m.bar.label || "bar";
   const said = `Your pedals show ${word}, so the separate ${barName} widget was removed. Ctrl+Z brings it back.`;
   const gone = m.bar.id;
+  bindMark();
   profile.widgets = profile.widgets.filter(o => o.id !== gone); pruneGroups(profile.widgets); delete runtime[gone];
   if (m.binding === "pedals") {   // the pedals being bound carry on, with the bar's job
     wiz.job = m.job; bindQueue = bindQueue.filter(id => id !== gone); bindTotal = Math.max(1, bindTotal - 1);
@@ -4446,7 +4566,33 @@ function usePedalMerge() {
   bindQueue = bindQueue.filter(id => id !== gone); bindTotal = Math.max(0, bindTotal - 1);
   save(); rebuildAll(); saveStep();
   if (queued && nextBinding(rest)) return toast(said, 5000);
-  closeWizard(); queueDone(said);
+  layoutFork = keepFork(closeWizard); queueDone(said);
+}
+// In doubt, so the pilot is asked: something else moved in the same go, the control jumps by itself, it is on another
+// device than the widget reads, or another widget has it already.
+const foundDoubt = f => !!(f.also || f.noise || (wiz.dev && !sameDev(f.dev, wiz.dev)) || axisUsers(f.dev, f.i).length);
+// Going on by itself waits while the pilot is on the card: the pointer moved onto it since it appeared (one left lying
+// there, as after a click, doesn't count), or the keyboard is on one of its buttons.
+const AUTO_MS = 1600;
+let wizPtr = null;   // where the pointer was last seen
+addEventListener("pointermove", e => {
+  const f = wiz && wiz.stage === "check" && wiz.found, was = f && (f.ptr = f.ptr || wizPtr || { x: e.clientX, y: e.clientY });
+  wizPtr = { x: e.clientX, y: e.clientY };
+  if (!f) return;
+  if (Math.hypot(e.clientX - was.x, e.clientY - was.y) >= 4) f.woke = true;
+  f.over = !!f.woke && e.target.closest && !!e.target.closest("#wiz-card, #wizard .actions");
+}, true);
+document.documentElement.addEventListener("pointerleave", () => { if (wiz && wiz.found) wiz.found.over = false; });
+function autoTick(f, x, now) {
+  const note = $("#wiz-auto"), bar = $("#wiz-auto-bar"); if (!note) return false;
+  const a = document.activeElement, held = f.over || !!(a && a.closest && a.closest("#wizard button"));
+  // Moving it again to see the meter follow starts the pause over, so setup never leaves mid-move.
+  const moving = f.autoV != null && Math.abs(x - f.autoV) > 0.05; f.autoV = x;
+  if (!f.returned || held || moving || (f.springy && Math.abs(x - f.rest) > DET.REST)) f.autoAt = 0; else if (!f.autoAt) f.autoAt = now;
+  const t = !f.returned ? "" : held ? "Waiting while you look. Use This goes on." : "Going on by itself\u2026";
+  if (note.textContent !== t) note.textContent = t;
+  bar.style.width = f.autoAt ? Math.min(100, (now - f.autoAt) / AUTO_MS * 100) + "%" : "0";
+  return !!f.autoAt && now - f.autoAt >= AUTO_MS;
 }
 function useFound() {
   const f = wiz.found; if (!f) return;
@@ -4459,7 +4605,7 @@ function useFound() {
 function retryFound() { Object.assign(wiz, { found: null, det: null, stage: "steps" }); renderWiz(); }
 // Previous Step: forget the step before this one and ask for it again.
 function wizBackStep() {
-  if (!wiz || wiz.step <= 0) return;
+  if (!wiz || wiz.step <= 0) return bindGoBack();
   wiz.step--;
   const k = TYPES[wiz.type].steps[wiz.step].key;
   delete wiz.axes[k]; delete wiz.inv[k]; if (wiz.center) delete wiz.center[k];
@@ -4496,6 +4642,12 @@ function checkTick(pads, now) {
   // move ended). Where it settles is its true rest, measured now rather than guessed when the step opened: a
   // spring-centered axis that settles off the middle (AdobeWan's WarBRD Z at -0.29) gets that as its 0%.
   if (!f.returned) {
+    // Another axis that is well away from its rest while this one is still out moved in the same go: ask.
+    if (!f.also) for (const p of pads) {
+      const base = f.bases[detKey(p)]; if (!base) continue;
+      const i = p.pad.axes.findIndex((y, k) => !(k === f.i && sameDev(p, f.dev)) && base[k] != null && Math.abs(base[k]) <= DET.HAT && Math.abs(y) <= DET.HAT && Math.abs(y - base[k]) >= DET.ARM);
+      if (i >= 0) { f.also = { dev: p, i }; return renderWiz(); }
+    }
     if (!f.settle || Math.abs(x - f.settle.v) > 0.02) f.settle = { v: x, t: now };
     else if (now - f.settle.t >= CHECK.SETTLE_MS && Math.abs(x - f.endRaw) > 0.4) {
       f.returned = true; f.rest = x;
@@ -4514,10 +4666,12 @@ function checkTick(pads, now) {
   let flips = 0; for (let j = 1; j < f.jumps.length; j++) if (f.jumps[j].s !== f.jumps[j - 1].s) flips++;
   if (flips >= CHECK.FLIPS && !f.noisy) {
     f.noisy = true;
-    if (warn) warn.textContent = `This control is jumping between ${fmt(f.seenLo)} and ${fmt(f.seenHi)} by itself. It may be a loose sensor, a mode switch or a hat. Try Again with another control, or check it in Windows (Win+R, joy.cpl).`;
+    f.noise = `This control is jumping between ${fmt(f.seenLo)} and ${fmt(f.seenHi)} by itself. It may be a loose sensor, a mode switch or a hat. Try Again with another control, or check it in Windows (Win+R, joy.cpl).`;
+    return renderWiz();
   }
   if (val) { const t = fmt(v); if (val.textContent !== t) val.textContent = t; }
   if (bar) { const a = Math.round(Math.abs(v) * 50); bar.style.left = (v < 0 ? 50 - a : 50) + "%"; bar.style.width = a + "%"; bar.parentNode.setAttribute("aria-valuenow", Math.round(v * 100)); }
+  if (autoTick(f, x, now)) useFound();
 }
 // ---------- review every binding ----------
 // The end of Bind Inputs: each widget, what it reads, and its live value, so a wrong or shared binding shows before
@@ -4548,6 +4702,11 @@ function reviewTick(pads) {
     else if (w.type === "button") text = buttonOn(w, pad) ? "pressed" : "released";
     else { const names = readoutNames(w); text = Object.keys(w.axes || {}).map(k => (names[k] || k) + " " + fmt(readAxis(pad, w, k))).join("  "); }
     if (out.textContent !== text) out.textContent = text;
+    // Green once its control has been seen moving: a third of the way from where it was when the list opened.
+    if (bindHeard.has(w.id) || !pad && !w.key) continue;
+    const vs = w.key || w.type === "button" ? [text === "pressed" ? 1 : 0] : Object.keys(w.axes || {}).map(k => readAxis(pad, w, k));
+    const from = (wiz.from = wiz.from || {})[w.id] = wiz.from[w.id] || (w.key || w.type === "button" ? [0] : vs);
+    if (vs.some((v, i) => Math.abs(v - from[i]) >= 0.3)) { bindHeard.add(w.id); const t = row.querySelector(".tick"); if (t) { t.textContent = "Working"; t.classList.add("ok"); } }
   }
 }
 // A button held when the step opened (or a switch that stays on) counts only after a release. One that is held
@@ -6755,7 +6914,7 @@ function placeOnScreen(where) {
 let drag = null, marquee = null, sizing = null, baseDrag = null;
 document.addEventListener("pointerdown", e => {
   if (!editing || e.button !== 0) return;
-  if (e.target.closest("#ui, #welcome, #help, #wizard, #confirm, #save-copy, #enter-edit, #empty-edit, #coach, #tour")) return;
+  if (e.target.closest("#ui, #welcome, #help, #wizard, #confirm, #save-copy, #enter-edit, #empty-edit, #tour")) return;
   if (zoneDraw) { zoneDown(e); return; }
   // A projector base: drag it where you like. It moves with its widget's offset (holo.base.dx / dy), so presets,
   // undo and Project from One Base keep working. With several projector widgets selected, they all follow.
@@ -6987,7 +7146,7 @@ document.addEventListener("keydown", e => {
     moveWidgets(selectedWidgets(), dx, dy); save(); renderPanel();
   }
 });
-document.addEventListener("dblclick", e => { if (!editing && !e.target.closest("#ui, #welcome, #help, #wizard, #save-copy, #enter-edit, #empty-edit, #coach, #tour")) setEditing(true); });
+document.addEventListener("dblclick", e => { if (!editing && !e.target.closest("#ui, #welcome, #help, #wizard, #save-copy, #enter-edit, #empty-edit, #tour")) setEditing(true); });
 
 // ---------- edit mode ----------
 // The browser preview chip opens in full each time the editor closes, then folds to a pill (unless it is warning that
@@ -7008,7 +7167,6 @@ function resetTabStart() {
 function clearStage() {
   closeShips(false); endPick(); closeCtx(); closeColorPop();
   for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
-  $("#coach").classList.remove("open");   // a tip waits: it is not marked seen
   $("#toast").classList.remove("show");
 }
 function setEditing(on) {
@@ -7028,8 +7186,8 @@ function setEditing(on) {
   applyReference(); drawGrid();
   setSelection([]); placeResize();
   wake(); queueFab();
-  if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(false); }
-  else { fitToolbar(); setTimeout(maybeTour, 0); }
+  if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(); }
+  else { fitToolbar(); setTimeout(tellBindLeft, 0); }
   linkOnEdit(on);
   if (IN_GAME) inGameSay({ t: "edit", on });
   if (IN_GAME && leaving) inGameHint(true);
@@ -7704,15 +7862,15 @@ $("#enter-edit-btn").addEventListener("click", () => setEditing(true));
 let welcomeBack = null;
 // mode "first": the welcome a new pilot sees. Otherwise the same tiles as the template picker for a new profile.
 // In-Game runs the same page over the game, with no OBS: its welcome says so.
-const WELCOME_LEAD = IN_GAME ? "This is Stay On Target In-Game. Show your sticks, throttle and pedals over the game while you fly, with no OBS needed, then watch your replays to see what your hands and feet were doing."
-  : "This is Stay On Target for OBS. Show your sticks, throttle and pedals on stream, then watch your replays to see what your hands and feet were doing.";
+const WELCOME_LEAD = IN_GAME ? "Stay On Target In-Game shows your sticks, throttle and pedals live on your own screen, over the game."
+  : "Stay On Target for OBS shows your sticks, throttle and pedals live on your stream.";
 // The kind of game comes first, before any hardware: it decides which controls exist at all. A space sim has six
 // degrees of freedom (pitch, yaw, roll, and strafing left / right, up / down, plus throttle forward / back); a plane
 // in a flight sim can't strafe; a racing game has a wheel and pedals; an FPS has move and look. Stay On Target only
 // ever asks for the jobs the chosen kind has. Space is built and hardened first (Star Citizen); the others are named
 // so the shape is there, and a hardware setup or template belongs to one kind (its `game`, "space" unless it says).
 const GAME_TYPES = [
-  { id: "space", name: "Space Sim", ready: true, eg: "Star Citizen, Elite Dangerous", hint: "Six degrees of freedom: pitch, yaw, roll, strafe left / right, strafe up / down, and throttle forward / back.",
+  { id: "space", name: "Space Sim", ready: true, eg: "Star Citizen, Elite Dangerous", hint: "Your ship moves any way it likes: pitch, yaw, roll, strafe left / right, strafe up / down, and throttle forward / back.",
     jobs: ["pitch", "yaw", "roll", "strafe-lr", "strafe-ud", "throttle"] },
   { id: "flight", name: "Flight Sim", eg: "DCS, Microsoft Flight Simulator", hint: "Pitch, roll, rudder and throttle. A plane can't strafe, so you won't be asked to.", jobs: ["pitch", "roll", "yaw", "throttle"] },
   { id: "racing", name: "Racing", eg: "Wheel and pedals", hint: "Steering, accelerator, brake and clutch.", jobs: ["steer", "accelerate", "brake", "clutch"] },
@@ -7735,10 +7893,12 @@ function renderWelcomeGame() {
   const now = GAME_TYPES.find(o => o.id === gameType);
   $("#welcome-game").hidden = !!now && !gameOpen; $("#welcome-game-picked").hidden = !now || gameOpen;
   if (now) $("#welcome-game-now").textContent = `Game: ${now.name}.`;
-  $("#welcome-hw").hidden = !gameType;
+  $("#welcome-hw").hidden = !gameType || gameOpen; $("#welcome-go").hidden = $("#welcome-hand").hidden || !gameType || gameOpen;
   renderWelcomeInputs();
   // The ships themselves are listed in one place only, the Ships window (AdobeWan, 2026-12-17): here a pointer to it.
 }
+// The names pilots use for a setup, said in plain words first.
+const SETUP_WORDS = { hosas: "Two sticks, also called", hotas: "A stick and a throttle, also called", hosam: "A stick and a mouse, also called" };
 function renderWelcomeInputs() {
   const box = $("#welcome-presets"), had = document.activeElement && box.contains(document.activeElement) ? document.activeElement.dataset.input || "n" + document.activeElement.dataset.sticks : null;
   box.innerHTML = "";
@@ -7754,23 +7914,33 @@ function renderWelcomeInputs() {
   }
   const pr = buildSetup(inputSel);
   $("#welcome-go").disabled = !pr;
-  $("#welcome-sum").textContent = pr ? `${pr.name}: adds ${setupWords(pr)}. ${pr.groups.flat().some(c => !c.w.key && !c.w.mouse) ? "You show which control does each." : "Rebind any key afterwards."}`
+  $("#welcome-sum").textContent = pr ? `${SETUP_WORDS[pr.id] ? SETUP_WORDS[pr.id] + " " : ""}${pr.name}: adds ${setupWords(pr)}. ${pr.groups.flat().some(c => !c.w.key && !c.w.mouse) ? "You show which control does each." : "Rebind any key afterwards."}`
     : "Pick everything you fly with, then press Set Up These Inputs.";
   if (had) { const b = box.querySelector(had[0] === "n" && had.length === 2 ? `[data-sticks="${had[1]}"]` : `[data-input="${had}"]`); if (b) b.focus(); }
 }
-$("#welcome-go").addEventListener("click", () => { const pr = buildSetup(inputSel); if (!pr) return; welcomeBack = null; closeWelcome(); inputSel = newInputSel(); addPreset(pr); });
+$("#welcome-go").addEventListener("click", () => { const pr = buildSetup(inputSel); if (!pr) return; welcomeBack = null; closeWelcome(); setupSel = inputSel; inputSel = newInputSel(); addPreset(pr); });
 $("#welcome-binds-go").addEventListener("click", () => useGameBinds());
 $("#welcome-game-change").addEventListener("click", () => { gameOpen = true; renderWelcomeGame(); $("#welcome-games button").focus(); });
+// Start has two views: Star Citizen's own controls first, and Set Up by Hand (the kind of game, then the inputs).
+let welcomeMode = "new";
+function showWelcomeHand(hand, focus = true) {
+  $("#welcome-hand").hidden = !hand; $("#welcome-binds").hidden = hand;
+  $("#welcome-back").hidden = !hand; $("#welcome-hand-go").hidden = hand;
+  const first = welcomeMode === "first";
+  $("#welcome-title").textContent = hand ? "Set Up by Hand" : first ? "See Your Hands Fly" : "New Profile From a Template";
+  $("#welcome-lead").textContent = hand ? "Say what you fly with. Then you move each control once, and Stay On Target learns it." : first ? WELCOME_LEAD : "This starts a new profile with its widgets in place. The profiles you already have stay as they are.";
+  $("#welcome-where").hidden = hand || !first || !document.body.classList.contains("preview");   // in OBS the page is already where it belongs
+  if (hand) gameCancel();
+  gameOpen = false; renderWelcomeGame(); $("#welcome-mid").scrollTop = 0;
+  if (focus) setTimeout(() => (hand ? $("#welcome-title") : $("#welcome-hand-go")).focus(), 0);
+}
 function openWelcome(mode = "new") {
-  welcomeBack = document.activeElement; gameOpen = false;
+  welcomeBack = document.activeElement; welcomeMode = mode;
   const first = mode === "first";
-  $("#welcome-title").textContent = first ? "Welcome to Stay On Target" : "New Profile From a Template";
-  $("#welcome-lead").textContent = first ? WELCOME_LEAD : "A template starts a new profile with its widgets in place. The profiles you already have stay as they are.";
-  $("#welcome-import-q").textContent = first ? "Already have a setup?" : "Have a profile file?";
   $("#welcome-btns-first").hidden = !first; $("#welcome-btns-new").hidden = first;
-  $("#welcome-step").hidden = !first;   // first setup is two steps: this one binds, Look and Feel follows Check Your Bindings
-  $("#welcome-where").hidden = !first || !document.body.classList.contains("preview");   // in OBS the page is already where it belongs
-  renderWelcomeGame();
+  setupSteps(1, $("#welcome .setup-steps"));
+  for (const e of document.querySelectorAll("[data-game-reads]")) e.textContent = GAME_READS;
+  showWelcomeHand(false, false);
   $("#welcome").classList.add("open"); $("#welcome-mid").scrollTop = 0;
   setTimeout(() => $("#welcome-binds-go").focus(), 0);   // the easiest way in is first
 }
@@ -7899,6 +8069,7 @@ function renderShips() {
     const auto = $("#ships-auto"); auto.hidden = !!shipsFor;
     auto.textContent = linkOn() ? "Telemetry is picking your layouts: each ship's layout loads when you sit in it. A ship you pick here shows until you sit in another."
       : "You're picking by hand. Or let Telemetry pick the right layout each time you change ships: Settings \u203a Ship Detection \u203a Pick Layouts: With Telemetry.";
+    syncShipsSetup();
     return;
   }
   const short = shipLabel(pr).replace(/^\S+\s+/, "");
@@ -7957,6 +8128,7 @@ function shipsGo(step) {
 }
 function shipsNext() {
   const pr = shipsPr(); if (!pr) return;
+  if (shipsWiz.setup) return setupPlace(pr);
   if (shipsWiz.step === "ship") return shipsGo("look");
   if (shipsWiz.step === "look" && placeSteps()) return shipsGo("place");
   endShipPreview();   // back to what was saved, then place it for real: one save, one Undo step
@@ -8083,9 +8255,8 @@ function placeBeside(ws, U, side = "right") {
 function openShips(here = null) {
   if (!editing) return;
   closeFab(); closeBgMenu();
-  $("#coach").classList.remove("open");   // a tip waits: it is not marked seen, and comes back the next time it would
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
-  shipsFor = here;
+  shipsFor = here; shipsWiz.setup = false;   // Pick Your Ship turns it on (setupToShip)
   Object.assign(shipsWiz, { step: "ship", ship: null, look: nextLook(), had: null, inUse: false, other: null, move: false, place0: null, mine: !here && !shipOf(activeLayout()) && setupUntouched() }); shipsValues = null;
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
@@ -8127,7 +8298,7 @@ $("#ships").addEventListener("click", e => {
   if (place) { shipsWiz.place = place.dataset.place; renderShips(); $(`#ships-step [data-place="${shipsWiz.place}"]`).focus(); if (e.detail === 2) shipsNext(); return; }
   if (e.target.closest("[data-ships=next]")) return shipsNext();
   if (e.target.closest("[data-ships=back]")) return shipsGo(shipsWiz.step === "place" ? "look" : "ship");
-  if ((e.target.id === "ships" && !$("#ships").classList.contains("side")) || e.target.closest("[data-ships=close]")) closeShips();
+  if ((e.target.id === "ships" && !shipsWiz.setup && !$("#ships").classList.contains("side")) || e.target.closest("[data-ships=close]")) closeShips();
 });
 // Enter in the find box with one ship left picks it and goes on.
 $("#ships-find").addEventListener("keydown", e => {
@@ -8224,10 +8395,19 @@ $("#help").addEventListener("keydown", e => {
 // Keeps Tab inside a modal dialog: past the last control it wraps to the first, and back.
 function trapTab(e, box, sel = "button") {
   if (e.key !== "Tab") return;
-  const f = [...box.querySelectorAll(sel)], i = f.indexOf(document.activeElement);
+  const f = [...box.querySelectorAll(sel)].filter(b => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length), i = f.indexOf(document.activeElement);
+  if (!f.length) return e.preventDefault();
   if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }
+// The focus can fall out of an open setup screen (a click on the dim edge, a button that went away): the next Tab goes
+// back in instead of walking the editor behind it.
+document.addEventListener("keydown", e => {
+  if (e.key !== "Tab" || (document.activeElement && document.activeElement !== document.body)) return;
+  const d = ["#confirm", "#welcome", "#wizard", "#ships"].map(q => $(q)).find(o => o.classList.contains("open")); if (!d) return;
+  const f = [...d.querySelectorAll("button, input, a[href]")].filter(b => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length); if (!f.length) return;
+  e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus();
+}, true);
 // Small confirm dialog. Resolves true only on the confirm button; Cancel, Escape and the backdrop all cancel.
 function confirmDialog({ title, body, ok, cancel = "Cancel", danger = true }) {
   const d = $("#confirm"), back = document.activeElement;
@@ -8289,6 +8469,7 @@ $("#welcome").addEventListener("click", e => {
   if (act === "ships") { welcomeBack = null; closeWelcome(); return openShips(); }
   if (e.target.id === "welcome") return closeWelcome();
   if (!act) return;
+  if (act === "hand" || act === "start") return showWelcomeHand(act === "hand");
   closeWelcome();
   if (act === "device") startDeviceWizard();
   else if (act === "import") $("#file-in").click();
@@ -8296,7 +8477,7 @@ $("#welcome").addEventListener("click", e => {
 });
 $("#welcome").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopPropagation(); closeWelcome(); }
-  trapTab(e, $("#welcome"), "button");
+  trapTab(e, $("#welcome"));
 });
 
 function togglePanel() {
@@ -8555,7 +8736,7 @@ function toggleRow(p, label, obj, key, after, hint) {
 }
 // Show Values, for every widget at once (AdobeWan, 2026-12-21: "These can be enabled or disabled globally during the
 // initial preference setup, and should have an easy control to toggle them off/on"). Its home is the Theme window (T),
-// the editor's look and feel, with V as its key; first setup's Look and Feel step and the Ship Layouts Look step show
+// the editor's look and feel, with V as its key; setup's Check Your Controls and the Ship Layouts Look step show
 // the same switch, because that is where AdobeWan asked to choose it. On: every gauge shows its percent; a widget that
 // had them off gets them inside its input area (valueIn) with no axis letters, so nothing grows. Off: every gauge
 // hides them. The choice is saved (settings.showValues) and new widgets follow it. One Undo step.
@@ -8993,7 +9174,7 @@ function renderHome(p) {
     p.append(el("div", { class: "status", id: "home-status" }, [n === 1 ? "1 widget" : n + " widgets", unbound ? unbound + " not bound yet" : "all bound", th ? (th.title || th.name) + " theme" : "custom colors"].join(" · ")));
   }
   // What to press comes first; the explanation follows it.
-  if (unbound) p.append(...(has ? [] : [el("div", { class: "hint warn" }, `${widgetsAre(unbound)} not bound to an input yet.`)]),
+  if (unbound) p.append(el("div", { class: "hint warn", id: "home-left" }, `Not set up yet: ${unboundNames()}.`),
     el("div", { class: "actions" }, el("button", { class: "primary", id: "home-bind", onclick: startBinding }, "Bind Inputs")));
   const addRow = () => el("div", { class: "actions" },
     el("button", { onclick: () => openWelcome(), title: "Start a new profile from your flight inputs or a ship layout" }, has ? "New From Template" : "Pick a Template"),
@@ -9052,11 +9233,12 @@ function nextSteps(p, unbound) {
 
 // Make It Yours shows where a thing lives instead of being a second button for it: the real control glows for a
 // moment and takes focus, and a toast says where it is. One way in for everything (tests/no-duplicate-controls).
-function pointTo(sel, msg) {
+function pointTo(sel, msg, focus = true) {
   const t = $(sel); if (!t) return;
   t.classList.remove("point-at"); void t.offsetWidth; t.classList.add("point-at");
   setTimeout(() => t.classList.remove("point-at"), 2400);
-  t.focus(); toast(msg, 4000);
+  if (focus) t.focus();
+  toast(msg, 4000);
 }
 
 // ---------- Theme window ----------
@@ -9337,7 +9519,7 @@ $("#bg-menu").addEventListener("keydown", e => {
 document.addEventListener("pointerdown", e => { if (!e.target.closest("#bg-menu, #bg-menu-btn")) closeBgMenu(); }, true);
 
 // ---------- Tour ----------
-// A short guided walk, shown once to a pilot with a layout and again from Help: a spotlight on one control at a
+// A short guided walk, only when the pilot asks for it (You're Set, Help, the home panel): a spotlight on one control at a
 // time and a card that says what it is for. It introduces the toolbar and the widget panel's three tabs.
 const TOUR = [
   { at: '#toolbar [data-act="add-device"]', title: "Add Widgets", body: "+ Add puts a stick, pedals, button, throttle, axis or label on the screen. Drag a widget to move it. Drag a corner in to make it smaller, or out to give it room." },
@@ -9347,17 +9529,12 @@ const TOUR = [
   { at: "#heat-btn", title: "Review", body: "After a session, Review paints where each stick and pedal spent its time and says if one leans to a side or lives at its stops. It counts from when the page opened." },
   { at: "#panel .ptabs", title: "Layout, Style and Input", body: "Select a widget and the panel sorts its options into three tabs. Layout is where it sits and what it shows. Style is its colors, effects, and Tilt and Light. Input is the device it listens to.",
     before: () => { showPanel(); const w = profile.widgets.find(o => o.type !== "label") || profile.widgets[0]; if (w && !(selected.size === 1 && selected.has(w.id))) setSelection([w.id]); } },
-  { at: "#toolbar .switch", title: "Leave Edit Mode", body: "Press E or flip this switch when you're done. The overlay keeps running, and " + (IN_GAME ? "Ctrl+Alt+E" : "E") + " brings the editor back.", before: () => { if (selected.size) setSelection([]); } }
+  { at: "#toolbar .switch", title: "Leave Edit Mode", body: IN_GAME ? "Press Ctrl+Alt+E or flip this switch when you're done, and the game has its mouse back. Ctrl+Alt+E brings the editor back." : `Press E or flip this switch when you're done. The overlay keeps running. To come back, ${window.obsstudio ? "right-click the source in OBS, choose Interact and press E" : "press E"}.`, before: () => { if (selected.size) setSelection([]); } }
 ];
 let tourAt = -1, tourBack = null;
-function maybeTour() {
-  if (tipsSeen.tour || !editing || !profile.widgets.length || $("#tour").classList.contains("open")) return false;
-  if ($("#welcome").classList.contains("open") || $("#help").classList.contains("open") || $("#ships").classList.contains("open") || wiz) return false;
-  startTour(); return true;
-}
 function startTour() {
   if (!editing) return;
-  closeBgMenu(); closeFab(); $("#coach").classList.remove("open");
+  closeBgMenu(); closeFab();
   tourBack = document.activeElement; $("#tour").classList.add("open");
   tourStep(0);
 }
@@ -9388,14 +9565,13 @@ function placeTour() {
   card.style.left = Math.round(clamp(x, 8, Math.max(8, innerWidth - cw - 8))) + "px"; card.style.top = Math.round(clamp(y, 8, Math.max(8, innerHeight - ch - 8))) + "px";
   queueSnap();   // whole pixels, so its text stays sharp
 }
-function endTour(next = true) {
+function endTour() {
   const host = $("#tour"); if (!host.classList.contains("open")) return;
   host.classList.remove("open"); tourAt = -1;
   tipsSeen.tour = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
   if (!editing) return;
   if (selected.size) setSelection([]);
   refocus(tourBack); tourBack = null;
-  if (next) maybeTip("groups");
 }
 $("#tour").addEventListener("click", e => {
   const act = e.target.closest("[data-tour]")?.dataset.tour; if (!act) return;
@@ -9434,12 +9610,15 @@ function renderWiz() {
     : wiz.remap ? [0, (wiz.verb || "Rebind") + (suffix ? " · " + suffix : "")] : [k, `Step ${k} of ${total}` + (suffix ? " · " + suffix : "")];
   const skip = () => queued ? el("button", { onclick: skipBinding, title: "Leave it unbound for now; Bind Inputs on the home panel comes back to it" }, "Skip for Now") : null;
   const drop = () => queued ? el("button", { onclick: dropBinding, title: "Take this widget off the layout: you don't fly this with a control (Ctrl+Z brings it back)" }, "I Don't Use This") : null;
+  // In a setup, every screen starts with where the pilot is in the four.
+  const at = wiz.kind === "set" ? 4 : wiz.kind === "follow" ? 3 : layoutFork || wiz.kind === "twin" ? 2 : 0;
+  host.classList.toggle("wide", wiz.kind === "review");
   const head = (step, kicker, title, lead) => {
-    const k = el("div", { class: "kicker" });
-    k.append(el("span", {}, kicker));
+    const k = kicker && el("div", { class: "kicker" });
+    if (k) k.append(el("span", {}, kicker));
     b.append(el("button", { class: "text close", "aria-label": "Close setup", title: "Close (Esc)", onclick: closeWizard }, "✕"));
-    if (step) b.append(stepper(step));
-    b.append(k, el("h2", { id: "wiz-title" }, title), lead ? el("p", { class: "lead" }, lead) : null);
+    if (at) b.append(setupSteps(at)); else if (step) b.append(stepper(step));
+    b.append(k || "", el("h2", { id: "wiz-title", tabindex: "-1" }, title), lead ? el("p", { class: "lead" }, lead) : "");
   };
   // Clickable step tracker: steps already passed are buttons that jump back to them.
   const stepper = step => {
@@ -9480,47 +9659,39 @@ function renderWiz() {
       el("span", { html: `<svg viewBox="0 0 24 24">${it.icon}</svg>`, style: "display:contents" }), it.name, el("small", {}, it.hint)));
     b.append(g, noPad());
     actions(el("button", { onclick: () => { closeWizard(); $("#file-in").click(); } }, "Import a Profile Instead"));
-  } else if (wiz.kind === "look") {
-    // Step 2 of first setup: how the overlay is laid out. Let Telemetry Pick My Ship is ship layouts that change with the game;
-    // it turns on the same setting as Settings › Ship Detection (AdobeWan said go on 2026-12-20 to the two ways in).
-    // AdobeWan, 2026-12-20: "Need to be clearer that you can manually select your manufacturer/ship OR just let
-    // Telemetry pick the right layout for you." Each tile says Automatic or Manual, and the lead names both.
-    head(0, "Step 2 of 2 \u00b7 Look and Feel", "How Should Your Overlay Look?",
-      "Your inputs are bound. Start from a ship layout, picked for you by Star Citizen's telemetry or picked by you, or arrange your own. You can change this any time.");
-    const tile = (k, tag, name, text, fn) => el("button", { type: "button", class: "look-tile", "data-look": k, ...(k === "follow" ? { "data-autofocus": "" } : {}), onclick: fn },
-      el("small", { class: "lt-tag" }, tag), el("b", {}, name), el("span", {}, text));
-    b.append(el("p", { class: "lt-choose", id: "look-choose" }, "Choose One"), el("div", { class: "look-tiles", role: "group", "aria-labelledby": "look-choose" },
-      tile("follow", "Automatic", "Let Telemetry Pick My Ship", `Each time you take a pilot seat, Star Citizen tells Stay On Target which ship it is, and your layout for that ship loads. Hides when you're on foot, in menus or in a gunner seat. ${IN_GAME ? "Stay On Target In-Game reads it, with Link built in." : "Needs Stay On Target Link, a small tray app."}`, lookFollow),
-      tile("ship", "Manual", "Choose My Ship", "Pick the manufacturer and ship yourself. Your widgets move into its layout, in its maker's colors, still bound. Switch ships any time with Ship Layouts (S).", forkToShip),
-      tile("own", "Manual", "Arrange My Own", "No ship layout: your widgets stay where setup put them, for you to place.", closeWizard)),
-      valuesSwitch("setup"));
-    actions(el("button", { onclick: () => { wiz = { kind: "review" }; renderWiz(); } }, "Back"));
   } else if (wiz.kind === "follow") {
-    head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
-      "Link reads your ship and seat from Star Citizen on this PC. Take a pilot seat and your layout sets itself up for that ship. Not in the game yet? Pick a ship to start with; telemetry takes over from there.");
+    head(0, "", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
+      "Take a pilot seat and your layout sets itself up for that ship. Not in the game yet? Go on, and it happens when you sit down.");
     b.append(el("ol", { class: "follow-list", id: "wiz-follow", "aria-label": "Ship Detection setup" }), el("p", { class: "hint small", id: "wiz-follow-status", role: "status" }));
-    actions(el("button", { onclick: () => { wiz = { kind: "look" }; renderWiz(); } }, "Back"),
-      el("button", { class: "primary", "data-autofocus": "", onclick: forkToShip }, "Pick a Starting Ship"));
+    actions(el("button", { onclick: setupToShip }, "Pick a Starting Ship"), el("button", { class: "primary", onclick: () => setupDone() }, "Next"));
     syncFollow();
-  } else if (wiz.kind === "followed") {
-    // Telemetry found the ship on the Connect step and its layout already took the pilot's widgets (followDetected).
-    const pr = SHIP_TEMPLATES.find(t => t.id === wiz.ship) || ALL_SHIP_TEMPLATES.find(t => t.id === wiz.ship), name = shipLabel(pr);
-    head(0, "Step 2 of 2 \u00b7 Let Telemetry Pick", `Set Up for Your ${name}`,
-      `Star Citizen says you're flying the ${name}, so your bound widgets moved into its layout, in its maker's colors. Each ship you fly from now on loads its own layout by itself.`);
-    b.append(el("p", { class: "hint small", id: "wiz-followed" }, "Change the look with Display Style, on the left, or pick a different ship any time with Ship Layouts (S). Ctrl+Z puts your widgets back."));
-    actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
+  } else if (wiz.kind === "set") {
+    // The finish line: what works, the one next thing to do in this version, and the tour for whoever wants it.
+    const pr = shipOf(activeLayout()), ws = profile.widgets.filter(w => w.type !== "label" && !isUnbound(w)), keys = ws.some(w => w.key), left = unboundNames();
+    const names = [...new Set(ws.filter(w => !w.key).map(w => w.label === "THR" ? "Throttle" : w.label || TYPES[w.type]?.name || "Button/Key"))]; if (keys) names.push("your keys");
+    const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], one = names.length === 1 && !keys;
+    head(0, "", wiz.followed && pr ? `You're Set in Your ${shipLabel(pr)}` : "You're Set",
+      (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
+      + (wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
+    if (pr) b.append(el("div", { class: "set-pic" }, lookPreview(pr, activeLayout().look || SHIP_LOOK_DEFAULT)));
+    if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
+    b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
+      : document.body.classList.contains("preview") ? "<b>Next</b><span>This is a preview in your browser. To take it to OBS, open Profiles, press Download profile.js and save it beside StayOnTarget.html. Then add that page to OBS as a Browser source.</span>"
+      : "<b>Next</b><span>Press Done, then close this Interact window: your overlay is live in OBS. To change something later, right-click the source, choose Interact and press <kbd>E</kbd>.</span>" }));
+    actions(el("button", { onclick: () => { closeWizard(); startTour(); } }, "Take the Tour"), el("button", { onclick: closeWizard }, "Edit My Layout"),
+      el("button", { class: "primary", onclick: setupFinish }, IN_GAME ? "Start Flying" : "Done"));
   } else if (wiz.kind === "twin") {
     // Two sticks of one model: the game's file gives both the same id, so one question tells them apart.
     const what = Object.keys(gb.jobs).filter(j => gb.jobs[j] && gb.jobs[j].d === wiz.d && gb.jobs[j].i === wiz.i).map(j => GAME_JOBS[j]);
-    head(0, "Step 1 of 2 \u00b7 Bind Your Inputs", `Move the Stick You Use for ${what.length > 1 ? what.slice(0, -1).join(", ") + " and " + what[what.length - 1] : what[0]}`,
+    head(0, "", `Move the Stick You Use for ${what.length > 1 ? what.slice(0, -1).join(", ") + " and " + what[what.length - 1] : what[0]}`,
       "You fly with identical sticks, and Star Citizen's file can't say which is which. Move that one all the way, once. That is the only question.");
     b.append(el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }), noPad());
-    actions(el("button", { onclick: closeWizard }, "Cancel"), el("button", { onclick: () => gameFinish(), title: "Bind these widgets by moving each control" }, "Bind Them by Hand"));
+    actions(profile.widgets.length ? el("button", { onclick: closeWizard }, "Cancel") : el("button", { onclick: () => { closeWizard(); gameCfg.on = false; saveGameCfg(); gameDisconnect(); openWelcome(welcomeMode); } }, "Back"), el("button", { onclick: () => gameFinish(), title: "Move each control once instead" }, "Set Up by Hand"));
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
     const anyKey = ws.some(w => w.key), anyPad = ws.some(w => !w.key && !w.mouse);
-    head(0, layoutFork ? "Step 1 of 2 \u00b7 Bind Your Inputs" : "Bind Inputs", "Check Your Bindings", (ws.some(w => w.game) ? "Read from Star Citizen. " : "") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
-      + ": its row shows what the widget reads. Rebind any that are wrong, or that you set differently in the game.");
+    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", (ws.some(w => w.game) ? "Read from Star Citizen. " : "") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
+      + ": its line turns green when it is working. Rebind any that are wrong.");
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
       "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front. To see keys while you fly, turn on Settings \u203a Ship Detection with Stay On Target Link running: it reads just these keys. Sticks, throttles and pedals always show."));
     const list = el("ul", { class: "review", id: "wiz-review", "aria-label": "Bindings" });
@@ -9532,16 +9703,17 @@ function renderWiz() {
           : ", " + Object.entries(w.axes || {}).map(([k, i]) => (readoutNames(w)[k] || k) + " on " + axisDesc(t, i).replace(/ \(.*\)$/, "").toLowerCase()).join(", "));
       list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : isUnbound(w) ? "unbound" : "" },
         el("b", {}, (w.key && w.job) || w.label || TYPES[w.type]?.name || "Button/Key"), el("small", {}, what + (w.game ? " \u00b7 from Star Citizen" : "")), el("span", { class: "rv" }),
+        el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
         w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, isUnbound(w) ? "Bind" : "Rebind")));
     }
     wiz.seen = reviewSeen(pads);
     b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
     if (layoutFork) {
-      // First setup is two steps (AdobeWan, 2026-12-20: "Step 1: Bind Your Inputs, Step 2: Look and Feel where those
-      // branching paths are chosen from"). Check Your Bindings ends step 1; Next opens Look and Feel.
-      actions(el("button", { class: "primary", "data-autofocus": "", "data-fork": "next", onclick: () => { wiz = { kind: "look" }; renderWiz(); } }, "Next"));
-    } else actions(el("button", { class: "primary", "data-autofocus": "", onclick: closeWizard }, "Done"));
+      if (anyPad) b.append(valuesSwitch("setup"));
+      actions(setupStart || bindBack.length ? el("button", { onclick: bindBack.length ? bindGoBack : setupToStart }, "Back") : null,
+        el("button", { class: "primary", "data-fork": "next", onclick: setupToShip }, "Next"));
+    } else actions(el("button", { class: "primary", onclick: closeWizard }, "Done"));
   } else if (wiz.stage === "bcheck") {
     head(...st(2, wiz.label || "Button/Key"), "Is This the Right Button?", wiz.key ? "Use This, or Try Again to pick another key." : "Press it again: the state below should follow it.");
     b.append(el("dl", { class: "found" }, ...(wiz.key ? [el("dt", {}, "Key"), el("dd", {}, keyLabel(wiz.key))]
@@ -9554,20 +9726,23 @@ function renderWiz() {
     const g = el("div", { class: "jobs", role: "group", "aria-label": "Pedal job" });
     for (const [k, j] of Object.entries(PEDAL_NAMES)) g.append(el("button", { "data-job": k, onclick: () => wizSetJob(k) }, j.name || j.word));
     b.append(g);
-    actions(wiz.remap ? el("button", { onclick: closeWizard }, "Cancel") : el("button", { onclick: startDeviceWizard }, "Back"), skip(), drop());
+    actions(queued && layoutFork && setupStart && !bindBack.length ? el("button", { onclick: setupToStart }, "Back") : wiz.remap ? el("button", { onclick: wizCancel }, "Cancel") : el("button", { onclick: startDeviceWizard }, "Back"), skip(), drop());
   } else if (wiz.stage === "check") {
     const f = wiz.found, steps = TYPES[wiz.type].steps, cur = steps[wiz.step], users = axisUsers(f.dev, f.i);
     const other = wiz.dev && !sameDev(f.dev, wiz.dev);
-    head(...st(2, wiz.label || TYPES[wiz.type].name), "Is This the Right Control?",
-      "Move it again. The meter below should follow it, and go back to where it rests when you let go.");
-    const dl = el("dl", { class: "found" },
-      el("dt", {}, "Move"), el("dd", {}, stepShort(cur)),
+    const doubt = foundDoubt(f);
+    head(...st(2, wiz.label || TYPES[wiz.type].name), doubt ? "Is This the Right Control?" : `Found: ${stepShort(cur)}`,
+      doubt ? "Move it again. The meter below should follow it, and go back to where it rests when you let go." : "Not the one you meant? Press Try Again.");
+    const dl = el("dl", { class: "found", id: "wiz-card" }, ...(doubt ? [el("dt", {}, "Move"), el("dd", {}, stepShort(cur))] : []),
       el("dt", {}, "Device"), el("dd", {}, devNameFull(f.dev)),
       el("dt", {}, "Control"), el("dd", {}, axisDesc(f.dev, f.i)));
     b.append(dl, el("div", { class: "check-meter", role: "meter", "aria-label": "What the widget will read", "aria-valuemin": "-100", "aria-valuemax": "100", "aria-valuenow": "0" },
       el("i", { id: "wiz-check-bar" }), el("span", {}, el("span", { id: "wiz-check-val" }, "0%"), " ", el("small", { id: "wiz-check-raw" }))));
     b.append(el("p", { class: "tip", id: "wiz-check-center", hidden: "" })); showCenterNote(f);
     b.append(el("p", { class: "tip", id: "wiz-check-return", "aria-live": "polite" }));
+    if (!doubt) b.append(el("div", { class: "wiz-auto" }, el("i", { id: "wiz-auto-bar" }), el("p", { class: "tip", id: "wiz-auto" })));
+    if (f.also && !users.length) b.append(el("p", { class: "warn-box", id: "wiz-check-also" }, `${axisDesc(f.also.dev, f.also.i)}${sameDev(f.also.dev, f.dev) ? "" : " on " + devName(f.also.dev)} moved too. If the control above is the one you meant, press Use This. If not, press Try Again and make only the move shown.`));
+    say(`${doubt ? "Is this the right control?" : "Found"} ${stepShort(cur)}: ${devNameFull(f.dev)}, ${axisDesc(f.dev, f.i)}.`);
     const merge = pedalMerge(users);
     if (merge) {
       const word = (PEDAL_NAMES[merge.job].name || PEDAL_NAMES[merge.job].word).toLowerCase();
@@ -9581,8 +9756,9 @@ function renderWiz() {
         : `This control already shows ${u.what} on your ${u.name} widget. If you use it here too, both widgets move together. Try Again to show the control you use for ${stepShort(cur).toLowerCase()}, or use it for both on purpose.`));
     }
     if (other) b.append(el("p", { class: "tip" }, `This is on ${devName(f.dev)}, and the first move was on ${devName(wiz.dev)}. A stick widget reads one device, so this one will become two widgets, one for each.`));
-    b.append(el("p", { class: "warn", id: "wiz-check-noise", "aria-live": "polite" }));
-    actions(wiz.step > 0 ? el("button", { onclick: wizBackStep, title: "Go back and redo the step before this one" }, "Previous Step") : null,
+    b.append(el("p", { class: "warn", id: "wiz-check-noise", "aria-live": "polite" }, f.noise || ""));
+    const auto = doubt ? { "data-autofocus": "" } : {};   // going on by itself: the heading has the focus, because a button that has it holds the pause
+    actions(wiz.step > 0 || queued && bindBack.length ? el("button", { onclick: wizBackStep, title: "Go back and redo the control before this one" }, "Previous Step") : null,
       wiz.step > 0 ? el("button", { onclick: wizStartOver, title: "Redo every step of this widget" }, "Start Over") : null,
       !merge && users.some(o => o.same) ? drop() : null,
       merge ? el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again")
@@ -9590,24 +9766,24 @@ function renderWiz() {
         : el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again"),
       merge ? el("button", { class: "primary", id: "wiz-use", disabled: "", "data-autofocus": "", onclick: usePedalMerge }, "My Pedals Do This")
         : users.length ? el("button", { class: "primary", "data-autofocus": "", onclick: retryFound }, "Try Again")
-        : el("button", { class: "primary", id: "wiz-use", disabled: "", "data-autofocus": "", onclick: useFound }, "Use This"));
+        : el("button", { class: "primary", id: "wiz-use", disabled: "", ...auto, onclick: useFound }, "Use This"));
   } else if (wiz.stage === "steps") {
     const steps = TYPES[wiz.type].steps, cur = steps[wiz.step];
     head(...st(2, TYPES[wiz.type].name), stepAsk(cur) + (cur.optional ? " (if you have it)" : ""),
-      (wiz.step === 0 ? "Start with your hands off the controls. Then " : "") + (stepIsJob(cur) ? (wiz.step === 0 ? "m" : "M") + "ake the move you make in the game, all the way" : (wiz.step === 0 ? "m" : "M") + "ake the move, all the way")
-        + (wiz.type === "throttle" ? ", and hold it there." : ", and let go.") + (stepIsJob(cur) ? " Stay On Target learns the control and which way you move it." : ""));
+      (wiz.step === 0 ? "Hands off the controls first. Then " : "") + (stepIsJob(cur) ? (wiz.step === 0 ? "m" : "M") + "ake the move you make in the game, all the way" : (wiz.step === 0 ? "m" : "M") + "ake the move, all the way")
+        + (wiz.type === "throttle" ? ", and hold it there." : ", and let go."));
     b.append(wizDemo(stepDemo(cur)));
     if (stepIsFwd(cur)) b.append(el("p", { class: "tip", id: "wiz-fwd-any" }, "Forward and back is your throttle. It can be on anything: pedals, a throttle lever, a twist, a slider. Use whatever you fly forward with."));
     b.append(el("div", { class: "live", role: "progressbar", "aria-label": "Movement detected", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, el("i", { id: "wiz-live" })));
     if (wiz.remap) b.append(el("p", { class: "readout", id: "wiz-read", "aria-label": "What the widget reads now" }));
-    if (steps.length > 1) steps.forEach((s, i) => b.append(el("div", { class: i < wiz.step ? "step done" : i === wiz.step ? "step active" : "step" }, stepShort(s))));
+    if (steps.length > 1) b.append(el("div", { class: "step-row" }, ...steps.map((s, i) => el("div", { class: i < wiz.step ? "step done" : i === wiz.step ? "step active" : "step" }, stepShort(s)))));
     if (wiz.dev) b.append(el("p", { class: "tip" }, wiz.anyDev ? `Listening to every device except ${devName(wiz.dev)}. ` : "Device: " + devNameFull(wiz.dev) + ". ",
       wiz.type === "stick" ? el("button", { class: "text", onclick: () => wizAnyDev(!wiz.anyDev) }, wiz.anyDev ? `It's on ${devName(wiz.dev)}` : "It's on Another Device") : null));
     b.append(el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }), noPad());
-    actions(wiz.remap && !wiz.step ? el("button", { onclick: closeWizard }, "Cancel") : !wiz.step ? el("button", { onclick: startDeviceWizard }, "Back") : null,
-      wiz.step > 0 ? el("button", { onclick: wizBackStep, title: "Go back and redo the step before this one" }, "Previous Step") : null,
+    actions(wiz.step > 0 || queued && bindBack.length ? el("button", { onclick: wizBackStep, title: "Go back and redo the control before this one" }, "Previous Step")
+        : queued && layoutFork && setupStart ? el("button", { onclick: setupToStart }, "Back") : wiz.remap ? el("button", { onclick: wizCancel }, "Cancel") : el("button", { onclick: startDeviceWizard }, "Back"),
       skip(), drop(),
-      cur.optional ? el("button", { class: "primary", "data-autofocus": "", onclick: wizSkip }, "Skip, I Don't Have This") : null);
+      cur.optional ? el("button", { class: "primary", onclick: wizSkip }, "Skip, I Don't Have This") : null);
   } else {
     const devText = wiz.key ? `the ${keyLabel(wiz.key)} key on your keyboard`
       : wiz.kind === "button" ? `${devName(wiz.dev)}, ${wiz.hat ? "hat " + HAT_DIRS[wiz.hat.dir].toLowerCase() : "button " + (wiz.button + 1)}` : devName(wiz.dev);
@@ -9618,6 +9794,11 @@ function renderWiz() {
     actions(el("button", { onclick: wiz.kind === "button" ? startButtonWizard : () => wizChooseType(wiz.type) }, "Start Over"),
       el("button", { class: "primary", onclick: wizFinish }, "Add to Overlay"));
   }
+  if (wiz.kind === "device" && wiz.stage !== "check" || wiz.kind === "set") say("");   // the heading, which takes the focus, says the rest
+  // Everything between the heading and the buttons scrolls; those two stay.
+  const foot = b.querySelector(":scope > .actions"), mid = el("div", { class: "wiz-mid" }), title = $("#wiz-title");
+  while (title.nextSibling && title.nextSibling !== foot) mid.append(title.nextSibling);
+  title.after(mid);
   placeWiz();
   // A new step starts at its top, not where the last one was scrolled to.
   const view = [wiz.kind, wiz.stage, wiz.step].join("|"); if (b._view !== view) b.scrollTop = 0;
@@ -9626,7 +9807,7 @@ function renderWiz() {
   // machine), so it never takes focus back from the control closeWizard just returned it to.
   setTimeout(() => {
     if (!wiz || !b.isConnected || !$("#wizard").classList.contains("open")) return;
-    const f = b.querySelector("[data-autofocus]") || b.querySelector(".types button, .actions button.primary, .actions button");
+    const f = b.querySelector("[data-autofocus]") || (wiz.kind === "done" || wiz.stage === "type" ? b.querySelector(".types button, .actions button.primary") : $("#wiz-title"));
     if (f) { f.focus({ preventScroll: f.classList.contains("look-tile") }); if (f.select) f.select(); }
   }, 0);
 }
@@ -9692,12 +9873,6 @@ document.addEventListener("pointermove", e => {
   $("#fab-wrap").classList.toggle("yield", fabCovered.some(o => rectsMeet(p, o, 0.5)));
 });
 $("#undo-btn").addEventListener("click", undo);
-$("#coach").addEventListener("click", e => {
-  const b = e.target.closest("[data-coach]"); if (!b) return;
-  closeTip("groups");
-  if (b.dataset.coach === "show") { document.body.classList.remove("panel-hidden"); setSelection(profile.widgets.map(w => w.id)); }
-});
-$("#coach").addEventListener("keydown", e => { if (e.key === "Escape") { e.stopPropagation(); closeTip("groups"); } });
 $("#redo-btn").addEventListener("click", redo);
 $("#fab-wrap").addEventListener("keydown", e => {
   if (e.key === "Escape" && $("#fab-menu").classList.contains("open")) { e.preventDefault(); e.stopPropagation(); closeFab(true); return; }
@@ -11025,6 +11200,10 @@ async function linkSetSource(x) {
   }
   linkCfg.on = true; saveLink(); link.retry = 0; linkConnect(); renderPanel();
 }
+// Said beside Let Telemetry Pick My Ship on Pick Your Ship, so pressing it is the yes: the same things the dialog above says.
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link, a small tray app in your download,"} reads only the ship's name and your seat from the game on this PC, and only the keys your key widgets show while you fly. Each ship you sit in then loads its own layout. `
+  + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
+  + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
 function linkReplay() { if (link.seat) { const s = link.seat; link.seat = null; linkSeat(s); } }
 let linkListen = null;   // { action, button, stop }
@@ -11074,10 +11253,14 @@ function linkSetBind(a, b) {
 //
 // A widget filled this way carries w.game, what was read. A later change in the game updates it; a widget the pilot
 // bound by hand has none and is left alone. Whatever the file can't say (a job on a hat, a button or a second slider)
-// is asked by Bind Inputs as always, and Check Your Bindings ends it either way.
+// is asked by Bind Inputs as always, and Check Your Controls ends it either way.
 const GAME_BINDS_KEY = "joi.gameBinds";
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
+// Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
+const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only which stick or pedal flies what, and which way. `
+  + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn it off any time in Settings \u203a Star Citizen Bindings. "
+  + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // offered: the bar was answered, so it doesn't come back.
 // twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
 function normalizeGameCfg(raw) {
@@ -11120,7 +11303,9 @@ function gameStatus(s) {
   if (b) b.textContent = GAME_STATUS_TEXT[s];
   $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : GAME_OFFER_TEXT;
 }
-const GAME_OFFER_TEXT = "Your flight bindings come straight from the game. They go in a new profile, and yours stays as it is.";
+// What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
+const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick or pedal flies what (actionmaps.xml, on this PC) and follows changes. `
+  + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {
@@ -11172,17 +11357,9 @@ function gameMessage(text) {
     if (gb.want) gameBuild(); else if (gameSync()) save();
   }
 }
-// The welcome's button. Says what is read the first time, then sets up as soon as the bindings are here.
-async function useGameBinds() {
-  if (!gameCfg.agreed) {
-    const ok = await confirmDialog({ title: "Read Your Star Citizen Bindings?", danger: false, ok: "Read My Bindings",
-      body: `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link, a small optional tray app in your download,"} reads one of the game's own settings files on this PC (actionmaps.xml) and takes only your flight controls from it: `
-        + "which stick or pedal flies pitch, yaw, roll, strafe and throttle, and which way. Changes you make in the game's controls menu follow. "
-        + "Nothing leaves your PC, and the game's files are never changed. Turn it off at any time in Settings \u203a Star Citizen Bindings. "
-        + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
-    if (!ok) return;
-    gameCfg.agreed = true;
-  }
+// The button's own words said what is read (GAME_READS). Sets up as soon as the bindings are here.
+function useGameBinds() {
+  gameCfg.agreed = true;
   gameCfg.on = gb.want = true; gb.retry = 0; saveGameCfg();
   if (gb.jobs && gb.status === "ok") return gameBuild();
   if (gb.ws) return gameStatus(gb.status);
@@ -11282,7 +11459,7 @@ function gameSync() {
   if (editing) toast("Your controls changed in Star Citizen: the overlay follows");
   return true;
 }
-// While Check Your Bindings is open. A stick that rests off the middle reads that as 0%, as Bind Inputs measures it
+// While Check Your Controls is open. A stick that rests off the middle reads that as 0%, as Bind Inputs measures it
 // (browsers skip the calibration Windows and the game use): once moved, wherever it comes to lie still is its rest.
 // The throttle is left out, because a lever stays where it is put.
 function gameReviewTick(pads) {

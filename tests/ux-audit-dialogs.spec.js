@@ -61,7 +61,7 @@ test.describe("R04 the welcome fits a laptop screen", () => {
           items: [...document.querySelectorAll("#welcome .foot button")].filter(e => e.offsetParent).map(R) };
       });
       expect(m.whole[0], "the dialog itself never scrolls").toBeLessThanOrEqual(m.whole[1]);
-      expect(m.items.length).toBe(3);   // Import a Profile, Explore on My Own, Add Devices One by One (Start With a Ship Layout left, 2026-12-20)
+      expect(m.items.length).toBe(4);   // Set Up by Hand, Import a Profile, Explore on My Own, Add Devices One by One
       for (const r of m.items) {
         expect(r.l, r.name).toBeGreaterThanOrEqual(Math.max(0, m.dialog.l)); expect(r.r, r.name).toBeLessThanOrEqual(Math.min(m.vw, m.dialog.r));
         expect(r.t, r.name).toBeGreaterThanOrEqual(Math.max(0, m.dialog.t)); expect(r.b, r.name).toBeLessThanOrEqual(Math.min(m.vh, m.dialog.b));

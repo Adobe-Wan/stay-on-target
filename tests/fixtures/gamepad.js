@@ -71,13 +71,13 @@ async function firstRunToType(page) {
 }
 const chooseType = (page, name) => page.click(`#wiz-body .types button:has-text("${name}")`);
 const clickAction = (page, text) => page.click(`#wiz-body .actions button:has-text("${text}")`);
-// Leave Check Your Bindings the way the pilot would. On a first setup it is Step 1 of 2: Next opens Look and Feel,
-// and Arrange My Own keeps the widgets where setup put them (what Done does outside first setup). Before
-// 2026-12-20 first setup with more than one widget wrongly ended on Done here, so tests clicked Done.
+// Leave Check Your Controls the way the pilot would. In a setup Next opens Pick Your Ship, Arrange My Own keeps the
+// widgets where setup put them, and Edit My Layout on You're Set stays in the editor.
 async function finishReview(page) {
   if (await page.locator('#wiz-body [data-fork="next"]').count()) {
     await page.click('#wiz-body [data-fork="next"]');
-    await page.click("#wiz-body [data-look=own]");
+    await page.click("#ships [data-setup=own]");
+    await clickAction(page, "Edit My Layout");
   } else await clickAction(page, "Done");
 }
 // Pedals first ask what they do in the game; job picks the answer (the neutral "Something Else" by default).

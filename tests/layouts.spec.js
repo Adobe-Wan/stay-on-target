@@ -178,7 +178,9 @@ test.describe("presets", () => {
     expect(await page.evaluate(() => [...document.querySelectorAll("#stage .widget.unbound")].length)).toBe(4);
     await page.click('#wiz-body button:has-text("Skip for Now")');
     await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 2 of 4 · Strafe");
-    await page.click('#wiz-body button:has-text("Cancel")');
+    await page.click('#wiz-body button:has-text("Previous Step")');   // a skipped one can still be reached
+    await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 1 of 4 · Throttle");
+    await page.click('#wiz-body [aria-label="Close setup"]');
     expect(await page.evaluate(() => !!wiz)).toBe(false);
     await expect(page.locator('#panel button:has-text("Bind Inputs")')).toBeVisible();
   });
