@@ -338,3 +338,45 @@ test("with a layout already: identical sticks and a job the file can't give stil
   await page.click('#wiz-body button:has-text("I Don\'t Use This")');
   await toShip(page);
 });
+
+test("half filled: the first question says what came from the game and why the rest is asked", async ({ app, page }) => {
+  await helper(page, binds({ fwd: null, yaw: null }));
+  await ready(app, page);
+  await use(page);
+  const from = page.locator("#wiz-from-game");
+  await expect(from).toHaveText("Strafe and Roll came from Star Citizen. Throttle and Yaw couldn't be read there (maybe on a button, a hat or a key), so show them here. Pitch is asked too, because one widget shows both.");
+  await page.click('#wiz-body button:has-text("Skip for Now")');
+  await expect(from, "said once").toHaveCount(0);
+});
+
+test("still no answer after a few seconds: what to check, and Set Up by Hand, in OBS and In-Game", async ({ app, page }) => {
+  await page.routeWebSocket(BINDS, ws => ws.close());
+  await ready(app, page);
+  await page.evaluate(() => { window.__realSet = setTimeout; window.setTimeout = (f, ms, ...a) => __realSet(f, ms === 6000 ? 1200 : ms, ...a); });
+  await use(page);
+  const st = page.locator("#welcome-binds-status");
+  await expect(st).toContainText("Link isn't running");
+  await expect(st).toContainText("Look for its icon in the tray");
+  await expect(st).toContainText("Set Up by Hand works without it");
+  await page.click("#welcome-hand-go");
+  expect(await page.evaluate(() => [gb.want, gb.slow])).toEqual([false, false]);
+  await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
+  await app.reload("?ingame&edit");
+  await page.evaluate(() => { openWelcome("first"); window.__realSet = setTimeout; window.setTimeout = (f, ms, ...a) => __realSet(f, ms === 6000 ? 1200 : ms, ...a); });
+  await use(page);
+  await expect(st).toHaveText("Looking for Star Citizen's controls\u2026");
+  await expect(st).toContainText("Another copy of Stay On Target may be in the way");
+  await expect(st).not.toContainText("Link");
+});
+
+test("closed at the identical sticks question: nothing changed, and it says how to start again", async ({ app, page }) => {
+  const t = "3344:0201";
+  await helper(page, binds({ pitch: job(t, 1, 1), yaw: job(t, 1, 0) }));
+  await app.open({ devices: [LEFT, LEFT, PEDALS], query: "?edit" });
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Move the Stick You Use for Pitch and Yaw");
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#toast")).toContainText("Pick a Template, in the panel, starts it again");
+  await expect(page.locator("#panel button", { hasText: "Pick a Template" })).toBeVisible();
+  expect(await page.evaluate(() => [gameCfg.on, profile.widgets.length])).toEqual([false, 0]);
+});

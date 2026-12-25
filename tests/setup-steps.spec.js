@@ -263,3 +263,125 @@ test("dragging inside the Ships window never selects the widgets behind it", asy
   await page.mouse.up();
   expect(await page.evaluate(() => selected.size)).toBe(0);
 });
+
+// ---------- never the same job twice ----------
+const P = 1;   // the pedals' slot below
+const pedalsToo = { devices: [DEV.virpil(), DEV.trudder()] };
+const said = page => page.locator("#toast");
+for (const [job, name, asked, left] of [
+  ["yaw", "Yaw", ["Throttle", "Strafe", "Roll", "Pitch"], ["Throttle", "Strafe", "Roll", "Pedals", "Pitch"]],
+  ["strafe-lr", "Strafe Left / Right", ["Throttle", "Up / Down", "Roll", "Pitch / Yaw"], ["Throttle", "Up / Down", "Roll", "Pedals", "Pitch / Yaw"]],
+  ["roll", "Roll", ["Throttle", "Strafe", "Pitch / Yaw"], ["Throttle", "Strafe", "Pedals", "Pitch / Yaw"]],
+  ["fwd", "Throttle", ["Strafe", "Roll", "Pitch / Yaw"], ["Strafe", "Roll", "Pedals", "Pitch / Yaw"]]]) {
+  test(`HOTAS with pedals on ${name}: that job is never asked again`, async ({ app, page }) => {
+    await app.open(pedalsToo);
+    await app.pickInputs("hotas", { pedals: true });
+    await page.click(`#wizard [data-job="${job}"]`);
+    await app.play(throwAxis(P, 5, AX.rudder, 0, 1), 5);
+    await h.clickAction(page, "Skip, I Don't Have This"); await h.clickAction(page, "Skip, I Don't Have This");
+    const got = [];
+    for (let i = 0; i < 6 && await page.evaluate(() => wiz && wiz.kind === "device"); i++) {
+      got.push((await step(page))[0]);
+      if (got.at(-1) === "Pitch") {
+        await expect(said(page)).toHaveText("Your pedals show yaw, so only pitch is asked here.");
+        await expect(title(page)).toHaveText("Pitch up, toward the target at the top of the bar");
+        await app.frames(4); await app.play(throwAxis(L, 5, AX.y, 0, -1), 5); await app.frames(5);
+      } else await h.clickAction(page, "Skip for Now");
+    }
+    expect(got).toEqual(asked);
+    await expect(title(page)).toHaveText("Check Your Controls");
+    expect((await page.evaluate(() => profile.widgets.map(w => w.label))).sort()).toEqual([...left].sort());
+    expect(await page.evaluate(() => setupUntouched()), "still just what setup made").toBe(true);
+    if (job === "yaw") {
+      expect(await page.evaluate(() => { const w = profile.widgets.find(o => o.label === "Pitch"); return [w.type, w.axes, w.inv]; })).toEqual(["axis", { a: 1 }, { a: true }]);
+      await h.clickAction(page, "Back"); expect((await step(page))[0]).toBe("Pitch");
+    }
+  });
+}
+
+test("pedals skipped at first and bound later: Bind Inputs doesn't ask for their job, and ends when nothing else is left", async ({ app, page }) => {
+  await app.open(pedalsToo);
+  await app.pickInputs("hosas", { pedals: true });
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    for (const w of profile.widgets.filter(w => w.type === "stick" || w.label === "Roll")) Object.assign(w, { match: connectedPads()[0].id, nth: 0, axes: w.type === "stick" ? { x: 0, y: 1 } : { a: 2 } });
+    Object.assign(profile.widgets.find(w => w.type === "pedals"), { match: connectedPads()[1].id, nth: 0, axes: { r: 0 }, axisNames: "fwd" });
+    save(); rebuildAll(); startBinding();
+  });
+  await expect(title(page)).toHaveText("Check Your Controls");
+  expect(await page.evaluate(() => profile.widgets.map(w => w.label).sort())).toEqual(["Pedals", "Pitch / Yaw", "Roll", "Strafe"]);
+});
+
+// ---------- You're Set tells the truth about keys ----------
+const toSet = async (page) => { await h.clickAction(page, "Next"); await page.click("#ships [data-setup=own]"); await expect(title(page)).toHaveText("You're Set"); };
+test.describe("keys over the game", () => {
+  test.use({ viewport: { width: 960, height: 600 } });
+  test("OBS: You're Set says keys don't show over the game until Ship Detection and Link are on, and turns nothing on", async ({ app, page }) => {
+    await page.addInitScript(() => { window.obsstudio = { pluginVersion: "2.24.4" }; });
+    let link = null;
+    await page.routeWebSocket(/^ws:\/\/localhost:2943/, ws => { link = ws; });
+    await app.open({ ...two });
+    await app.pickInputs("wasd-mouse"); await h.clickAction(page, "Next");
+    await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(title(page)).toHaveText("You're Set");
+    const note = page.locator("#wiz-keys-live"), lead = page.locator("#wiz-body .lead");
+    await expect(lead).not.toContainText("follow your hands");
+    await expect(note).toContainText("Your keys don't show over the game yet");
+    await expect(note).toContainText("Settings \u203a Ship Detection and run Stay On Target Link");
+    await expect(note).toContainText("Pitch / Yaw is on the mouse");
+    expect(await page.locator("#wiz-next").evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector("#wiz-body .actions").getBoundingClientRect().top), "Next is read without scrolling").toBe(true);
+    expect(await page.evaluate(() => linkOn())).toBe(false);
+    // On, but Link isn't answering yet: the next step is Link. Once it does, the keys follow.
+    await page.evaluate(() => { linkCfg.agreed = true; return linkSetSource("telemetry"); });
+    await expect(note).toContainText("run StayOnTarget-Link.exe");
+    await expect.poll(() => !!link).toBe(true);
+    link.send(JSON.stringify({ t: "hello", v: 1, ver: "0.2.0" }));
+    await expect(note).not.toContainText("Your keys");
+    await expect(lead).toContainText("Your keys follow your hands");
+  });
+  test("In-Game reads the keys itself, so there they do follow and no note shows", async ({ app, page }) => {
+    await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
+    await app.open({ ...two, query: "?ingame&edit" });
+    await page.evaluate(() => { closeWelcome(); addPreset("wasd-mouse"); }); await toSet(page);
+    await expect(page.locator("#wiz-body .lead")).toContainText("Pitch / Yaw and your keys follow your hands");
+    await expect(page.locator("#wiz-keys-live")).toHaveCount(0);
+  });
+});
+
+// ---------- leaving early always says the way back ----------
+test("closed at Check Your Controls or Pick Your Ship with everything set up: it points at Ship Layouts", async ({ app, page }) => {
+  await app.open({ ...two, query: "?edit" });
+  for (const at of ["review", "ships", "hotkey"]) {
+    await page.evaluate(() => { closeWelcome(); $("#toast").classList.remove("show"); $("#toast").textContent = ""; addPreset("wasd-mouse"); });
+    await expect(title(page)).toHaveText("Check Your Controls");
+    if (at === "review") await page.click("#wiz-body .close");
+    else { await h.clickAction(page, "Next"); if (at === "ships") await page.keyboard.press("Escape"); else await page.evaluate(() => { setEditing(false); setEditing(true); }); }
+    await expect(said(page), at).toContainText("Ship Layouts (S), in the toolbar, picks your ship");
+    await expect(page.locator("#ships-btn")).toBeVisible();
+  }
+});
+
+test("closed at Pick Your Ship with controls left: Bind Inputs is named and goes on to the end", async ({ app, page }) => {
+  await hosas(app, page);
+  for (let i = 0; i < 4; i++) await h.clickAction(page, "Skip for Now");
+  await h.clickAction(page, "Next"); await page.keyboard.press("Escape");
+  await expect(said(page)).toContainText("Not set up yet: Strafe, Throttle, Roll and Pitch / Yaw. Bind Inputs");
+  await page.click("#home-bind");
+  for (let i = 0; i < 4; i++) await h.clickAction(page, "Skip for Now");
+  await toSet(page);
+});
+
+test("a ship's THR bar is called Throttle wherever a job is named", async ({ app, page }) => {
+  await app.open({ ...two, query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius"); setSelection([]); });
+  await expect(page.locator("#home-left")).toContainText("Throttle"); await expect(page.locator("#home-left")).not.toContainText("THR");
+  await page.click("#home-bind");
+  for (let i = 0; i < 4; i++) {
+    await expect(page.locator("#wiz-body")).not.toContainText(/\bTHR\b(?! )/);
+    if (/Throttle/.test(await kicker(page).innerText())) await expect(title(page)).toContainText("Throttle forward");
+    await h.clickAction(page, "Skip for Now");
+  }
+  await page.evaluate(() => { openReview(); });
+  await expect(page.locator("#wiz-review")).toContainText("Throttle"); await expect(page.locator("#wiz-review")).not.toContainText("THR");
+  await page.evaluate(() => setupDone());
+  await expect(page.locator("#wiz-left")).toContainText("Throttle"); await expect(page.locator("#wiz-left")).not.toContainText("THR");
+});

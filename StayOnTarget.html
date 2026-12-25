@@ -2773,6 +2773,8 @@ const PRESETS = [
       TEMPLATE_W({ type: "axis", label: "Rev / Fwd", orient: "h", x: 904, y: 948, dims: { bw: 12, bh: 96 }, showValues: false },
         LOOK_DASH_PROJECTOR, { on: true, base: { dy: 36 } })] }
 ];
+// What a widget is called in a sentence: a ship layout's Throttle bar is labeled THR, which says little to a new pilot.
+const spokenName = w => /^\s*thr\s*$/i.test(w.label || "") ? "Throttle" : w.label || TYPES[w.type]?.name || "Button/Key";
 const isUnbound = w => w.type !== "label" && !w.match && !w.key && !w.mouse;
 // Readout labels by flight function. Star Citizen's keybinding screen says Pitch, Yaw, Roll and Strafe, so a stick can
 // say the same instead of X and Y, and the overlay repeats the words a new pilot is learning. w.axisNames picks the set.
@@ -2947,6 +2949,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   if (game) { profile.widgets.slice().forEach(gameFill); rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
   if (!pr.template) stampSetup();
+  gameAsk = game ? gameAskWords() : null;
   saveStep(); renderPanel();
   const made = createdWords(kept, fromName) + (pr.zones ? `${kept ? " and" : " with"} ${pr.zones.length} keep-clear zones` : "");
   if (pr.hudOff) toast(`${made}. ${HUD_OFF_NOTE}`, 12000); else toast(made);
@@ -3966,18 +3969,38 @@ function bindGoBack() {
   if (wiz.step >= last) { wiz.step = last; wiz.stage = "steps"; wizBackStep(); } else renderWiz();
 }
 function startBinding() {
-  if (setupOf === activeLayout().id && setupUntouched()) layoutFork = true;   // setup was left early: Bind Inputs goes on with it, to the end
+  if (setupOf === activeLayout().id && setupUntouched() && !shipOf(activeLayout())) layoutFork = true;   // setup was left early: Bind Inputs goes on with it, to the end
   bindBack = [];
   // Pedals go first: what they do is asked, and a job they take (forward / back, roll) isn't asked for again.
   const todo = profile.widgets.filter(isUnbound);
   bindQueue = [...todo.filter(w => w.type === "pedals"), ...todo.filter(w => w.type !== "pedals")].map(w => w.id); bindTotal = bindQueue.length;
-  nextBinding();
+  if (!nextBinding() && todo.length) queueDone();   // the pedals had every job that was left
+}
+// Never ask for the same job twice (docs/PRODUCT-RULES.md): what the pilot's pedals already do isn't asked again. A bar
+// for that job leaves the layout; a stick that has it as one of its two directions becomes a bar for the other one, as
+// when the pilot shows the two on two devices. True when the widget still has something to ask.
+function trimToPedals(w) {
+  const keys = w.type === "stick" ? STICK_JOB_KEYS[w.axisNames] || {} : w.type === "throttle" ? { t: "fwd" } : w.type === "axis" ? { a: jobOf(w, "a") } : {};
+  const ped = o => o.type === "pedals" && !isUnbound(o) && jobOf(o, "r"), k = Object.keys(keys).find(k => keys[k] && profile.widgets.some(o => ped(o) === keys[k])); if (!k) return true;
+  const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap(), was = boxOf(w), names = SPLIT_NAMES[w.axisNames];
+  const word = GAME_JOBS[keys[k]].toLowerCase(), gone = w.type !== "stick", name = spokenName(w), other = k === "x" ? "y" : "x";
+  if (gone) {
+    profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[w.id];
+    bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
+  } else stickToBar(w, other, names);
+  rebuildAll();
+  if (auto) placePresetRow(presetAuto.pr); else if (!gone) regrowInPlace(w, was, boxOf(w));
+  if (plain) stampSetup();
+  save();
+  toast(gone ? `Your pedals show ${word}, so the separate ${name} widget was removed. Ctrl+Z brings it back.` : `Your pedals show ${word}, so only ${names[other].toLowerCase()} is asked here.`, 5000);
+  return !gone;
 }
 // rest: where each device's axes rested during the bind before, so a stick still on its way back to center from
 // that one can't bind this one (the same guard as between the steps of one device).
 function nextBinding(rest) {
   const w = profile.widgets.find(o => o.id === bindQueue[0]);
   if (!w) { bindQueue = []; return false; }
+  if (!trimToPedals(w)) return nextBinding(rest);
   setSelection([w.id]); startRemap(w);
   if (rest) wiz.rest = rest;
   return true;
@@ -3994,7 +4017,7 @@ function dropBinding() {
   bindMark();
   if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
-  const said = w ? `Removed ${w.label || "the widget"}. Ctrl+Z brings it back.` : "";
+  const said = w ? `Removed ${spokenName(w)}. Ctrl+Z brings it back.` : "";
   if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(said); return; }
   if (said) toast(said);
 }
@@ -4033,7 +4056,8 @@ const TYPES = {
 // way, so whichever way their hand goes becomes "up" on the overlay, and an inverted axis sorts itself out (the way
 // Halo asked players to look up at a light). The target is where that move reads positive on the widget.
 const AXIS_ASKS = { "up / down": ["Strafe up", "Strafe up"], roll: ["Roll right", "Roll"], "rev / fwd": ["Forward", "Throttle forward"],
-  "fwd / back": ["Forward", "Throttle forward"], throttle: ["Forward", "Throttle forward"] };
+  "fwd / back": ["Forward", "Throttle forward"], throttle: ["Forward", "Throttle forward"], thr: ["Forward", "Throttle forward"],
+  pitch: ["Pitch up", "Pitch up"], yaw: ["Yaw right", "Yaw right"], strafe: ["Strafe right", "Strafe right"] };
 const STICK_JOBS = { flight: { x: ["Yaw right", "Yaw toward the target on the right of the box"], y: ["Pitch up", "Pitch toward the target at the top of the box"] },
   strafe: { x: ["Strafe right", "Strafe toward the target on the right of the box"], y: ["Strafe up", "Strafe up, toward the target at the top of the box"] },
   strafefb: { x: ["Strafe right", "Strafe toward the target on the right of the box"], y: ["Forward", "Throttle forward, toward the target at the top of the box"] } };
@@ -4181,7 +4205,18 @@ async function setupFollow() {
   linkCfg.mode = "auto"; saveLink();
   layoutFork = true; wiz = { kind: "follow" }; renderWiz();
 }
+// OBS passes no keys or mouse to the overlay while the game is in front. Keys (mouse buttons too) come from Link, with Ship
+// Detection on; In-Game reads both itself. What You're Set says about the ones that won't show yet, with the one next step.
+const keysLive = () => IN_GAME || (linkOn() && linkCfg.keys && LINK_STATUS.has(link.status));
+function keysNotLive() {
+  const keys = !keysLive() && profile.widgets.some(w => w.key), mouse = !IN_GAME && profile.widgets.find(w => w.mouse);
+  return [keys ? "Your keys don't show over the game yet: OBS doesn't pass them on while you fly. To see them, "
+    + (!linkOn() ? "press Edit My Layout, turn on Settings \u203a Ship Detection and run Stay On Target Link." : !linkCfg.keys ? "press Edit My Layout and turn on Settings \u203a Ship Detection \u203a Show Keys While You Fly."
+      : link.status === "version" ? "get the newest Stay On Target Link and run it." : "run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download.") : "",
+    mouse ? `${spokenName(mouse)} is on the mouse, which moves here only while OBS's Interact window is in front.` : ""].filter(Boolean).join(" ");
+}
 function syncFollow() {
+  if (wiz && wiz.kind === "set" && ($("#wiz-keys-live")?.textContent || "") !== keysNotLive()) return renderWiz();   // Link came or went
   const list = $("#wiz-follow"); if (!list || !wiz || wiz.kind !== "follow") return;
   const running = LINK_STATUS.has(link.status) || link.status === "version", live = link.status === "connected";
   const row = (done, warn, text) => el("li", { class: done ? "ok" : warn ? "warn" : "" }, el("span", { class: "fl-m", "aria-hidden": "true" }, done ? "\u2713" : warn ? "!" : "\u2022"),
@@ -4205,24 +4240,34 @@ function followDetected(ship) {
 function startDeviceWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "device", stage: "type" }; renderWiz(); }
 function startButtonWizard() { noteWizOpener(); closeFab(); closeWelcome(); wiz = { kind: "button", stage: "press" }; renderWiz(); }
 function closeWizard() {
-  const was = !!wiz;
+  const was = !!wiz, stopped = bindQueue.length > 0;
+  const left = stopped ? "bind" : was && wiz.kind === "twin" ? "start" : was && layoutFork && ["review", "follow"].includes(wiz.kind) ? "ship" : "";
   layoutFork = false; setupStart = null;
-  const stopped = bindQueue.length > 0;
   wiz = null; wizAdded = []; bindQueue = []; bindBack = []; renderWiz();
   if (stopped) setSelection([]);   // back to the home panel, which has Bind Inputs on it
   if (was && editing) refocus(wizBack);
   if (was) wizBack = null;
-  if (was && stopped) { bindLeft = true; setTimeout(tellBindLeft, 0); }   // moving on to the next widget comes through here too: by then its dialog is open
+  if (was && left) leftSetup(left);   // moving on to the next widget comes through here too: by then its dialog is open
 }
 // Bind Inputs closed with controls still to set up: say which, and point at the one way to go on. In-Game the editor can
 // close under the dialog (Ctrl+Alt+E), so then it waits for the editor to open again.
-let bindLeft = false;
-const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(isUnbound).map(w => w.job || w.label || TYPES[w.type]?.name || "Button/Key"))]; return ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0] || ""; };
+// The same for setup closed after them, or at Pick Your Ship: "ship"; and before it had made anything: "start".
+let bindLeft = "";
+function leftSetup(at) { bindLeft = at; if (at === "ship") setupOf = activeLayout().id; setTimeout(tellBindLeft, 0); }
+const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(isUnbound).map(w => w.job || spokenName(w)))]; return ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0] || ""; };
 function tellBindLeft() {
   if (!bindLeft || !editing) return;
-  bindLeft = false;
-  if (wiz || !profile.widgets.some(isUnbound) || ["#welcome", "#ships", "#help", "#confirm"].some(q => $(q).classList.contains("open"))) return;
+  const at = bindLeft, todo = profile.widgets.some(isUnbound); bindLeft = "";
+  if (wiz || ["#welcome", "#ships", "#help", "#confirm"].some(q => $(q).classList.contains("open"))) return;
+  if (at === "start") {
+    gameStop();   // it was read only for the setup that was closed
+    if (profile.widgets.length) return pointTo("#profile-btn", "Setup was closed before it changed anything. Profiles \u203a + New From Template starts it again.", false);
+    showPanel(); setSelection([]);
+    return toast("Setup was closed before it made anything. Pick a Template, in the panel, starts it again.", 4000);
+  }
+  if (!todo && (at !== "ship" || shipOf(activeLayout()))) return;
   showPanel(); setSelection([]);
+  if (!todo) return pointTo("#ships-btn", "Your controls are set up. Ship Layouts (S), in the toolbar, picks your ship when you're ready.", false);
   pointTo("#home-bind", `Not set up yet: ${unboundNames()}. Bind Inputs, in the panel, goes on from there.`, false);   // the focus stays free, so P, E and the arrow keys work
 }
 // What the pilot has seen or tried, kept per browser.
@@ -4253,18 +4298,19 @@ function wizSetJob(k) {
     if (plain) stampSetup();
     save();
     bindQueue = bindQueue.filter(id => id !== twin.id); bindTotal = Math.max(1, bindTotal - 1);
-    toast(`Your pedals show ${(PEDAL_NAMES[k].name || PEDAL_NAMES[k].word).toLowerCase()}, so the separate ${twin.label} widget was removed. Ctrl+Z brings it back.`, 5000);
+    toast(`Your pedals show ${(PEDAL_NAMES[k].name || PEDAL_NAMES[k].word).toLowerCase()}, so the separate ${spokenName(twin)} widget was removed. Ctrl+Z brings it back.`, 5000);
   }
   renderWiz();
 }
 // Bind or Rebind (the button under the widget's name): rerun the move/press steps for an existing widget and bind it
 // in place, keeping its name, position, size and colors. verb is the button's word, which the dialog repeats.
 function startRemap(w) {
+  if (isUnbound(w) && w.type === "stick") trimToPedals(w);
   noteWizOpener(); closeFab(); closeWelcome(); wizAdded = [];
   const verb = isUnbound(w) ? "Bind" : "Rebind";
   wiz = w.type === "button"
     ? { kind: "button", stage: "press", remap: w.id, label: w.label, verb }
-    : { kind: "device", type: w.type, name: w.label, label: w.label, stage: w.type === "pedals" && verb === "Bind" ? "job" : "steps", step: 0, axes: {}, inv: {}, remap: w.id, verb };
+    : { kind: "device", type: w.type, name: w.label, label: w.label && spokenName(w), stage: w.type === "pedals" && verb === "Bind" ? "job" : "steps", step: 0, axes: {}, inv: {}, remap: w.id, verb };
   renderWiz();
 }
 function wizCancel() { if (wiz && wiz.review) { wiz = null; openReview(); } else closeWizard(); }   // out of one Rebind, back to the list it came from
@@ -4296,7 +4342,7 @@ function finishRemap() {
   }
   const queued = bindQueue[0] === wiz.remap ? bindQueue.slice(1) : null, rest = wiz.rest, review = wiz.review, split = wiz.split && !key;
   const fork = keepFork(closeWizard);
-  bindLeft = false;
+  bindLeft = "";
   if (queued) { bindQueue = queued; layoutFork = fork; if (nextBinding(rest)) return; if (w) queueDone(); return; }
   if (review && w) for (const s of bindBack) {   // Back goes on from the list to an earlier control: what was changed on the list stays changed there
     const ws = JSON.parse(s.widgets), i = ws.findIndex(o => o.id === w.id); if (i < 0 || isUnbound(ws[i])) continue;
@@ -4304,7 +4350,7 @@ function finishRemap() {
   }
   if (review) { layoutFork = fork; return openReview(); }   // Rebind from Check Your Controls goes back to it, still in setup
   if (w) setSelection([w.id]);
-  if (w && (d || key)) toast(`${w.label || "Widget"} now uses ${key ? "the " + keyLabel(key) + " key" : devName(d)}`);
+  if (w && (d || key)) toast(`${spokenName(w)} now uses ${key ? "the " + keyLabel(key) + " key" : devName(d)}`);
 }
 function wizSkip() { wiz.step++; wizAfterStep(); }
 function wizAfterStep() {
@@ -4522,7 +4568,7 @@ function axisDesc(d, i) {
 }
 // The flight job one axis of a widget does, in one word whatever the widget calls it, so "Strafe up" on a strafe stick
 // and an "Up / Down" bar count as the same job. Unknown jobs (a plain X / Y stick, a renamed axis) give "".
-const AXIS_JOB_WORDS = { "up / down": "updown", roll: "roll", "rev / fwd": "fwd", "fwd / back": "fwd", throttle: "fwd", yaw: "yaw", pitch: "pitch", strafe: "lr" };
+const AXIS_JOB_WORDS = { "up / down": "updown", roll: "roll", "rev / fwd": "fwd", "fwd / back": "fwd", throttle: "fwd", thr: "fwd", yaw: "yaw", pitch: "pitch", strafe: "lr" };
 const STICK_JOB_KEYS = { flight: { x: "yaw", y: "pitch" }, strafe: { x: "lr", y: "updown" }, strafefb: { x: "lr", y: "fwd" } };
 const PEDAL_JOB_KEYS = { yaw: "yaw", roll: "roll", "strafe-lr": "lr", fwd: "fwd" };
 function jobOf(w, k, job) {
@@ -4538,7 +4584,7 @@ function jobWords(w, k) {
     strafefb: { x: "strafe left / right", y: "throttle forward / back" } }[w.axisNames] || { x: "left / right", y: "forward / back" })[k];
   if (w.type === "pedals") { const p = PEDAL_NAMES[w.axisNames] || PEDAL_NAMES.yaw; return k === "r" ? (p.name || p.word).toLowerCase() : k === "bl" ? "the left toe brake" : "the right toe brake"; }
   if (w.type === "throttle") return "the throttle";
-  return String(w.label || "its axis").toLowerCase();
+  return w.label ? spokenName(w).toLowerCase() : "its axis";
 }
 // The widgets (other than the one being bound) that already read this axis of this very device. same: that widget
 // does the same flight job under another name (a strafe stick's up / down and an Up / Down bar).
@@ -4550,7 +4596,7 @@ function axisUsers(dev, i) {
     if (t ? t.pad.index !== dev.pad.index : (w.nth || 0) !== dev.nth) continue;
     for (const k in w.axes) if (w.axes[k] === i) {
       const j = jobOf(w, k);
-      out.push({ w, k, name: w.label || TYPES[w.type]?.name || "Another widget", what: jobWords(w, k), same: !!j && j === mine });
+      out.push({ w, k, name: spokenName(w), what: jobWords(w, k), same: !!j && j === mine });
     }
   }
   return out;
@@ -4574,7 +4620,7 @@ function pedalMerge(users) {
 }
 function usePedalMerge() {
   const f = wiz.found, m = f && pedalMerge(axisUsers(f.dev, f.i)); if (!m) return;
-  const word = (PEDAL_NAMES[m.job].name || PEDAL_NAMES[m.job].word).toLowerCase(), barName = m.bar.label || "bar";
+  const word = (PEDAL_NAMES[m.job].name || PEDAL_NAMES[m.job].word).toLowerCase(), barName = spokenName(m.bar);
   const said = `Your pedals show ${word}, so the separate ${barName} widget was removed. Ctrl+Z brings it back.`;
   const gone = m.bar.id;
   bindMark();
@@ -4819,14 +4865,14 @@ function wizFinish() {
 // bound to its own device and named for its job.
 const SPLIT_NAMES = { flight: { x: "Yaw", y: "Pitch" }, strafe: { x: "Strafe", y: "Up / Down" }, strafefb: { x: "Strafe", y: "Fwd / Back" } };
 const STICK_ONLY = ["axisNames", "dims", "face", "grid", "rings", "cross", "valueLayout", "valueSide", "valueSideX", "outline"];
+function stickToBar(o, k, names) { for (const f of STICK_ONLY) delete o[f]; Object.assign(o, { type: "axis", label: names[k], orient: k === "x" ? "h" : "v", axes: {}, inv: {} }); }
 function splitStick(w, sp) {
   const names = SPLIT_NAMES[w.axisNames] || { x: (w.label || "Stick") + " X", y: (w.label || "Stick") + " Y" };
   const other = sp.key, mine = other === "y" ? "x" : "y", axes = w.axes || {}, inv = w.inv || {};
   const twin = JSON.parse(JSON.stringify(w));
-  const asAxis = (o, k) => { for (const f of STICK_ONLY) delete o[f]; Object.assign(o, { type: "axis", label: names[k], orient: k === "x" ? "h" : "v" }); };
   const cen = w.center || {};
-  asAxis(w, mine); w.axes = axes[mine] != null ? { a: axes[mine] } : {}; w.inv = { a: !!inv[mine] }; w.center = cen[mine] != null ? { a: cen[mine] } : undefined; if (!w.center) delete w.center;
-  asAxis(twin, other); Object.assign(twin, { id: uid(), axes: { a: sp.i }, inv: { a: !!sp.inv }, match: sp.dev.id, nth: sp.dev.nth, slot: sp.dev.pad.index });
+  stickToBar(w, mine, names); w.axes = axes[mine] != null ? { a: axes[mine] } : {}; w.inv = { a: !!inv[mine] }; w.center = cen[mine] != null ? { a: cen[mine] } : undefined; if (!w.center) delete w.center;
+  stickToBar(twin, other, names); Object.assign(twin, { id: uid(), axes: { a: sp.i }, inv: { a: !!sp.inv }, match: sp.dev.id, nth: sp.dev.nth, slot: sp.dev.pad.index });
   if (sp.center != null) twin.center = { a: sp.center }; else delete twin.center;
   delete twin.key; delete twin.mouse;
   profile.widgets.splice(profile.widgets.indexOf(w) + 1, 0, twin);
@@ -7221,6 +7267,7 @@ function resetTabStart() {
 // open): viewers would see it. The windows that setEditing doesn't close itself, each closed as its Cancel does.
 function clearStage() {
   setupStart = null;
+  if (shipsWiz.setup && $("#ships").classList.contains("open")) leftSetup("ship");   // said when the editor opens again
   closeShips(false); endPick(); closeCtx(); closeColorPop();
   for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
   $("#toast").classList.remove("show");
@@ -8339,6 +8386,7 @@ function closeShips(back = true) {
   shipsValues = null;   // Place already saved it in the settings; Cancel drops it
   const to = shipsBack; shipsBack = null;
   if (back) setupStart = null;   // Cancel or Esc: setup is left; its ways on pass false
+  if (back && shipsWiz.setup) leftSetup("ship");
   if (back && editing) refocus(to);
 }
 $("#ships-find").addEventListener("input", renderShips);
@@ -9727,12 +9775,12 @@ function renderWiz() {
   } else if (wiz.kind === "set") {
     // The finish line: what works, the one next thing to do in this version, and the tour for whoever wants it.
     const pr = shipOf(activeLayout()), ws = profile.widgets.filter(w => w.type !== "label" && !isUnbound(w)), keys = ws.some(w => w.key), left = unboundNames();
-    const names = [...new Set(ws.filter(w => !w.key).map(w => w.label === "THR" ? "Throttle" : w.label || TYPES[w.type]?.name || "Button/Key"))]; if (keys) names.push("your keys");
-    const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], one = names.length === 1 && !keys;
+    const names = [...new Set(ws.filter(w => !w.key && (IN_GAME || !w.mouse)).map(spokenName))], notLive = keysNotLive(); if (keys && keysLive()) names.push("your keys");
+    const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], one = names.length === 1 && names[0] !== "your keys";
     head(0, "", wiz.followed && pr ? `You're Set in Your ${shipLabel(pr)}` : "You're Set",
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
       + (wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
-    if (pr) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out
+    if (pr && !(notLive && innerHeight < 720)) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out. In a small window the words come first
       const pic = el("div", { class: "set-pic" }, lookPreview(pr, activeLayout().look || SHIP_LOOK_DEFAULT)), bs = shipLookWidgets(pr, activeLayout().look || SHIP_LOOK_DEFAULT).map(w => w._b);
       const x = Math.min(...bs.map(o => o.x)), r = Math.max(...bs.map(o => o.x + o.w)), y = Math.min(...bs.map(o => o.y)), bot = Math.max(...bs.map(o => o.y + o.h));
       const w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * 8 / 3)), h = w * 3 / 8;
@@ -9740,6 +9788,7 @@ function renderWiz() {
       b.append(pic);
     }
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
+    if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
       : document.body.classList.contains("preview") ? "<b>Next</b><span>This is a preview in your browser. To take it to OBS, open Profiles, press Download profile.js and save it beside StayOnTarget.html. Then add that page to OBS as a Browser source.</span>"
       : "<b>Next</b><span>Press Done, then close this Interact window: your overlay is live in OBS. To change something later, right-click the source, choose Interact and press <kbd>E</kbd>.</span>" }));
@@ -9767,7 +9816,7 @@ function renderWiz() {
         + (w.type === "button" ? (w.hat != null ? ", hat " + HAT_DIRS[w.hatDir].toLowerCase() : `, button ${(w.button || 0) + 1}`)
           : ", " + Object.entries(w.axes || {}).map(([k, i]) => (readoutNames(w)[k] || k) + " on " + axisDesc(t, i).replace(/ \(.*\)$/, "").toLowerCase()).join(", "));
       list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : isUnbound(w) ? "unbound" : "" },
-        el("b", {}, (w.key && w.job) || w.label || TYPES[w.type]?.name || "Button/Key"), el("small", {}, what + (w.game ? " \u00b7 from Star Citizen" : "")), el("span", { class: "rv" }),
+        el("b", {}, (w.key && w.job) || spokenName(w)), el("small", {}, what + (w.game ? " \u00b7 from Star Citizen" : "")), el("span", { class: "rv" }),
         el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
         w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, isUnbound(w) ? "Bind" : "Rebind")));
@@ -9812,8 +9861,8 @@ function renderWiz() {
     if (merge) {
       const word = (PEDAL_NAMES[merge.job].name || PEDAL_NAMES[merge.job].word).toLowerCase();
       b.append(el("p", { class: "warn-box", id: "wiz-check-merge" }, merge.binding === "bar"
-        ? `These are your pedals, which already have a Pedals widget. One control needs one widget: press My Pedals Do This and the Pedals widget shows ${word}, with no separate ${merge.bar.label || "bar"}. If you meant another control, press Try Again.`
-        : `Your ${merge.bar.label || "bar"} widget already reads this control. One control needs one widget: press My Pedals Do This and the Pedals widget shows ${word}, with no separate ${merge.bar.label || "bar"}. If you meant another control, press Try Again.`));
+        ? `These are your pedals, which already have a Pedals widget. One control needs one widget: press My Pedals Do This and the Pedals widget shows ${word}, with no separate ${spokenName(merge.bar)}. If you meant another control, press Try Again.`
+        : `Your ${spokenName(merge.bar)} widget already reads this control. One control needs one widget: press My Pedals Do This and the Pedals widget shows ${word}, with no separate ${spokenName(merge.bar)}. If you meant another control, press Try Again.`));
     } else if (users.length) {
       // A stick does two jobs: dropping it because the pedals already yaw would take pitch away too, so that isn't offered.
       const u = users[0], here = wiz.label || "this widget";
@@ -9838,6 +9887,7 @@ function renderWiz() {
     head(...st(2, TYPES[wiz.type].name), stepAsk(cur) + (cur.optional ? " (if you have it)" : ""),
       (wiz.step === 0 ? "Hands off the controls first. Then " : "") + (stepIsJob(cur) ? (wiz.step === 0 ? "m" : "M") + "ake the move you make in the game, all the way" : (wiz.step === 0 ? "m" : "M") + "ake the move, all the way")
         + (wiz.type === "throttle" ? ", and hold it there." : ", and let go."));
+    if (queued && gameAsk && gameAsk.id === wiz.remap) b.append(el("p", { class: "tip", id: "wiz-from-game" }, gameAsk.text));
     b.append(wizDemo(stepDemo(cur)));
     if (stepIsFwd(cur)) b.append(el("p", { class: "tip", id: "wiz-fwd-any" }, "Forward and back is your throttle. It can be on anything: pedals, a throttle lever, a twist, a slider. Use whatever you fly forward with."));
     b.append(el("div", { class: "live", role: "progressbar", "aria-label": "Movement detected", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, el("i", { id: "wiz-live" })));
@@ -10603,7 +10653,7 @@ function fillDevices(body) {
   }
   if (missing.length) {
     frag.append(el("h4", {}, "Waiting for"));
-    for (const w of missing) frag.append(el("div", { class: "dev-row missing" }, el("b", {}, w.label || w.type),
+    for (const w of missing) frag.append(el("div", { class: "dev-row missing" }, el("b", {}, spokenName(w)),
       el("small", {}, deviceLabel(w.match, w.nth) + (w.type === "pedals" ? " · push a pedal or a toe brake all the way once" : " · press a button or move it all the way once"))));
   }
   if (slots && pads.length >= Math.min(slots, PAD_SLOTS) && missing.length)
@@ -11352,24 +11402,33 @@ let gameCfg = normalizeGameCfg(null);
 try { gameCfg = normalizeGameCfg(JSON.parse(localStorage.getItem(GAME_BINDS_KEY) || "null")); } catch (e) {}
 function saveGameCfg() { try { localStorage.setItem(GAME_BINDS_KEY, JSON.stringify(gameCfg)); } catch (e) {} }
 // want: the pilot pressed Use My Star Citizen Bindings and setup goes on by itself as soon as they arrive.
-const gb = { ws: null, status: "off", jobs: null, want: false, retry: 0, retryT: 0 };
+const gb = { ws: null, status: "off", jobs: null, want: false, retry: 0, retryT: 0, slow: false, slowT: 0 };
 const GAME_STATUS_TEXT = {
   off: "Off. The bindings you have stay as they are.",
   looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download: this goes on by itself.",
   old: "Your Stay On Target Link is too old for this. Get the newest download, then start its Link.",
   reading: "Reading your controls\u2026",
   ok: "Following your controls in Star Citizen.",
-  missing: "Star Citizen's controls file wasn't found. Start the game once with this open: it goes on by itself.",
+  missing: "Star Citizen's controls file wasn't found. Start the game once with this open: it goes on by itself. Set Up by Hand works too.",
   unreadable: "Star Citizen's controls file couldn't be read. Use Set Up by Hand instead.",
   none: "Star Citizen has no joystick axis set for flying. Use Set Up by Hand instead."
 };
+// Still waiting after a few seconds: what to check, and the way on that needs neither the game nor Link.
+const GAME_SLOW_MS = 6000;
+const GAME_SLOW_TEXT = (IN_GAME ? "Star Citizen's controls still aren't here. Another copy of Stay On Target may be in the way: close it (look in the tray by the clock), then start Stay On Target In-Game again. "
+  : "Still no answer from Stay On Target Link. Look for its icon in the tray by the clock: if it isn't there, run StayOnTarget-Link.exe, in the Stay On Target Link folder of your download; if it is, right-click it, quit it and run it again. ") + "Set Up by Hand works without it.";
 function gameStatus(s) {
+  if (s !== gb.status) gameSlowOff();
   gb.status = s;
+  if (gb.want && !gb.slowT && (s === "looking" || s === "reading")) gb.slowT = setTimeout(() => { gb.slow = true; if (gb.want) gameStatus(gb.status); }, GAME_SLOW_MS);
+  const text = gb.slow && gb.want ? GAME_SLOW_TEXT : GAME_STATUS_TEXT[s];
   const a = $("#welcome-binds-status"), b = $("#game-binds-status");
-  if (a) a.textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : "";
+  if (a) a.textContent = gb.want || s === "none" || s === "unreadable" ? text : "";
   if (b) b.textContent = GAME_STATUS_TEXT[s];
-  $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : GAME_OFFER_TEXT;
+  // The bar has no Set Up by Hand button, so there it says where that is.
+  $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? text + (/Set Up by Hand/.test(text) ? " It is in Profiles \u203a + New From Template." : "") : GAME_OFFER_TEXT;
 }
+function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
 const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick or pedal flies what (actionmaps.xml, on this PC) and follows changes. `
   + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
@@ -11427,7 +11486,7 @@ function gameMessage(text) {
 // The button's own words said what is read (GAME_READS). Sets up as soon as the bindings are here.
 function useGameBinds() {
   gameCfg.agreed = true;
-  gameCfg.on = gb.want = true; gb.retry = 0; saveGameCfg();
+  gameCfg.on = gb.want = true; gb.retry = 0; saveGameCfg(); gameSlowOff();
   if (gb.jobs && gb.status === "ok") return gameBuild();
   if (gb.ws) return gameStatus(gb.status);
   gameStatus("looking"); gameConnect();
@@ -11440,8 +11499,8 @@ function gameStop() {
 // The welcome closed while waiting: nothing sets itself up later, and nothing keeps looking for Link in vain.
 function gameCancel() {
   if (!gb.want) return;
-  gb.want = false;
-  gameStop();
+  gb.want = false; gameSlowOff();
+  gameStop(); gameStatus(gb.status);
 }
 function gameBuild() {
   if (!Object.values(gb.jobs).some(Boolean)) { gb.want = false; return gameStatus("none"); }
@@ -11477,6 +11536,15 @@ function gameTwinTick(pads) {
 function gameFinish() {
   saveGameCfg();
   addPreset({ ...PRESETS.find(o => o.id === "hosas"), name: "Star Citizen Bindings" }, { game: true });
+}
+// The first question after Star Citizen's file filled in the rest: what came from it, and why this is still asked.
+let gameAsk = null;   // { id: the widget asked first, text }
+function gameAskWords() {
+  const open = profile.widgets.filter(isUnbound), told = j => !!(gb.jobs && gb.jobs[j] && gameDevice(gb.jobs[j])); if (!open.length) return null;
+  const jobs = open.flatMap(w => gameKeys(w).map(g => g[1])), miss = jobs.filter(j => !told(j)).map(j => GAME_JOBS[j]), along = jobs.filter(told).map(j => GAME_JOBS[j]), got = profile.widgets.filter(w => w.game).map(spokenName);
+  if (!miss.length) return null;
+  return { id: open[0].id, text: (got.length ? `${listWords(got)} came from Star Citizen. ` : "") + `${listWords(miss)} couldn't be read there (maybe on a button, a hat or a key), so show ${miss.length > 1 ? "them" : "it"} here.`
+    + (along.length ? ` ${listWords(along)} ${along.length > 1 ? "are" : "is"} asked too, because one widget shows both.` : "") };
 }
 function gameSwapTwins(key, n) {
   const m = gameCfg.twins[key]; if (!m) return;
