@@ -130,7 +130,7 @@ html, body {
 body.editing { background-color: #11161d; background-size: contain; background-repeat: no-repeat; background-position: center; }   /* contain: a 21:9 sample on a 16:9 screen shows its real shape, not a crop that looks like the 16:9 one */
 /* In-game: the live game is the background, in the editor too, so there is no cockpit picture to capture or show. */
 body.ingame, body.ingame.editing { background: transparent !important; }
-body.ingame .tb-pair:has(#capture-btn), body.ingame #preview-chip { display: none !important; }
+body.ingame .tb-pair.cap, body.ingame #preview-chip { display: none !important; }
 body.ingame #enter-edit, body:not(.ingame) .ingame-only { display: none !important; }   /* the Open Editor card can't be clicked over the game and E doesn't reach it: #ingame-hint says Ctrl+Alt+E instead */
 body.ingame .obs-only { display: none !important; }   /* Help lines about OBS and Capture Cockpit, which In-Game doesn't have */
 /* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in OBS, never in the editor. */
@@ -493,7 +493,7 @@ body.zone-draw .zone { cursor: move; touch-action: none; }
 body.zone-draw .widget { pointer-events: none; opacity: 0.5; }
 /* White dashes, not amber: on an amber theme (Drake) the warning must not read as the widget's own border or the selection. */
 body.editing.zones-on .widget.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); outline-offset: 2px; }
-body.zone-draw #panel { opacity: 0.5; }
+body.zone-draw #panel { opacity: 0.5; pointer-events: none; }   /* inert does this too, from Chromium 102 */
 body.panel-hidden #zone-bar { left: 50%; max-width: calc(100vw - 2rem); }
 #zone-bar { position: fixed; top: var(--tb-below, 4.5rem); left: calc(50% - (var(--vg-size-panel-w) + var(--vg-space-3)) / 2); transform: translateX(-50%); z-index: 21; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4); max-width: calc(100vw - var(--vg-size-panel-w) - 3rem); width: max-content; color: var(--vg-text-1); }
 body.zone-draw #zone-bar { display: flex; }
@@ -718,7 +718,6 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 #panel .steps .done b { color: var(--vg-text-2); }
 #panel .row { display: flex; align-items: center; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
 #panel .row > span { color: var(--vg-text-2); }
-#panel .on-group .row.member { margin-left: var(--vg-space-4); padding-left: var(--vg-space-3); border-left: 1px solid var(--vg-line-default); }
 #panel .row select, #panel .row input[type=text], #panel .row input[type=number] { width: 11rem; }
 #panel .hint { color: var(--vg-text-2); line-height: var(--vg-leading-sm); margin: var(--vg-space-2) 0; }
 #panel .hint.warn { color: var(--vg-status-warn); }
@@ -751,7 +750,6 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
   background: var(--vg-surface-ink-1); border-color: var(--vg-line-default); border-radius: var(--vg-radius-md); }
 .presets button:hover { background: var(--vg-surface-ink-2); border-color: var(--vg-line-accent); }
 .presets button small { color: var(--vg-text-2); font-size: var(--vg-text-xs); font-weight: var(--vg-weight-regular); line-height: var(--vg-leading-xs); }
-.presets button small.hud-off { color: var(--vg-text-warn, #ffb547); font-weight: var(--vg-weight-semibold); }
 .presets button small.full { color: var(--vg-text-accent); font-weight: var(--vg-weight-semibold); }
 .presets .icons { display: flex; gap: var(--vg-space-1); color: var(--vg-text-3); }
 .presets .icons svg { width: var(--vg-size-icon); height: var(--vg-size-icon); stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
@@ -1043,8 +1041,6 @@ body.short #ships.side .dialog.paper { margin-left: auto; margin-right: var(--vg
 #obs-dlg #obs-pw-row[hidden], #obs-dlg #obs-remember-row[hidden] { display: none; }
 #cap-paste { min-height: 4rem; display: flex; align-items: center; justify-content: center; margin: 0 0 var(--vg-space-4); border: 1px dashed var(--vg-line-control); border-radius: var(--vg-radius-sm); color: var(--vg-text-2); font-size: var(--vg-text-sm); caret-color: transparent; }
 #cap-paste:focus { border-color: var(--vg-accent-default); outline: none; color: var(--vg-text-1); }
-.linkish { min-height: 0; padding: 0; border: 0; background: none; color: var(--vg-accent-hover); text-decoration: underline; font: inherit; }
-.linkish:hover { background: none; color: var(--vg-text-1); }
 /* The Stay On Target lockup: reticle mark, name, build chip. The one place the brand shows in the editor; it never shows on stream. */
 .mark { width: 1.5rem; height: 1.5rem; flex: none; display: block; }
 .build { display: inline-block; padding: 0 var(--vg-space-1); border: 1px solid var(--vg-line-control); border-radius: var(--vg-radius-xs);
@@ -1122,19 +1118,16 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #ships .foot .btns { display: flex; gap: var(--vg-space-2); }
 #ships [data-ships=next] kbd { margin-left: var(--vg-space-1); background: transparent; color: inherit; border-color: currentColor; opacity: 0.8; }
 #ships .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-4); color: var(--vg-text-2); font-size: var(--vg-text-sm); }
-/* The look switch, and the Advanced HUD do / don't for Minimalist */
-#theme-win .tw-looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-1); }
-#theme-win .tw-looks button { padding: var(--vg-space-1) var(--vg-space-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
-#theme-win .tw-looks button[aria-pressed=true] { border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
-#theme-win .tw-note { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+/* The Advanced HUD do / don't for Minimalist */
 .hud-dd { display: grid; grid-template-columns: 1fr 1fr; gap: var(--vg-space-2); margin: 0; }
 .hud-dd figure { margin: 0; display: grid; gap: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-2); }
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
 /* Setup's four screens (AdobeWan's yes, 2026-12-24): one line that says where the pilot is, on each of them. */
 .setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--vg-space-2); list-style: none; margin: 0 0 var(--vg-space-4); padding: 0; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); color: var(--vg-text-3); }
 /* A setup screen stands alone: the editor behind it (toolbar, Layers, panel) has nothing a new pilot can use yet. The
-   widgets stay, because Bind Inputs points at them. */
-#welcome.open ~ #ui, #ships.open:has(#ships-steps:not([hidden])) ~ #ui, #wizard.open:has(.setup-steps) ~ #ui { visibility: hidden; }
+   widgets stay, because Bind Inputs points at them. No :has() here or anywhere: an OBS built on Chromium older than 105
+   drops the whole rule. in-setup comes from syncWindows. */
+#welcome.open ~ #ui, #ships.open.in-setup ~ #ui, #wizard.open.in-setup ~ #ui { visibility: hidden; }
 .setup-steps li { padding-top: var(--vg-space-1); border-top: 2px solid var(--vg-line-subtle); }
 .setup-steps li.done { color: var(--vg-text-2); border-color: var(--vg-status-ok); }
 .setup-steps [aria-current] { color: var(--vg-text-accent); border-color: var(--vg-accent-default); }
@@ -1183,10 +1176,11 @@ body.editing #ship-offer.open { display: flex; }
 #binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-3) var(--vg-space-6);
   width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 #binds-offer .tagline { position: absolute; top: var(--vg-space-3); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
+#binds-offer h3 { padding-right: 5rem; }   /* never under Easiest, in a narrow window */
 #binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 40px; }
 #binds-offer p { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 body.editing #binds-offer.open { display: flex; }
-#welcome.open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }
+[aria-modal=true].open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }   /* one thing at a time: it shows once the window closes */
 /* Which Ship Is This?: the closest matches as a short list of buttons, the rest on request */
 /* Five hardware tiles: three over two, the last two wider, so the grid has no hole */
 #welcome .presets:not(.tpl):not(.inputs) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -1211,7 +1205,7 @@ body.editing #binds-offer.open { display: flex; }
 #help .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-2); flex-wrap: wrap; color: var(--vg-text-2); }
 #empty-edit { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 9; pointer-events: none; }
 body.editing:not(.has-widgets) #empty-edit { display: flex; }
-body:has(#welcome.open) #empty-edit, body:has(#help.open) #empty-edit, body:has(#wizard.open) #empty-edit { display: none; }
+body.editing #welcome.open ~ #empty-edit, body.editing #help.open ~ #empty-edit, body.editing #wizard.open ~ #empty-edit { display: none; }
 #empty-edit .card { pointer-events: auto; text-align: center; padding: var(--vg-space-6) var(--vg-space-8); max-width: min(28rem, calc(100vw - 26rem)); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 #empty-edit h2 { margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-lg); line-height: var(--vg-leading-lg); font-weight: var(--vg-weight-semibold); }
 #empty-edit p { margin: 0; color: var(--vg-text-2); }
@@ -1482,13 +1476,6 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <p>or press <kbd>E</kbd> at any time</p>
 </div></div>
 
-<div id="empty-edit"><div class="card paper" role="region" aria-label="Empty overlay">
-  <h2>Nothing on the overlay yet</h2>
-  <p>Pick a Template in the panel adds the widgets for your hardware. + Add in the toolbar adds them one at a time.</p>
-</div></div>
-
-<div id="preview-chip" class="paper" role="note"><span class="pill" aria-hidden="true">Preview</span><span>Browser preview. In OBS this background is transparent.</span><span class="warn" id="offscreen-note" hidden></span><button class="text" id="preview-edit">Open Editor (E)</button></div>
-
 <div id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
   <div class="dialog paper pinned">
     <div class="head">
@@ -1660,6 +1647,12 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 </div>
 <div id="wizard" role="dialog" aria-modal="true" aria-labelledby="wiz-title"><p class="sr-only" id="wiz-say" role="status"></p><div class="dialog paper" id="wiz-body"></div></div>
 
+<div id="empty-edit"><div class="card paper" role="region" aria-label="Empty overlay">
+  <h2>Nothing on the overlay yet</h2>
+  <p>Pick a Template in the panel adds the widgets for your hardware. + Add in the toolbar adds them one at a time.</p>
+</div></div>
+
+<div id="preview-chip" class="paper" role="note"><span class="pill" aria-hidden="true">Preview</span><span>Browser preview. In OBS this background is transparent.</span><span class="warn" id="offscreen-note" hidden></span><button class="text" id="preview-edit">Open Editor (E)</button></div>
 <div id="ui">
   <div id="toolbar" class="paper">
     <label class="switch" title="Leave edit mode (E)"><input type="checkbox" role="switch" id="edit-switch" checked><span class="track"><span class="thumb"></span></span><span class="lbl">Edit Mode</span></label>
@@ -1669,7 +1662,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <button class="primary" data-act="add-device" aria-keyshortcuts="A" title="Add a stick, pedals, button, throttle, axis or label (A)">+ Add</button>
     <button data-act="theme" id="theme-btn" aria-pressed="false" aria-keyshortcuts="T" title="Color themes, in a window you can move (T)"><i aria-hidden="true"></i>Theme</button>
     <button data-act="ships" id="ships-btn" aria-keyshortcuts="S" title="Ship layouts for Star Citizen cockpits, by maker. Each starts a new profile (S)" aria-label="Ship Layouts"><span class="w2">Ship </span>Layouts</button>
-    <span class="tb-pair"><button data-act="capture" id="capture-btn" title="Puts a picture of your game behind the editor: from the game window, OBS or a pasted screenshot (C)" aria-keyshortcuts="C">Capture<span class="wide">&nbsp;Cockpit</span></button><button data-act="bg-menu" id="bg-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="bg-menu" aria-label="Cockpit background options" title="Live view, sample cockpits and your own screenshot">▾</button></span>
+    <span class="tb-pair cap"><button data-act="capture" id="capture-btn" title="Puts a picture of your game behind the editor: from the game window, OBS or a pasted screenshot (C)" aria-keyshortcuts="C">Capture<span class="wide">&nbsp;Cockpit</span></button><button data-act="bg-menu" id="bg-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="bg-menu" aria-label="Cockpit background options" title="Live view, sample cockpits and your own screenshot">▾</button></span>
     <button data-act="profiles" id="profile-btn" title="Switch profiles, start one from a template, share and back up"><span>Profile:</span><b id="profile-name"></b></button>
     <button data-act="review" id="heat-btn" title="Session heatmap and what it says about your flying">Review</button>
     <span id="link-chip" class="link-chip" role="status" title="Ship Detection: what Star Citizen telemetry says now" hidden></span>
@@ -2031,9 +2024,24 @@ const uid = () => Math.random().toString(36).slice(2, 9);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 function toast(msg, ms = 2200) {
   if (shipPreview || (linkQuiet && !editing)) return;
-  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  const t = $("#toast"); t.textContent = msg; placeNote(t); t.classList.add("show");
   clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), ms);
 }
+// The toast and the two offer bars stay in the middle of the screen where that is free. In a small window they would lie
+// over the toolbar, Layers or the panel, so there they go under the toolbar, in the gap between those two.
+const NOTES = ["#ship-offer", "#binds-offer", "#toast"];
+function placeNote(n) {
+  const st = n.style; st.left = st.top = st.maxWidth = st.flexWrap = "";
+  if (!editing || document.querySelector("[aria-modal=true].open")) return;
+  const r = n.getBoundingClientRect(), has = c => document.body.classList.contains(c), layers = $("#layers"); if (!r.width) return;
+  const L = layers.hidden ? 0 : $("#layers-handle").offsetWidth + (has("layers-closed") ? 0 : layers.offsetWidth), R = has("panel-hidden") ? innerWidth : $("#panel").getBoundingClientRect().left;
+  if ((r.left < L || r.right > R) && R - L >= 240) { st.left = (L + R) / 2 + "px"; st.maxWidth = R - L - 16 + "px"; st.flexWrap = "wrap"; }
+  // Under the toolbar, and a toast under the zone bar and an open offer too.
+  const over = ["#toolbar", ...(n.id === "toast" ? ["#zone-bar", ...NOTES.slice(0, 2)] : [])].map(q => $(q).getBoundingClientRect()).filter(b => b.width), now = n.getBoundingClientRect();
+  let top = now.top; for (const b of over) if (b.top < top + now.height && b.bottom + 8 > top && b.left < now.right && b.right > now.left) top = b.bottom + 8;
+  if (top !== now.top) st.top = Math.ceil(top / 4) * 4 + "px";
+}
+const placeNotes = () => { for (const q of NOTES) placeNote($(q)); };
 function prettyName(id) {
   const s = typeof id === "string" ? id : "";   // a label, or a widget not bound to a device yet, has no id
   return s.replace(/\s*\(((XInput\s+)?STANDARD GAMEPAD\b|Vendor:).*\)\s*$/i, "").replace(/^[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i, "").trim() || s;
@@ -2374,7 +2382,17 @@ function normalize(p) {
   const ver = inRange(p.ver, 0, PROFILE_VER) || 0;
   Object.assign(n, normalizeLayout(p, ver));
   n.layouts = normalizeLibrary(p.layouts, ver);
+  for (const e of n.layouts.list) if (e.look && !e.preset) { const id = forgottenShip(e.id === n.layouts.active ? n : e); if (id) e.preset = id; }
   return n;
+}
+// Up to 2.1.2 a reload dropped a ship id over 32 characters, so three ships' profiles forgot their ship. Only a ship
+// layout has a look, and every other ship's id fit, so a look with no ship is one of those three. Which one is read from
+// what the layout wrote itself: the name of its group and its maker's theme, and both must say the same ship. A profile
+// the pilot renamed or recolored stays as it is, rather than guessed at.
+function forgottenShip(l) {
+  const names = l.settings.groupNames || {}, has = pr => l.widgets.some(w => w.group && names[w.group] === shipShort(pr));
+  const pr = ALL_SHIP_TEMPLATES.find(t => t.id.length > 32 && l.settings.theme === shipColors(t).theme && has(t));
+  return pr ? pr.id : null;
 }
 // One layout's settings and widgets, checked and brought up to date.
 function normalizeLayout(p, ver) {
@@ -6631,7 +6649,7 @@ function displayStyle() {
 // The drawer opens and closes with its handle or Shift+L, and remembers which.
 const LAYERS_KEY = "joi.layersClosed";
 function setLayersOpen(open) {
-  document.body.classList.toggle("layers-closed", !open);
+  document.body.classList.toggle("layers-closed", !open); placeNotes();
   const h = $("#layers-handle"); h.setAttribute("aria-expanded", String(open)); h.title = (open ? "Hide" : "Show") + " Layers (Shift+L)";
   try { localStorage.setItem(LAYERS_KEY, open ? "0" : "1"); } catch (e) {}
 }
@@ -7234,8 +7252,8 @@ function setEditing(on) {
   if (!on) { clearStage(); closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
   else { setTimeout(checkCarryover, 0); offerGameBinds(); if (document.readyState === "complete") tellSetAside(); }   // before that, the load event tells
   // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it. On stream
-  // that waits for the next time the editor opens, so viewers never see it.
-  if ((IN_OBS ? opening && document.readyState === "complete" : leaving) && profile.widgets.length && !tipsSeen.backup && !tipsSeen.didBackup && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) {
+  // that waits for the next time the editor opens, so viewers never see it, and for one with no dialog or bar to answer.
+  if ((IN_OBS ? opening && document.readyState === "complete" && !carryDue() && !gameOfferDue() : leaving) && profile.widgets.length && !tipsSeen.backup && !tipsSeen.didBackup && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) {
     tipsSeen.backup = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
     toast("Keep this layout safe: Profiles → Download profile.js, saved next to StayOnTarget.html.", 7000);
   }
@@ -8467,13 +8485,40 @@ document.addEventListener("keydown", e => {
   const f = [...d.querySelectorAll("button, input, a[href]")].filter(b => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length); if (!f.length) return;
   e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus();
 }, true);
+// Follows the windows as they open and close: marks Ship Layouts and Bind Inputs while they are setup's screens (CSS then
+// hides the editor behind them) and places the offer bars, which wait for an open window.
+function syncWindows() {
+  for (const [q, on] of [["#ships", !$("#ships-steps").hidden], ["#wizard", !!$("#wiz-body > .setup-steps")]]) if ($(q).classList.contains("in-setup") !== on) $(q).classList.toggle("in-setup", on);   // only a change, or it would call itself for ever
+  placeNotes();
+}
+{
+  const mo = new MutationObserver(syncWindows), cls = { attributes: true, attributeFilter: ["class", "hidden"] };
+  for (const e of document.querySelectorAll("[aria-modal=true], #ship-offer, #binds-offer, #ships-steps")) mo.observe(e, cls);
+  mo.observe($("#wiz-body"), { childList: true });
+}
+// A double-click on a window's button: the first click closes the window, and the second would land on whatever is
+// behind it (Remove, under Help's Close, deleted a widget). So a press that follows a click at the same spot within a
+// double-click's time does nothing if the window that click was in is gone.
+{
+  let was = null, eat = false;
+  addEventListener("click", e => {
+    if (e.detail && !eat) was = { win: e.target.closest && e.target.closest("[aria-modal=true], .paper"), x: e.clientX, y: e.clientY, t: e.timeStamp };
+  }, true);
+  const guard = e => {
+    if (e.type === "pointerdown") eat = e.button === 0 && !!was && !!was.win && e.timeStamp - was.t < 500 && Math.hypot(e.clientX - was.x, e.clientY - was.y) < 8 && !was.win.getClientRects().length;
+    if (!eat || e.type === "click" && !e.detail) return;   // detail 0: a key press or the app itself, not the mouse
+    e.preventDefault(); e.stopImmediatePropagation();
+  };
+  for (const t of ["pointerdown", "mousedown", "pointerup", "mouseup", "click", "dblclick"]) addEventListener(t, guard, true);
+}
 // Small confirm dialog. Resolves true only on the confirm button; Cancel, Escape and the backdrop all cancel.
-function confirmDialog({ title, body, ok, cancel = "Cancel", danger = true }) {
+// safe: the way out is the choice to steer to, so it is the filled button.
+function confirmDialog({ title, body, ok, cancel = "Cancel", danger = true, safe = false }) {
   const d = $("#confirm"), back = document.activeElement;
   $("#confirm-title").textContent = title; $("#confirm-body").textContent = body;
   const yes = d.querySelector("[data-confirm=yes]");
-  yes.textContent = ok; yes.className = danger ? "danger solid" : "primary";
-  d.querySelector("[data-confirm=no]").textContent = cancel;
+  yes.textContent = ok; yes.className = danger ? "danger solid" : safe ? "" : "primary";
+  const no = d.querySelector("[data-confirm=no]"); no.textContent = cancel; no.className = safe ? "primary" : "";
   d.classList.add("open");
   setTimeout(() => d.querySelector("[data-confirm=no]").focus(), 0);   // safe choice gets focus
   return new Promise(resolve => {
@@ -8495,6 +8540,10 @@ function confirmDialog({ title, body, ok, cancel = "Cancel", danger = true }) {
 // of one version are different builds (Beta 3 kept Beta 2's version, so it never asked).
 const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 let carryChecked = false;
+// Will checkCarryover ask? Then nothing else speaks up as the editor opens.
+function carryDue() {
+  try { return !carryChecked && !firstRun && profile.widgets.length > 0 && localStorage.getItem(SEEN_BUILD_KEY) !== JOI_BUILD; } catch (e) { return false; }
+}
 async function checkCarryover() {
   if (carryChecked) return; carryChecked = true;
   let seen; try { seen = localStorage.getItem(SEEN_BUILD_KEY); localStorage.setItem(SEEN_BUILD_KEY, JOI_BUILD); localStorage.setItem(SEEN_VER_KEY, JOI_VERSION); } catch (e) { return; }
@@ -8502,7 +8551,7 @@ async function checkCarryover() {
   const n = profile.layouts && profile.layouts.list ? profile.layouts.list.length : 1;
   const fresh = await confirmDialog({ title: "Stay On Target Was Updated",
     body: `This is Stay On Target ${JOI_VERSION}, build ${JOI_BUILD}, opened here for the first time. Your ${n > 1 ? `${n} profiles` : "profile"} from the build before came along, because profiles are saved in ${window.obsstudio ? "OBS" : "this browser"}, not in the file. Keep working with ${n > 1 ? "them" : "it"}, or start fresh with a new setup and bind your inputs again. Nothing is deleted: everything stays in Profiles.`,
-    ok: "Start Fresh", cancel: "Keep My Layout", danger: false });
+    ok: "Start Fresh", cancel: "Keep My Layout", danger: false, safe: true });
   if (fresh && editing) openWelcome("first");
 }
 async function resetAll() {
@@ -9129,6 +9178,7 @@ function fitToolbar() {
   if (rows()) tb.classList.add("compact3");
   // A small window still wraps it: Layers and the zone bar start under the last row, on the 4 px grid.
   if (rows()) document.body.style.setProperty("--tb-below", Math.ceil((tb.getBoundingClientRect().bottom + 4) / 4) * 4 + "px");
+  placeNotes();
 }
 function showPanel() { if (document.body.classList.contains("panel-hidden")) togglePanel(); }
 // The widget panel's tabs: its option families, one at a time. The choice is kept between selections and sessions,
