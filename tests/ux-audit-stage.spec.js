@@ -89,7 +89,7 @@ test.describe("R11: editor notes stay off the stream", () => {
 test.describe("R14: groups", () => {
   const three = () => base([stick({ id: "a", x: 300, y: 300, label: "Left" }), stick({ id: "b", x: 600, y: 300, label: "Right" }), stick({ id: "c", x: 900, y: 500, label: "Alone" })]);
   async function grouped(app, page) {
-    await app.open({ profile: three(), devices: [h.DEV.virpil()], query: "?edit", storage: { "joi.gameBinds": '{"offered":true}' } });   // its one-time bar would lie over b
+    await app.open({ profile: three(), devices: [h.DEV.virpil()], query: "?edit" });
     await page.evaluate(() => setSelection(["a", "b"])); await blur(page);
     await page.keyboard.press("Control+g");
     const p = await app.profile();

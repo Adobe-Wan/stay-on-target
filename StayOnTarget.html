@@ -1169,10 +1169,11 @@ body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
   color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 body.editing #ship-offer.open { display: flex; }
 /* The same bar, for a pilot who already has a layout and so never sees the welcome. A ship's offer goes first. */
-#binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-6);
-  width: min(560px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
-#binds-offer .tagline { position: absolute; top: var(--vg-space-4); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
-#binds-offer > div { flex: 1 1 100%; } #binds-offer [data-binds=no] { min-height: 3rem; }
+#binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-3) var(--vg-space-6);
+  width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
+#binds-offer .tagline { position: absolute; top: var(--vg-space-3); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
+#binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 40px; }
+#binds-offer p { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 body.editing #binds-offer.open { display: flex; }
 #welcome.open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }
 /* Which Ship Is This?: the closest matches as a short list of buttons, the rest on request */
@@ -1592,7 +1593,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 </div>
 <div id="link-note" class="paper" role="status" hidden></div>
 <div id="ship-offer" class="paper" role="status"><span id="ship-offer-text"></span><button class="primary" data-offer="load" hidden>Load Layout</button><button class="primary" data-offer="choose">Choose Ship</button><button data-offer="no">Not Now</button></div>
-<div id="binds-offer" class="paper easy" role="region" aria-labelledby="binds-offer-title"><div><p class="tagline">Easiest</p><h3 id="binds-offer-title">Fly Star Citizen? Skip the Questions</h3><p id="binds-offer-text" role="status"></p><small data-game-reads></small></div><button type="button" class="primary" data-binds="yes">Use My Star Citizen Bindings</button><button type="button" data-binds="no">Not Now</button></div>
+<div id="binds-offer" class="paper easy" role="region" aria-labelledby="binds-offer-title"><div><p class="tagline">Easiest</p><h3 id="binds-offer-title">Fly Star Citizen? Skip the Questions</h3><p id="binds-offer-text" role="status"></p></div><button type="button" class="primary" data-binds="yes">Use My Star Citizen Bindings</button><button type="button" data-binds="no">Not Now</button></div>
 <div id="save-copy" role="dialog" aria-modal="true" aria-labelledby="save-copy-title" aria-describedby="save-copy-steps">
   <div class="dialog paper">
     <h2 id="save-copy-title"></h2>
@@ -11166,7 +11167,9 @@ function gameStatus(s) {
   if (b) b.textContent = GAME_STATUS_TEXT[s];
   $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? GAME_STATUS_TEXT[s] : GAME_OFFER_TEXT;
 }
-const GAME_OFFER_TEXT = "Your flight bindings come straight from the game. They go in a new profile, and yours stays as it is.";
+// What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
+const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick or pedal flies what (actionmaps.xml, on this PC) and follows changes. `
+  + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {
@@ -11174,7 +11177,7 @@ function gameOfferDue() {
 }
 function offerGameBinds() {
   $("#binds-offer").classList.toggle("open", gameOfferDue());
-  $("#binds-offer-text").textContent = GAME_OFFER_TEXT; $("#binds-offer [data-game-reads]").textContent = GAME_READS;
+  $("#binds-offer-text").textContent = GAME_OFFER_TEXT;
 }
 function closeGameOffer() { gameCfg.offered = true; saveGameCfg(); $("#binds-offer").classList.remove("open"); }
 $("#binds-offer").addEventListener("click", e => {
