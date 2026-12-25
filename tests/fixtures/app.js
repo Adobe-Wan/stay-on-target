@@ -87,9 +87,9 @@ const test = base.test.extend({
       // bare page too). A save older than the one just read is that, so the page is loaded again; a save the app really
       // lost stays lost however often it loads.
       async reload(query = "") {
-        const savedAt = () => page.evaluate(k => { try { return JSON.parse(localStorage.getItem(k)).savedAt || 0; } catch (e) { return 0; } }, STORE_KEY);
-        const before = await savedAt();
-        for (let i = 0; i < 3; i++) { await page.goto(APP_URL + query); await page.waitForLoadState("load"); if (await savedAt() >= before) break; }
+        const savedAt = none => page.evaluate(([k, none]) => { try { const t = localStorage.getItem(k); return t === null ? none : JSON.parse(t).savedAt || 0; } catch (e) { return 0; } }, [STORE_KEY, none]);
+        const before = await savedAt(Date.now());   // nothing saved (Reset All): an older save coming back is a stale read too
+        for (let i = 0; i < 3; i++) { await page.goto(APP_URL + query); await page.waitForLoadState("load"); if (await savedAt(Infinity) >= before) break; }
         await frames(page, 2);
       },
       frames: n => frames(page, n),

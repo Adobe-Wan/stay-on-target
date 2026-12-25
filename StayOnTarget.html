@@ -4538,8 +4538,8 @@ function closeWizard() {
 // Bind Inputs closed with controls still to set up: say which, and point at the one way to go on. In-Game the editor can
 // close under the dialog (Ctrl+Alt+E), so then it waits for the editor to open again.
 // The same for setup closed after them, or at Pick Your Ship: "ship"; and before it had made anything: "start".
-let bindLeft = "";
-function leftSetup(at) { bindLeft = at; if (at === "ship") setupOf = activeLayout().id; setTimeout(tellBindLeft, 0); }
+let bindLeft = "", bindLeftHid = false;   // was the panel hidden then? Only then is it brought back: a pilot may hide it (P) before the message comes
+function leftSetup(at) { bindLeft = at; bindLeftHid = document.body.classList.contains("panel-hidden"); if (at === "ship") setupOf = activeLayout().id; setTimeout(tellBindLeft, 0); }
 const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(toBind).map(w => w.job || lackName(w)))]; return ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0] || ""; };
 function tellBindLeft() {
   if (!bindLeft || !editing) return;
@@ -4548,11 +4548,11 @@ function tellBindLeft() {
   if (at === "start") {
     gameStop();   // it was read only for the setup that was closed
     if (profile.widgets.length) return pointTo("#profile-btn", "Setup was closed before it changed anything. Profiles \u203a + New From Template starts it again.", false);
-    showPanel(); setSelection([]);
+    if (bindLeftHid) showPanel(); setSelection([]);
     return toast("Setup was closed before it made anything. Pick a Template, in the panel, starts it again.", 4000);
   }
   if (!todo && (at !== "ship" || shipOf(activeLayout()))) return;
-  showPanel(); setSelection([]);
+  if (bindLeftHid) showPanel(); setSelection([]);
   if (!todo) return pointTo("#ships-btn", "Your controls are set up. Ship Layouts (S), in the toolbar, picks your ship when you're ready.", false);
   pointTo("#home-bind", `Not set up yet: ${unboundNames()}. Bind Inputs, in the panel, goes on from there.`, false);   // the focus stays free, so P, E and the arrow keys work
 }
