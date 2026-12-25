@@ -102,6 +102,7 @@ test("Follow My Ship: Turn On is the same setting as Settings; the checklist tic
 });
 
 test("Follow My Ship with Link not running: nothing ticks, and the pilot can still pick a ship or go Back", async ({ app, page }) => {
+  await page.routeWebSocket(LINK, ws => ws.close());   // never the real port: a Link running on this PC would answer
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toLook(page);
   await page.click('#wiz-body [data-look="follow"]');

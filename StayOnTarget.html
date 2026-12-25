@@ -10505,7 +10505,7 @@ const snapObserver = new ResizeObserver(queueSnap);
 document.querySelectorAll(SNAP_SEL).forEach(e => snapObserver.observe(e));
 snapObserver.observe(document.documentElement);
 // ---------- Ship Detection from Star Citizen telemetry (Stay On Target Link) ----------
-// Opt-in, off by default (build plan, 2026-12-19: https://claude.ai/artifact/JvktfsvZqpUCaEqdCkS66m). A small Windows
+// Opt-in, off by default (build plan, 2026-12-19). A small Windows
 // tray helper, Stay On Target Link, reads the game's own telemetry on this PC and tells this page only the ship and
 // the seat, over a WebSocket on this PC (never the network). The page connects only while Pick Layouts is With
 // Telemetry. Nothing here runs per frame: the helper sends a message only when the ship, the seat or the link changes,
