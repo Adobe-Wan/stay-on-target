@@ -36,6 +36,7 @@ test("without ?ingame, or without the app, nothing changes: the OBS and browser 
   await fakeIpc(page);
   await app.open({ query: "?edit" });
   await expect(page.locator("body")).not.toHaveClass(/ingame/);
+  await page.evaluate(() => closeWelcome());   // setup stands alone: the toolbar comes with the editor
   await expect(page.locator("#capture-btn")).toBeVisible();
   expect(await said(page)).toEqual([]);
   expect(await page.evaluate(() => typeof window.sotInGame)).toBe("undefined");

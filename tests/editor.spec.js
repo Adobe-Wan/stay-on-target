@@ -199,6 +199,7 @@ const FLYER = () => ({ ver: 3, savedAt: 1, settings: {}, widgets: [
 const pickShip = async (page, name) => {
   await page.keyboard.press("s");
   await expect(page.locator("#ships")).toHaveClass(/open/);
+  await expect(page.locator("#ships-find")).toBeFocused();
   await page.keyboard.type(name); await page.keyboard.press("Enter");   // Enter picks the one ship left
   await expect(page.locator("#ships-title")).toContainText("Choose a Look");
   for (let i = 0; i < 3 && await page.evaluate(() => $("#ships").classList.contains("open")); i++) { await page.click("#ships [data-ships=next]"); await page.waitForTimeout(150); }
