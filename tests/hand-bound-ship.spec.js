@@ -252,7 +252,7 @@ test.describe("jobs on pedals and on two devices", () => {
     expect(await page.evaluate(() => setupUntouched())).toBe(true);
   });
 
-  test("on every ship and look the bars stay in the stick's frame, with their values, and the row stays as wide", async ({ app, page }) => {
+  test("on every ship and look the bars stay in the stick's frame, with their values, and the row stays as wide", { tag: "@full" }, async ({ app, page }) => {
     test.setTimeout(120_000);
     await app.open({ profile: save([], { settings: { scaleMode: "manual", scale: 1 } }), query: "?edit" });
     const bad = await page.evaluate(cases => {
