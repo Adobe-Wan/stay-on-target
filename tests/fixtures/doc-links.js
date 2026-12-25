@@ -3,8 +3,7 @@ const fs = require("fs"), path = require("path");
 
 const REPO = "https://github.com/Adobe-Wan/stay-on-target";
 const noCode = md => md.replace(/^[ \t]*```[^]*?^[ \t]*```/gm, "").replace(/`[^`\n]*`/g, "");
-// A heading's anchor, the way GitHub makes it: links and formatting off, lowercase, punctuation gone, spaces to dashes.
-const slug = t => t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[*`]/g, "").trim().toLowerCase().replace(/[^\p{L}\p{N}_\- ]/gu, "").replace(/ /g, "-");
+const { slug } = require("../../.github/make-guide");   // a heading's anchor, the way GitHub makes it
 function anchors(md) {
   const seen = {}, out = new Set();
   for (const [, t] of md.replace(/^[ \t]*```[^]*?^[ \t]*```/gm, "").matchAll(/^#{1,6} +(.+)$/gm)) { const s = slug(t); out.add(seen[s] ? `${s}-${seen[s]}` : s); seen[s] = (seen[s] || 0) + 1; }

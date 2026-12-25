@@ -16,8 +16,10 @@ No account, no ads, no tracking, and nothing goes on the internet.
 
 ## License and credits
 
+The license files are in `docs\licenses` of each download, and Stay On Target Link's are in `docs\link`.
+
 - **MIT license** (see [LICENSE](../../LICENSE)). Use, share and change Stay On Target for free, as long as the license notice stays with it.
-- **Fonts:** Barlow and JetBrains Mono, under the SIL Open Font License (`fonts/OFL-*.txt` in each overlay zip). There is no other third-party code in `StayOnTarget.html`.
+- **Fonts:** Barlow and JetBrains Mono, under the SIL Open Font License (`OFL-*.txt`). There is no other third-party code in `StayOnTarget.html`.
 - **In-Game and Link** use open-source libraries, listed in `THIRD-PARTY-NOTICES.txt`. The Star Citizen SDK parts are used under RSI's developer terms (`LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt`).
 - **Color themes** are fan-made and not official assets.
 - **Cockpit screenshots** were captured from Star Citizen. Game imagery belongs to Cloud Imperium.

@@ -17,6 +17,7 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 
 Click any slider's number to type a value. Grid size, snapping and the center lines are in **Settings → Editing**.
 
+<!-- obs-only -->
 ## Capture your cockpit
 
 In the OBS version, **Capture Cockpit** (or **C**) puts a picture of your game behind the editor. Viewers never see it. In-Game doesn't need it: you edit over the live game.
@@ -57,6 +58,7 @@ A ship layout brings that cockpit's zones along, hidden. **Show Keep-Clear Zones
 
 The OBS downloads have a `Background Images for Edit Mode` folder with 16:9 and 21:9 cockpits. The Full download adds the ships. To use your own, save it there as `16by9.jpg`, `21by9.jpg` or `32by9.jpg`.
 
+<!-- /obs-only -->
 ## Review a flight
 
 **Review** in the toolbar (or **H**) shows where each stick, throttle and pedal spent its time since the page opened. Bright corners are sticks held at their stops. It also says when an axis leans to one side. **Reset** (or **R**) starts again.

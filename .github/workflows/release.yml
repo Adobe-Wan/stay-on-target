@@ -1,6 +1,6 @@
 # Checks the full gate passed on this commit (waiting for the Checks run, see below), builds every download and publishes a GitHub Release:
 #   StayOnTarget.zip (Lite) and StayOnTarget-Full.zip   Stay On Target for OBS, with the optional helper Stay On Target
-#                                                       Link in its own folder (link/, built on Windows)
+#                                                       Link beside the overlay (link/, built on Windows)
 #   StayOnTarget-InGame.zip                             Stay On Target In-Game (ingame/, built on Windows)
 #   SHA256SUMS.txt                                      checksums for all three
 # Runs when a version tag (v1.0.0, v1.1.0, ...) is pushed, or by hand from the Actions tab
