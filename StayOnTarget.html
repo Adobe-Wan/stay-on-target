@@ -536,8 +536,8 @@ body.layers-closed #layers-handle svg { transform: rotate(180deg); }
 body:not(.editing) #layers, body.zone-draw #layers, body:not(.editing) #layers-handle, body.zone-draw #layers-handle, #layers[hidden] + #layers-handle { display: none; }
 #layers .look { display: grid; gap: var(--vg-space-2); margin: 0 0 var(--vg-space-4); }
 #layers .look h3 { margin: 0; }
-#layers .look .segs { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-1); }
-#layers .look button { padding: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+#layers .look .segs { display: grid; grid-template-columns: repeat(3, auto); gap: var(--vg-space-1); }
+#layers .look button { padding: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: 0; white-space: nowrap; }
 #layers .look button[aria-pressed=true] { border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
 #layers .look p { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #layers h3 { margin: 0 0 var(--vg-space-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
@@ -730,6 +730,8 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 #panel .bind-row { display: flex; align-items: center; justify-content: space-between; gap: var(--vg-space-2); margin: var(--vg-space-1) 0 0; }
 #panel .bind-row .hint { margin: 0; }
 #panel .bind-row button { min-height: var(--vg-size-control-sm); padding: 0 var(--vg-space-3); font-size: var(--vg-text-xs); white-space: nowrap; }
+#panel .bind-row.tight .hint { flex: 1; }
+#panel .bind-row.tight button { padding: 0 var(--vg-space-2); letter-spacing: 0; }   /* the group's size and two buttons on one line */
 #panel .review-list { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
 #panel .review-list .row { display: block; }
 #panel .review-list b { display: block; font-weight: var(--vg-weight-semibold); }
@@ -827,6 +829,7 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 .crow > span { display: block; color: var(--vg-text-2); margin-bottom: var(--vg-space-1); }
 .crow .tiles { margin: 0; }
 .tiles.wrap { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
+.tiles.two { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }   /* labels that would break in a column of three */
 .tiles.stack { grid-auto-flow: row; grid-template-columns: 1fr; }   /* labels too long for a column of three, one per line */
 #panel .hint.small { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-3); margin: var(--vg-space-1) 0 var(--vg-space-2); }
 /* A small hint can carry a status too (the bind row's "Not bound yet"): the status color wins over text-3. */
@@ -884,6 +887,7 @@ button.subtle:hover { border-color: var(--vg-line-control); color: var(--vg-text
 .tsel-list li[aria-selected=true] { color: var(--vg-text-accent); font-weight: var(--vg-weight-semibold); }
 .tsel-list li[aria-selected=true]::after { content: "✓"; margin-left: auto; }
 .wide-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--vg-space-1); margin-top: var(--vg-space-1); }
+.wide-row button { padding-inline: var(--vg-space-1); letter-spacing: 0; white-space: nowrap; }
 .wide-row.three { grid-template-columns: repeat(3, 1fr); }
 .step { border: 1px solid var(--vg-line-default); border-radius: var(--vg-radius-md); padding: var(--vg-space-3); margin: var(--vg-space-2) 0; color: var(--vg-text-2); background: var(--vg-surface-ink-1); }
 .step.active { border-color: var(--vg-line-accent); color: var(--vg-text-1); }
@@ -1117,12 +1121,13 @@ body.short #ships.side .dialog.paper { margin-left: auto; margin-right: var(--vg
    showing what the types look like"), the window moves to the left edge with no scrim, and the cockpit shows the real
    layout in the look being chosen. Clicks outside the window do nothing while it is open. */
 #ships.side { justify-content: flex-start; background: transparent; }
-#ships.side .dialog { width: 20rem; margin-left: var(--vg-space-4); max-height: calc(100vh - 8rem); }
+#ships.side .dialog { width: 22rem; margin-left: var(--vg-space-4); max-height: calc(100vh - 8rem); }
 /* Beside the left drawer, not over it: the drawer is where Display Style lives after placing. */
 body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--vg-space-4)); }
 #ships.side .looks { grid-template-columns: 1fr; gap: var(--vg-space-2); }
 #ships.side .looks svg { display: none; }
 #ships.side .foot { flex-wrap: wrap; }
+#ships.side .foot button { padding-inline: var(--vg-space-3); }
 #ships-step[hidden] { display: none; }
 #ships .looks { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-3); }
 #ships .looks button, #ships .places button { display: grid; gap: var(--vg-space-1); align-content: start; text-align: left; padding: var(--vg-space-3); }
@@ -1133,6 +1138,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #ships .looks span, #ships .places span { color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #ships .places { display: grid; gap: var(--vg-space-2); }
 #ships .foot .btns { display: flex; gap: var(--vg-space-2); }
+#ships .foot .btns button { white-space: nowrap; }
 #ships [data-ships=next] kbd { margin-left: var(--vg-space-1); background: transparent; color: inherit; border-color: currentColor; opacity: 0.8; }
 #ships .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-4); color: var(--vg-text-2); font-size: var(--vg-text-sm); }
 /* The Advanced HUD do / don't for Minimalist */
@@ -1190,11 +1196,12 @@ body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
   color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 body.editing #ship-offer.open { display: flex; }
 /* The same bar, for a pilot who already has a layout and so never sees the welcome. A ship's offer goes first. */
+#ship-offer, #binds-offer { font-family: var(--vg-font-ui); }
 #binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-3) var(--vg-space-6);
   width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 #binds-offer .tagline { position: absolute; top: var(--vg-space-3); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
 #binds-offer h3 { padding-right: 5rem; }   /* never under Easiest, in a narrow window */
-#binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 40px; }
+#binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 40px; flex: none; white-space: nowrap; }
 #binds-offer p { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 body.editing #binds-offer.open { display: flex; }
 [aria-modal=true].open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }   /* one thing at a time: it shows once the window closes */
@@ -1218,7 +1225,7 @@ body.editing #binds-offer.open { display: flex; }
 #help-title:focus { outline: none; }   /* focus starts on the title so a screen reader reads from the top; it is not a control */
 #help .howto { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: var(--vg-space-3); margin: 0 0 var(--vg-space-4); }
 #help .howto section { padding: var(--vg-space-3) var(--vg-space-4); border: 1px solid var(--vg-line-default); border-radius: var(--vg-radius-md); background: var(--vg-surface-ink-1); }
-#help .howto a { color: var(--vg-text-accent); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); text-underline-offset: 2px; }
+#help .howto a, #obs-help-link { color: var(--vg-text-accent); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); text-underline-offset: 2px; }
 #help .foot { display: flex; justify-content: space-between; align-items: center; gap: var(--vg-space-2); flex-wrap: wrap; color: var(--vg-text-2); }
 #empty-edit { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; z-index: 9; pointer-events: none; }
 body.editing:not(.has-widgets) #empty-edit { display: flex; }
@@ -1261,6 +1268,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #wiz-title:focus { outline: none; }   /* focused by script only (tabindex -1), so Space and Enter can be bound */
 #wizard .wsteps button:hover { background: var(--vg-accent-soft); }
 #wizard .wsteps [aria-current] { background: var(--vg-accent-default); border-color: var(--vg-accent-default); color: var(--vg-text-on-accent); }
+#wizard h2, #ships h2 { text-wrap: balance; } #wizard .lead, #ships .lead { text-wrap: pretty; }   /* no single word on a last line */
 #wizard h2 { margin: var(--vg-space-1) 0 var(--vg-space-1); font-size: var(--vg-text-2xl); line-height: var(--vg-leading-2xl); font-weight: var(--vg-weight-semibold); letter-spacing: -0.005em; }
 #wizard .lead { color: var(--vg-text-2); margin: 0 0 var(--vg-space-4); }
 #wizard .warn { color: var(--vg-status-warn); margin: var(--vg-space-2) 0; }
@@ -1306,7 +1314,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #wizard .check-meter { position: relative; height: var(--vg-space-6); margin: var(--vg-space-3) 0; background: var(--vg-surface-ink-2); border-radius: var(--vg-radius-xs); overflow: hidden; }
 #wizard .check-meter::before { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--vg-line-default); }
 #wizard .check-meter i { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; background: var(--vg-accent-default); }
-#wizard .check-meter > span { position: absolute; right: var(--vg-space-2); top: 0; line-height: var(--vg-space-6); font: var(--vg-weight-medium) var(--vg-text-sm) / var(--vg-space-6) var(--vg-font-data); font-variant-numeric: tabular-nums; }
+#wizard .check-meter > span { position: absolute; right: 0; top: 0; padding: 0 var(--vg-space-2); background: var(--vg-navy-900); line-height: var(--vg-space-6); font: var(--vg-weight-medium) var(--vg-text-sm) / var(--vg-space-6) var(--vg-font-data); font-variant-numeric: tabular-nums; }
 #wizard .warn-box { margin: var(--vg-space-3) 0; padding: var(--vg-space-2) var(--vg-space-3); border: 1px solid var(--vg-status-warn); border-radius: var(--vg-radius-sm); color: var(--vg-text-1); }
 #wizard .warn:empty { display: none; }
 #wizard .check-meter small { color: var(--vg-text-2); font-size: var(--vg-text-xs); }
@@ -1563,6 +1571,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
         <div><dt><kbd>A</kbd></dt><dd>+ Add: add a widget</dd></div>
         <div><dt><kbd>P</kbd></dt><dd>Hide or show the side panel and Layers</dd></div>
         <div><dt><kbd>T</kbd></dt><dd>Open or close the Theme window</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd>Ship Layouts</dd></div>
+        <div><dt><kbd>V</kbd></dt><dd>Show or hide the values on every widget</dd></div>
         <div><dt><kbd>X</kbd></dt><dd>Swap a ship layout between Instrument Panel and Projection</dd></div>
         <div><dt><kbd>H</kbd> / <kbd>R</kbd></dt><dd>Show / reset the session heatmap</dd></div>
         <div><dt><kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Y</kbd></dt><dd>Undo / redo</dd></div>
@@ -1589,7 +1599,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
           <p>Drag a widget to move it: smart guides snap its input area (the stick's grid, the bar or the dial) to the screen center and to other widgets' input areas, and its box to the screen edges, and holding Ctrl or Shift drags without snapping. Arrow keys nudge the selection 1 px, Shift + Arrow 10 px. Drag a box or Shift+click to select several, then use the align icons at the top of the panel.</p>
           <a href="https://github.com/Adobe-Wan/stay-on-target#positioning" target="_blank" rel="noopener noreferrer">More in the README: Positioning</a></section>
         <section aria-labelledby="help-backup"><h4 id="help-backup">Back Up and Share a Profile</h4>
-          <p>Open Profiles from the toolbar (the button shows your profile's name) and press Download profile.js and save it in the folder that holds StayOnTarget.html<span class="obs-only">, so your layouts survive OBS clearing its cache</span>. To share one profile, send its Download .json file; the other pilot adds it with Import a Profile.</p>
+          <p>Open Profiles from the toolbar (the button shows your profile's name) and press Download profile.js, then save it in the folder that holds StayOnTarget.html<span class="obs-only">, so your layouts survive OBS clearing its cache</span>. To share one profile, send its Download .json file; the other pilot adds it with Import a Profile.</p>
           <a href="https://github.com/Adobe-Wan/stay-on-target#profiles-and-templates" target="_blank" rel="noopener noreferrer">More in the README: Profiles and templates</a></section>
         <section class="obs-only" aria-labelledby="help-obs"><h4 id="help-obs">Add to OBS and Capture the Game View</h4>
           <p>Drag StayOnTarget.html from its folder onto the OBS window, then right-click the new source and choose Interact to set it up and to edit. The guide with pictures is in the same folder (docs › Guide.html). Capture Cockpit in the toolbar puts a picture of your game behind the editor (from OBS, the game window or a pasted screenshot), and the arrow beside it lets you box in your MFDs and radar so Stay On Target warns you when a widget covers one.</p>
@@ -1682,7 +1692,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <span class="divider"></span>
     <button class="primary" data-act="add-device" aria-keyshortcuts="A" title="Add a stick, pedals, button, throttle, axis or label (A)">+ Add</button>
     <button data-act="theme" id="theme-btn" aria-pressed="false" aria-keyshortcuts="T" title="Color themes, in a window you can move (T)"><i aria-hidden="true"></i>Theme</button>
-    <button data-act="ships" id="ships-btn" aria-keyshortcuts="S" title="Ship layouts for Star Citizen cockpits, by maker. Each starts a new profile (S)" aria-label="Ship Layouts"><span class="w2">Ship </span>Layouts</button>
+    <button data-act="ships" id="ships-btn" aria-keyshortcuts="S" title="Ship layouts for Star Citizen cockpits, by maker. Your controls come along (S)" aria-label="Ship Layouts"><span class="w2">Ship </span>Layouts</button>
     <span class="tb-pair cap"><button data-act="capture" id="capture-btn" title="Puts a picture of your game behind the editor: from the game window, OBS or a pasted screenshot (C)" aria-keyshortcuts="C">Capture<span class="wide">&nbsp;Cockpit</span></button><button data-act="bg-menu" id="bg-menu-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="bg-menu" aria-label="Cockpit background options" title="Live view, sample cockpits and your own screenshot">▾</button></span>
     <button data-act="profiles" id="profile-btn" title="Switch profiles, start one from a template, share and back up"><span>Profile:</span><b id="profile-name"></b></button>
     <button data-act="review" id="heat-btn" title="Session heatmap and what it says about your flying">Review</button>
@@ -7578,7 +7588,7 @@ function setEditing(on) {
   // that waits for the next time the editor opens, so viewers never see it, and for one with no dialog or bar to answer.
   if ((IN_OBS ? opening && document.readyState === "complete" && !carryDue() && !gameOfferDue() : leaving) && profile.widgets.length && !tipsSeen.backup && !tipsSeen.didBackup && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) {
     tipsSeen.backup = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
-    toast("Keep this layout safe: Profiles → Download profile.js, saved next to StayOnTarget.html.", 7000);
+    toast("Keep this layout safe: Profiles › Download profile.js, saved beside StayOnTarget.html.", 7000);
   }
   applyReference(); drawGrid();
   setSelection([]); placeResize();
@@ -8483,7 +8493,7 @@ function renderShips() {
     setShipsNext(next, placeSteps() ? "Next" : "Place Layout"); next.disabled = false;
   } else {
     $("#ships-title").textContent = "Place the Layout";
-    $("#ships-lead").textContent = `The ${short} in ${LOOK_NAMES[shipsWiz.look]}: four widgets in one group named ${short}, in ${(MFG_THEMES.find(t => t.id === pr.theme) || {}).name || "its maker"}'s colors.`;
+    $("#ships-lead").textContent = `The ${short} in ${LOOK_NAMES[shipsWiz.look]}: a group of widgets named ${short}, in ${(MFG_THEMES.find(t => t.id === pr.theme) || {}).name || "its maker"}'s colors.`;
     if (shipsWiz.place0 === "new") $("#ships-lead").textContent += ` You've made ${shipsWiz.here} your own, so a new profile is suggested: it leaves that one as it is.`;
     const opts = [["here", "Add Beside My Widgets", `Adds the ${short}'s widgets to ${shipsWiz.here} as a second set. Yours stay where they are.`], ["new", "New Profile", `Starts a profile named ${shipLabel(pr)}, with your widgets and their bindings. ${shipsWiz.here} stays as it is.`]];
     if (shipsWiz.move) opts.unshift(["mine", "This Profile", `The widgets in ${shipsWiz.here} move into the ${short} layout, in its colors, still bound. Ctrl+Z puts them back.`]);
@@ -9263,11 +9273,12 @@ function valuesSwitch(where) {
   return el("div", { class: "values-all" }, box, el("label", { for: id }, el("b", {}, "Show Values"), el("small", {}, "Each widget's percent, with its + or \u2212 sign, inside the widget. No axis letters.")));
 }
 // A small choice as a full-width tile group, with the chosen tile's description under it.
-function choiceRow(p, label, obj, key, options, after, { wrap, stack, aria } = {}) {
+function choiceRow(p, label, obj, key, options, after, { wrap, two, stack, aria } = {}) {
   const hint = el("div", { class: "hint small" });
   const paint = () => { const o = options.find(o => String(o[0]) === String(obj[key])); hint.textContent = (o && o[2]) || ""; hint.hidden = !hint.textContent; };
   const g = tilesIn(obj, key, options, () => { paint(); after && after(); }, aria || label);
   if (wrap) g.classList.add("wrap");
+  if (two) g.classList.add("two");
   if (stack) g.classList.add("stack");
   paint();
   p.append(el("div", { class: "crow" }, el("span", {}, label), g, hint));
@@ -9515,7 +9526,7 @@ function axisNameRows(ws, upd) {
   if (!kind) return nest;
   const def = kind === "stick" ? "xy" : "yaw", table = kind === "stick" ? STICK_NAMES : PEDAL_NAMES;
   const names = { get v() { return table[ws[0].axisNames] ? ws[0].axisNames : def; }, set v(x) { for (const w of ws) { if (x === def) delete w.axisNames; else w.axisNames = x; } } };
-  choiceRow(nest, "Call them", names, "v", Object.entries(table).filter(([k]) => k !== "strafefb" || names.v === k).map(([k, t]) => [k, t.name || t.word, t.hint]), upd, { wrap: true, stack: kind === "stick", aria: "Axis names" });
+  choiceRow(nest, "Call them", names, "v", Object.entries(table).filter(([k]) => k !== "strafefb" || names.v === k).map(([k, t]) => [k, t.name || t.word, t.hint]), upd, { two: true, stack: kind === "stick", aria: "Axis names" });
   return nest;
 }
 const FONT_PARTS = ["title", "values", "labels"], FONT_PART_NAMES = { title: "Name", values: "Values", labels: "Axis labels" };
@@ -9535,7 +9546,7 @@ function fontRows(ws, part, upd) {
   const label = parts.length > 1 ? "Text" : FONT_PART_NAMES[part];
   const face = { get v() { return get("f") || "default"; }, set v(x) { put("f", x); } };
   const size = { get v() { return get("s") || TEXT_SIZE; }, set v(x) { put("s", x); } };
-  choiceRow(nest, "Font", face, "v", FONT_TILES, upd, { wrap: true, aria: label + " font" });
+  choiceRow(nest, "Font", face, "v", FONT_TILES, upd, { two: true, aria: label + " font" });
   for (const b of nest.querySelectorAll(".tiles button")) { const f = FONTS[b.dataset.v]; if (f) b.style.fontFamily = f; }
   sliderRow(nest, "Size", size, "v", 8, 48, " px", upd);
   return nest;
@@ -9726,7 +9737,7 @@ function renderHome(p) {
   } else {
     backgroundStatus(p);
   }
-  textSizeAt.append(el("div", { class: "hint small" }, "Text too small? Settings, the sliders at the right of the toolbar, has the editor text size."));
+  textSizeAt.append(el("div", { class: "hint small" }, "Text too small? Settings, in the toolbar, has Editor text size."));
   if (!has) p.append(el("div", { class: "actions" }, el("button", { class: "danger subtle", onclick: resetAll, title: "Remove every widget and setting" }, "Reset All")));
 }
 
@@ -10727,7 +10738,7 @@ function layoutSection(p, more, ws) {
   const btnWs = ws.filter(w => w.type === "button");
   if (btnWs.length) {
     const shape = new Proxy({}, { get: () => SHAPES[btnWs[0].shape] ? btnWs[0].shape : "box", set: (_, k, v) => { for (const w of btnWs) w.shape = v; return true; } });
-    choiceRow(p, "Shape", shape, "v", [["box", "Box", "Hugs the name, like before."], ["pill", "Pill", "Fully rounded ends."], ["circle", "Circle", "A round button."],
+    choiceRow(p, "Shape", shape, "v", [["box", "Box", "Hugs the name."], ["pill", "Pill", "Fully rounded ends."], ["circle", "Circle", "A round button."],
       ["square", "Rounded Square", "As tall as it is wide."], ["keycap", "Keycap", "Looks like a key on a keyboard, and sinks when pressed."]], upd, { aria: "Button/Key shape", wrap: true });
     some(btnWs, "button");
   }
@@ -10948,7 +10959,7 @@ function renderWidgetPanel(p) {
   const upd = () => { refreshWidget(w); syncSelectionClasses(); };
   const seen = w.match && padFor(w, connectedPads());
   const mates = groupMates(w.id);
-  const inGroup = mates.length > 1 ? el("div", { class: "bind-row" }, el("span", { class: "hint small" }, `In a group of ${mates.length}`),
+  const inGroup = mates.length > 1 ? el("div", { class: "bind-row tight" }, el("span", { class: "hint small" }, `In a group of ${mates.length}`),
     el("button", { onclick: () => setSelection(mates), title: "Select every widget in this group" }, "Select Group"), resetShipBtn([w])) : null;
   const tab = panelHead(p, w.mouse ? "Mouse" : names[w.type] || w.type, "", el("div", {}, el("div", { class: "fields" }, fld("Name", textIn(w, "label", upd), null, true)), bindRow(w, seen), inGroup),
     w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]);
@@ -10956,12 +10967,12 @@ function renderWidgetPanel(p) {
   else if (tab === "style") styleTab(p, [w]);
   else if (w.key) {
     const d = section(p, "Key", { key: "device", fam: "input", icon: "device", summary: keyLabel(w.key) });
-    d.append(el("div", { class: "hint small" }, `Lights while ${keyLabel(w.key)} is held. In OBS, keys reach the overlay only while its Interact window has focus.`));
+    d.append(el("div", { class: "hint small" }, `Lights while ${keyLabel(w.key)} is held.${IN_GAME ? "" : " In OBS, only while its Interact window has focus. Stay On Target Link lights it while you fly too."}`));
     d.append(el("div", { class: "hint small" }, "To use another key or a device button, press Rebind under the name."));
   } else if (tab !== "input") { /* Layout and Style are drawn above */
   } else if (w.mouse) {
     const d = section(p, "Input", { key: "device", fam: "input", icon: "device", summary: "Mouse" });
-    d.append(el("div", { class: "hint small" }, "Shows which way and how fast the mouse moves. In OBS, the mouse reaches the overlay only while its Interact window has focus."));
+    d.append(el("div", { class: "hint small" }, "Shows which way and how fast the mouse moves. " + (IN_GAME ? "In-Game doesn't show mouse movement yet." : "In OBS, the mouse reaches the overlay only while its Interact window has focus.")));
     d.append(el("div", { class: "actions" }, el("button", { onclick: () => startRemap(w), title: "Move a stick to show it here instead of the mouse" }, "Use a Device Instead")));
   } else if (w.type !== "label") {
     const name = w.match ? deviceLabel(w.match, w.nth) : "";
@@ -11134,7 +11145,7 @@ function renderSettingsPanel(p) {
   bg.append(el("div", { class: "cgrid" }, ccell("Page color", colorIn(s, "bgColor", applySettings, "Page background color"))));
   scope("App");
   const about = section(p, "About", { key: "s-about", open: false });
-  about.append(el("div", { class: "hint" }, "Stay On Target is free, open-source software under the MIT License. It uses no third-party libraries, fonts, trackers or online services: everything runs offline from this one file."));
+  about.append(el("div", { class: "hint" }, "Stay On Target is free, open-source software under the MIT License. It uses no third-party libraries, trackers or online services: everything runs offline from this one file. Its fonts, Barlow and JetBrains Mono, are open source too."));
   about.append(el("div", { class: "hint" }, "This is an unofficial Star Citizen fan project, not affiliated with the Cloud Imperium group of companies. "
     + "Star Citizen®, Roberts Space Industries® and Cloud Imperium® are trademarks of Cloud Imperium Rights LLC. "
     + "Manufacturer names are used only to describe fan-made color themes."));
@@ -11213,7 +11224,7 @@ function renderReviewPanel(p) {
     }
   };
   fill(); devTimer = setInterval(fill, 1000);
-  p.append(el("div", { class: "hint small" }, "Orange is time at the stops, grey is time at rest. If an axis lives at full deflection, fly the same fight again with half the input and compare the replays: smaller, earlier corrections are what keep a target centered."));
+  p.append(el("div", { class: "hint small" }, "Orange is time at the stops, gray is time at rest. If an axis lives at full deflection, fly the same fight again with half the input and compare the replays: smaller, earlier corrections are what keep a target centered."));
 }
 
 // ---------- Stay On Target In-Game ----------
@@ -11655,7 +11666,7 @@ function linkWatchPads() {
 
 // ---- what the pilot sees ----
 const LINK_STATUS_TEXT = {
-  off: "Off. Ship layouts are found from a cockpit picture (Capture Cockpit).",
+  off: "Off. Press With Telemetry, and each ship's layout loads when you sit in it.",
   looking: "Looking for Stay On Target Link on this PC. Start StayOnTarget-Link.exe; it sits in the tray by the clock.",
   waiting: "Stay On Target Link is running. Waiting for Star Citizen.",
   passphrase: "Stay On Target Link needs the game's telemetry passphrase. In Star Citizen: Options \u203a Comms, FOIP, VR & Head Tracking, set Game Telemetry to Yes and copy the passphrase. Then right-click the tray icon \u203a Paste Passphrase.",
@@ -11721,7 +11732,7 @@ function linkOnEdit(on) {
 function renderShipDetection(p) {
   const sec = section(p, "Ship Detection", { key: "s-link", open: false, summary: linkOn() ? "Telemetry" : "Manual" });
   const src = { get v() { return linkOn() ? "telemetry" : "screenshot"; }, set v(x) { linkSetSource(x); } };
-  choiceRow(sec, "Pick Layouts", src, "v", [["screenshot", "Manually", "You pick the maker and ship in Ship Layouts (S). Capture Cockpit can also guess the ship from a picture of your cockpit."],
+  choiceRow(sec, "Pick Layouts", src, "v", [["screenshot", "Manually", "You pick the ship in Ship Layouts (S)." + (IN_GAME ? "" : " Capture Cockpit can also guess it from a picture of your cockpit.")],
     ["telemetry", "With Telemetry", "Star Citizen's telemetry says which ship you sit in, and that ship's layout loads by itself. Stay On Target Link reads it on this PC."]], () => renderPanel());
   sec.append(el("div", { class: "hint small", id: "link-status", role: "status" }, linkStatusLine()));
   if (!linkOn()) { sec.append(linkShared()); return; }

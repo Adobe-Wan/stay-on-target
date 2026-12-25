@@ -19,16 +19,17 @@ Click any color to open the picker. **Pick** takes a color from your cockpit pic
 
 ## The Style tab
 
-Select one widget, or several, and open **Style**.
+Select one widget, or several, and open **Style**. **Color Theme** has the widget's colors and background opacity. A stick can have its own fill, **Stick area fill**.
 
-- **Color Theme:** the widget's colors and background opacity. A stick can have its own fill, **Stick area fill**.
+The rest is under **More**, at the end of the tab. More stays open once you open it, and says how many settings in it are custom. A ship layout sets some too.
+
 - **Effects:** **Drop Shadow** and **Outer Glow**, for the text and for the box. All start off.
 - **Border Options:** a plain border or one of the **Maker Styles**, with its sides, color, weight and glow.
 - **Tilt and Light:** tilt a widget to match an angled screen. **Screens** and **Holograms** are ready-made. Glow, Scanlines and the angles are below them. **Reset Look** goes back to flat.
 
 ## Projector
 
-**Tilt and Light → Display Mode → Projector** makes a widget look projected from a small base on your dash. Pick **Dash Radar**, **Dash**, **Left**, **Right** or **Overhead**.
+**Style → More → Tilt and Light → Display Mode → Projector** makes a widget look projected from a small base on your dash. Pick **Dash Radar**, **Dash**, **Left**, **Right** or **Overhead**.
 
 ![Three sticks with the Dash Radar preset, in Aegis, Drake and Avenger colors](../projector.jpg)
 
@@ -43,13 +44,18 @@ For real added light in OBS, right-click the source and set **Blending Mode** to
 
 ## The Layout tab
 
-What a widget shows and how it is drawn:
+Up front: where the widget sits, its size, how it is drawn and what it shows.
 
-- **Face** (sticks): **Square** or **Radar**. **Marker** and **Grid** set the dot and the lines.
+- **Face** (sticks): **Square**, **Radar** or **Marks**.
 - **Display** (bars and pedals): **Vertical**, **Horizontal** or **Circular**. Bars also have **Half Circle**.
 - **Shape** (keys and buttons): **Box**, **Pill**, **Circle**, **Rounded Square** or **Keycap**.
-- **Padding**, **Corner radius** and **3D depth**.
-- **Show:** the name, the values, the axis labels and where they sit. **Text** sets the font and size.
+- **Show:** the name, the values and the axis labels.
+
+Under **More**:
+
+- **Box and Spacing:** exact width and height, **Padding**, **Corner radius** and **3D depth**.
+- **Marker, Size and Grid** (sticks): the dot and the lines. Bars, dials and buttons have their size here.
+- **Names and Text:** where the name and values sit, the font and the text size.
 - **Reset Layout** puts it all back.
 
 ![3D depth at 0, 50 and 100%](../depth.png)
