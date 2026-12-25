@@ -70,7 +70,10 @@ async function firstRunToType(page) {
   await page.click("#welcome [data-welcome=device]");          // Add Devices One by One: straight to What Are You Adding?
 }
 const chooseType = (page, name) => page.click(`#wiz-body .types button:has-text("${name}")`);
-const clickAction = (page, text) => page.click(`#wiz-body .actions button:has-text("${text}")`);
+// Use This also goes on by itself after a moment, so on a slow machine it can leave between finding and clicking it:
+// it is pressed in one go, and a card that already went on is what the press would have done.
+const useThis = page => page.waitForFunction(() => { const b = [...document.querySelectorAll("#wiz-body .actions button")].find(e => e.textContent === "Use This"); if (b && !b.disabled) b.click(); return b ? !b.disabled : !wiz || wiz.kind !== "button"; }, null, { polling: 20, timeout: 5000 });
+const clickAction = (page, text) => text === "Use This" ? useThis(page) : page.click(`#wiz-body .actions button:has-text("${text}")`);
 // Leave Check Your Controls the way the pilot would. In a setup Next opens Pick Your Ship, Arrange My Own keeps the
 // widgets where setup put them, and Edit My Layout on You're Set stays in the editor.
 async function finishReview(page) {

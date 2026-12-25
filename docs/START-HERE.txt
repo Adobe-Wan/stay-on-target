@@ -5,11 +5,9 @@ STAY ON TARGET FOR OBS: START HERE
    (Windows may show the file as StayOnTarget, with your browser's icon.)
 3. In OBS, under Sources, right-click the new source, choose Interact and follow the four screens.
 
-The first screen has two ways to set up. Pick either one:
-- Set Up by Hand: move each control when asked. No other app needed.
-- Use My Star Citizen Bindings: fewer steps. First open StayOnTarget-Link.exe in this folder.
-  Windows may warn you: it isn't signed, but its code is public:
-  https://github.com/Adobe-Wan/stay-on-target/tree/main/link
+The first screen has two ways to set up. Set Up by Hand needs no other app. Use My Star Citizen Bindings
+has fewer steps, but first open StayOnTarget-Link.exe in this folder. Windows may warn you: it isn't signed,
+but its code is public: https://github.com/Adobe-Wan/stay-on-target/tree/main/link
 
 Dragging does nothing? In OBS, under Sources, press + and choose Browser. Tick Local file, choose
 StayOnTarget.html, and set Width and Height to your canvas size, usually 1920 and 1080.

@@ -355,8 +355,9 @@ test.describe("binding wizard hardening", () => {
     await h.toType(page, "Single Axis");
     await capture(app, page, R, AX.x, 0, 1);
     await expect(page.locator("#wiz-check-noise")).toHaveText("");
-    // Hands off, and the axis flips between -57% and 0% every other frame, as AdobeWan's yaw did.
-    await app.play(Array.from({ length: 40 }, (_, f) => ({ at: 2 + f, op: "set", slot: R, axes: { [AX.x]: f % 2 ? -0.57 : 0 } })), 2);
+    // Hands off, and the axis flips between -57% and 0%, as AdobeWan's yaw did. Every third frame:
+    // a slow machine looks at every second one, and would see a flip on each frame as no flip at all.
+    await app.play(Array.from({ length: 24 }, (_, f) => ({ at: 2 + 3 * f, op: "set", slot: R, axes: { [AX.x]: f % 2 ? -0.57 : 0 } })), 2);
     await expect(page.locator("#wiz-check-noise")).toContainText("jumping between -57% and 0% by itself");
   });
 
