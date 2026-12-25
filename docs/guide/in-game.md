@@ -1,0 +1,53 @@
+[← Guide](../../README.md#guide)
+
+# Set up In-Game
+
+For seeing your own inputs on your own screen while you fly. No OBS and no Stay On Target Link needed.
+
+You need Windows 10 or 11 with Microsoft Edge WebView2, which is part of Windows.
+
+## Install
+
+1. In Star Citizen, set **Graphics → Window Mode → Borderless**. No overlay can show over exclusive Fullscreen.
+2. Download [StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip), right-click it, choose **Extract All…**, and put the folder somewhere it can stay.
+3. Run `StayOnTarget-InGame.exe`. If Windows warns about an unknown publisher, choose **More info → Run anyway**. The app's icon sits in the tray by the clock (click **^** if it's hidden).
+
+If Star Citizen or the RSI Launcher runs as administrator, run Stay On Target In-Game as administrator too. Otherwise Windows hides your sticks from it while you play.
+
+## The four screens
+
+The first time, setup opens over your game.
+
+<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Use My Star Citizen Bindings, and Set Up by Hand below"></p>
+
+1. **Start.** Press **Use My Star Citizen Bindings**, and your flight controls come [from the game](bindings.md#bindings-from-star-citizen). Or press **Set Up by Hand**, pick **Space Sim** and what you fly with, press **Set Up These Inputs**, and make each move it asks for.
+2. **Check Your Controls.** Move each control once: its line turns green. **Rebind** any that are wrong, then press **Next**.
+3. **Pick Your Ship.** Choose it and press **Place Layout**. Or press **Let Telemetry Pick My Ship**, and each ship you sit in [loads its own layout](ship-detection.md). **Arrange My Own** goes without a ship.
+4. **You're Set.** Press **Start Flying**. The game gets its mouse back.
+
+The screens look the same as [in OBS](obs.md#the-four-screens), with pictures of each.
+
+## Hotkeys
+
+The overlay is click-through: your mouse and keyboard go to the game until you press **Ctrl+Alt+E**.
+
+| Keys | What they do |
+|---|---|
+| **Ctrl+Alt+E** | Open the editor over the game. Press again to give the mouse back |
+| **Ctrl+Alt+H** | Hide or show the overlay |
+
+Both work while the game has focus. Right-click the tray icon for the same two, and for **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Controller Report**, **Open Folder**, **Read Me** and **Quit**.
+
+## Good to know
+
+- **Mouse movement** doesn't show In-Game yet. Mouse buttons and keys do.
+- **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
+- **Recordings.** The overlay is its own window over the game. Tools that record only the game, such as NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md).
+- **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.
+- **Speed.** The overlay draws at most 60 times a second.
+
+## Update to a new version
+
+Right-click the tray icon → **Quit**, replace the folder's files with the new ones, and start the app again. Your layouts are kept in `%LOCALAPPDATA%\StayOnTarget\InGame`, not in the folder. The first time, it asks **Keep My Layout** or **Start Fresh**.
+
+A stick is missing? See [troubleshooting](troubleshooting.md#a-device-isnt-showing-up).

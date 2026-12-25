@@ -4,6 +4,7 @@
 const { test, expect } = require("@playwright/test");
 const { execFileSync, spawnSync } = require("child_process");
 const fs = require("fs"), path = require("path");
+const { brokenLinks, guidePages } = require("./fixtures/doc-links");
 
 const ROOT = path.resolve(__dirname, "..");
 const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
@@ -25,8 +26,13 @@ test("Lite and Full both hold the overlay and Stay On Target Link in its own fol
   expect(r.status, r.stdout + r.stderr).toBe(0);
   const lite = names(path.join(out, "StayOnTarget.zip")), full = names(path.join(out, "StayOnTarget-Full.zip"));
   for (const zip of [lite, full]) {
-    expect(zip).toEqual(expect.arrayContaining(["Stay On Target/StayOnTarget.html", "Stay On Target/README.md", "Stay On Target/LICENSE", ...LINK_FILES.map(f => LINK_DIR + f)]));
+    expect(zip).toEqual(expect.arrayContaining(["Stay On Target/StayOnTarget.html", "Stay On Target/START HERE.txt", "Stay On Target/README.md", "Stay On Target/docs/guide/obs.md", "Stay On Target/LICENSE", ...LINK_FILES.map(f => LINK_DIR + f)]));
   }
+  // Offline, every link and picture of the README and the guide is in the folder; the working notes in docs/ are not.
+  const dir = test.info().outputPath("unzipped"); execFileSync("unzip", ["-q", path.join(out, "StayOnTarget.zip"), "-d", dir]);
+  const app = path.join(dir, "Stay On Target");
+  expect(brokenLinks(app, ["README.md", ...guidePages(app)])).toEqual([]);
+  expect(fs.readdirSync(path.join(app, "docs")).filter(f => f.endsWith(".md"))).toEqual([]);
   const ships = zip => zip.filter(n => n.includes("Background Images for Edit Mode/Ships/"));
   expect(ships(lite)).toEqual([]);
   expect(ships(full).length).toBeGreaterThan(0);
@@ -37,6 +43,15 @@ test("no zip is built when Link's exe or a license it must carry is missing", ()
   expect(r.status).not.toBe(0);
   expect(r.stdout).toContain("StayOnTarget-Link.exe");
   expect(fs.existsSync(path.join(out, "StayOnTarget.zip"))).toBe(false);
+});
+
+test("both downloads start with a short way in: how to add the page to OBS, and how to start In-Game", () => {
+  const start = read("docs/START-HERE.txt").trim().split("\n");
+  expect(start.length).toBeLessThanOrEqual(12);
+  expect(start.join("\n")).toMatch(/Browser[^]*Local file[^]*StayOnTarget\.html[^]*Interact/);
+  const ingame = read("ingame/README.txt");
+  expect(ingame.indexOf("START HERE")).toBeLessThan(ingame.indexOf("About"));
+  expect(ingame.slice(ingame.indexOf("START HERE"), ingame.indexOf("About")).trim().split("\n").length).toBeLessThanOrEqual(12);
 });
 
 test("Link has no zip of its own: the app, the README and the release send pilots to the folder instead", () => {

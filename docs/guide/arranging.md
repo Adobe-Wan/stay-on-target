@@ -1,0 +1,62 @@
+[← Guide](../../README.md#guide)
+
+# Arrange widgets
+
+Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is what viewers get, without the guides, the panels and the cockpit picture.
+
+## Move and align
+
+- **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** or **Shift** to move freely.
+- **Arrow keys** nudge 1 px, **Shift+Arrow** 10 px.
+- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, **Gap** with **Space Horizontally** and **Space Vertically**, and **Arrange in Grid**.
+- **Group** with **Ctrl+G**, and they move together. Click a member twice to pick only that one.
+- **Resize:** drag a corner or an edge, or use **Size** in the panel. Shift keeps the proportions. **Match Both** makes the selected widgets one size.
+- **Right-click** for quick options.
+
+**Layers**, on the left, lists every widget with the front one on top. Drag a row to change the order, or double-click it to rename. Its dot is green when bound, amber when not bound yet, and red when its device isn't connected.
+
+Click any slider's number to type a value. Grid size, snapping and the center lines are in **Settings → Editing**.
+
+## Capture your cockpit
+
+In the OBS version, **Capture Cockpit** (or **C**) puts a picture of your game behind the editor. Viewers never see it. In-Game doesn't need it: you edit over the live game.
+
+The first time, choose how:
+
+- **Paste a Screenshot** works everywhere, with no setup. In the game press **Win+Shift+S**, choose **Full Screen**, come back, click the box and press **Ctrl+V**.
+- **From OBS** takes the picture for you, after a [one-time setup](#from-obs).
+- **Pick the Game Window** works in Chrome or Edge, not inside OBS. If the picture is black, set the game to Borderless.
+
+The **▾** beside the button has sample cockpits, **Load My Own Screenshot**, **No Background** and **Change How You Capture**.
+
+### From OBS
+
+1. In OBS, open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server**.
+2. Press **Show Connect Info** and copy **Server Password**. Press **Apply**.
+3. In Stay On Target, press **Capture Cockpit** and choose **From OBS**. Paste the password, check the **Port** (4455 unless you changed it) and press **Connect**.
+4. Pick the source that shows your game, start the capture and switch to the game. It takes the picture after 5 seconds.
+
+<p align="center"><img src="../setup/obs-websocket-settings.png" width="560" alt="WebSocket Server Settings: Enable WebSocket server ticked, Server Port 4455, Enable Authentication ticked, Show Connect Info and Apply highlighted"></p>
+
+(A diagram, not a screenshot of OBS.) The dialog in Stay On Target lists the same steps:
+
+<p align="center"><img src="../setup/capture-from-obs.png" width="400" alt="Capture Your Cockpit with From OBS chosen and OBS not answering: the five steps, Port 4455, Cancel and Try Again"></p>
+
+After that it takes one click. The picture matches your stream, with the game where your scene puts it.
+
+- **Live View** (in the **▾** menu, or **L**) shows the game moving behind the editor. It pauses while OBS records or streams.
+- **Remember the Password on This PC** is on by default. Anyone with the password can control OBS, and other local pages can read it, so turn it off on a shared PC. It is never in a profile file.
+
+## Keep-Clear Zones
+
+In the **▾** menu, choose **Draw Keep-Clear Zones** and drag a box over each screen you want to keep readable. A widget that covers one gets a dashed outline. Zones show only in the editor, and each profile has its own.
+
+A ship layout brings that cockpit's zones along, hidden. **Show Keep-Clear Zones** in the same menu shows them. Check them again after you change aspect ratio or field of view.
+
+## Sample backgrounds
+
+The OBS downloads have a `Background Images for Edit Mode` folder with 16:9 and 21:9 cockpits. The Full download adds the ships. To use your own, save it there as `16by9.jpg`, `21by9.jpg` or `32by9.jpg`.
+
+## Review a flight
+
+**Review** in the toolbar (or **H**) shows where each stick, throttle and pedal spent its time since the page opened. Bright corners are sticks held at their stops. It also says when an axis leans to one side. **Reset** (or **R**) starts again.

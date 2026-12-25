@@ -1,0 +1,11 @@
+STAY ON TARGET FOR OBS: START HERE
+
+1. Keep this folder somewhere it can stay, such as Documents.
+2. In OBS, under Sources, press + and choose Browser.
+3. Tick Local file and choose StayOnTarget.html from this folder.
+4. Set Width and Height to your canvas size, usually 1920 and 1080. Press OK.
+5. Right-click the new source, choose Interact and follow the four screens.
+
+Fly Star Citizen? Before step 5, run StayOnTarget-Link.exe (Stay On Target Link folder).
+Then press Use My Star Citizen Bindings and skip the questions.
+Guide with pictures: https://github.com/Adobe-Wan/stay-on-target

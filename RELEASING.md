@@ -25,4 +25,6 @@ Add a suffix to test a version with a few people before everyone gets it: `v2.0.
 
 ## Before you release
 
+After changing `JOI_VERSION`, retake the pictures that show it: `node tests/tools/make-docs-screenshots.js welcome ingame`. `tests/docs-links.spec.js` checks the README, the guide (`docs/guide/`) and the release notes for broken links. The app and older releases link to headings in the README, so keep those headings.
+
 Go through [docs/ui-review-checklist.md](docs/ui-review-checklist.md) first. It covers duplicate controls, the first run in OBS and in Chrome, defaults, and settings that carry over between copies.
