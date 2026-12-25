@@ -344,7 +344,7 @@ test("half filled: the first question says what came from the game and why the r
   await ready(app, page);
   await use(page);
   const from = page.locator("#wiz-from-game");
-  await expect(from).toHaveText("Strafe and Roll came from Star Citizen. Throttle and Yaw couldn't be read there (maybe on a button, a hat or a key), so show them here. Pitch is asked too, because one widget shows both.");
+  await expect(from).toHaveText("Strafe, Roll and Pitch came from Star Citizen. Throttle and Yaw couldn't be read there (maybe on a button, a hat or a key), so show them here.");
   await page.click('#wiz-body button:has-text("Skip for Now")');
   await expect(from, "said once").toHaveCount(0);
 });
@@ -379,4 +379,92 @@ test("closed at the identical sticks question: nothing changed, and it says how 
   await expect(page.locator("#toast")).toContainText("Pick a Template, in the panel, starts it again");
   await expect(page.locator("#panel button", { hasText: "Pick a Template" })).toBeVisible();
   expect(await page.evaluate(() => [gameCfg.on, profile.widgets.length])).toEqual([false, 0]);
+});
+
+// Half a stick from the file: only the job it lacks is asked, one move, and the one it has stays bound and shown.
+const half = async (app, page, o, opts) => { await helper(page, binds(o)); await ready(app, page, opts); await use(page); };
+const throwOn = (app, slot, axis) => app.play(h.throwAxis(slot, 5, axis, 0, 1), 30);
+const btn = (page, name) => page.locator("#wiz-body .actions button", { hasText: name });
+
+test("pitch from the file and no yaw: one move, for yaw only, on the same stick", async ({ app, page }) => {
+  await half(app, page, { yaw: null });
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs \u00b7 1 of 1 \u00b7 Pitch / Yaw");
+  await expect(page.locator("#wiz-title")).toHaveText("Yaw toward the target on the right of the box");
+  await expect(page.locator("#wiz-body .step.done")).toHaveText("Pitch up");
+  await expect(page.locator("#wiz-has")).toContainText("Pitch is set up already, on Right Stick. Yaw can be on that or on another device.");
+  await set(app, 1, { 2: 0.01 });   // it reports once at rest first
+  await set(app, 1, { 1: 1 });   // its pitch again: not the move asked for, and the widget shows it live
+  await expect(page.locator("#wiz-hint")).toContainText("That was Pitch up again");
+  await expect(page.locator("#wiz-read")).toContainText("PIT  100%");
+  await set(app, 1, { 1: 0 });
+  await throwOn(app, 1, 0);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  expect((await widgets(page))["Pitch / Yaw"]).toMatchObject({ match: RIGHT.id, axes: { x: 0, y: 1 }, inv: { x: false, y: false } });
+});
+
+test("pitch from the file and yaw shown on the pedals: it asks, then two widgets, and pitch still follows the game", async ({ app, page }) => {
+  const l = await helper(page, binds({ yaw: null }));
+  await ready(app, page, { confirm: true });
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Yaw toward the target on the right of the box");
+  await throwOn(app, 2, 1);
+  await expect(page.locator("#wiz-title")).toHaveText("Is This the Right Control?");
+  await expect(page.locator("#wiz-body")).toContainText("This is on T-Rudder, and pitch is on Right Stick.");
+  await btn(page, "Try Again").click();
+  await expect(page.locator("#wiz-title")).toHaveText("Yaw toward the target on the right of the box");
+  await throwOn(app, 2, 1);
+  await expect(page.locator("#wiz-use")).toBeEnabled();
+  await btn(page, "Use This").click();
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  const w = await widgets(page);
+  expect(w["Yaw"]).toMatchObject({ type: "axis", match: PEDALS.id, axes: { a: 1 } }); expect(w["Yaw"].game).toBeUndefined();
+  expect(w["Pitch"]).toMatchObject({ type: "axis", match: RIGHT.id, axes: { a: 1 }, game: "pitch=3344:40c8#0/1+" });
+  l.send(binds({ yaw: null, pitch: job("3344:40c8", 1, 4) }));
+  await expect.poll(async () => (await widgets(page))["Pitch"].axes).toEqual({ a: 4 });
+});
+
+test("strafe up / down from the file and no left / right: Skip keeps it shown and says what is left; Back asks only that again", async ({ app, page }) => {
+  await half(app, page, { lr: null, fwd: null });
+  await expect(page.locator("#wiz-title")).toHaveText("Strafe toward the target on the right of the box");
+  await btn(page, "Skip for Now").click();
+  await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs \u00b7 2 of 2 \u00b7 Throttle");
+  await btn(page, "Previous Step").click();
+  await expect(page.locator("#wiz-title")).toHaveText("Strafe toward the target on the right of the box");
+  await expect(page.locator("#wiz-has")).toContainText("Strafe Up / Down is set up already");
+  await btn(page, "Skip for Now").click(); await btn(page, "I Don't Use This").click();
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  const row = page.locator("#wiz-review li", { hasText: "Strafe" });
+  await expect(row).toContainText("Strafe Left / Right Not Set Up");
+  expect((await widgets(page))["Strafe"]).toMatchObject({ type: "stick", match: LEFT.id, axes: { y: 1 }, inv: { y: true } });
+  // Later, from the list: still that one job.
+  await row.getByRole("button", { name: "Bind" }).click();
+  await throwOn(app, 0, 4);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  expect((await widgets(page))["Strafe"].axes).toEqual({ x: 4, y: 1 });
+});
+
+test("I Don't Use This on the missing half drops that job only: pitch stays, on a bar of its own", async ({ app, page }) => {
+  await half(app, page, { yaw: null });
+  await btn(page, "I Don't Use This").click();
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  const w = await widgets(page);
+  expect(Object.keys(w).sort()).toEqual(["Pitch", "Roll", "Strafe", "Throttle"]);
+  expect(w["Pitch"]).toMatchObject({ type: "axis", match: RIGHT.id, axes: { a: 1 }, game: "pitch=3344:40c8#0/1+" });
+  await btn(page, "Back").click();
+  await expect(page.locator("#wiz-title")).toHaveText("Yaw toward the target on the right of the box");
+  expect((await widgets(page))["Pitch / Yaw"]).toMatchObject({ type: "stick", axes: { y: 1 } });
+});
+
+test("a skipped half is still known after a restart, and the game filling it in later completes the stick", async ({ app, page }) => {
+  const l = await helper(page, binds({ yaw: null }));
+  await ready(app, page); await use(page);
+  await btn(page, "Skip for Now").click();
+  await page.click('#wizard [data-fork="next"]'); await page.click("#ships [data-setup=own]");
+  await expect(page.locator("#wiz-left")).toContainText("Not set up yet: Yaw.");
+  await h.clickAction(page, "Edit My Layout");
+  await app.flushSave(); await app.reload("?edit");
+  await expect(page.locator("#home-status")).toContainText("1 not bound yet");
+  l.send(binds());
+  await expect.poll(async () => (await widgets(page))["Pitch / Yaw"].axes).toEqual({ x: 0, y: 1 });
+  await expect(page.locator("#home-status")).toContainText("all bound");
 });
