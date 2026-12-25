@@ -992,6 +992,13 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 .dialog.pinned > .mid::-webkit-scrollbar { width: 12px; }
 .dialog.pinned > .mid::-webkit-scrollbar-thumb { background: var(--vg-surface-ink-3); border-radius: var(--vg-radius-pill); border: 2px solid transparent; background-clip: padding-box; }
 .dialog.pinned > .foot { border-top: 1px solid var(--vg-line-default); padding-top: var(--vg-space-4); }
+/* Large text in a small window (see applySettings): head and foot alone fill it, so the whole dialog scrolls, or the
+   ships and the buttons could not be reached at all. The ship list is long: there the foot stays in view. */
+body.short .dialog.pinned { display: block; overflow-y: auto; }
+body.short .dialog.pinned > .mid { overflow: visible; }
+body.short #ships .foot { position: sticky; bottom: calc(-1 * var(--vg-space-6)); margin: 0 calc(-1 * var(--vg-space-8)); padding: var(--vg-space-3) var(--vg-space-8); background: var(--vg-navy-900); z-index: 1; }
+body.short #ships .btns { flex-wrap: wrap; }
+body.short #ships.side .dialog.paper { margin-left: auto; margin-right: var(--vg-space-4); max-height: calc(100vh - 2rem); }   /* beside Layers it would start past the middle and leave the screen */
 #welcome .dialog { width: min(56rem, calc(100vw - 2rem)); padding: var(--vg-space-6) var(--vg-space-8); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 #welcome h2 { margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-2xl); line-height: var(--vg-leading-2xl); font-weight: var(--vg-weight-semibold); letter-spacing: -0.005em; }
 #welcome .lead { color: var(--vg-text-2); margin: 0 0 var(--vg-space-3); }
@@ -1021,6 +1028,8 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #welcome .foot .btns[hidden] { display: none; }
 .trow .lab { cursor: pointer; }
 .review-list .lean { display: block; color: var(--vg-accent-hover); }
+/* The way out stays in view: the steps for OBS are taller than a small window. */
+#obs-dlg .foot, #save-copy .foot { position: sticky; bottom: calc(-1 * var(--vg-space-6)); margin: 0 calc(-1 * var(--vg-space-6)) calc(-1 * var(--vg-space-6)); padding: var(--vg-space-3) var(--vg-space-6) var(--vg-space-6); background: var(--vg-navy-900); }
 #obs-dlg .steps { margin: 0 0 var(--vg-space-3); padding-left: 1.25rem; }
 #obs-dlg .dialog { width: min(34rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; }
 #obs-dlg .cap-ways { display: grid; gap: var(--vg-space-2); margin: 0 0 var(--vg-space-4); }
@@ -2027,7 +2036,7 @@ function toast(msg, ms = 2200) {
 }
 function prettyName(id) {
   const s = typeof id === "string" ? id : "";   // a label, or a widget not bound to a device yet, has no id
-  return s.replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*\)\s*$/i, "").replace(/^[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i, "").trim() || s;
+  return s.replace(/\s*\(((XInput\s+)?STANDARD GAMEPAD\b|Vendor:).*\)\s*$/i, "").replace(/^[0-9a-f]{1,4}-[0-9a-f]{1,4}-/i, "").trim() || s;
 }
 // [r, g, b] of a #rgb or #rrggbb color, or null.
 function hexRgb(hex) {
@@ -2487,7 +2496,8 @@ function writeProfile() {
 // part of each step, so switching, renaming or deleting a profile can be undone like any edit.
 const HISTORY_MAX = 100, HISTORY_MERGE_MS = 400;
 const hist = { undo: [], redo: [], last: null, at: 0 };
-const snapOf = () => JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts });
+// A step also says which screen shape its spots are for, so going back to it fits the screen as it is now (adaptLayout).
+const snapOf = () => { if (layoutFor === profile) stampLayout(); return JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }); };
 function resetHistory() { hist.undo.length = hist.redo.length = 0; hist.last = snapOf(); hist.at = 0; syncUndoButtons(); }
 function recordHistory() {
   const cur = snapOf();
@@ -2505,10 +2515,9 @@ function stepHistory(from, to, what) {
   if (!from.length) { toast(`Nothing to ${what}`); return; }
   to.push(hist.last); hist.last = from.pop(); hist.at = 0;
   const s = JSON.parse(hist.last);
-  const switched = s.layouts.active !== profile.layouts.active;
   profile.settings = s.settings; profile.widgets = s.widgets; profile.layouts = s.layouts; profile.savedAt = Date.now();
   persist();
-  if (switched) layoutFor = null;   // another profile's positions: adaptLayout reads the screen it was made on
+  layoutFor = null;   // that step's positions: adaptLayout reads the screen they were made on
   const ids = [...selected].filter(id => profile.widgets.some(w => w.id === id));
   rebuildAll();
   if (panelMode === "home" || panelMode === "widget" || panelMode === "multi") setSelection(ids);
@@ -4648,7 +4657,12 @@ function checkTick(pads, now) {
     const a = document.activeElement;
     if (use.dataset.autofocus != null && (!a || a === document.body || !a.closest("#wizard"))) use.focus();
   }
-  if (!d) { if (warn) warn.textContent = `${devName(f.dev)} disconnected. Plug it back in, or Try Again.`; return; }
+  if (!d) {
+    if (warn) warn.textContent = `${devName(f.dev)} disconnected. Plug it back in, or Try Again.`;
+    if ($("#wiz-auto")) { $("#wiz-auto").textContent = ""; $("#wiz-auto-bar").style.width = "0"; }
+    f.gone = true; f.autoAt = 0; return;
+  }
+  if (f.gone) { f.gone = false; if (warn) warn.textContent = f.noise || ""; }   // it is back
   const x = axisValue(d.pad, f.i);
   if (x == null) return;
   const c = clamp(centered(clamp(x, -1, 1), f.center), -1, 1), v = f.inv ? -c : c;
@@ -5834,6 +5848,7 @@ function adaptLayout() {
   if (!(C.w > 0 && C.h > 0 && isFinite(C.w) && isFinite(C.h))) return;   // window not laid out yet
   const from = layoutBase, dW = C.w - from.w, dH = C.h - from.h;
   if (Math.abs(dW) < 2 && Math.abs(dH) < 2) return;
+  const kept = hist.last != null && hist.last === snapOf();
   layoutBase = { w: C.w, h: C.h };
   const ws = profile.widgets, bs = ws.map(boxOf);
   // Group widgets whose boxes touch or sit within GROUP_GAP of each other (union-find).
@@ -5854,6 +5869,7 @@ function adaptLayout() {
       positionWidget(ws[i]);
     }
   }
+  if (kept) hist.last = snapOf();   // the screen moved them, not the pilot: the next step starts from here
 }
 function stampLayout() {
   if (!layoutBase) return;
@@ -5900,6 +5916,7 @@ function applySettings() {
   if (maker) root.dataset.vgTheme = maker; else delete root.dataset.vgTheme;
   const stage = $("#stage");
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
+  document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   stage.style.transform = `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   $("#center-lines .v").style.left = Math.round(C.w / 2) + "px";
   $("#center-lines .h").style.top = Math.round(C.h / 2) + "px";
@@ -7842,6 +7859,7 @@ function openObsDialog(error = "", way = "") {
       if (!auto || e.code === "auth" && s.password) say(e.code === "password" && auto ? "" : obsError(e));
       // Inside OBS with no WebSocket server, Paste is the way that works now; only if the pilot hasn't chosen.
       show(); if (obsState === "password" && current() === "obs") pw.focus();
+      else if (!auto && !d.contains(document.activeElement)) go.focus();   // Try Again was off while it looked, which drops the focus
       return;
     }
     if (mine !== tries || !d.classList.contains("open")) return;
@@ -8161,9 +8179,9 @@ function shipsGo(step) {
   }
   if (step === "ship") shipsWiz.had = null;
   shipsWiz.step = step;
-  if (step === "ship") endShipPreview(); else showShipPreview();
+  if (step === "ship") { endShipPreview(); $("#ships-lead").textContent = shipsWiz.mine ? SHIPS_MINE : SHIPS_HINT; } else showShipPreview();
   renderShips();
-  setTimeout(() => { const f = $("#ships-step [aria-pressed=true]") || $("#ships-list [tabindex='0']"); if (f) f.focus(); }, 0);
+  setTimeout(() => { const f = $(step === "ship" ? "#ships-list [tabindex='0']" : "#ships-step [aria-pressed=true]"); if (f) f.focus(); }, 0);
 }
 function shipsNext() {
   const pr = shipsPr(); if (!pr) return;
@@ -9797,8 +9815,9 @@ function renderWiz() {
         ? `These are your pedals, which already have a Pedals widget. One control needs one widget: press My Pedals Do This and the Pedals widget shows ${word}, with no separate ${merge.bar.label || "bar"}. If you meant another control, press Try Again.`
         : `Your ${merge.bar.label || "bar"} widget already reads this control. One control needs one widget: press My Pedals Do This and the Pedals widget shows ${word}, with no separate ${merge.bar.label || "bar"}. If you meant another control, press Try Again.`));
     } else if (users.length) {
+      // A stick does two jobs: dropping it because the pedals already yaw would take pitch away too, so that isn't offered.
       const u = users[0], here = wiz.label || "this widget";
-      b.append(el("p", { class: "warn-box", id: "wiz-check-dup" }, users.some(o => o.same)
+      b.append(el("p", { class: "warn-box", id: "wiz-check-dup" }, wiz.type !== "stick" && users.some(o => o.same)
         ? `This control already shows ${u.what} on your ${u.name} widget, which is the same job as ${here}. You only need one of them: press I Don't Use This to drop ${here}, or Try Again to show a different control.`
         : `This control already shows ${u.what} on your ${u.name} widget. If you use it here too, both widgets move together. Try Again to show the control you use for ${stepShort(cur).toLowerCase()}, or use it for both on purpose.`));
     }
@@ -9807,7 +9826,7 @@ function renderWiz() {
     const auto = doubt ? { "data-autofocus": "" } : {};   // going on by itself: the heading has the focus, because a button that has it holds the pause
     actions(wiz.step > 0 || queued && bindBack.length ? el("button", { onclick: wizBackStep, title: "Go back and redo the control before this one" }, "Previous Step") : null,
       wiz.step > 0 ? el("button", { onclick: wizStartOver, title: "Redo every step of this widget" }, "Start Over") : null,
-      !merge && users.some(o => o.same) ? drop() : null,
+      !merge && wiz.type !== "stick" && users.some(o => o.same) ? drop() : null,
       merge ? el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again")
         : users.length ? el("button", { id: "wiz-use", disabled: "", onclick: useFound }, "Use It for Both")
         : el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again"),
@@ -11341,8 +11360,8 @@ const GAME_STATUS_TEXT = {
   reading: "Reading your controls\u2026",
   ok: "Following your controls in Star Citizen.",
   missing: "Star Citizen's controls file wasn't found. Start the game once with this open: it goes on by itself.",
-  unreadable: "Star Citizen's controls file couldn't be read. Select your inputs instead.",
-  none: "Star Citizen has no joystick axis set for flying. Select your inputs instead."
+  unreadable: "Star Citizen's controls file couldn't be read. Use Set Up by Hand instead.",
+  none: "Star Citizen has no joystick axis set for flying. Use Set Up by Hand instead."
 };
 function gameStatus(s) {
   gb.status = s;

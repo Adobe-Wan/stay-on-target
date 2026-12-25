@@ -165,6 +165,7 @@ test("no file, no joystick and an old Link each say what to do, and picking inpu
   await expect(page.locator("#welcome-binds-status")).toContainText("wasn't found");
   l.send({ t: "binds", s: "ok", jobs: {} });
   await expect(page.locator("#welcome-binds-status")).toContainText("no joystick axis");
+  await expect(page.locator("#welcome-binds-status"), "it names a button that is there").toContainText(await page.locator("#welcome-hand-go").innerText());
   await page.click("#welcome-hand-go");
   await page.click('#welcome-presets [data-input="joystick"]');
   await page.click("#welcome-go");
