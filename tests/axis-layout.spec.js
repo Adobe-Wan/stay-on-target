@@ -3,12 +3,13 @@
 // per widget, saved, undoable, applies to every selected stick, and never lets the widget change size.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 
 const VID = h.DEV.virpil().id;
 const stick = (o = {}) => ({ id: "s1", type: "stick", x: 400, y: 300, label: "Pitch / Yaw", match: VID, nth: 0, axes: { x: 0, y: 1 }, inv: {}, axisNames: "flight", ...o });
 const base = widgets => ({ ver: 2, savedAt: 1, settings: { background: "solid", bgColor: "#24303c" }, widgets });
 const open = (app, profile) => app.open({ profile, devices: [h.DEV.virpil()], query: "?transparent" });
-const edit = (page, ids) => page.evaluate(ids => { setEditing(true); setSelection(ids); }, ids);
+const edit = async (page, ids) => { await page.evaluate(ids => { setEditing(true); setSelection(ids); }, ids); await openMore(page); };
 const tiles = (page, aria) => page.locator(`#panel [role=group][aria-label="${aria}"] button`);
 const tile = (page, aria, text) => tiles(page, aria).filter({ hasText: new RegExp(`^${text}$`) });
 const sw = (page, label) => page.locator(`#panel input[role=switch][aria-label="${label}"]`);
@@ -97,8 +98,8 @@ test.describe("place values", () => {
     // The stick goes in after load, not through the seeded storage, so the reload reads only what the app saved.
     await app.open({ devices: [h.DEV.virpil()], query: "?transparent" });
     await page.evaluate(p => { profile = normalize(p); rebuildAll(); save(); }, base([stick()]));
-    await edit(page, ["s1"]);
     await page.evaluate(() => closeWelcome());
+    await edit(page, ["s1"]);
     await tile(page, "Place values", "Along the axes").click();
     await tile(page, "Side for the up and down value", "Left").click();
     await app.flushSave();

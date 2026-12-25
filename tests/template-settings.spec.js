@@ -3,9 +3,10 @@
 // settings"). Every field a ship layout writes has a panel control, its value is one that control can set, and
 // looking at the panel writes nothing.
 const { test, expect } = require("./fixtures/app");
+const { MORE_OPEN } = require("./fixtures/panel");
 
 test.use({ viewport: { width: 1920, height: 1080 } });
-const ALL_SECTIONS = JSON.stringify(Object.fromEntries(["arrange", "border", "device", "effects", "layout", "look", "pos", "projector", "show", "theme"].map(k => [k, true])));
+const ALL_SECTIONS = JSON.stringify({ ...MORE_OPEN, ...Object.fromEntries(["arrange", "border", "box", "detail", "device", "effects", "layout", "look", "pos", "projector", "rows", "show", "text", "theme"].map(k => [k, true])) });
 
 // Every field a ship layout sets, and the control (its accessible name, or its words) that writes it.
 const CONTROLS = {
