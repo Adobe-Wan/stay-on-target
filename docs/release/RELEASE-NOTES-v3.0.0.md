@@ -8,7 +8,7 @@ Pick by who should see the overlay. Most people need **one** file.
 
 | I want to... | Download | What it is |
 |---|---|---|
-| **Show my inputs to viewers** on my stream or recording | **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v3.0.0/StayOnTarget.zip)** (Lite, about 5 MB) | **Stay On Target for OBS.** One file you add to OBS as a Browser source, plus the optional helper Stay On Target Link |
+| **Show my inputs to viewers** on my stream or recording | **[StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v3.0.0/StayOnTarget.zip)** (Lite, about 5 MB) | **Stay On Target for OBS.** One file you drag onto OBS, plus the optional helper Stay On Target Link |
 | The same, and arrange layouts **without the game running** | [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v3.0.0/StayOnTarget-Full.zip) (about 20 MB) | The OBS version plus ship cockpit pictures to place widgets against. Get it **instead of** Lite |
 | **See my own inputs on my own screen** while I fly | **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v3.0.0/StayOnTarget-InGame.zip)** (about 2 MB) | **Stay On Target In-Game.** A Windows app that draws over the game. No OBS and no Link needed |
 
@@ -17,6 +17,8 @@ Pick by who should see the overlay. Most people need **one** file.
 **Start here:** [set up in OBS](https://github.com/Adobe-Wan/stay-on-target#set-up-in-obs) or [install In-Game](https://github.com/Adobe-Wan/stay-on-target#install-stay-on-target-in-game). Needs Windows 10 or 11. The apps aren't code-signed yet, so Windows SmartScreen may warn: choose **More info → Run anyway**.
 
 ## New in 3.0
+
+**Getting it into OBS is one drag.** Unzip, drag `StayOnTarget.html` onto the OBS window, right-click the new source and choose **Interact**. There are no settings to fill in. (Dragging doesn't work? [Add it by hand](https://github.com/Adobe-Wan/stay-on-target/blob/main/docs/guide/obs.md#add-it-by-hand).)
 
 **Setup is four short screens:** Start, Check Your Controls, Pick Your Ship, You're Set. They are the same in OBS and In-Game.
 
@@ -39,7 +41,8 @@ Also new:
 - **A damaged save no longer stops the app.** It says so, keeps a copy and starts setup.
 - **Reset All** also turns off Ship Detection and Star Citizen Bindings.
 - **Keycaps in OBS light up when In-Game does Link's job** on the same PC.
-- **A short start page and a [guide](https://github.com/Adobe-Wan/stay-on-target#guide) by task.** The OBS download has a `START HERE.txt`.
+- **A [guide](https://github.com/Adobe-Wan/stay-on-target#guide) by task, also offline.** Each download has it with pictures in `docs\Guide.html`. The OBS folder starts with `START HERE.txt` and little else.
+- **Opened the page in your browser first?** It says that this is a preview, and how to get it into OBS or onto your own screen.
 
 ## Updating
 
@@ -52,6 +55,7 @@ Your profiles, layouts and settings carry over.
 **Coming from a version before 2.1.2?** That was a [security update](https://github.com/Adobe-Wan/stay-on-target/releases/tag/v2.1.2). Replace Link and In-Game too, not just the overlay file.
 
 ## Known issues
+- Dragging onto OBS follows OBS's own code, but we haven't tried it on a real PC yet. Windows blocks it when OBS runs as administrator: then add the page by hand.
 - The new setup has been checked with simulated controllers, not yet on real sticks and pedals. Please tell us how yours does.
 - Keycaps lighting up in OBS through Link haven't been confirmed over the live game yet.
 - In-Game: mouse movement widgets don't move yet (mouse buttons do).

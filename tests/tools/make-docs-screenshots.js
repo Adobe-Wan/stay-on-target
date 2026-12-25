@@ -9,7 +9,8 @@
 // toolbar shows its full labels. Widgets are bound to simulated devices, so they read "VPC Alpha Prime R" and similar ids.
 //
 // Not made here: docs/setup/obs-browser-source.png and docs/setup/obs-websocket-settings.png are diagrams of
-// OBS's own windows, which a browser can't show. Replace them with real OBS screenshots by hand.
+// OBS's own windows, which a browser can't show, and so is docs/setup/drag-onto-obs.svg. Replace them with real OBS
+// screenshots by hand.
 const fs = require("fs"), path = require("path");
 const { pathToFileURL } = require("url");
 const { chromium } = require("@playwright/test");
