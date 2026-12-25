@@ -16,8 +16,8 @@ async function link(page) {
 }
 async function useBindings(page) {
   await page.getByRole("button", { name: "Use My Star Citizen Bindings" }).click();
-  await page.getByRole("button", { name: "Read My Bindings" }).click();
-  await expect(page.locator("#wiz-title")).toHaveText("Check Your Bindings");
+  // What it reads is said beside the button since the four-screen setup (2026-12-24): no second dialog.
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
 }
 async function follows(g) {
   await g.set(0, { axes: { 0: 1, 2: 1 } });
