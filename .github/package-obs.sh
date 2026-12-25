@@ -15,14 +15,17 @@ done
 [ ! -e "$APP" ] || { echo "$APP already exists: use an empty output folder"; exit 1; }
 
 mkdir -p "$APP/docs"
-cp StayOnTarget.html README.md LICENSE "$APP/"
+cp StayOnTarget.html README.md SECURITY.md LICENSE "$APP/"
+cp docs/START-HERE.txt "$APP/START HERE.txt"
+cp -r docs/guide "$APP/docs/"
 cp -r fonts "$APP/"   # licenses of the fonts inside StayOnTarget.html
 if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "$APP/"; fi   # tester guide, betas only
 if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "$APP/"; fi
 mkdir "$APP/Stay On Target Link"
 cp -r "$LINK/." "$APP/Stay On Target Link/"
-# The README's images only: docs/ also holds working notes (product rules, regression report) pilots don't need.
-for f in $(grep -o 'docs/[A-Za-z0-9_./-]*\.\(png\|jpg\|gif\|svg\)' README.md | sort -u); do
+# The pictures the README and the guide show, and no more: docs/ also holds working notes (product rules, regression
+# report) pilots don't need. The guide is in docs/guide, so its ../setup/x.png is docs/setup/x.png.
+for f in $(grep -oh 'docs/[A-Za-z0-9_./-]*\.\(png\|jpg\|gif\|svg\)' README.md; grep -oh '\.\./[A-Za-z0-9_/-]*\.\(png\|jpg\|gif\|svg\)' docs/guide/*.md | sed 's|^\.\./|docs/|'); do
   mkdir -p "$APP/$(dirname "$f")"; cp "$f" "$APP/$f"
 done
 

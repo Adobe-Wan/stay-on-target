@@ -1,0 +1,42 @@
+[← Guide](../../README.md#guide)
+
+# Profiles and backup
+
+A profile is one layout: its widgets, places, colors and bindings. Keep one for each ship or setup. Everything saves by itself.
+
+Open **Profiles** with the **Profile** button in the toolbar.
+
+- **Switch:** click a profile.
+- **+ New From Template** opens setup again and makes a new profile.
+- **+ Blank Profile** starts empty. **Duplicate** copies the one on screen.
+- **Delete** asks first. **Ctrl+Z** undoes any of these.
+
+## Back up
+
+1. In **Profiles**, press **Download profile.js**. It holds every profile.
+2. Save it next to `StayOnTarget.html`.
+
+If OBS clears its cache, your layouts come back from that file.
+
+**Inside OBS** the button shows the file's text instead, because OBS can't download files. Press **Copy**, paste it into Notepad, and save it as `profile.js` with **Save as type: All files**.
+
+## Share a layout
+
+Press **Download .json** and send that file. The other pilot presses **Import a Profile** in **Profiles**. It is added next to their own. With different hardware, they press **Rebind** on each widget.
+
+**Never send your `profile.js`, and never use one from someone else.** It runs as a script when the overlay loads. A `.json` is only data.
+
+## Move a layout between OBS and In-Game
+
+1. In the version that has the layout, press **Download .json** (or **Download profile.js** for all of them).
+2. In the other version, open **Profiles → Import a Profile** and pick the file.
+
+## Where profiles live
+
+In OBS's browser storage, or in `%LOCALAPPDATA%\StayOnTarget\InGame` for In-Game. They are not in the HTML file. Every copy of Stay On Target in the same OBS shares the same profiles, so an update keeps your layouts.
+
+If `profile.js` sits next to `StayOnTarget.html`, it loads only when it is newer than what is already saved.
+
+## Start over
+
+**Settings → Start Over → Reset All** removes every profile and setting, and turns off Ship Detection and Star Citizen Bindings. It can't be undone, so back up first.

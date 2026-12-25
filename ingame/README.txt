@@ -1,25 +1,24 @@
 Stay On Target In-Game
 ======================
 
-For seeing your own stick, throttle, pedal and key inputs over Star Citizen, on your own screen, without OBS. To show them
-to viewers on a stream, get Stay On Target for OBS (StayOnTarget.zip) instead, or use both. This is the same
-StayOnTarget.html as the OBS version, in one transparent window that sits on top of the game. The window is
-click-through: the game keeps your mouse, keyboard and focus. Ship layouts switch by themselves from Star Citizen's
-telemetry (Stay On Target Link is built in).
+START HERE
+1. In Star Citizen: Graphics > Window Mode > Borderless. (An overlay can't show over exclusive Fullscreen.)
+2. Unzip this whole folder somewhere it can stay and run StayOnTarget-InGame.exe.
+   Windows warns about an unknown publisher? It isn't code-signed yet: More info > Run anyway.
+3. Follow the four screens over your game: Start, Check Your Controls, Pick Your Ship, You're Set.
+   Fly Star Citizen? Press Use My Star Citizen Bindings on the first one and skip the questions.
+4. Press Start Flying. CTRL+ALT+E opens the editor again. Until you press it, your mouse and keyboard go to the game.
+
+About
+See your own stick, throttle, pedal and key inputs over Star Citizen, on your own screen, without OBS. To show them to
+viewers, get Stay On Target for OBS (StayOnTarget.zip) instead, or use both. This is the same StayOnTarget.html as the
+OBS version, in one transparent window over the game. The game keeps your mouse, keyboard and focus.
+The app's icon sits in the tray by the clock. A note at the top of the screen names the editor's keys each time it starts.
+If Star Citizen or the RSI Launcher runs as administrator, run this app as administrator too, or Windows hides your
+sticks from it while the game has focus.
 
 This project is unofficial and independent. It is neither endorsed nor supported by Roberts Space Industries or
 Cloud Imperium Games. Free, with no ads, accounts or paid features.
-
-Start
-1. Star Citizen: Graphics > Window Mode: Borderless. (An overlay can't show over exclusive Fullscreen.)
-2. Unzip this whole folder anywhere, then run StayOnTarget-InGame.exe. Windows may warn that it's from an unknown
-   publisher (it isn't code-signed yet): More info > Run anyway.
-   If Star Citizen or the RSI Launcher runs as administrator, run this app as administrator too, or Windows hides
-   your sticks from it while the game has focus.
-3. Its icon sits in the tray by the clock. The first time, the editor opens for first setup, over the game.
-4. PRESS CTRL+ALT+E TO BEGIN. The overlay is click-through: your mouse and keyboard go to whatever is behind it,
-   so you can't click it until you press Ctrl+Alt+E. That opens the editor over the game. Press Ctrl+Alt+E again
-   (or Done) to give the mouse back. A note at the top of the screen says this each time the app starts.
 
 Hotkeys (they work while the game has focus)
 - Ctrl+Alt+E   Edit Layout: the overlay takes the mouse and keyboard and the editor opens over the live game.
@@ -37,18 +36,17 @@ axes and buttons. If one is missing:
   with your feedback; it shows product names and USB ids only.
 - Check that Windows sees it: Win+R, joy.cpl.
 - HidHide users: add StayOnTarget-InGame.exe to HidHide's allowed apps.
-- If Star Citizen or the RSI Launcher runs as administrator, run this app as administrator too.
 
 Bindings from Star Citizen (optional)
 Press Use My Star Citizen Bindings: in first setup, in the bar at the top of the editor if you already have a
 layout, or in Profiles > + New From Template. The app reads which
-stick or pedal flies each of the six flight jobs from the game's controls file, then Check Your Bindings shows the
+stick or pedal flies each of the six flight jobs from the game's controls file, then Check Your Controls shows the
 result. It updates when you change them in the game. Turn it off in Settings > Star Citizen Bindings.
 
 Your layout
 The app keeps its own copy of your layouts (in %LOCALAPPDATA%\StayOnTarget\InGame). To use a layout you made in OBS:
-in OBS's Interact window, Profiles > Download profile.js, and save profile.js in this folder, next to
-StayOnTarget.html. It loads the next time the app starts.
+in OBS's Interact window, Profiles > Download .json (or Download profile.js for every profile) and save the file. Here,
+open the editor, then Profiles > Import a Profile, and pick it.
 
 Ship detection (optional)
 Edit Layout > Settings > Star Citizen > Ship Detection > Pick Layouts: With Telemetry. In the game: Options >

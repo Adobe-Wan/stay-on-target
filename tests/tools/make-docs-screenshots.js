@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Retakes the README's pictures of the app from StayOnTarget.html in this checkout, with simulated devices.
+// Retakes the README's and the guide's pictures of the app from StayOnTarget.html in this checkout, with simulated devices.
 //
 //   node tests/tools/make-docs-screenshots.js              # every picture
 //   node tests/tools/make-docs-screenshots.js welcome ships # just some (names are the keys of SHOTS below)
@@ -40,16 +40,17 @@ const HOSAS = {
 };
 
 let browser;
-async function open({ devices = [DEV.virpil(), DEV.virpil()], query = "?edit", storage = {}, viewport = { width: 1920, height: 1080 }, scale = 1, confirm = true } = {}) {
+async function open({ devices = [DEV.virpil(), DEV.virpil()], query = "?edit", storage = {}, viewport = { width: 1920, height: 1080 }, scale = 1, confirm = true, ingame = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale });
   await ctx.route(u => !/^(file|data|blob|about):/.test(u.href), r => r.abort());   // the page never goes online; make sure
   const page = await ctx.newPage();
   await page.addInitScript({ path: FAKE_GAMEPAD });
-  await page.addInitScript(([devs, storage, confirm]) => {
+  await page.addInitScript(([devs, storage, confirm, ingame]) => {
+    if (ingame) window.ipc = { postMessage() {} };   // what the In-Game app gives the page
     window.__fakeGP.config({ maxSlots: 4, confirm });
     for (const d of devs) window.__fakeGP.plug(d);
     if (!sessionStorage.getItem("__seeded")) { for (const k in storage) localStorage.setItem(k, storage[k]); sessionStorage.setItem("__seeded", "1"); }
-  }, [devices, storage, confirm]);
+  }, [devices, storage, confirm, ingame]);
   await page.goto(APP + query);
   await page.waitForLoadState("load");
   await gp.frames(page, 4);
@@ -61,6 +62,9 @@ const settle = async page => { await gp.frames(page, 6); await page.waitForTimeo
 const jpg = (page, name, opts = {}) => page.screenshot({ path: path.join(name.startsWith("setup-") ? SETUP : DOCS, name), type: "jpeg", quality: 86, ...opts });
 const png = (page, name, opts = {}) => page.screenshot({ path: path.join(name.startsWith("setup-") ? SETUP : DOCS, name), ...opts });
 const clipOf = async (loc, pad = 0) => { const b = await loc.boundingBox(); return { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + pad * 2, height: b.height + pad * 2 }; };
+
+// A setup screen with some of the page around it, so its words can be read at the width a guide page shows it.
+const dialogJpg = async (page, sel, name) => jpg(page, name, { clip: await clipOf(page.locator(sel + " .dialog"), 40) });
 
 // Bind the HOSAS pilot until a dialog with this title shows, and stop there.
 async function bindUntil(page, title) {
@@ -114,6 +118,14 @@ async function editor(look = null, query = "?edit") {
   await settle(page);
   return page;
 }
+// What the page drew without its background, laid over a cockpit picture.
+async function overCockpit(page, shot, cockpit) {
+  const bg = "data:image/jpeg;base64," + fs.readFileSync(cockpit).toString("base64");   // a blank page may not load file: pictures
+  await page.setContent(`<body style="margin:0;background:#000"><div style="position:relative;width:1920px;height:1080px;overflow:hidden">
+    <img src="${bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+    <img src="data:image/png;base64,${shot.toString("base64")}" style="position:absolute;inset:0;width:100%;height:100%"></div></body>`);
+  await page.waitForTimeout(300);
+}
 // Overlay mode over a cockpit screenshot: the page is drawn without its background and laid over the picture.
 async function overOverlay(page, cockpit, name, { padX = 260, padTop = 200 } = {}) {
   await page.evaluate(() => { if (editing) setEditing(false); });
@@ -123,11 +135,7 @@ async function overOverlay(page, cockpit, name, { padX = 260, padTop = 200 } = {
   const u = await page.evaluate(() => { const r = profile.widgets.map(w => runtime[w.id].root.getBoundingClientRect()); return { x0: Math.min(...r.map(b => b.left)), x1: Math.max(...r.map(b => b.right)), y0: Math.min(...r.map(b => b.top)) }; });
   const x = Math.max(0, Math.round(u.x0 - padX)), y = Math.max(0, Math.round(u.y0 - padTop)), crop = { x, y, width: Math.min(1920 - x, Math.round(u.x1 - u.x0 + padX * 2)), height: 1056 - y };   // stops above the game's own build line
   const shot = await page.screenshot({ omitBackground: true });
-  const bg = "data:image/jpeg;base64," + fs.readFileSync(cockpit).toString("base64");   // a blank page may not load file: pictures
-  await page.setContent(`<body style="margin:0;background:#000"><div style="position:relative;width:1920px;height:1080px;overflow:hidden">
-    <img src="${bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
-    <img src="data:image/png;base64,${shot.toString("base64")}" style="position:absolute;inset:0;width:100%;height:100%"></div></body>`);
-  await page.waitForTimeout(300);
+  await overCockpit(page, shot, cockpit);
   await jpg(page, name, { clip: crop });
 }
 const COCKPIT = path.join(ROOT, "Background Images for Edit Mode", "Ships", "Aegis Gladius.jpg");
@@ -166,7 +174,17 @@ const SHOTS = {
     const page = await open({ query: "?transparent" });
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await settle(page);
-    await jpg(page, "setup-1-welcome.jpg");
+    await dialogJpg(page, "#welcome", "setup-1-welcome.jpg");
+  },
+  // In-Game's first start: the same Start screen, over the game.
+  async ingame() {
+    const page = await open({ query: "?ingame&edit", ingame: true });
+    await page.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+    await settle(page);
+    const { x, y, width, height } = await clipOf(page.locator("#welcome .dialog"), 200);
+    const shot = await page.screenshot({ omitBackground: true });
+    await overCockpit(page, shot, COCKPIT);
+    await jpg(page, "setup-ingame.jpg", { clip: { x, y, width, height: Math.min(height, 1080 - y) } });
   },
   // Found: Strafe right, after the first move, the stick still held to the right.
   async check() {
@@ -177,7 +195,7 @@ const SHOTS = {
     await page.waitForFunction(() => /^found/i.test((document.querySelector("#wiz-title") || {}).innerText || ""), null, { timeout: 8000 });
     await page.evaluate(() => window.__fakeGP.set(0, { axes: { 0: 0.82 } }));
     await settle(page);
-    await jpg(page, "setup-2-check-control.jpg");
+    await dialogJpg(page, "#wizard", "setup-2-check-control.jpg");
   },
   // Check Your Controls, every control moved.
   async review() {
@@ -186,7 +204,7 @@ const SHOTS = {
     await bindUntil(page, /check your controls/i);
     await page.evaluate(() => { window.__fakeGP.set(0, { axes: { 0: 0.4, 1: -0.25 } }); window.__fakeGP.set(1, { axes: { 0: -0.2, 1: 0.3, 5: 0.15 } }); });
     await settle(page);
-    await jpg(page, "setup-3-check-bindings.jpg");
+    await dialogJpg(page, "#wizard", "setup-3-check-bindings.jpg");
   },
   // Pick Your Ship, then You're Set as OBS shows it.
   async ships() {
@@ -194,11 +212,12 @@ const SHOTS = {
     await toShips(page);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.waitForTimeout(1500);   // cockpit thumbnails load from Background Images for Edit Mode/Ships
-    await jpg(page, "setup-5-ships.jpg");
+    await page.setViewportSize({ width: 1920, height: 900 }); await settle(page);   // fewer rows of ships: the picture stays short
+    await dialogJpg(page, "#ships", "setup-5-ships.jpg");
     await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
     await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
     await page.waitForTimeout(1200);
-    await jpg(page, "setup-4-youre-set.jpg");
+    await dialogJpg(page, "#wizard", "setup-4-youre-set.jpg");
   },
   // The editor after Place Layout: Layers on the left, Make It Yours on the right.
   async editor() { const page = await editor(); await jpg(page, "setup-7-editor.jpg"); },
