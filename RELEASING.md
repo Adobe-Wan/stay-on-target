@@ -21,7 +21,7 @@ Add a suffix to test a version with a few people before everyone gets it: `v2.0.
 - A version with a suffix is published as a **Pre-release**. It is not marked Latest, so the README's download link keeps serving the last full release. Send testers the beta's own link: `https://github.com/Adobe-Wan/stay-on-target/releases/download/v2.0.0-beta.1/StayOnTarget.zip`.
 - Before building, the workflow runs the same lint and tests as every pull request. If they fail, nothing is published.
 - A version that already has `StayOnTarget.zip` is never overwritten. If something was wrong, publish the next number.
-- Stay On Target shows the version in the toolbar chip and in Help, from the `JOI_VERSION` line near the top of `StayOnTarget.html`. Change it in the same commit you release.
+- Stay On Target shows the version in the toolbar chip and in Help, from the `JOI_VERSION` line near the top of `StayOnTarget.html`. Change it in the same commit you release, together with the version in `link/Cargo.toml`, `ingame/Cargo.toml` and both `Cargo.lock` files, so the two Windows apps show the same number (a test checks they match).
 
 ## Before you release
 

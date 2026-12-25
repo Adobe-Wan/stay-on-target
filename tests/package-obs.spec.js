@@ -44,3 +44,13 @@ test("Link has no zip of its own: the app, the README and the release send pilot
   for (const f of ["StayOnTarget.html", "README.md"]) expect(read(f), f).toMatch(/Stay On Target Link`? folder/);
   expect(read("README.md")).toContain("**Stay On Target Link is optional.**");
 });
+
+// The apps' trays, their Controller Report and Link's hello all show this number, and testers quote it.
+test("Link and In-Game carry the overlay's version", () => {
+  const app = read("StayOnTarget.html").match(/const JOI_VERSION = "([^"]+)"/)[1];
+  const toml = f => read(f).match(/^version = "([^"]+)"/m)[1];
+  const lock = (f, name) => read(f).match(new RegExp(`name = "${name}"\\r?\\nversion = "([^"]+)"`))[1];
+  expect({ link: toml("link/Cargo.toml"), linkLock: lock("link/Cargo.lock", "stay-on-target-link"), ingame: toml("ingame/Cargo.toml"),
+    ingameLock: lock("ingame/Cargo.lock", "stay-on-target-ingame"), ingameLinkLock: lock("ingame/Cargo.lock", "stay-on-target-link") })
+    .toEqual({ link: app, linkLock: app, ingame: app, ingameLock: app, ingameLinkLock: app });
+});

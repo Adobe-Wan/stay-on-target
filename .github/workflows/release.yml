@@ -67,6 +67,24 @@ jobs:
         env:
           CI: "true"
 
+  rust-tests:
+    # The two Windows apps' own tests, on Linux as in link.yml and ingame.yml (those run only when their files change).
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: protoc (the SDK's telemetry crate compiles its .proto files)
+        run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
+      - run: rustup toolchain install stable --profile minimal && rustc -V
+      - run: cargo test --locked
+        working-directory: link
+      - run: cargo test --locked
+        working-directory: ingame
+
   link:
     # Stay On Target Link, the tray helper for Ship Detection (link/): built on Windows, shipped inside both OBS zips.
     runs-on: windows-latest
@@ -129,7 +147,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [checks, link, ingame]
+    needs: [checks, rust-tests, link, ingame]
     runs-on: ubuntu-latest
     permissions:
       contents: write   # create the release and upload its files
