@@ -2180,7 +2180,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 // always were, so everything else reads one layout; only the others carry their own copy. Older saves and imports
 // have no list and become a single "My Profile".
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
-function newLibrary(name = FIRST_LAYOUT_NAME) { const id = uid(); return { active: id, list: [{ id, name }] }; }
+function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
 const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
@@ -2428,9 +2428,9 @@ const layoutName = v => typeof v === "string" || typeof v === "number" ? String(
 // The profile list from a save or a file. The active entry keeps no copy of its own (that is profile.settings and
 // .widgets); a list that is missing, empty or names no active entry it has becomes a single profile.
 function normalizeLibrary(src, ver) {
-  if (!isObj(src) || !Array.isArray(src.list)) return newLibrary();
+  if (!isObj(src) || !Array.isArray(src.list)) return newLibrary(undefined, "first");   // the same id each time it is read, so two pages on one old save mean the same profile
   const ids = new Set(), list = [];
-  for (const e of src.list.slice(0, LAYOUTS_MAX)) {
+  for (const e of src.list.slice(0, LAYOUTS_MAX + 10)) {   // the 10: copies kept from another page's edits (mergeSaved) can go past what a pilot may add
     if (!isObj(e) || typeof e.id !== "string" || !ID_RE.test(e.id) || ids.has(e.id)) continue;
     ids.add(e.id);
     const o = { id: e.id, name: layoutName(e.name) || "Profile " + (list.length + 1) };
@@ -2449,7 +2449,8 @@ function normalizeLibrary(src, ver) {
 // Throws on damaged text, so boot can set it aside (setAsideSavedProfile) instead of overwriting it on the next save.
 function loadProfile() {
   let raw = null;
-  try { raw = localStorage.getItem(STORE_KEY) || localStorage.getItem(OLD_STORE_KEY); } catch (e) {}
+  bootSave = { raw: null, base: null };
+  try { const now = localStorage.getItem(STORE_KEY); raw = now || localStorage.getItem(OLD_STORE_KEY); bootSave = { raw: now, base: raw }; } catch (e) {}
   firstRun = !raw;
   profile = newProfile();
   if (!raw) return;
@@ -2469,7 +2470,7 @@ function setAsideSavedProfile(err) {
     localStorage.removeItem(key);   // first, so the copy fits in the room the original took
     if (raw) localStorage.setItem(BACKUP_KEY + (localStorage.getItem(BACKUP_KEY) === null ? "" : ".2"), raw);
   } catch (e) {}
-  setAside = firstRun = true;
+  setAside = firstRun = true; bootSave = { raw: null, base: null };
   profile = newProfile(); rebuildAll();
 }
 // Said in the editor, never on stream, and once profile.js had its chance to bring a layout.
@@ -2491,23 +2492,193 @@ function save() {
 function persist() {
   if (shipPreview) return;
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { saveTimer = null; writeProfile(); }, 150);
+  saveTimer = setTimeout(writeNow, 150);
 }
+function writeNow() { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; writeProfile(); }
 // OBS refreshing the source, a restart or a closed tab can come inside the 150 ms wait: write the last change now.
-addEventListener("pagehide", () => { if (!saveTimer) return; clearTimeout(saveTimer); saveTimer = null; writeProfile(); });
+addEventListener("pagehide", writeNow);
 const isQuotaError = e => e && (e.name === "QuotaExceededError" || e.name === "NS_ERROR_DOM_QUOTA_REACHED" || e.code === 22);
 let saveFailed = false;   // one warning per run of failed saves, not one per slider step
+// Another page may have saved since this one last looked (see "one saved profile, several pages"): then what is written
+// is both pages' work. A page not being edited always writes that way, so it only ever writes what it changed itself.
 function writeProfile() {
-  const json = JSON.stringify(profile);
+  const raw = readStored(), now = states[0], same = raw === now.raw;
+  if (typeof raw !== "string" || (same && editing)) return storeProfile(profile, now.revs);
+  const out = takeSaved(raw, same ? now.base : raw);
+  if (out) storeProfile(out, states[0].revs);
+}
+function storeProfile(p, revs) {
+  revs = [uid(), ...revs].slice(0, 24);
+  const json = JSON.stringify({ ...p, revs });
   const write = () => { try { localStorage.setItem(STORE_KEY, json); return null; } catch (e) { return e || new Error("save failed"); } };
   let err = write();
   // A remembered screenshot is the only big thing in storage and it is optional: give its room to the layout.
   if (isQuotaError(err) && dropStoredReference()) err = write();
-  if (!err) { saveFailed = false; return; }
+  if (!err) { saveFailed = false; remember({ raw: json, base: json, revs, apart: false }); return; }
   if (!saveFailed) toast(isQuotaError(err) ? "Couldn't save your layout: browser storage is full. Use Profiles to download a backup."
     : "Couldn't save your layout in this browser. Use Profiles to download a backup.", 6000);
   saveFailed = true;
 }
+// ---------- one saved profile, several pages ----------
+// Every OBS source and window with this file open shares one saved profile, and each holds all of it in memory. So a page
+// remembers the last save it saw. When the stored one is another, it compares both sides with that one, profile by
+// profile: what only the other page changed is taken over, what only this page changed is kept, and where both changed
+// the same profile the newest stays and the other becomes a copy (an open editor keeps its own in place).
+// A save lists the saves it was built on (revs, newest first; versions before this one ignore it). A save here that
+// isn't in the list of the one now stored was written over in the same instant, so it is merged in again.
+const states = [];   // the last saves this page saw or made, newest first: { raw: the stored text, base: the text its layout came from, mem: this page's memory then, revs, apart }
+let bootSave = { raw: null, base: null };
+const readStored = () => { try { return localStorage.getItem(STORE_KEY); } catch (e) { return undefined; } };   // undefined: storage is blocked
+function parseSaved(text) { try { const p = JSON.parse(text); return isObj(p) && Array.isArray(p.widgets) ? p : null; } catch (e) { return null; } }
+function revsOf(text) {
+  const p = parseSaved(text); if (!p) return ["none"];
+  const r = Array.isArray(p.revs) ? p.revs.filter(v => typeof v === "string" && v.length <= 40).slice(0, 24) : [];
+  return r.length ? r : [`${p.savedAt}-${text.length}`];   // a save from an older version
+}
+function remember(s) { states.unshift({ mem: snapOf(), ...s }); states.length = Math.min(states.length, 6); }
+// A saved text as this page would load it, every profile with its own settings and widgets.
+function savedLib(text) {
+  const p = parseSaved(text); if (!p) return { savedAt: 0, active: null, list: [], shared: {} };
+  const n = normalize(p), cur = n.layouts.list.find(e => e.id === n.layouts.active);
+  Object.assign(cur, { settings: n.settings, widgets: n.widgets });
+  return { savedAt: n.savedAt, active: n.layouts.active, look: n.layouts.look, list: n.layouts.list, shared: Object.fromEntries(SHARED_SETTINGS.map(k => [k, n.settings[k]])) };
+}
+const without = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) => !keys.includes(k)));
+const canon = v => JSON.stringify(v, (k, x) => isObj(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : x);
+// What counts as a change to a profile. Never the browser slot a controller sits in (each page learns its own), and,
+// unless full, not what Star Citizen's controls file filled in either: every page gets that by itself.
+const GAME_FIELDS = ["slot", "match", "nth", "axes", "inv", "center", "game"];
+const entryDiff = (a, b, full) => !a !== !b || !!a && entrySig(a, full) !== entrySig(b, full);
+const entrySig = (e, full) => canon({ preset: e.preset, look: e.look, settings: without(e.settings, [...SHARED_SETTINGS, "layoutW", "layoutH"]), widgets: e.widgets.map(w => without(w, w.game && !full ? GAME_FIELDS : ["slot"])) });
+// Carries over what entrySig leaves out: from's newer game bindings, and the slots this page learned. True when a slot or binding changed.
+function graft(to, from, was, slots) {
+  let changed = false;
+  for (const w of to.widgets) {
+    const f = from && from.widgets.find(o => o.id === w.id), b = was && was.widgets.find(o => o.id === w.id); if (!f) continue;
+    if (w.game && f.game && f.game !== w.game && (!b || f.game !== b.game)) { for (const k of GAME_FIELDS) if (f[k] === undefined) delete w[k]; else w[k] = f[k]; changed = true; }
+    else if (slots && f.slot != null && f.slot !== w.slot && (f.nth || 0) === (w.nth || 0) && f.match && w.match && devKey(f.match) === devKey(w.match)) { w.slot = f.slot; changed = "slot"; }
+  }
+  return changed;
+}
+const autoMade = new Set();   // profiles Ship Detection made here since the editor was last open: the other source makes the same one
+let keptNote = "";   // said in the editor only, once
+function tellKept() { if (!editing || !keptNote) return; toast(keptNote, 12000); keptNote = ""; }
+// Merges the save in storage (text; raw is what the key holds) with this page's profile, shows the outcome, and
+// returns what is still to be written, or null when the stored save already says it all.
+function takeSaved(raw, text) {
+  const again = raw === states[0].raw, revs = again ? states[0].revs : revsOf(raw);
+  const from = again || revs.includes(states[0].revs[0]) ? states[0] : states.find(s => revs.includes(s.revs[0])) || states[0];
+  if (!parseSaved(text)) return profile;   // damaged by something else: written over, as ever
+  const mineNow = { ver: PROFILE_VER, savedAt: profile.savedAt, ...JSON.parse(snapOf()) };
+  const M = savedLib(JSON.stringify(mineNow)), M0 = savedLib(JSON.stringify({ ver: PROFILE_VER, ...JSON.parse(from.mem) })), T = savedLib(text), B = again ? T : savedLib(from.base);
+  const at = (L, id) => L.list.find(e => e.id === id), pick3 = (m, m0, t) => m !== m0 ? m : t;
+  const list = [], foreign = new Map(), names = new Map(), swap = {}, kept = []; let write = false, live = false;
+  const name = (e, base) => { e.name = base; const taken = new Set([...T.list, ...M.list, ...list].filter(o => o !== e && o.id !== e.id).map(o => o.name.toLowerCase())); let n = 2; while (taken.has(e.name.toLowerCase())) e.name = layoutName(`${base.slice(0, LAYOUT_NAME_MAX - 4)} ${n++}`); return e; };
+  for (const t of T.list) {
+    const m = at(M, t.id), m0 = at(M0, t.id), b = at(B, t.id), theirs = entryDiff(t, b, true);
+    if (!m && m0 && !entryDiff(t, b)) { write = true; continue; }   // deleted here
+    if (theirs || !b) foreign.set(t.id, t);
+    if (!m) { list.push(t); continue; }
+    const mine = entryDiff(m, m0), nm = pick3(m.name, m0 && m0.name, t.name);
+    let e = t, bound = false;
+    if (b && t.name !== b.name && nm === t.name) names.set(t.id, nm);
+    if (mine && !(autoMade.has(t.id) && m.preset === t.preset) && entryDiff(m, t)) {
+      if (!entryDiff(t, b)) { e = m; bound = graft(m, t, b); foreign.delete(t.id); }
+      else {   // both changed it
+        const inPlace = editing || M.savedAt >= T.savedAt ? m : t, other = inPlace === m ? t : m;
+        const copy = name({ ...JSON.parse(JSON.stringify(other)), id: uid() }, layoutName(nm.slice(0, LAYOUT_NAME_MAX - 13) + " (Other Copy)"));
+        e = inPlace; if (e === m) foreign.delete(t.id);
+        list.push(e, copy); foreign.set(copy.id, copy); kept.push([nm, copy.name]);
+      }
+      write = true;
+    } else { const g = graft(t, m, m0, true); if (g === true || (g && again)) write = true; }
+    if (!list.includes(e)) list.push(e);
+    if (nm !== t.name) write = true;
+    e.name = nm;
+    if (e.id === M.active) live = (e === m && !bound) || !theirs || !entryDiff(t, m, true);
+  }
+  M.list.forEach((m, i) => {
+    if (at(T, m.id)) return;
+    if (at(M0, m.id) && !entryDiff(m, at(M0, m.id))) { if (at(B, m.id)) foreign.set(m.id, null); return; }   // deleted there, or a first run's empty profile
+    const twin = autoMade.has(m.id) && T.list.find(t => t.preset === m.preset && entryDiff(t, at(B, t.id)));
+    if (twin) { swap[m.id] = twin.id; return; }
+    const prev = M.list.slice(0, i).reverse().find(o => list.some(e => e.id === o.id));
+    list.splice(prev ? list.findIndex(e => e.id === prev.id) + 1 : list.length, 0, name(m, m.name)); write = true;
+    if (m.id === M.active) live = true;
+  });
+  // The profile on screen: an open editor keeps its own (a switch waits for it to close), else whoever switched last.
+  const switched = M.active !== M0.active;
+  let active = editing || (switched && !(T.active !== B.active && T.savedAt > M.savedAt)) ? M.active : T.active;
+  active = swap[active] || active;
+  if (!list.some(e => e.id === active)) active = list.some(e => e.id === T.active) ? T.active : list[0].id;
+  if (switched && active !== T.active) write = true;
+  const shared = {}, theirSet = {}; let looks = false;
+  for (const k of SHARED_SETTINGS) {
+    if (B.list.length && T.shared[k] !== B.shared[k]) theirSet[k] = T.shared[k];
+    shared[k] = pick3(M.shared[k], M0.shared[k], T.shared[k]); if (shared[k] !== T.shared[k]) write = true; if (shared[k] !== M.shared[k]) looks = true; }
+  const look = pick3(M.look, M0.look, T.look); if (look !== T.look) write = true;
+  const cur = list.find(e => e.id === active), bare = e => { const o = { ...e }; if (e === cur) { delete o.settings; delete o.widgets; } return o; };
+  const out = { ver: PROFILE_VER, savedAt: Math.max(M.savedAt, T.savedAt), settings: { ...cur.settings, ...shared }, widgets: cur.widgets, layouts: { active, list: list.map(bare), ...(look ? { look } : {}) } };
+  const json = JSON.stringify(out), changed = foreign.size + names.size + Object.keys(swap).length + Object.keys(theirSet).length > 0;
+  if (active !== M.active) { live = false; hideShipOffer(); }
+  // What the editor holds on to (the open profile's widgets, the list's entries) stays the same objects where it can.
+  const lib = profile.layouts, was = new Map(lib.list.map(e => [e.id, e])), mem = JSON.parse(json);
+  lib.list = mem.layouts.list.map(e => { const o = was.get(e.id); if (!o) return e; for (const k in o) delete o[k]; return Object.assign(o, e); });
+  lib.active = active; if (look) lib.look = look; else delete lib.look;
+  profile.savedAt = out.savedAt; firstRun = false;
+  if (live) Object.assign(profile.settings, shared);
+  else { profile.settings = mem.settings; profile.widgets = mem.widgets; layoutFor = null; }
+  if (!live || looks) rebuildAll(); else if (editing && changed && !typing()) renderPanel();
+  syncSelectionClasses();
+  // Undo takes back this page's steps, never the other page's work: that is put into the earlier states too.
+  if (changed && !editing) resetHistory();
+  else {
+    const news = { foreign, names, shared: theirSet };
+    if (changed) { rebaseHistory(hist, news); if (setupStart) { const h = JSON.parse(setupStart.hist); rebaseHistory(h, news); setupStart.hist = JSON.stringify(h); setupStart.json = rebased(setupStart.json, news) || setupStart.json; } }
+    hist.last = snapOf(); syncUndoButtons();
+  }
+  if (kept.length) { keptNote += (keptNote && " ") + kept.map(([n, c]) => `\u201c${n}\u201d was also changed in another Stay On Target window or OBS source. That version is kept as \u201c${c}\u201d in Profiles.`).join(" "); setTimeout(tellKept, 0); }
+  remember({ raw, base: text, revs, apart: active !== T.active, ...(write ? { mem: text } : {}) });   // still to write: against the stored one, this page's part is unsaved
+  return write ? out : null;
+}
+// An earlier state ({ settings, widgets, layouts } as text) with the other page's profiles as they are now (null: deleted).
+function rebased(text, news) {
+  const s = JSON.parse(text), lib = s.layouts;
+  for (const [id, e] of news.foreign) {
+    const i = lib.list.findIndex(o => o.id === id);
+    if (!e) { if (id === lib.active) return null; if (i >= 0) lib.list.splice(i, 1); continue; }
+    if (i < 0) { lib.list.push(e); continue; }
+    const o = { ...e, name: lib.list[i].name };
+    if (id === lib.active) { s.settings = { ...e.settings, ...Object.fromEntries(SHARED_SETTINGS.map(k => [k, s.settings[k]])) }; s.widgets = e.widgets; delete o.settings; delete o.widgets; }
+    lib.list[i] = o;
+  }
+  for (const o of lib.list) if (news.names.has(o.id)) o.name = news.names.get(o.id);
+  Object.assign(s.settings, news.shared);
+  return JSON.stringify(s);
+}
+function rebaseHistory(h, news) { for (const k of ["undo", "redo"]) h[k] = h[k].map(t => rebased(t, news)).filter((t, i, a) => t && t !== a[i - 1]); }
+// Takes over a newer save: at once on stream, in an open editor between two gestures, and with no window or question open.
+let held = false, touched = false, waitT = 0;
+addEventListener("pointerdown", () => { held = touched = true; }, true);
+for (const t of ["pointerup", "pointercancel", "blur"]) addEventListener(t, () => { held = false; }, true);
+addEventListener("keydown", () => { touched = true; }, true);
+const typing = () => { const a = document.activeElement; return !!a && a.matches("input:not([type=checkbox]):not([type=range]), textarea, select"); };
+const editorBusy = () => held || !!wiz || !!shipPreview || zoneDraw || !!colorPop || typing() || !!document.querySelector("[aria-modal=true].open");
+function takeNewer() {
+  clearTimeout(waitT); if (saveTimer || !states.length) return;   // the save on its way merges
+  const raw = readStored(), now = states[0]; if (typeof raw !== "string" || (raw === now.raw && (editing || !now.apart))) return;
+  const p = parseSaved(raw); if (!p) return;
+  // A source waiting on its first welcome, which nobody has touched, shows the setup made in the other one.
+  if (editing && firstRun && !touched && !wiz && !profile.widgets.length && p.widgets.length) {
+    closeWelcome(); if (!new URLSearchParams(location.search).has("edit")) return setEditing(false);   // comes back here
+  }
+  if (editing && editorBusy()) { waitT = setTimeout(takeNewer, 2000); return; }
+  const out = takeSaved(raw, raw === now.raw ? now.base : raw); if (out) storeProfile(out, states[0].revs);
+}
+addEventListener("storage", e => { if (e.key === STORE_KEY) takeNewer(); });
+// A hidden source may have missed it.
+for (const t of ["focus", "pageshow"]) addEventListener(t, takeNewer);
+document.addEventListener("visibilitychange", takeNewer);
 // ---------- undo / redo ----------
 // Every save() compares the layout and settings with the last recorded state. Saves that come in a quick burst
 // (a drag, a slider, a held arrow key) collapse into one step, so Undo takes back the whole gesture. The profile list is
@@ -5937,6 +6108,7 @@ function adaptLayout() {
     }
   }
   if (kept) hist.last = snapOf();   // the screen moved them, not the pilot: the next step starts from here
+  if (kept && !saveTimer && states.length) states[0].mem = hist.last;   // and nothing of the pilot's is unsaved
 }
 function stampLayout() {
   if (!layoutBase) return;
@@ -7312,6 +7484,7 @@ function setEditing(on) {
   wake(); queueFab();
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(); }
   else { fitToolbar(); setTimeout(tellBindLeft, 0); }
+  if (on) { autoMade.clear(); setTimeout(tellKept, 0); } else if (leaving) takeNewer();   // what waited for the editor to close
   linkOnEdit(on);
   if (IN_GAME) inGameSay({ t: "edit", on });
   if (IN_GAME && leaving) inGameHint(true);
@@ -8270,6 +8443,7 @@ let shipPreview = null;
 function showShipPreview() {
   const pr = shipsPr(); if (!pr) return;
   if (!shipPreview) {
+    writeNow();   // a change still waiting to be saved goes first, not the preview in its place
     let ref = null; try { ref = localStorage.getItem(REF_KEY); } catch (e) {}
     shipPreview = { json: JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }), hist: JSON.stringify(hist), refImage, autoPicked, ref, sel: [...selected], zones: zonesShown };
   } else restoreShipPreview(true);
@@ -11199,6 +11373,7 @@ function linkProfileFor(ship) {
   return own.find(e => e.id === profile.layouts.active) || (gameCfg.on && own.find(e => layoutWidgets(e).some(w => w.game))) || own[0] || null;
 }
 function linkSwitch(ship) {
+  takeNewer();   // another source may have switched, or made this ship's profile, already
   const e = linkProfileFor(ship);
   if (e && e.id === profile.layouts.active) return true;
   if (!e && !roomForLayout()) return false;
@@ -11206,7 +11381,7 @@ function linkSwitch(ship) {
   document.body.classList.add("link-swap");   // a short fade, never a note on stream
   try {
     if (e) { closeWizard(); stashActive(); openLayout(e.id); saveStep(); if (editing) renderPanel(); }
-    else placeShip(ship, nextLook(), "new");
+    else { placeShip(ship, nextLook(), "new"); if (!editing) autoMade.add(activeLayout().id); }
   } finally { linkQuiet = false; }
   setTimeout(() => document.body.classList.remove("link-swap"), 40);
   hideShipOffer();
@@ -11696,6 +11871,7 @@ $("#preview-edit").addEventListener("click", () => setEditing(true));
 showPreviewChip();
 try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }
 resetHistory();
+remember({ ...bootSave, revs: revsOf(bootSave.base), apart: false });
 if (new URLSearchParams(location.search).has("edit")) setEditing(true);
 wake(true);
 if (IN_GAME && !editing) inGameHint();
@@ -11711,7 +11887,7 @@ if (fileProfile) {
   const prev = profile;
   try {
     const next = normalize(fileProfile);
-    if (next.savedAt > (+prev.savedAt || 0)) { profile = next; rebuildAll(); resetHistory(); }
+    if (next.savedAt > (+prev.savedAt || 0)) { const base = JSON.stringify(next); profile = next; rebuildAll(); resetHistory(); Object.assign(states[0], { base, mem: hist.last }); }
   } catch (err) {
     console.error("Stay On Target: profile.js couldn't be loaded", err);
     profile = prev; rebuildAll(); resetHistory();

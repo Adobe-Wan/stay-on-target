@@ -37,6 +37,12 @@ In OBS's browser storage, or in `%LOCALAPPDATA%\StayOnTarget\InGame` for In-Game
 
 If `profile.js` sits next to `StayOnTarget.html`, it loads only when it is newer than what is already saved.
 
+## The same overlay in several scenes
+
+Every source with Stay On Target in one OBS shows the same profile. Change it in one, and the others follow by themselves.
+
+Edit in one place at a time. If you change the same profile in two windows at once, nothing is lost: one version stays, and the other is kept in **Profiles** as **(Other Copy)**. Delete the one you don't want.
+
 ## Start over
 
 **Settings → Start Over → Reset All** removes every profile and setting, and turns off Ship Detection and Star Citizen Bindings. It can't be undone, so back up first.
