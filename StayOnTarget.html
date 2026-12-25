@@ -2482,7 +2482,6 @@ function stepHistory(from, to, what) {
   persist();
   if (switched) layoutFor = null;   // another profile's positions: adaptLayout reads the screen it was made on
   const ids = [...selected].filter(id => profile.widgets.some(w => w.id === id));
-  if (ids.length < selected.size) { selected.clear(); ids.forEach(id => selected.add(id)); if (!ids.length && (panelMode === "multi" || panelMode === "widget")) panelMode = "home"; }   // the rebuild renders the panel
   rebuildAll();
   if (panelMode === "home" || panelMode === "widget" || panelMode === "multi") setSelection(ids);
   else { selected.clear(); ids.forEach(id => selected.add(id)); syncSelectionClasses(); renderPanel(); }
@@ -5560,7 +5559,13 @@ function rebuildAll() {
   syncHoloList();
   adaptLayout();
   drawBeams();
+// A widget that was replaced or removed can't stay selected: the panel and the shortcuts read the selection as widgets.
+function pruneSelection() {
+  const n = selected.size; for (const id of selected) if (!profile.widgets.some(w => w.id === id)) selected.delete(id);
+  if (selected.size < n && (panelMode === "multi" || panelMode === "widget")) panelMode = selected.size > 1 ? "multi" : selected.size ? "widget" : "home";
+}
   renderZones();
+  pruneSelection();   // before anything renders
   renderPanel();
   updateOffscreenNote();
   hasInputs = profile.widgets.some(w => w.type !== "label");
