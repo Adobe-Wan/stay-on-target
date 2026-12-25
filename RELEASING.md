@@ -23,6 +23,10 @@ Add a suffix to test a version with a few people before everyone gets it: `v2.0.
 - A version that already has `StayOnTarget.zip` is never overwritten. If something was wrong, publish the next number.
 - Stay On Target shows the version in the toolbar chip and in Help, from the `JOI_VERSION` line near the top of `StayOnTarget.html`. Change it in the same commit you release, together with the version in `link/Cargo.toml`, `ingame/Cargo.toml` and both `Cargo.lock` files, so the two Windows apps show the same number (a test checks they match).
 
+## Test builds are not releases
+
+The **Test Builds** Pre-release (tag `test-builds`) is filled in automatically so changes can be tried before a release. Don't edit it or give it a version. See [docs/TEST-BUILDS.md](docs/TEST-BUILDS.md).
+
 ## Before you release
 
 After changing `JOI_VERSION`, retake the pictures that show it: `node tests/tools/make-docs-screenshots.js welcome ingame`. `tests/docs-links.spec.js` checks the README, the guide (`docs/guide/`) and the release notes for broken links. The app and older releases link to headings in the README, so keep those headings.

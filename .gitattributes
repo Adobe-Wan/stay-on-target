@@ -1,0 +1,2 @@
+# Windows batch files need CRLF line endings, also when downloaded straight from GitHub: store them exactly as written.
+*.cmd -text
