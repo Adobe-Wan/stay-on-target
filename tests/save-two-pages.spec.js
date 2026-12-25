@@ -225,6 +225,83 @@ test("storage blocked: the page runs and warns as before", async ({ app, page })
   expect(await page.evaluate(() => profile.widgets.length)).toBeGreaterThan(0);
 });
 
+const reset = async page => { await page.evaluate(() => { resetAll(); }); await page.click("#confirm [data-confirm=yes]"); };
+const setUp = (page, id) => page.evaluate(id => { closeWelcome(); addPreset(id); }, id);
+
+test("Reset All while another page is in setup: its setup stays, Back doesn't bring the old profiles back", async ({ app, page, context }) => {
+  await watch(page);
+  await app.open({ profile: two(), query: "?edit" });
+  const b = await second(app, context, { query: "?edit" });
+  await settled(page, b);
+  await setUp(b, "hosas"); await settled(page, b);
+  await reset(page); await settled(page, b);
+  await b.evaluate(() => save()); await settled(page, b);
+  expect(await names(b)).toEqual(["My Profile", "HOSAS"]);
+  await b.evaluate(() => setupToStart()); await settled(page, b);
+  expect((await stored(b)).layouts.list.map(e => e.name)).toEqual(["My Profile"]);
+  expect(await names(page)).toEqual(["My Profile"]);
+});
+
+test("two first setups at once: Back to Start in one never removes the other's", async ({ app, page, context }) => {
+  await watch(page);
+  await app.open();
+  const b = await second(app, context);
+  await settled(page, b);
+  await setUp(b, "hosas"); await settled(page, b);
+  await setUp(page, "wasd-mouse"); await settled(page, b);
+  await b.evaluate(() => setupToStart()); await settled(page, b);
+  expect((await stored(b)).layouts.list.map(e => e.name)).toContain("WASD + Mouse");
+});
+
+test("a page that opened on a damaged save and starts again doesn't delete the profiles another page still has", async ({ app, page, context }) => {
+  await watch(page);
+  await app.open({ profile: two() });
+  await mute(page); await page.evaluate(k => { window.__mute = false; localStorage.setItem(k, "{broken"); }, KEY);
+  const b = await second(app, context);
+  await b.click("#confirm [data-confirm=no]");
+  await setUp(b, "wasd-mouse"); await settled(page, b); await b.evaluate(() => closeWizard());
+  for (const p of [page, b]) await expect.poll(async () => (await names(p)).sort()).toEqual(["Alpha", "Beta", "WASD + Mouse"]);
+});
+
+test("learning a controller's slot and a resized window are no edits: no copy is made", async ({ app, page, context }) => {
+  await watch(page);
+  const p = two(); p.widgets[0].x = 900; Object.assign(p.settings, { scaleMode: "auto", layoutW: 1920, layoutH: 1080 });
+  await app.open({ profile: p, query: "?edit" });
+  const b = await second(app, context, { query: "?edit" });
+  await b.evaluate(d => window.__fakeGP.plug(d), h.DEV.virpil());
+  await expect.poll(() => b.evaluate(() => profile.widgets[0].slot)).toBe(0); await settled(page, b);
+  await b.setViewportSize({ width: 2560, height: 1080 });
+  await expect.poll(() => xOf(b, "a1"), "moved with the screen").toBeGreaterThan(900); await settled(page, b);
+  await nudge(page, "a1", 480); await settled(page, b);
+  expect(await names(page)).toEqual(["Alpha", "Beta"]);
+  expect(await xOf(page, "a1")).toBe(480);
+});
+
+test("an edit that couldn't be saved outlives a resized window and another page's save", async ({ app, page, context }) => {
+  await watch(page);
+  const p = two(); Object.assign(p.settings, { layoutW: 1920, layoutH: 1080 });
+  await app.open({ profile: p, query: "?edit" });
+  const b = await second(app, context);
+  await settled(page, b);
+  await page.evaluate(k => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (key, v) { if (key === k) throw new DOMException("full", "QuotaExceededError"); return set.call(this, key, v); }; }, KEY);
+  await nudge(page, "a1", 480); await settled(page);
+  await page.setViewportSize({ width: 1600, height: 1080 }); await app.frames(5);
+  await b.evaluate(() => { profile.widgets[0].label = "theirs"; save(); }); await settled(page, b);
+  expect(await xOf(page, "a1")).toBe(480);
+  expect(await names(page)).toEqual(["Alpha", "Alpha (Other Copy)", "Beta"]);
+});
+
+test("copies kept beside 50 profiles are all there after a reload", async ({ app, page, context }) => {
+  await watch(page);
+  const p = two(); p.layouts.list.pop(); for (let i = 1; i < 50; i++) p.layouts.list.push({ id: "p" + i, name: "P" + i, settings: {}, widgets: [stick("w" + i, 100 + i)] });
+  await app.open({ profile: p, query: "?edit" });
+  const b = await second(app, context, { query: "?edit" });
+  await settled(page, b); await mute(b);
+  for (const [q, x] of [[page, 5], [b, 9]]) { await q.evaluate(x => { for (const e of profile.layouts.list.slice(1, 14)) e.widgets[0].x += x; save(); }, x); await settled(q); }
+  expect((await stored(b)).layouts.list).toHaveLength(63);
+  expect(await b.evaluate(k => normalize(JSON.parse(localStorage.getItem(k))).layouts.list.length, KEY)).toBe(63);
+});
+
 // ---- Ship Detection in both sources ----
 const LINK = /^ws:\/\/localhost:2943\/?$/;
 const ON = { "joi.shipDetect": JSON.stringify({ on: true, agreed: true }), "joi.gameBinds": JSON.stringify({ offered: true }) };
@@ -257,4 +334,22 @@ for (const start of ["a bound profile", "an empty profile"]) test(`a ship switch
     expect(await b.evaluate(() => profile.layouts.active)).toBe(st.layouts.active);
     const now = await total(); expect(now - n, "one write a page at most").toBeLessThanOrEqual(2); n = now;
   }
+});
+
+test("both pages follow a job moved to another device in Star Citizen: one stick becomes the same two bars, no copy", async ({ app, page, context }) => {
+  const dev = (name, id, n = 9) => ({ id: `${name} (Vendor: ${id.split(":")[0]} Product: ${id.split(":")[1]})`, axes: Array(n).fill(0), buttons: 32 });
+  const L = "3344:0201", R = "3344:40c8", P = "231d:011f", devices = [dev("Left Stick", L), dev("Right Stick", R), dev("T-Rudder", P, 3)];
+  const job = (d, i, a) => ({ d, i, a, v: false, n: "Some Stick" });
+  const jobs = { pitch: job(R, 1, 1), yaw: job(R, 1, 0), roll: job(L, 2, 2), lr: job(L, 2, 0), updown: job(L, 2, 1), fwd: job(P, 3, 0) };
+  const game = async pg => { const l = {}; await pg.routeWebSocket(/^ws:\/\/localhost:2943\/bindings$/, ws => { l.send = j => ws.send(JSON.stringify({ t: "binds", s: "ok", jobs: j })); ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0", binds: true })); l.send(jobs); }); return l; };
+  const l1 = await game(page); await watch(page);
+  await app.open({ devices, query: "?edit" });
+  await page.click("#welcome-binds-go"); await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  await page.evaluate(() => setEditing(false)); await settled(page);
+  let l2; const b = await second(app, context, { devices, before: async q => { l2 = await game(q); } });
+  await expect.poll(() => b.evaluate(() => !!gb.jobs)).toBe(true); await settled(page, b);
+  for (const l of [l1, l2]) l.send({ ...jobs, yaw: job(P, 3, 1) });
+  for (const q of [page, b]) await expect.poll(() => q.evaluate(() => profile.widgets.length)).toBe(5);
+  await settled(page, b);
+  for (const q of [page, b]) expect(await names(q)).toHaveLength(1);
 });

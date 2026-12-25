@@ -2162,12 +2162,13 @@ function pollPads() {
 // its device, the slot it found it in is remembered (saved, but not an undo step), and the widget keeps following
 // that device through the next drop-out.
 function learnSlots() {
-  let changed = false;
+  let changed = false, clean = false;
   for (const w of profile.widgets) {
     if (!w.match || w.type === "label") continue;
     const d = twinFor(w, padList);
-    if (d && w.slot !== d.pad.index) { w.slot = d.pad.index; changed = true; }
+    if (d && w.slot !== d.pad.index) { if (!changed) clean = hist.last === snapOf(); w.slot = d.pad.index; changed = true; }
   }
+  if (changed && clean) hist.last = snapOf();   // no edit of the pilot's: Undo and a merge with another page start from here
   if (changed) persist();
 }
 function padOf(w, rt) {
@@ -2451,7 +2452,7 @@ const layoutName = v => typeof v === "string" || typeof v === "number" ? String(
 function normalizeLibrary(src, ver) {
   if (!isObj(src) || !Array.isArray(src.list)) return newLibrary(undefined, "first");   // the same id each time it is read, so two pages on one old save mean the same profile
   const ids = new Set(), list = [];
-  for (const e of src.list.slice(0, LAYOUTS_MAX + 10)) {   // the 10: copies kept from another page's edits (mergeSaved) can go past what a pilot may add
+  for (const e of src.list.slice(0, LAYOUTS_MAX * 2)) {   // twice: copies kept from another page's edits (mergeSaved) can go past what a pilot may add
     if (!isObj(e) || typeof e.id !== "string" || !ID_RE.test(e.id) || ids.has(e.id)) continue;
     ids.add(e.id);
     const o = { id: e.id, name: layoutName(e.name) || "Profile " + (list.length + 1) };
@@ -2588,7 +2589,8 @@ function tellKept() { if (!editing || !keptNote) return; toast(keptNote, 12000);
 // returns what is still to be written, or null when the stored save already says it all.
 function takeSaved(raw, text) {
   const again = raw === states[0].raw, revs = again ? states[0].revs : revsOf(raw);
-  const from = again || revs.includes(states[0].revs[0]) ? states[0] : states.find(s => revs.includes(s.revs[0])) || states[0];
+  // A page that opened on damaged storage started from nothing ("none"): what isn't in its save was never deleted there.
+  const from = again || revs.includes(states[0].revs[0]) ? states[0] : states.find(s => revs.includes(s.revs[0])) || (revs.includes("none") ? { base: null, mem: JSON.stringify(newProfile()) } : states[0]);
   if (!parseSaved(text)) return profile;   // damaged by something else: written over, as ever
   const mineNow = { ver: PROFILE_VER, savedAt: profile.savedAt, ...JSON.parse(snapOf()) };
   const M = savedLib(JSON.stringify(mineNow)), M0 = savedLib(JSON.stringify({ ver: PROFILE_VER, ...JSON.parse(from.mem) })), T = savedLib(text), B = again ? T : savedLib(from.base);
@@ -2620,7 +2622,8 @@ function takeSaved(raw, text) {
   }
   M.list.forEach((m, i) => {
     if (at(T, m.id)) return;
-    if (at(M0, m.id) && !entryDiff(m, at(M0, m.id))) { if (at(B, m.id)) foreign.set(m.id, null); return; }   // deleted there, or a first run's empty profile
+    const inUse = editing && m.id === M.active && editorBusy();   // deleted there while the pilot is setting it up or binding it here: it stays
+    if (!inUse && at(M0, m.id) && !entryDiff(m, at(M0, m.id))) { if (at(B, m.id)) foreign.set(m.id, null); return; }   // deleted there, or a first run's empty profile
     const twin = autoMade.has(m.id) && T.list.find(t => t.preset === m.preset && entryDiff(t, at(B, t.id)));
     if (twin) { swap[m.id] = twin.id; return; }
     const prev = M.list.slice(0, i).reverse().find(o => list.some(e => e.id === o.id));
@@ -2655,13 +2658,14 @@ function takeSaved(raw, text) {
   if (changed && !editing) resetHistory();
   else {
     const news = { foreign, names, shared: theirSet };
-    if (changed) { rebaseHistory(hist, news); if (setupStart) { const h = JSON.parse(setupStart.hist); rebaseHistory(h, news); setupStart.hist = JSON.stringify(h); setupStart.json = rebased(setupStart.json, news) || setupStart.json; } }
+    if (changed) { rebaseHistory(hist, news); if (setupStart) { const h = JSON.parse(setupStart.hist); rebaseHistory(h, news); setupStart.hist = JSON.stringify(h); setupStart.json = rebased(setupStart.json, news) || snapOfSaved(text); } }
     hist.last = snapOf(); syncUndoButtons();
   }
   if (kept.length) { keptNote += (keptNote && " ") + kept.map(([n, c]) => `\u201c${n}\u201d was also changed in another Stay On Target window or OBS source. That version is kept as \u201c${c}\u201d in Profiles.`).join(" "); setTimeout(tellKept, 0); }
   remember({ raw, base: text, revs, apart: active !== T.active, ...(write ? { mem: text } : {}) });   // still to write: against the stored one, this page's part is unsaved
   return write ? out : null;
 }
+const snapOfSaved = text => { const { settings, widgets, layouts } = normalize(parseSaved(text)); return JSON.stringify({ settings, widgets, layouts }); };   // Back to Start, when what was there is deleted: what there is now
 // An earlier state ({ settings, widgets, layouts } as text) with the other page's profiles as they are now (null: deleted).
 function rebased(text, news) {
   const s = JSON.parse(text), lib = s.layouts;
@@ -4421,7 +4425,7 @@ function setupToStart() {
   Object.assign(profile, was); Object.assign(hist, JSON.parse(s.hist));
   selected.clear(); panelMode = "home"; rebuildAll(); renderPanel(); syncUndoButtons();
   const nothing = !profile.widgets.length && profile.layouts.list.length < 2;
-  const fresh = nothing && !s.stored;
+  const fresh = nothing && !s.stored && (readStored() || null) === states[0].raw;   // else another page has saved its setup meanwhile: never removed
   profile.savedAt = fresh ? 0 : Date.now(); persist();
   if (fresh) { clearTimeout(saveTimer); saveTimer = null; try { localStorage.removeItem(STORE_KEY); } catch (e) {} }   // still a first run, if the page closes here
   gameStop();
@@ -5151,7 +5155,7 @@ function splitStick(w, sp) {
   const twin = JSON.parse(JSON.stringify(w));
   const cen = w.center || {};
   stickToBar(w, mine, names); w.axes = axes[mine] != null ? { a: axes[mine] } : {}; w.inv = { a: !!inv[mine] }; w.center = cen[mine] != null ? { a: cen[mine] } : undefined; if (!w.center) delete w.center;
-  stickToBar(twin, other, names); Object.assign(twin, { id: uid(), axes: { a: sp.i }, inv: { a: !!sp.inv }, match: sp.dev.id, nth: sp.dev.nth, slot: sp.dev.pad.index });
+  stickToBar(twin, other, names); Object.assign(twin, { id: sp.id || uid(), axes: { a: sp.i }, inv: { a: !!sp.inv }, match: sp.dev.id, nth: sp.dev.nth, slot: sp.dev.pad.index });
   if (sp.center != null) twin.center = { a: sp.center }; else delete twin.center;
   delete twin.key; delete twin.mouse;
   profile.widgets.splice(profile.widgets.indexOf(w) + 1, 0, twin);
@@ -6176,7 +6180,7 @@ function adaptLayout() {
   if (!(C.w > 0 && C.h > 0 && isFinite(C.w) && isFinite(C.h))) return;   // window not laid out yet
   const from = layoutBase, dW = C.w - from.w, dH = C.h - from.h;
   if (Math.abs(dW) < 2 && Math.abs(dH) < 2) return;
-  const kept = hist.last != null && hist.last === snapOf();
+  const before = snapOf(), kept = hist.last != null && hist.last === before, saved = !saveTimer && states.length && states[0].mem === before;
   layoutBase = { w: C.w, h: C.h };
   const ws = profile.widgets, bs = ws.map(boxOf);
   // Group widgets whose boxes touch or sit within GROUP_GAP of each other (union-find).
@@ -6198,7 +6202,7 @@ function adaptLayout() {
     }
   }
   if (kept) hist.last = snapOf();   // the screen moved them, not the pilot: the next step starts from here
-  if (kept && !saveTimer && states.length) states[0].mem = hist.last;   // and nothing of the pilot's is unsaved
+  if (saved) states[0].mem = snapOf();   // and nothing of the pilot's is unsaved
 }
 function stampLayout() {
   if (!layoutBase) return;
@@ -12019,7 +12023,8 @@ function gameFill(w, half = !!lacks(w)) {
   delete w.mouse;
   for (const g of mine) { w.axes[g.k] = g.o.a; w.inv[g.k] = g.o.v; }
   if (other) {   // pitch on a stick and yaw on the pedals: two widgets, as when bound by hand
-    splitStick(w, { key: other.k, i: other.o.a, inv: other.o.v, dev: other.dev });
+    const id = (w.id + "-2").slice(-32);   // the same in every page that reads this file, so they make one widget and not two versions
+    splitStick(w, { id: profile.widgets.some(o => o.id === id) ? "" : id, key: other.k, i: other.o.a, inv: other.o.v, dev: other.dev });
     const twin = profile.widgets[profile.widgets.indexOf(w) + 1];
     w.game = first.sig; twin.game = other.sig; if (twin.slot == null) delete twin.slot;
   }
