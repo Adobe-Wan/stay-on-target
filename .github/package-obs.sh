@@ -14,21 +14,20 @@ for f in StayOnTarget-Link.exe README.txt LICENSE-STAY-ON-TARGET.txt LICENSE-STA
 done
 [ ! -e "$APP" ] || { echo "$APP already exists: use an empty output folder"; exit 1; }
 
-mkdir -p "$APP/docs"
-cp StayOnTarget.html README.md SECURITY.md LICENSE "$APP/"
+# A newcomer opens this folder and must see what to do: the read-me, the page to drag onto OBS and Link. The rest is in docs/.
+mkdir -p "$APP/docs/licenses"
+cp StayOnTarget.html "$APP/"
 cp docs/START-HERE.txt "$APP/START HERE.txt"
-cp -r docs/guide "$APP/docs/"
-cp -r fonts "$APP/"   # licenses of the fonts inside StayOnTarget.html
 if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "$APP/"; fi   # tester guide, betas only
+# The app loads its sample cockpits from this folder beside the page.
 if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "$APP/"; fi
+# The README's quick starts and docs/guide as one offline page: Windows opens a .md file as raw text.
+node .github/make-guide.js obs "$APP/docs/Guide.html"
+cp LICENSE "$APP/docs/licenses/LICENSE-STAY-ON-TARGET.txt"
+cp fonts/OFL-*.txt "$APP/docs/licenses/"   # licenses of the fonts inside StayOnTarget.html
 mkdir "$APP/docs/link"
 cp -r "$LINK/." "$APP/docs/link/"
 mv "$APP/docs/link/StayOnTarget-Link.exe" "$APP/"
-# The pictures the README and the guide show, and no more: docs/ also holds working notes (product rules, regression
-# report) pilots don't need. The guide is in docs/guide, so its ../setup/x.png is docs/setup/x.png.
-for f in $(grep -oh 'docs/[A-Za-z0-9_./-]*\.\(png\|jpg\|gif\|svg\)' README.md; grep -oh '\.\./[A-Za-z0-9_/-]*\.\(png\|jpg\|gif\|svg\)' docs/guide/*.md | sed 's|^\.\./|docs/|'); do
-  mkdir -p "$APP/$(dirname "$f")"; cp "$f" "$APP/$f"
-done
 
 # Full: every ship's cockpit screenshot too. The plain zip (Lite) carries only the 16:9 and 21:9 samples.
 cd "$OUT"

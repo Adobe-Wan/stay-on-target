@@ -65,10 +65,12 @@ What it reads
 - Ship and seat: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
 
 Checks you can run
+(In the docs folder.)
 - Check-GSync.ps1: measures whether G-Sync keeps following the game with the overlay showing and hidden (needs
   Intel PresentMon), and asks for your monitor's own refresh counter.
 - Check-Performance.ps1: CPU, memory and GPU of the app and its WebView2 processes while you fly.
 
-Full guide and feedback: https://github.com/Adobe-Wan/stay-on-target
+Guide with pictures: Guide.html in the docs folder. It needs no internet. The licenses are in docs\licenses.
+Newest version and feedback: https://github.com/Adobe-Wan/stay-on-target
 
 Needs Windows 10 or 11 with Microsoft Edge WebView2 (built into Windows; WebView2Loader.dll is Microsoft's loader).

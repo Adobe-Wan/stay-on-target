@@ -48,8 +48,24 @@ test.describe("welcome", () => {
     expect(await page.evaluate(() => [...document.querySelectorAll("#wiz-body .wsteps li")].map(l => l.textContent))).toEqual(["1. Device", "2. Move", "3. Name"]);
   });
   test("says where you are: a browser gets the OBS line, OBS does not", async ({ app, page }) => {
-    await app.open({ query: "?edit" });
-    expect(await page.evaluate(() => document.getElementById("welcome-where").hidden)).toBe(false);
+    // Double-clicking the page is a newcomer's first move: it says that this is a preview, and both ways on.
+    const ways = async where => {
+      await expect(where).toContainText("This is a preview in your browser.");
+      await expect(where).toContainText("drag StayOnTarget.html from its folder onto OBS");
+      await expect(where.locator("a")).toHaveText("Stay On Target In-Game");
+      await expect(where.locator("a")).toBeInViewport({ ratio: 1 });
+    };
+    await page.setViewportSize({ width: 960, height: 600 });
+    await app.open();
+    await ways(page.locator("#welcome-where"));
+    await expect(page.locator("#welcome-hand-go")).toBeInViewport({ ratio: 1 });
+    await page.evaluate(() => { closeWelcome(); setEditing(false); });
+    await ways(page.locator("#enter-edit"));
+    await app.reload("?transparent");
+    await page.evaluate(() => { closeWelcome(); setEditing(false); });
+    await expect(page.locator("#enter-edit-btn")).toBeVisible();
+    await expect(page.locator("#enter-edit .where")).toBeHidden();
+    await app.reload("?edit");
     await page.evaluate(() => closeWelcome());
     await app.reload("?edit&transparent");
     await page.evaluate(() => openWelcome());

@@ -2,7 +2,7 @@
 
 # Set up in OBS
 
-For showing your inputs to viewers. It takes about five minutes the first time.
+For showing your inputs to viewers: unzip, drag one file onto OBS, and follow four short screens.
 
 You need Windows 10 or 11, OBS Studio 28 or later, and a joystick, throttle, pedals, button box or gamepad that Windows sees as a game controller. Keyboard and mouse work too, with [a catch while you fly](keys-and-mouse.md#keys-while-you-fly-in-obs).
 
@@ -17,22 +17,34 @@ Right-click the zip, choose **Extract All…**, and put the folder somewhere it 
 
 ## Add it to OBS
 
-Under **Sources**, press **+**, choose **Browser**, name it *Stay On Target* and press **OK**. Fill in its properties:
+1. Open OBS, and pick the scene you play in.
+2. Drag `StayOnTarget.html` from the folder onto the OBS window, and drop it on the picture in the middle.
+3. Under **Sources**, right-click the new *StayOnTarget.html* and choose **Interact**. The setup screens open.
 
-<p align="center"><img src="../setup/obs-browser-source.png" width="560" alt="Browser source properties: Local file ticked, StayOnTarget.html picked, Width 1920, Height 1080, Use custom frame rate ticked, FPS 60, Shutdown source when not visible unticked"></p>
+<p align="center"><img src="../setup/drag-onto-obs.svg" width="720" alt="StayOnTarget.html dragged from the unzipped folder onto the picture in the middle of OBS, then Interact chosen on the new StayOnTarget.html under Sources"></p>
+
+There are no settings to fill in: OBS makes a Browser source the size of your canvas. Windows may show the file as *StayOnTarget*, with your browser's icon.
+
+Nothing happens when you drop it? Extract the zip first. Windows also blocks dragging into a program that runs as administrator: then add it by hand.
+
+The pictures of OBS here are drawings, not screenshots. OBS looks a little different in each version.
+
+### Add it by hand
+
+Under **Sources**, press **+**, choose **Browser** and press **OK**. Then set three things, and press **OK**:
 
 | Field | Set it to |
 |---|---|
 | **Local file** | Ticked, then **Browse** to `StayOnTarget.html` |
 | **Width / Height** | Your canvas size (**Settings → Video → Base (Canvas) Resolution**), usually 1920 × 1080 |
-| **Use custom frame rate** | Ticked, **60** |
-| **Shutdown source when not visible** and **Refresh browser when scene becomes active** | Both unticked |
 
-The picture is a diagram, not a screenshot. OBS looks a little different in each version.
+Leave **Shutdown source when not visible** and **Refresh browser when scene becomes active** unticked. A custom frame rate is optional: without it the overlay follows OBS's own.
+
+<p align="center"><img src="../setup/obs-browser-source.png" width="480" alt="Browser source properties: Local file ticked, StayOnTarget.html picked, Width 1920, Height 1080, Use custom frame rate ticked, FPS 60, Shutdown source when not visible unticked"></p>
 
 ## The four screens
 
-Right-click the source and choose **Interact**. Setup opens.
+These open in the **Interact** window. Close it whenever you like: the overlay stays.
 
 ### 1. Start
 
@@ -91,5 +103,5 @@ Coming from JOI (Joystick Overlay Inputs)? Put `StayOnTarget.html` next to your 
 
 ## Other programs and screens
 
-- **In a normal browser** the page shows a dark background, so you can see your widgets. Add `?edit` to the address to open the editor, or `?transparent` if another streaming app shows the dark background.
+- **In a normal browser** the page is a preview, with a dark background so you can see your widgets. What you set up there stays in that browser. To take it to OBS, press **Download profile.js** in **Profiles**, save it beside `StayOnTarget.html`, and drag `StayOnTarget.html` onto OBS. Add `?edit` to the address to open the editor, or `?transparent` if another streaming app shows the dark background.
 - **4K and ultrawide:** a layout made at 1080p keeps its proportions on other screens. If a widget ends up off screen, the home panel offers **Bring Into View**.

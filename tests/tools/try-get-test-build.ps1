@@ -45,7 +45,8 @@ try {
 
   Check ((Get-Build "PR 25") -eq 0) "gets PR 25 into a new folder"
   Check ((Test-Path $exe) -and (Test-Path $html) -and (Test-Path $note)) "OBS and In-Game are both unzipped"
-  Check (Test-Path (Join-Path $dir "Stay On Target\Stay On Target Link\StayOnTarget-Link.exe")) "Link is in the OBS folder"
+  Check (Test-Path (Join-Path $dir "Stay On Target\StayOnTarget-Link.exe")) "Link is beside the overlay"
+  Check ((Test-Path (Join-Path $dir "Stay On Target\docs\Guide.html")) -and (Test-Path (Join-Path $dir "Stay On Target In-Game\docs\Guide.html"))) "both have the guide"
 
   # A second time, over a folder in use: a running app, a profile.js and an edited file.
   Set-Content (Join-Path $dir "Stay On Target\profile.js") "mine"

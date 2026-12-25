@@ -21,14 +21,14 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 ## Set up in OBS
 
 1. **Unzip** [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip) into a folder that can stay.
-2. **Add it to OBS.** Under **Sources**, press **+** → **Browser**. Tick **Local file**, choose `StayOnTarget.html`, and set **Width** and **Height** to your canvas size, usually 1920 and 1080.
-3. **Set it up.** Right-click the source → **Interact**, and follow the four screens:
+2. **Drag `StayOnTarget.html` onto OBS.** Drop it on the picture in the middle of the OBS window. It appears under **Sources**, at the right size.
+3. **Set it up.** Right-click it there → **Interact**, and follow the four screens:
    - **Start:** press **Use My Star Citizen Bindings** (first open `StayOnTarget-Link.exe`, in the same folder). Or press **Set Up by Hand**.
    - **Check Your Controls:** move each one until it turns green.
    - **Pick Your Ship:** choose it, then **Place Layout**.
    - **You're Set:** press **Done** and close the window. You're live.
 
-[The same steps with pictures](docs/guide/obs.md)
+[The same steps with pictures](docs/guide/obs.md) · [Dragging doesn't work?](docs/guide/obs.md#add-it-by-hand)
 
 ## Install Stay On Target In-Game
 
