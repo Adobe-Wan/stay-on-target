@@ -3385,8 +3385,8 @@ function shipLookWidgets(pr, look, have = {}) {
   const cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
   const parts = s => {
     if (!PART_SPOTS.some(j => have[j])) return null;   // also while the page loads, before the jobs' names exist
-    const [lr, ud] = partJobs(s).map(j => have[j] && j), [x, y, S] = b[s], H = plates && plates > S ? plates : S, o = (H - S) / 2; if (!lr && !ud) return null;
-    const X = x - o, Y = y - o, low = lr && ud ? (H < 56 ? 20 : H < 72 ? 24 : 28) : lr ? H : 0, side = b.pos[s] === "l" ? "left" : "right", names = SPLIT_NAMES[s];
+    const [lr, ud] = partJobs(s).map(j => have[j] && j), [x, y, S] = b[s], f = mini ? null : frame(b.pos[s], s).frame, H = plates && plates > S ? plates : S + (f ? 2 * Math.round(frameOutset(f, S, S)) : 0), o = (H - S) / 2; if (!lr && !ud) return null;
+    const X = x - o, Y = y - o, low = lr && ud ? (H < 72 ? 24 : 28) : lr ? H : 0, side = b.pos[s] === "l" ? "left" : "right", names = SPLIT_NAMES[s];
     const bar = (j, box, join, w) => {
       b[j] = box; b.beam && b.beam[s] && (b.beam[j] = b.beam[s]);
       const fr = mini ? {} : frame(b.pos[s], s); if (join && fr.frame) fr.frame.join = join;
