@@ -64,32 +64,40 @@ const test = base.test.extend({
         // away what the app had saved (a reload test then sees the seed, not the save). The app never clears the
         // localStorage mark on its own; Reset All removes only its own keys.
         const token = String(Date.now()) + Math.random().toString(36).slice(2);
-        await page.addInitScript(([devs, cfg, seed, token]) => {
+        await page.addInitScript(([devs, cfg, seed, token, key]) => {
           window.__fakeGP.config(cfg);
           // Bind's check of what was found: the detection tests skip it to time the detector alone;
           // tests of the check itself open with confirm: true.
           if (!cfg.confirm) window.__sotAutoConfirm = true;
           for (const d of devs) window.__fakeGP.plug(d);
           try {
+            window.__savedAtStart = localStorage.getItem(key);   // for reload()
             if (sessionStorage.getItem("__seeded") !== token && localStorage.getItem("__seeded") !== token) {
               for (const k in seed) localStorage.setItem(k, seed[k]);
               sessionStorage.setItem("__seeded", token);
               localStorage.setItem("__seeded", token);
             }
           } catch (e) { /* storage disabled */ }
-        }, [devices, { gestureGate, maxSlots, confirm }, seed, token]);
+        }, [devices, { gestureGate, maxSlots, confirm }, seed, token, STORE_KEY]);
         await page.goto(APP_URL + query);
         await page.waitForLoadState("load");
         await frames(page, 2);
         return page;
       },
       // Headless Chromium now and then hands a file:// page the storage as it was a moment before the reload (seen on a
-      // bare page too). A save older than the one just read is that, so the page is loaded again; a save the app really
-      // lost stays lost however often it loads.
+      // bare page too), and the app would then save on top of that. So the save is noted before the reload and again
+      // before any of the app's code runs in the new page: when the browser lost it in between, it is put back and the
+      // page loads again. What the app itself loses is never put back.
       async reload(query = "") {
-        const savedAt = none => page.evaluate(([k, none]) => { try { const t = localStorage.getItem(k); return t === null ? none : JSON.parse(t).savedAt || 0; } catch (e) { return 0; } }, [STORE_KEY, none]);
-        const before = await savedAt(Date.now());   // nothing saved (Reset All): an older save coming back is a stale read too
-        for (let i = 0; i < 3; i++) { await page.goto(APP_URL + query); await page.waitForLoadState("load"); if (await savedAt(Infinity) >= before) break; }
+        const asked = Date.now(), before = await page.evaluate(k => localStorage.getItem(k), STORE_KEY);
+        const read = t => { try { return JSON.parse(t) || {}; } catch (e) { return {}; } }, was = read(before);
+        // The page that closes may save once more: that save lists the one before it, or is newer.
+        const kept = t => t === before || (t !== null && (before === null ? read(t).savedAt > asked : was.revs ? (read(t).revs || []).includes(was.revs[0]) : read(t).savedAt >= (was.savedAt || 0)));
+        for (let i = 0; i < 4; i++) {
+          await page.goto(APP_URL + query); await page.waitForLoadState("load");
+          if (i === 3 || kept(await page.evaluate(() => window.__savedAtStart))) break;
+          await page.evaluate(([k, t]) => { clearTimeout(saveTimer); saveTimer = null; if (t === null) localStorage.removeItem(k); else localStorage.setItem(k, t); }, [STORE_KEY, before]);
+        }
         await frames(page, 2);
       },
       frames: n => frames(page, n),

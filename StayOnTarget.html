@@ -4437,7 +4437,7 @@ function setupToStart() {
   const nothing = !profile.widgets.length && profile.layouts.list.length < 2;
   const fresh = nothing && !s.stored && (readStored() || null) === states[0].raw;   // else another page has saved its setup meanwhile: never removed
   profile.savedAt = fresh ? 0 : Date.now(); persist();
-  if (fresh) { clearTimeout(saveTimer); saveTimer = null; try { localStorage.removeItem(STORE_KEY); } catch (e) {} }   // still a first run, if the page closes here
+  if (fresh) { clearTimeout(saveTimer); saveTimer = null; try { localStorage.removeItem(STORE_KEY); remember({ raw: null, base: null, revs: ["none"], apart: false }); } catch (e) {} }   // still a first run, if the page closes here
   gameStop();
   openWelcome(welcomeMode);
   if (s.sel) inputSel = s.sel;
