@@ -216,3 +216,79 @@ test("a ship picked by hand stays when the editor closes, though Ship Detection 
   await page.evaluate(() => setEditing(false)); await page.waitForTimeout(2500);
   expect(await page.evaluate(() => [activeLayout().preset, profile.layouts.list.length])).toEqual([GLADIUS, 1]);
 });
+
+// Yaw, roll or throttle on pedals, or strafe on two devices: the pilot's controls still fill the ship's own row. A stick
+// widget reads one device, so its spot holds one bar for each job, in the stick's frame.
+test.describe("jobs on pedals and on two devices", () => {
+  const PED = "T-Rudder (Vendor: 231d Product: 011f)", bar = (id, label, a, o = {}) => bound({ id, type: "axis", label, axes: { a }, ...o });
+  const feet = (axisNames, o = {}) => pedals({ match: PED, axisNames, axes: { r: 0 }, inv: { r: true }, ...o }), toes = { axes: { r: 0, bl: 1, br: 2 } };
+  const CASES = {
+    "yaw on pedals": { ws: [strafe(), bar("pi", "Pitch", 7, { orient: "v" }), roll(), throttle(), feet("yaw")], spots: { strafe: [0, 1], roll: [3], thr: [2], pitch: [7], yaw: [0] }, extras: [] },
+    "yaw on pedals with toe brakes": { ws: [strafe(), bar("pi", "Pitch", 7, { orient: "v" }), roll(), throttle(), feet("yaw", toes)], spots: { strafe: [0, 1], roll: [3], thr: [2], pitch: [7] }, extras: ["pe"] },
+    "roll on pedals": { ws: [strafe(), flight(), throttle(), feet("roll")], spots: { ...ALL, roll: [0] }, extras: [] },
+    "roll on pedals with toe brakes": { ws: [strafe(), flight(), throttle(), feet("roll", toes)], spots: { strafe: [0, 1], flight: [6, 7], thr: [2] }, extras: ["pe"] },
+    "throttle on pedals": { ws: [strafe(), flight(), roll(), feet("fwd")], spots: { ...ALL, thr: [0] }, extras: [] },
+    "strafe on two devices": { ws: [bar("sx", "Strafe", 0, { orient: "h" }), bar("sy", "Up / Down", 1, { orient: "v", match: PED }), flight(), roll(), throttle()], spots: { flight: [6, 7], roll: [3], thr: [2], lr: [0], updown: [1] }, extras: [] }
+  };
+  const read = page => page.evaluate(() => { const r = lookRoles(profile.widgets), mine = LOOK_SPOTS.filter(k => r[k]); return { spots: Object.fromEntries(mine.map(k => [k, Object.values(r[k].axes)])), extras: profile.widgets.filter(w => !mine.some(k => r[k] === w)).map(w => w.id), unbound: profile.widgets.filter(isUnbound).length }; });
+
+  for (const [name, c] of Object.entries(CASES)) test(`${name}: every job in its spot, kept through a look switch, the next ship and a reload`, async ({ app, page }) => {
+    await open(app, c.ws);
+    const want = { spots: c.spots, extras: c.extras, unbound: 0 };
+    await place(page, GLADIUS, { where: "mine" });
+    expect(await read(page)).toEqual(want);
+    if (/^(roll|throttle) on pedals$/.test(name)) expect(await page.evaluate(k => { const w = lookRoles(profile.widgets)[k]; return [w.type, w.inv, w.center]; }, name.startsWith("roll") ? "roll" : "thr")).toEqual(["axis", { a: true }, { a: 0.1 }]);
+    expect(await page.evaluate(() => setupUntouched())).toBe(true);
+    for (const look of ["proj", "minimal", "panel"]) {
+      await page.evaluate(() => { setSelection([]); document.activeElement.blur(); });
+      await page.click(`[data-look-set="${look}"]`);
+      await expect(page.locator("#confirm"), `${look}: nothing was moved by the pilot, so nothing is asked`).not.toHaveClass(/open/);
+      expect(await read(page), look).toEqual(want);
+    }
+    await place(page, ARROW, { where: "swap" });
+    expect(await read(page)).toEqual(want);
+    await app.flushSave(); await app.reload("?edit");
+    expect(await read(page)).toEqual(want);
+    expect(await page.evaluate(() => setupUntouched())).toBe(true);
+  });
+
+  test("on every ship and look the bars stay in the stick's frame, with their values, and the row stays as wide", { tag: "@full" }, async ({ app, page }) => {
+    test.setTimeout(120_000);
+    await app.open({ profile: save([], { settings: { scaleMode: "manual", scale: 1 } }), query: "?edit" });
+    const bad = await page.evaluate(cases => {
+      closeWelcome(); const out = [], box = w => { const b = boxOf(w), f = runtime[w.id].root.querySelector(".wframe"); if (!f || w.type !== "stick") return b; const m = frameOutset(w.frame, b.w, b.h); return { x: b.x - m, y: b.y - m, w: b.w + 2 * m, h: b.h + 2 * m }; };
+      const lay = (pr, look, ws) => { profile.widgets = JSON.parse(JSON.stringify(ws)).map(w => ({ ...newWidgetBase(), ...w })); const e = activeLayout(); e.preset = ""; delete e.made; rebuildAll(); placeShip(pr, look, "mine"); return lookRoles(profile.widgets); };
+      const full = [["strafe", "stick", "Strafe", { x: 0, y: 1 }], ["flight", "stick", "Pitch / Yaw", { x: 6, y: 7 }], ["", "axis", "Roll", { a: 3 }, "c"], ["", "axis", "Throttle", { a: 2 }, "h"]].map(([axisNames, type, label, axes, orient], i) => ({ id: "f" + i, type, label, axes, inv: {}, match: "x", nth: 0, x: 9, y: 9, ...(axisNames ? { axisNames } : { orient }) }));
+      for (const pr of SHIP_TEMPLATES) for (const look of LOOK_IDS) {
+        const F = lay(pr, look, full), at = { strafe: box(F.strafe), flight: box(F.flight) };
+        for (const [name, ws] of cases) {
+          const r = lay(pr, look, ws), tag = `${pr.name} ${look} ${name}`;
+          for (const [s, js] of [["strafe", ["lr", "updown"]], ["flight", ["yaw", "pitch"]]]) {
+            const ps = js.map(j => r[j]).filter(Boolean); if (!ps.length) continue;
+            const u = unionBox(ps), a = at[s]; if (["x", "y", "w", "h"].some(k => Math.abs(u[k] - a[k]) > 2)) out.push(`${tag}: ${JSON.stringify(u)} is not the stick's ${JSON.stringify(a)}`);
+            if (ps.length === 2 && boxesHit(boxOf(ps[0]), boxOf(ps[1]))) out.push(tag + ": the bars overlap");
+            for (const w of ps) { const R = runtime[w.id].root.getBoundingClientRect(); for (const e of runtime[w.id].root.querySelectorAll("canvas, .val")) { const q = e.getBoundingClientRect(); if (q.left < R.left - 1 || q.right > R.right + 1 || q.top < R.top - 1 || q.bottom > R.bottom + 1) out.push(`${tag}: ${w.label} ${e.className} sticks out`); } }
+          }
+        }
+      }
+      return out;
+    }, Object.entries(CASES).filter(([n]) => /yaw|strafe/.test(n)).map(([n, c]) => [n, c.ws]));
+    expect(bad.slice(0, 12)).toEqual([]);
+  });
+
+  test("yaw moved to the pedals on a placed ship: both bars take the stick's spot, in the pilot's color, and Undo gives the stick back", async ({ app, page }) => {
+    await app.open({ profile: save(HOSAS()), devices: [h.DEV.virpil(), { id: PED, axes: [0, 0, 0], buttons: 2 }], query: "?edit" });
+    await place(page, GLADIUS, { where: "mine" });
+    const was = await page.evaluate(() => { const w = lookRoles(profile.widgets).flight; w.accent = "#ff00aa"; rebuildAll(); saveStep(); setSelection([w.id]); return boxOf(w); });
+    await page.click("#panel .bind-row button");
+    await app.play(h.throwAxis(1, 5, 0, 0, 1), 20);
+    await page.locator("#wiz-body button", { hasText: "It's on Another Device" }).click();
+    await app.play(h.throwAxis(0, 5, 7, 0, -1), 20);
+    await expect(page.locator("#wizard")).not.toHaveClass(/open/);
+    const got = await page.evaluate(() => { const r = lookRoles(profile.widgets); return { u: unionBox([r.yaw, r.pitch]), c: [r.yaw.accent, r.pitch.accent], g: new Set(profile.widgets.map(w => w.group)).size, yaw: r.yaw.match }; });
+    expect(Math.abs(got.u.x - was.x) + Math.abs(got.u.y - was.y)).toBeLessThanOrEqual(6);
+    expect(got).toMatchObject({ c: ["#ff00aa", "#ff00aa"], g: 1, yaw: PED });
+    await page.evaluate(() => undo());
+    expect(await page.evaluate(() => lookRoles(profile.widgets).flight.type)).toBe("stick");
+  });
+});

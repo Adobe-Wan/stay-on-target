@@ -2815,6 +2815,12 @@ const PRESETS = [
 // What a widget is called in a sentence: a ship layout's Throttle bar is labeled THR, which says little to a new pilot.
 const spokenName = w => /^\s*thr\s*$/i.test(w.label || "") ? "Throttle" : w.label || TYPES[w.type]?.name || "Button/Key";
 const isUnbound = w => w.type !== "label" && !w.match && !w.key && !w.mouse;
+// A stick that has one of its two directions from Star Citizen's file, the other still to ask (gameFill): "x" or "y", the
+// direction it lacks, else "". What it has stays bound and shown; only the other job is asked, never the one it has.
+const lacks = w => w.type === "stick" && w.game && w.match && STICK_JOB_KEYS[w.axisNames] ? w.axes.x == null ? "x" : w.axes.y == null ? "y" : "" : "";
+const toBind = w => isUnbound(w) || !!lacks(w);
+const lackName = w => lacks(w) ? GAME_JOBS[STICK_JOB_KEYS[w.axisNames][lacks(w)]] : spokenName(w);   // "Yaw", for a Pitch / Yaw stick that has its pitch
+const hasName = w => lacks(w) ? GAME_JOBS[STICK_JOB_KEYS[w.axisNames][lacks(w) === "x" ? "y" : "x"]] : spokenName(w);
 // Readout labels by flight function. Star Citizen's keybinding screen says Pitch, Yaw, Roll and Strafe, so a stick can
 // say the same instead of X and Y, and the overlay repeats the words a new pilot is learning. w.axisNames picks the set.
 const STICK_NAMES = {
@@ -2850,9 +2856,9 @@ const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "center", "game"];  
 function copyBinding(src, w) {
   for (const k of BIND_FIELDS) if (src[k] !== undefined) w[k] = JSON.parse(JSON.stringify(src[k])); else delete w[k];
   if (src.mouse) w.mouse = true; else delete w.mouse;   // the mouse is that widget's input
-  if (src.type !== w.type && [src.type, w.type].includes("throttle")) {
-    const a = src.type === "throttle" ? "t" : "a", b = w.type === "throttle" ? "t" : "a";
-    for (const f of ["axes", "inv", "center"]) if (isObj(w[f]) && a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; }
+  if (src.type !== w.type) {   // pedals keep theirs under "r"; a ship layout's bar takes that one axis
+    const key = o => ({ throttle: "t", pedals: "r", axis: "a" })[o.type], a = key(src), b = key(w); if (!a || !b) return;
+    for (const f of ["axes", "inv", "center"]) if (isObj(w[f])) { if (a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; } if (a === "r") { delete w[f].bl; delete w[f].br; } }
   }
 }
 // The names a forward / back control goes by: a Throttle widget, a "Throttle" or "Rev / Fwd" bar, and a ship
@@ -2941,7 +2947,7 @@ const SETUP_SKIP = new Set(["id", "group", "match", "nth", "slot", "axes", "inv"
 const sorted = (k, v) => isObj(v) ? Object.fromEntries(Object.entries(v).sort((a, b) => a[0] < b[0] ? -1 : 1)) : v;   // a reload can list a frame's fields in another order
 function setupSig() {
   const pr = shipOf(activeLayout()), r = pr && lookRoles(profile.widgets);
-  const t = pr ? JSON.stringify(LOOK_ROLES.map(k => r[k] && Object.fromEntries(Object.entries(r[k]).filter(([f, v]) => !SETUP_SKIP.has(f) && f !== "x" && f !== "y" && v != null))), sorted) : JSON.stringify(profile.widgets.map(w => Object.keys(w).filter(k => !SETUP_SKIP.has(k) && w[k] != null).sort().map(k => [k, w[k]])));
+  const t = pr ? JSON.stringify(LOOK_SPOTS.filter(k => r[k] || LOOK_ROLES.includes(k)).map(k => r[k] && Object.fromEntries(Object.entries(r[k]).filter(([f, v]) => !SETUP_SKIP.has(f) && f !== "x" && f !== "y" && v != null))), sorted) : JSON.stringify(profile.widgets.map(w => Object.keys(w).filter(k => !SETUP_SKIP.has(k) && w[k] != null).sort().map(k => [k, w[k]])));
   let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
   return (h >>> 0).toString(16);
 }
@@ -2985,14 +2991,14 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   // pick a look/feel or choose auto").
   layoutFork = !pr.template && editing;
   if (layoutFork) { setupOf = activeLayout().id; setupStart = { json: before, stored, hist: histBefore, hand: !game, sel: game ? null : setupSel }; bindHeard.clear(); }
-  if (game) { profile.widgets.slice().forEach(gameFill); rebuildAll(); }
+  if (game) { profile.widgets.slice().forEach(w => gameFill(w, true)); rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
   if (!pr.template) stampSetup();
   gameAsk = game ? gameAskWords() : null;
   saveStep(); renderPanel();
   const made = createdWords(kept, fromName) + (pr.zones ? `${kept ? " and" : " with"} ${pr.zones.length} keep-clear zones` : "");
   if (pr.hudOff) toast(`${made}. ${HUD_OFF_NOTE}`, 12000); else toast(made);
-  if (profile.widgets.some(isUnbound)) startBinding();
+  if (profile.widgets.some(toBind)) startBinding();
   else if (game) queueDone();   // nothing left to ask: Check Your Controls
   // Nothing to move, but the keys are Star Citizen's defaults: show what each one does, with Rebind for any the pilot changed.
   else if (editing && profile.widgets.some(w => w.key && w.job)) openReview();
@@ -3329,11 +3335,19 @@ function fitRowSticks(b, pr) {
 // less 'chunky'", then "do the same border thickness changes to the other drake ships"). 2 px is about what the game's own
 // Drake gauges measure at 1080p. The smallest rows (under 56 px) go one step thinner. height: Roll and Throttle together.
 const drakeMarks = height => height < 56 ? { dot: 3, wt: 1.5, ds: 2 } : { dot: 4, wt: 2, ds: 2 };
-function shipLookWidgets(pr, look) {
+// A ship layout's stick spot when the pilot flies its two jobs on two devices (pitch on the stick, yaw on the pedals): a
+// stick widget reads one device, so the spot holds one bar for each job instead, in one frame the size of the stick's: the
+// up / down job stands above the left / right one, the way Roll stands over Throttle. A job on nothing gets no bar, and the
+// other has the whole frame, so nothing is drawn that isn't bound and both ends of the row stay the same size.
+const partJobs = s => [STICK_JOB_KEYS[s].x, STICK_JOB_KEYS[s].y];   // [left / right, up / down]
+const PART_SPOTS = ["lr", "updown", "yaw", "pitch"], isPart = w => w.type === "axis" && w.orient !== "c" && PART_SPOTS.includes(jobOf(w, "a"));
+// The widgets of a ship look. have (lookRoles, placeRoles): what the pilot has, by job; without it, the ship's own four.
+function shipLookWidgets(pr, look, have = {}) {
   const L = pr.look, mini = look === "minimal", proj = look === "proj", drake = pr.theme === "drake";
   // Instrument Panel reuses the Projection boxes (design spec, 2026-12-18): the two looks differ in light, not place.
   const b = gridLookBoxes(mini ? shipLookBoxes(pr, look) : shipLight(shipProjBoxes(pr), pr));
   if (!mini && b.join) fitRowSticks(b, pr);
+  const plates = !mini && b.join ? b.roll[3] + b.thr[3] : 0;
   let c = shipLookColors(pr, look);
   // Projection: a faint glass (Drake: its amber glass) over a dark backing scaled to how bright the cockpit is behind
   // them (sh), so they read on light dashes too.
@@ -3382,15 +3396,31 @@ function shipLookWidgets(pr, look) {
   // names, so its plate shows the gauges alone, as tall as the sticks. (Names at the left of the gauges were tried: they
   // squeeze the gauges to a few pixels.) Every larger plate keeps its names (AdobeWan, 2026-12-16).
   // row.names false: a larger plate without names too, its gauges as large as the plate allows (the Shiv, as AdobeWan set it).
-  const named = b.roll[3] >= 32 && b.thr[3] >= 32 && (L.row || {}).names !== false || !b.join;
+  // One of the two plates left (Roll on a key, or on pedals that keep a widget of their own): it has the height of both.
+  const lone = b.join && have.fit && !have.roll !== !have.thr ? (have.roll ? "roll" : "thr") : "";
+  if (lone) { b[lone] = [b.roll[0], b.roll[1], b.roll[2], b.roll[3] + b.thr[3]]; b.join = false; }
+  const named = (lone ? b[lone][3] >= 48 : b.roll[3] >= 32 && b.thr[3] >= 32) && (L.row || {}).names !== false || !b.join;
   const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - 14 - 2 } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, a 12 px name and 2 px under it, and 2 px spare
   const R = cell("roll"), T = cell("thr");
   if (!named && b.roll[3] >= 32) R.room -= 6;   // a full-size plate: the border grows round an arc too near its edge, which would make the plate taller than the sticks
   const cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
+  const parts = s => {
+    if (!PART_SPOTS.some(j => have[j])) return null;   // also while the page loads, before the jobs' names exist
+    const [lr, ud] = partJobs(s).map(j => have[j] && j), [x, y, S] = b[s], f = mini ? null : frame(b.pos[s], s).frame, H = plates && plates > S ? plates : S + (f ? 2 * Math.round(frameOutset(f, S, S)) : 0), o = (H - S) / 2; if (!lr && !ud) return null;
+    const X = x - o, Y = y - o, low = lr && ud ? (H < 72 ? 24 : 28) : lr ? H : 0, side = b.pos[s] === "l" ? "left" : "right", names = SPLIT_NAMES[s];
+    const bar = (j, box, join, w) => {
+      b[j] = box; b.beam && b.beam[s] && (b.beam[j] = b.beam[s]);
+      const fr = mini ? {} : frame(b.pos[s], s); if (join && fr.frame) fr.frame.join = join;
+      return at(j, { ...TEMPLATE_W({ type: "axis", ...formQuiet(), ...w, boxW: box[2], boxH: box[3], ...c, ...fr }, mini ? { ...lit, bgAlpha: 0 } : litOf(s)), ...pj(j) });
+    };
+    const thick = mini || H < 56 ? 4 : 8, both = lr && ud;
+    return [ud && bar(ud, [X, Y, H, H - low], both && "b", { label: names.y, orient: "v", valueIn: undefined, valueSide: side, fonts: { values: { s: 8 } }, pad: 0, dims: { bw: thick, bh: (H - low - (H < 56 ? 4 : 8)) & ~3 } }),
+      lr && bar(lr, [X, Y + H - low, H, low], both && "t", { label: names.x, orient: "h", titlePos: "above", pad: 0, dims: { bw: both ? 8 : thick, bh: (H - 12) & ~3 } })].filter(Boolean);
+  };
   return [
     plate("roll", { type: "axis", label: "Roll", orient: "c", arc: "half", dims: { cd } }, "b"),
-    stick("strafe", "Strafe", "strafe", { valueSide: "left" }),
-    stick("flight", "Pitch / Yaw", "flight", {}),
+    ...(parts("strafe") || [stick("strafe", "Strafe", "strafe", { valueSide: "left" })]),
+    ...(parts("flight") || [stick("flight", "Pitch / Yaw", "flight", {})]),
     plate("thr", { type: "axis", label: "THR", orient: "h", dims: { bw: mini ? 4 : 8, bh: T.g } }, "t")
   ];
 }
@@ -3406,11 +3436,14 @@ function lookRoles(ws) {
   const strafe = sticks.find(w => w.axisNames === "strafe"), flight = sticks.find(w => w.axisNames === "flight") || ws.find(w => w.type === "stick" && w.mouse);
   // Roll and Throttle go by name, so a Zoom bar or a Yaw dial is never taken for one; a bar or dial the pilot renamed is
   // still the ship's while it is in one group with the ship's sticks.
-  const g = ((strafe && strafe.group ? strafe : flight) || {}).group, bar = (k, not) => ws.find(w => w !== not && namedJob(w) === k) || ws.find(w => w !== not && w.type === "axis" && g && w.group === g && (w.orient === "c") === (k === "roll"));
-  const roll = bar("roll");
-  return { strafe, flight, roll, thr: bar("thr", roll) };
+  const g = ((strafe && strafe.group ? strafe : flight) || {}).group, bar = (k, not) => ws.find(w => w !== not && namedJob(w) === k) || ws.find(w => w !== not && w.type === "axis" && !isPart(w) && g && w.group === g && (w.orient === "c") === (k === "roll"));
+  const roll = bar("roll"), r = { strafe, flight, roll, thr: bar("thr", roll) };
+  // A stick's two jobs on two devices: their bars, when they are one set with the rest (PART_SPOTS).
+  const set = (strafe || flight || roll || r.thr || ws.find(isPart) || {}).group;
+  for (const s of ["strafe", "flight"]) if (!r[s]) for (const j of partJobs(s)) { const w = ws.find(w => isPart(w) && w.group === set && jobOf(w, "a") === j); if (w) r[j] = w; }
+  return r;
 }
-const LOOK_ROLES = ["strafe", "flight", "roll", "thr"];
+const LOOK_ROLES = ["strafe", "flight", "roll", "thr"], LOOK_SPOTS = [...LOOK_ROLES, ...PART_SPOTS];
 // The spot in a ship layout a widget's own words name: "strafe", "flight", "roll" or "thr"; "other" when they name
 // another job (or two), "" when they name none. Which hand or axis does what is never guessed from the device.
 const JOB_WORDS = { strafe: /\bstrafe\b/i, flight: /\b(pitch|yaw|flight|aim)\b/i, roll: /\broll\b/i, thr: /\b(thr|throttle|thrust|fwd|forward)\b/i };
@@ -3438,14 +3471,25 @@ function knownJob(w) {
 function placeRoles(ws) {
   const r = lookRoles(ws), jobs = new Map(ws.map(w => [w, isUnbound(w) ? "" : knownJob(w)]));
   for (const k of LOOK_ROLES) if (!r[k] || r[k].mouse || isUnbound(r[k])) r[k] = ws.find(w => jobs.get(w) === k && !LOOK_ROLES.some(o => r[o] === w)) || r[k];
+  // Pedals fly any job. Without toe brakes they are one axis, so they take that job's spot like any other control; with
+  // toe brakes they stay a Pedals widget beside the layout, which shows all three.
+  const free = k => !r[k] || isUnbound(r[k]), taken = w => LOOK_SPOTS.some(k => r[k] === w), bound = ws.filter(w => !isUnbound(w) && !w.mouse && !w.key);
+  const on = j => bound.find(w => !taken(w) && isPart(w) && jobOf(w, "a") === j) || bound.find(w => !taken(w) && w.type === "pedals" && w.axes.bl == null && w.axes.br == null && jobOf(w, "r") === j);
+  for (const [k, j] of [["roll", "roll"], ["thr", "fwd"]]) if (free(k)) r[k] = on(j) || r[k];
+  for (const s of ["strafe", "flight"]) if (free(s)) {
+    const js = partJobs(s).map(j => [j, r[j] && !isUnbound(r[j]) ? r[j] : on(j)]).filter(o => o[1]);
+    if (js.length) { delete r[s]; for (const j of partJobs(s)) delete r[j]; for (const [j, w] of js) r[j] = w; }
+  }
   return r;
 }
+// The ship layout on screen, by job. fit: one plate has the height of both, as it was placed (lone, in shipLookWidgets).
+function lookHave(ws = profile.widgets) { const r = lookRoles(ws); r.fit = [r.roll, r.thr].some(w => w && w.frame && !w.frame.join); return r; }
 const listWords = xs => xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs.at(-1);
 // Which of the look's widgets the pilot has moved off the spot the look put them (more than 4 px): a Look switch puts
 // them back, so it asks first (Fable review, 2026-12-17).
 function movedLookWidgets(pr, look) {
-  const tpl = shipLookWidgets(pr, look), want = lookRoles(tpl), have = lookRoles(profile.widgets);
-  return LOOK_ROLES.filter(k => { const w = have[k], t = want[k]; if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) > 4 || Math.abs(w.y - p.y) > 4; }).map(k => have[k]);
+  const have = lookHave(), tpl = shipLookWidgets(pr, look, have), want = lookRoles(tpl);
+  return LOOK_SPOTS.filter(k => { const w = have[k], t = want[k]; if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) > 4 || Math.abs(w.y - p.y) > 4; }).map(k => have[k]);
 }
 // Instrument Panel and Projection put the same widgets in the same boxes and differ only in light: glass, border light,
 // tilt and Projector. So a swap between them changes only that and touches nothing else (AdobeWan, 2026-12-22: "need to
@@ -3453,8 +3497,8 @@ function movedLookWidgets(pr, look) {
 // removed widgets stay as the pilot left them, and there is nothing to ask. A glass or border opacity the pilot set stays too.
 const swapsInPlace = (a, b) => a !== b && [a || "panel", b].every(k => k === "panel" || k === "proj");
 function relightShipLook(e, pr, look) {
-  const was = lookRoles(shipLookWidgets(pr, e.look || "panel")), now = lookRoles(shipLookWidgets(pr, look)), have = lookRoles(profile.widgets);
-  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), ks = LOOK_ROLES.filter(k => have[k]), plain = setupUntouched();   // a look is a choice, not a change to protect
+  const have = lookHave(), was = lookRoles(shipLookWidgets(pr, e.look || "panel", have)), now = lookRoles(shipLookWidgets(pr, look, have));
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), ks = LOOK_SPOTS.filter(k => have[k]), plain = setupUntouched();   // a look is a choice, not a change to protect
   const put = (o, from, to, f, mine) => {
     if (same(from[f], to[f]) || (mine && !same(o[f], from[f]))) return;
     if (to[f] === undefined) delete o[f]; else o[f] = JSON.parse(JSON.stringify(to[f]));
@@ -3494,9 +3538,9 @@ function setShipLook(look, { force = false, keep = !force } = {}) {
       body: `${listWords(moved.map(w => w.label || "A widget"))} ${moved.length > 1 ? "have" : "has"} moved from where this look put ${moved.length > 1 ? "them" : "it"}. ${LOOK_NAMES[look]} puts the look's four widgets in its own spots. Widgets you added stay where they are. Undo brings your positions back.`,
       ok: "Switch Look", danger: false }).then(yes => yes ? setShipLook(look, { force: true, keep: true }) : false);
   }
-  const old = lookRoles(profile.widgets), olds = LOOK_ROLES.map(k => old[k]).filter(Boolean);
+  const old = lookHave(), olds = LOOK_SPOTS.map(k => old[k]).filter(Boolean);
   const extras = profile.widgets.filter(w => !olds.includes(w)), plain = !keep || setupUntouched();
-  buildShipLook(pr, look, extras, old, keep ? lookRoles(shipLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel")) : null);
+  buildShipLook(pr, look, extras, old, keep ? lookRoles(shipLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel", old)) : null);
   e.look = look; if (plain) stampSetup();
   choseLook(look); saveStep(); renderPanel(); if (themeWin.open) renderThemeWin();
   const kept = extras.length ? ` Your ${extras.length} other widget${extras.length > 1 ? "s stay" : " stays"} where ${extras.length > 1 ? "they are" : "it is"}.` : "";
@@ -3508,21 +3552,24 @@ function setShipLook(look, { force = false, keep = !force } = {}) {
 // came from the active ship layout.
 function shipRolesIn(ws) {
   const e = activeLayout(), pr = shipOf(e); if (!pr) return null;
-  const have = lookRoles(profile.widgets), ks = LOOK_ROLES.filter(k => have[k] && ws.includes(have[k]) && have[k].group);
+  const have = lookHave(), ks = LOOK_SPOTS.filter(k => have[k] && ws.includes(have[k]) && have[k].group);
   return ks.length ? { pr, look: LOOK_IDS.includes(e.look) ? e.look : SHIP_LOOK_DEFAULT, have, ks } : null;
 }
-function resetToShipLayout(ws) {
+// quiet: bars that just took a stick's place go to its spot, and keep the pilot's colors.
+function resetToShipLayout(ws, quiet = false) {
   const r = shipRolesIn(ws); if (!r) return false;
-  const tpl = lookRoles(shipLookWidgets(r.pr, r.look));
+  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have));
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
     const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group };
     for (const f of Object.keys(w)) delete w[f];
     Object.assign(w, newWidgetBase(), t, keep); copyBinding(was, w);
+    if (quiet) for (const f of LOOK_KEEPS) if (f !== "label" && was[f] !== undefined) w[f] = was[f];
     refreshWidget(w);
     const p = lookSpot(w, box); w.x = p.x; w.y = p.y; positionWidget(w);
     if (aim) aimBaseAt(w, cockpitX(aim.x / DESIGN_W), cockpitY(aim.y / DESIGN_H));
   }
+  if (quiet) return true;
   saveStep(); renderPanel(); syncSelectionClasses();
   toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${shipLabel(r.pr)} ${LOOK_NAMES[r.look]} layout.`);
   return true;
@@ -3537,16 +3584,16 @@ const shipShort = pr => shipLabel(pr).replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.
 // carries over, and a widget the pilot removed stays removed.
 const LOOK_KEEPS = ["label", "accent", "text", "bg", "theme", "showTitle", "showValues", "showAxisLabels"];
 function buildShipLook(pr, look, extras = [], old = {}, was = null) {
-  const all = shipLookWidgets(pr, look), jobs = lookRoles(all), ws = was ? all.filter(w => LOOK_ROLES.some(k => jobs[k] === w && old[k])) : all, boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
+  const all = shipLookWidgets(pr, look, old), jobs = lookRoles(all), ws = was ? all.filter(w => LOOK_SPOTS.some(k => jobs[k] === w && old[k])) : all, boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
   for (const w of ws) { delete w._b; delete w._aim; }
   const fresh = ws.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) }));
   const now = lookRoles(fresh);
-  for (const k of LOOK_ROLES) if (old[k] && now[k]) {
+  for (const k of LOOK_SPOTS) if (old[k] && now[k]) {
     copyBinding(old[k], now[k]);
     if (was && was[k] && old[k].type === was[k].type) for (const f of LOOK_KEEPS) if (old[k][f] !== undefined && old[k][f] !== was[k][f]) now[k][f] = old[k][f];
   }
   // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
-  const g = LOOK_ROLES.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
+  const g = LOOK_SPOTS.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
   const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
   names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
   profile.settings.groupNames = names;
@@ -3997,9 +4044,9 @@ let bindQueue = [], bindTotal = 0;
 let bindBack = [];
 function bindMark() {
   if (!wiz || !wiz.remap || bindQueue[0] !== wiz.remap || wiz.kind !== "device") return;
-  const { type, job, name, label, verb, axes, inv, center, dev, split, step, stage, remap } = wiz;
+  const { type, job, name, label, verb, axes, inv, center, dev, split, step, stage, remap, only } = wiz;
   bindBack.push({ widgets: JSON.stringify(profile.widgets), made: activeLayout().made, queue: bindQueue.slice(), total: bindTotal,
-    wiz: { kind: "device", type, job, name, label, verb, remap, axes: { ...axes }, inv: { ...inv }, center: { ...(center || {}) }, dev, split, step, stage: stage === "check" ? "steps" : stage } });
+    wiz: { kind: "device", type, job, name, label, verb, remap, only, axes: { ...axes }, inv: { ...inv }, center: { ...(center || {}) }, dev, split, step, stage: stage === "check" ? "steps" : stage } });
 }
 function bindGoBack() {
   const s = bindBack.pop(), e = activeLayout(); if (!s) return;
@@ -4007,14 +4054,14 @@ function bindGoBack() {
   bindQueue = s.queue; bindTotal = s.total; bindHeard.delete(s.wiz.remap);
   rebuildAll(); save(); setSelection([s.wiz.remap]);
   wiz = { ...s.wiz, rest: knownRest };
-  const last = TYPES[wiz.type].steps.length;
+  const last = wizSteps().length;
   if (wiz.step >= last) { wiz.step = last; wiz.stage = "steps"; wizBackStep(); } else renderWiz();
 }
 function startBinding() {
   if (setupOf === activeLayout().id && setupUntouched() && !shipOf(activeLayout())) layoutFork = true;   // setup was left early: Bind Inputs goes on with it, to the end
   bindBack = [];
   // Pedals go first: what they do is asked, and a job they take (forward / back, roll) isn't asked for again.
-  const todo = profile.widgets.filter(isUnbound);
+  const todo = profile.widgets.filter(toBind);
   bindQueue = [...todo.filter(w => w.type === "pedals"), ...todo.filter(w => w.type !== "pedals")].map(w => w.id); bindTotal = bindQueue.length;
   if (!nextBinding() && todo.length) queueDone();   // the pedals had every job that was left
 }
@@ -4024,18 +4071,27 @@ function startBinding() {
 function trimToPedals(w) {
   const keys = w.type === "stick" ? STICK_JOB_KEYS[w.axisNames] || {} : w.type === "throttle" ? { t: "fwd" } : w.type === "axis" ? { a: jobOf(w, "a") } : {};
   const ped = o => o.type === "pedals" && !isUnbound(o) && jobOf(o, "r"), k = Object.keys(keys).find(k => keys[k] && profile.widgets.some(o => ped(o) === keys[k])); if (!k) return true;
+  if (lacks(w) && lacks(w) !== k) return true;   // it has this one from the game already: only the other is asked
   const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap(), was = boxOf(w), names = SPLIT_NAMES[w.axisNames];
-  const word = GAME_JOBS[keys[k]].toLowerCase(), gone = w.type !== "stick", name = spokenName(w), other = k === "x" ? "y" : "x";
+  const word = GAME_JOBS[keys[k]].toLowerCase(), gone = w.type !== "stick", known = lacks(w), name = spokenName(w), other = k === "x" ? "y" : "x";
   if (gone) {
     profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[w.id];
     bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
+  } else if (known) {
+    oneBar(w); bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
   } else stickToBar(w, other, names);
   rebuildAll();
-  if (auto) placePresetRow(presetAuto.pr); else if (!gone) regrowInPlace(w, was, boxOf(w));
+  if (auto) placePresetRow(presetAuto.pr); else if (!gone && !resetToShipLayout([w], true)) regrowInPlace(w, was, boxOf(w));
   if (plain) stampSetup();
   save();
-  toast(gone ? `Your pedals show ${word}, so the separate ${name} widget was removed. Ctrl+Z brings it back.` : `Your pedals show ${word}, so only ${names[other].toLowerCase()} is asked here.`, 5000);
-  return !gone;
+  toast(gone ? `Your pedals show ${word}, so the separate ${name} widget was removed. Ctrl+Z brings it back.` : `Your pedals show ${word}, so ${known ? `${names[other].toLowerCase()} has a bar of its own` : `only ${names[other].toLowerCase()} is asked here`}.`, 5000);
+  return !gone && !known;
+}
+// A stick with one direction bound and the other not flown (or on the pedals): a bar for the one it has, still bound.
+function oneBar(w) {
+  const k = lacks(w) === "x" ? "y" : "x", { axes, inv = {}, center = {} } = w;
+  stickToBar(w, k, SPLIT_NAMES[w.axisNames]);
+  w.axes = { a: axes[k] }; w.inv = { a: !!inv[k] }; if (center[k] != null) w.center = { a: center[k] }; else delete w.center;
 }
 // rest: where each device's axes rested during the bind before, so a stick still on its way back to center from
 // that one can't bind this one (the same guard as between the steps of one device).
@@ -4057,9 +4113,11 @@ function skipBinding() { bindMark(); const rest = wiz && wiz.rest; bindQueue.shi
 function dropBinding() {
   const id = bindQueue[0], w = profile.widgets.find(o => o.id === id), rest = wiz && wiz.rest, plain = setupUntouched();
   bindMark();
-  if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
+  const half = w && lacks(w), gone = half ? lackName(w) : "", kept = half ? hasName(w) : "";
+  if (half) { const was = boxOf(w); oneBar(w); rebuildAll(); if (!resetToShipLayout([w], true)) regrowInPlace(w, was, boxOf(w)); if (plain) stampSetup(); save(); }   // only the job that was asked goes; the one from the game stays
+  else if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
-  const said = w ? `Removed ${spokenName(w)}. Ctrl+Z brings it back.` : "";
+  const said = half ? `${gone} isn't shown. ${kept} stays, on a bar of its own. Ctrl+Z undoes it.` : w ? `Removed ${spokenName(w)}. Ctrl+Z brings it back.` : "";
   if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(said); return; }
   if (said) toast(said);
 }
@@ -4067,7 +4125,7 @@ function dropBinding() {
 function queueDone(said = "") {
   const ws = profile.widgets.filter(w => AXIS_TYPES.has(w.type) || w.type === "button");
   if (!editing || !(layoutFork && ws.length) && !ws.some(w => !isUnbound(w) && !w.key && !w.mouse)) {
-    const left = profile.widgets.filter(isUnbound).length;
+    const left = profile.widgets.filter(toBind).length;
     toast(said || (left ? `${widgetsAre(left)} still not bound. Bind Inputs on the home panel finishes ${left > 1 ? "them" : "it"}.` : "All inputs bound"));
     return;
   }
@@ -4296,10 +4354,10 @@ function closeWizard() {
 // The same for setup closed after them, or at Pick Your Ship: "ship"; and before it had made anything: "start".
 let bindLeft = "";
 function leftSetup(at) { bindLeft = at; if (at === "ship") setupOf = activeLayout().id; setTimeout(tellBindLeft, 0); }
-const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(isUnbound).map(w => w.job || spokenName(w)))]; return ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0] || ""; };
+const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(toBind).map(w => w.job || lackName(w)))]; return ns.length > 1 ? ns.slice(0, -1).join(", ") + " and " + ns[ns.length - 1] : ns[0] || ""; };
 function tellBindLeft() {
   if (!bindLeft || !editing) return;
-  const at = bindLeft, todo = profile.widgets.some(isUnbound); bindLeft = "";
+  const at = bindLeft, todo = profile.widgets.some(toBind); bindLeft = "";
   if (wiz || ["#welcome", "#ships", "#help", "#confirm"].some(q => $(q).classList.contains("open"))) return;
   if (at === "start") {
     gameStop();   // it was read only for the setup that was closed
@@ -4349,10 +4407,13 @@ function wizSetJob(k) {
 function startRemap(w) {
   if (isUnbound(w) && w.type === "stick") trimToPedals(w);
   noteWizOpener(); closeFab(); closeWelcome(); wizAdded = [];
-  const verb = isUnbound(w) ? "Bind" : "Rebind";
+  const verb = toBind(w) ? "Bind" : "Rebind", lack = lacks(w);
   wiz = w.type === "button"
     ? { kind: "button", stage: "press", remap: w.id, label: w.label, verb }
     : { kind: "device", type: w.type, name: w.label, label: w.label && spokenName(w), stage: w.type === "pedals" && verb === "Bind" ? "job" : "steps", step: 0, axes: {}, inv: {}, remap: w.id, verb };
+  // Half of it came from Star Citizen: that half is in place, and the one step is for the other, on any device.
+  if (lack) Object.assign(wiz, { only: lack, axes: { ...w.axes }, inv: { ...w.inv }, center: { ...(w.center || {}) },
+    dev: twinFor(w, connectedPads()) || { id: w.match, key: devKey(w.match), nth: w.nth || 0, pad: { index: w.slot } } });
   renderWiz();
 }
 function wizCancel() { if (wiz && wiz.review) { wiz = null; openReview(); } else closeWizard(); }   // out of one Rebind, back to the list it came from
@@ -4369,6 +4430,7 @@ function finishRemap() {
       if (auto && key) w.label = wiz.name;
     } else { w.axes = wiz.axes; w.inv = wiz.inv; w.center = { ...(wiz.center || {}) }; if (!Object.keys(w.center).length) delete w.center; }
     if (wiz.job) w.axisNames = wiz.job;
+    const from = wiz.only && wiz.split && w.game;
     delete w.game;   // bound by hand from here on: the game's controls file never changes it again
     delete w.mouse;   // a device now, not the mouse
     for (const k in w) if (w[k] === undefined) delete w[k];
@@ -4378,7 +4440,8 @@ function finishRemap() {
     const now = boxOf(w);
     if (was.w && (now.w !== was.w || now.h !== was.h) && !reflowPreset()) regrowInPlace(w, was, now);
     if (wiz.split && !key) splitStick(w, wiz.split);
-    bindHeard.add(w.id); if (wiz.split && !key) bindHeard.add(profile.widgets[profile.widgets.indexOf(w) + 1].id);   // the pilot just moved them
+    if (from) w.game = from;   // the half the game gave is a widget of its own now, and goes on following it
+    if (!wiz.only) bindHeard.add(w.id); if (wiz.split && !key) bindHeard.add(profile.widgets[profile.widgets.indexOf(w) + 1].id);   // the pilot just moved them
     if (plain) stampSetup();
     save();
   }
@@ -4394,9 +4457,11 @@ function finishRemap() {
   if (w) setSelection([w.id]);
   if (w && (d || key)) toast(`${spokenName(w)} now uses ${key ? "the " + keyLabel(key) + " key" : devName(d)}`);
 }
+// The moves this widget is asked for: all of its type's, or the one direction a stick still lacks (lacks).
+const wizSteps = () => TYPES[wiz.type].steps.filter(s => !wiz.only || s.key === wiz.only);
 function wizSkip() { wiz.step++; wizAfterStep(); }
 function wizAfterStep() {
-  if (wiz.step >= TYPES[wiz.type].steps.length) wiz.stage = "name";
+  if (wiz.step >= wizSteps().length) wiz.stage = "name";
   renderWiz();
 }
 // Detection. An axis counts once it is 0.5 or more from its baseline for 3 frames in a row, so a one-frame glitch
@@ -4437,8 +4502,8 @@ function wizReadout(pads, lead) {
   const names = readoutNames(w), d = wiz.dev && pads.find(o => sameDev(o, wiz.dev)), pct = v => Math.round(clamp(v, -1, 1) * 100) + "%";
   const text = TYPES[wiz.type].steps.map((st, i) => {
     let v = "\u2013";
-    if (i < wiz.step && wiz.axes[st.key] != null && d) { const x = axisValue(d.pad, wiz.axes[st.key]); if (x != null) { const c = centered(clamp(x, -1, 1), wiz.center && wiz.center[st.key]); v = pct(wiz.inv[st.key] ? -c : c); } }
-    else if (i === wiz.step) v = pct(lead);
+    if ((i < wiz.step || wiz.only) && wiz.axes[st.key] != null && d) { const x = axisValue(d.pad, wiz.axes[st.key]); if (x != null) { const c = centered(clamp(x, -1, 1), wiz.center && wiz.center[st.key]); v = pct(wiz.inv[st.key] ? -c : c); } }
+    else if (wiz.only ? st.key === wiz.only : i === wiz.step) v = pct(lead);
     return names[st.key] + " " + v.padStart(5);
   }).join("   ");
   if (out.textContent !== text) out.textContent = text;
@@ -4460,7 +4525,7 @@ function wrongMove(pads, det, step) {
   for (const d of pads) {
     const k = detKey(d), o = (det.other = det.other || {})[k], v = Array.from(d.pad.axes);
     if (!o || (o.blank && v.some(x => x))) { det.other[k] = { v, held: d.pad.buttons.map(b => b.pressed), near: [], n: {}, blank: v.every(x => x === 0) }; continue; }   // reads 0 until its first report
-    const elsewhere = wiz.dev && (wiz.anyDev ? sameDev(d, wiz.dev) : !sameDev(d, wiz.dev)), rest = wiz.rest[k] || o.v;
+    const elsewhere = wiz.dev && !wiz.only && (wiz.anyDev ? sameDev(d, wiz.dev) : !sameDev(d, wiz.dev)), rest = wiz.rest[k] || o.v;
     let moved = false;
     v.forEach((x, i) => {
       if (Math.abs(o.v[i]) > DET.HAT) { if (three(o.n, "h" + i, Math.abs(x) <= DET.HAT)) det.said = { at: now, text: `That was a hat on ${devName(d)}. ${want} needs a stick, twist, slider or pedal, moved all the way.` }; return; }
@@ -4501,13 +4566,13 @@ function wizardTick(pads) {
   if (wiz.kind !== "device" || wiz.stage !== "steps") return;
   if (!wiz.det || wiz.det.step !== wiz.step) wiz.det = { step: wiz.step, t0: now, pads: {}, armedAt: 0, pick: null, seen: new Set(pads.map(detKey)) };
   wiz.rest = wiz.rest || knownRest;
-  const det = wiz.det, step = TYPES[wiz.type].steps[wiz.step], used = Object.values(wiz.axes);
+  const det = wiz.det, step = wizSteps()[wiz.step], used = Object.values(wiz.axes);
   det.frame = (det.frame || 0) + 1;
   let lead = 0;
   for (const d of pads) {
     // After the first step a widget listens to the device it found, unless the pilot said this move is on another
-    // one (a stick's yaw on the pedals): then to every device but that one.
-    if (wiz.dev && (wiz.anyDev ? sameDev(d, wiz.dev) : !sameDev(d, wiz.dev))) continue;
+    // one (a stick's yaw on the pedals): then to every device but that one. A step asked alone (wiz.only) hears them all.
+    if (wiz.dev && !wiz.only && (wiz.anyDev ? sameDev(d, wiz.dev) : !sameDev(d, wiz.dev))) continue;
     const k = detKey(d);
     const ps = det.pads[k] = det.pads[k] || { base: null, hist: [], peak: [], recent: [], hat: [], analog: [], d };
     ps.d = d;
@@ -4538,7 +4603,7 @@ function wizardTick(pads) {
     }
     const rest = wiz.rest[k];
     v.forEach((x, i) => {
-      if ((wiz.dev && !wiz.anyDev && used.includes(i)) || ps.hat[i] || ps.base[i] == null) return;
+      if ((wiz.dev && !wiz.anyDev && sameDev(d, wiz.dev) && used.includes(i)) || ps.hat[i] || ps.base[i] == null) return;
       // A move back toward the axis's rest (a held axis let go) is never the move asked for.
       const rv = rest && rest[i], back = rv != null && Math.abs(x - rv) + DET.STILL < Math.abs(ps.base[i] - rv);
       const r = ps.recent[i] = (ps.recent[i] || []).concat(back ? 0 : x - ps.base[i]).slice(-DET.FRAMES);
@@ -4559,9 +4624,9 @@ function wizardTick(pads) {
     const wrong = wrongMove(pads, det, step);
     if (!det.armedAt) {
       if (wrong && lead < DET.ARM / 2) wizHint(wrong);
-      else if (wiz.dev && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
+      else if (wiz.dev && !wiz.only && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
       else wizHint(now - det.t0 < DET.HINT_MS ? "" : lead > 0.15 ? "Almost there. Move it all the way to the end."
-        : wiz.dev && !wiz.anyDev && wiz.type === "stick" ? `Nothing is moving on ${devName(wiz.dev)} yet. If this move is on another device, choose It's on Another Device.`
+        : wiz.dev && !wiz.only && !wiz.anyDev && wiz.type === "stick" ? `Nothing is moving on ${devName(wiz.dev)} yet. If this move is on another device, choose It's on Another Device.`
         : "Nothing is moving yet. Move it all the way, or open Check Devices if it isn't listed.");
       return;
     }
@@ -4718,7 +4783,7 @@ function retryFound() { Object.assign(wiz, { found: null, det: null, stage: "ste
 function wizBackStep() {
   if (!wiz || wiz.step <= 0) return bindGoBack();
   wiz.step--;
-  const k = TYPES[wiz.type].steps[wiz.step].key;
+  const k = wizSteps()[wiz.step].key;
   delete wiz.axes[k]; delete wiz.inv[k]; if (wiz.center) delete wiz.center[k];
   if (wiz.split && wiz.split.key === k) wiz.split = null;
   if (!Object.keys(wiz.axes).length) wiz.dev = null;
@@ -4922,6 +4987,7 @@ function splitStick(w, sp) {
   const C = canvasSize(), b = boxOf(w), t = boxOf(twin);
   twin.x = Math.round(clamp(w.x + b.w + PLACE_GAP, 0, Math.max(0, C.w - t.w))); twin.y = Math.round(clamp(w.y + b.h - t.h, 0, Math.max(0, C.h - t.h)));
   positionWidget(w); positionWidget(twin);
+  resetToShipLayout([w, twin], true);   // in a ship layout they take the stick's own spot
   toast(`${names[mine]} and ${names[other]} are on two devices, so they are now two widgets`);
 }
 // New widgets join a row along the bottom middle of the screen, where most streamers keep
@@ -5439,10 +5505,12 @@ function buildWidget(w, grow) {
   const title = showTitle ? styled(el("div", { class: "title" }, w.label || ""), "title") : null;
   if (title && w.fonts && w.fonts.title && w.fonts.title.s <= 10) title.style.marginBottom = "4px";
   if (title && w.titlePos && w.type !== "stick") root.classList.add("tp-" + w.titlePos);
+  else if (w.titlePos === "above" && isPart(w)) root.classList.add("tp-above");   // a stick's job on a bar of its own (PART_SPOTS): its value inside the frame
   else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
   // A name beside its gauge: the two share one row (.trow).
   const beside = g => title && w.titlePos === "left" ? el("div", { class: "trow" }, title, g) : null;   // a small name sits close to its bar
-  const span = key => (rt.spans[key] = styled(el("span", { class: "val" }, "0%"), "values"));
+  let span = key => (rt.spans[key] = styled(el("span", { class: "val" }, "0%"), "values"));
+  if (lacks(w)) { const s = span; span = key => { const e = s(key); if (key === lacks(w)) e.textContent = "\u2013"; return e; }; }
   const lab = t => showAx ? styled(el("b", {}, t), "labels") : null;
   const readout = (...xs) => showVals ? el("div", { class: "readout" }, ...xs) : null;
   if (!showVals) rt.spans = new Proxy({}, { get: () => DUMMY_SPAN });   // values still computed, never shown
@@ -5494,7 +5562,7 @@ function buildWidget(w, grow) {
       // is centered (AdobeWan, 2026-12-21: "it will go minus or plus based on the input"). A standing bar has it
       // beside its middle, just under the center line.
       // A ship layout's plate too short for a line under the bar (the 325a's 32 px Row) has the value on the track.
-      const tight = w.titlePos === "above" && w.boxH && w.boxH - 4 - 14 - (w.orient === "h" ? D.bw : D.bh) * k < 8;
+      const tight = title && w.titlePos === "above" && w.boxH && w.boxH - 4 - 14 - (w.orient === "h" ? D.bw : D.bh) * k < 8;
       const g = el("div", { class: "vin vin-s" + (w.orient === "h" ? " h" : " v") + (tight ? " tight" : "") }, rt.canvas, vinSpan(span("v"), "vb"));
       root.append(...(w.titlePos === "left" && title ? [beside(g)] : [title, g]).filter(Boolean));
     } else {
@@ -6127,7 +6195,7 @@ function drawStick(w, rt, pad) {
   const c = rt.canvas, g = c._g, S = c._w, R = S / 2;
   const accent = w.accent || profile.settings.accent;
   const x = readAxis(pad, w, "x"), y = readAxis(pad, w, "y");
-  const face = stickFace(w, rt, c), holo = rt.holo;
+  const face = stickFace(w, rt, c), holo = rt.holo, half = lacks(w);
   g.clearRect(0, 0, S, S);
   // Stick area fill: the gate's own background, independent of the widget's, so a radar can be a true disc with
   // contrast behind it on a clear widget. Under everything, like the heat cells, so a projected face's light adds onto it.
@@ -6156,6 +6224,13 @@ function drawStick(w, rt, pad) {
   }
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); if (holo) g.globalCompositeOperation = "lighter"; g.drawImage(face, 0, 0); g.restore();
   if (holo) g.globalCompositeOperation = "lighter";
+  if (half) {   // one direction isn't set up yet: a line across the gate at the one that is, never a dot that claims both
+    const p = R + (half === "x" ? -y : x) * (R - 2);
+    g.fillStyle = w.dot ? w.text || profile.settings.text : accent; if (half === "x") g.fillRect(2, p - 1, S - 4, 2); else g.fillRect(p - 1, 2, 2, S - 4);
+    g.globalCompositeOperation = "source-over"; if (holo) tearStrip(c, rt);
+    if (half === "x") setText(rt.spans.y, y); else setText(rt.spans.x, x);
+    return;
+  }
   if (w.dot) {
     // A small mark (the ship looks): a soft ring round a dot in the text color, no lines across the gate. Marks
     // (face "ticks") tie the dot to the center with a faint line instead of the ring.
@@ -6710,7 +6785,7 @@ function renderLayers() {
 // switch: it took the place of the Look buttons on the ship's group in Layers. Shown while a ship layout is on screen.
 function displayStyle() {
   const e = activeLayout(), pr = shipOf(e), f = lookRoles(profile.widgets);
-  if (!pr || !LOOK_ROLES.some(k => f[k])) return null;
+  if (!pr || !LOOK_SPOTS.some(k => f[k])) return null;
   const look = LOOK_IDS.includes(e.look) ? e.look : "panel";
   return el("div", { class: "look", role: "group", "aria-labelledby": "look-title" }, el("h3", { id: "look-title" }, "Display Style"),
     el("div", { class: "segs" }, ...["panel", "proj", "minimal"].map(k => el("button", { type: "button", "data-look-set": k, "aria-pressed": String(look === k), title: LOOK_TIPS[k] + (k === "minimal" ? "" : ". X swaps Instrument Panel and Projection") }, LOOK_NAMES[k]))),
@@ -6726,7 +6801,7 @@ function setLayersOpen(open) {
 try { if (localStorage.getItem(LAYERS_KEY) === "1") setLayersOpen(false); } catch (e) {}
 $("#layers-handle").addEventListener("click", () => setLayersOpen(document.body.classList.contains("layers-closed")));
 // How many of a group's widgets still need binding, in words as well as color (design spec, 2026-12-18: "4 to bind").
-const tobind = ms => { const n = ms.filter(isUnbound).length; return n ? el("i", { class: "tobind", title: `${n} of ${ms.length} not bound yet: select one and press Bind` }, `${n} to bind`) : null; };
+const tobind = ms => { const n = ms.filter(toBind).length; return n ? el("i", { class: "tobind", title: `${n} of ${ms.length} not bound yet: select one and press Bind` }, `${n} to bind`) : null; };
 const layerIds = row => row.dataset.group ? profile.widgets.filter(o => o.group === row.dataset.group).map(o => o.id) : [row.dataset.id];
 function layerClick(row, e) {
   const ids = layerIds(row);
@@ -6808,7 +6883,7 @@ function closeCtx() { const m = $("#ctx"); if (m.hidden) return; m.hidden = true
 function openCtx(x, y, hit) {
   const ws = selectedWidgets(); if (!ws.length) return;
   const one = ws.length === 1 ? ws[0] : null, inGroup = ws.some(w => w.group), items = [];
-  if (one && one.type !== "label" && !one.mouse) items.push([isUnbound(one) ? "Bind" : "Rebind", "", () => startRemap(one)]);
+  if (one && one.type !== "label" && !one.mouse) items.push([toBind(one) ? "Bind" : "Rebind", "", () => startRemap(one)]);
   if (one) items.push(["Rename", "F2", () => { showPanel(); renderLayers(); layerRename(one.id); }]);
   if (hit && ws.length > 1 && ws.some(w => w.id === hit)) items.push(["Select Just This Widget", "", () => setSelection([hit])]);
   items.push(null, ["Duplicate", "Ctrl+D", duplicateSelected]);
@@ -8192,7 +8267,7 @@ const LOOK_SETS = {
   minimal: "Sticks beside the crosshair as faint marks, Roll and Throttle low in the middle. Pairs with the game's HUD off."
 };
 const shipsPr = () => SHIP_TEMPLATES.find(t => t.id === shipsWiz.ship) || null;
-const shipInUse = pr => !!pr && activeLayout().preset === pr.id && lookRoles(profile.widgets).flight;
+const shipInUse = pr => !!pr && activeLayout().preset === pr.id && (r => r.flight || r.yaw || r.pitch)(lookRoles(profile.widgets));
 // Another ship's layout already on this profile: picking a ship swaps it by default (AdobeWan, 2026-12-19: "when I
 // switched to the wolf layout it didn't delete the old one. So I had 2 uis stacked").
 const otherShipHere = pr => { const cur = shipOf(activeLayout()); return cur && pr && cur.id !== pr.id && profile.widgets.some(w => w.type !== "label") ? cur : null; };
@@ -8247,8 +8322,8 @@ function setShipsNext(b, label) {
   b.setAttribute("aria-keyshortcuts", "E Enter");
 }
 // A look's widgets drawn as boxes on the ship's cockpit, for the Look cards.
-function lookPreview(pr, look) {
-  const ws = shipLookWidgets(pr, look), mf = shipFrame(pr), c = (mf && mf.color) || "#5eaefa";
+function lookPreview(pr, look, ws = shipLookWidgets(pr, look)) {
+  const mf = shipFrame(pr), c = (mf && mf.color) || "#5eaefa";
   // Under the screenshot, the cockpit's keep-clear zones: all that shows in the Lite download, which has no screenshots.
   const zones = (pr.zones || []).map(z => `<rect x="${z.x * 1920}" y="${z.y * 1080}" width="${z.w * 1920}" height="${z.h * 1080}" rx="12" fill="${hexA(c, 0.08)}" stroke="${hexA(c, 0.35)}" stroke-width="4" stroke-dasharray="16 12"/>`).join("");
   const rects = ws.map(w => `<rect x="${w._b.x}" y="${w._b.y}" width="${w._b.w}" height="${w._b.h}" rx="4" fill="${hexA(c, 0.18)}" stroke="${c}" stroke-width="3"/>`).join("");
@@ -8261,7 +8336,7 @@ function shipsGo(step) {
   if (step === "look" && shipsWiz.step === "ship") {
     const pr = shipsPr(), e = activeLayout(), inUse = shipInUse(pr), other = otherShipHere(pr), roles = placeRoles(profile.widgets);
     // A setup from before .made was kept can't say whether it was changed: this profile is suggested, and it still asks.
-    const move = !inUse && !other && (LOOK_ROLES.some(k => roles[k]) || profile.widgets.some(flies)), setup = !e.made && PRESETS.some(p => p.id === e.preset);
+    const move = !inUse && !other && (LOOK_SPOTS.some(k => roles[k]) || profile.widgets.some(flies)), setup = !e.made && PRESETS.some(p => p.id === e.preset);
     // The same for a ship: one as it was placed is replaced (AdobeWan, 2026-12-19), one the pilot changed is kept.
     const place = (inUse || other) && shipEdited() ? "new" : inUse ? "replace" : other ? "swap" : move && setup ? "mine" : "new";
     Object.assign(shipsWiz, { had: profile.widgets.length > 0, inUse, other, move, here: e.name, place, place0: place });
@@ -8322,7 +8397,7 @@ function placeShipLayout(pr, look, place) {
     buildShipLook(pr, look, profile.widgets, {}); useShipShot(pr);
     stampSetup(); saveStep(); renderPanel(); toast(`Added the ${shipLabel(pr)} layout to ${e.name}.`);
   } else placeShip(pr, look, place);
-  const g = (lookRoles(profile.widgets).flight || {}).group;
+  const r = lookRoles(profile.widgets), g = (LOOK_SPOTS.map(k => r[k]).find(w => w && w.group) || {}).group;
   if (g) setSelection(profile.widgets.filter(w => w.group === g).map(w => w.id));   // its own toast stays: the Group hint waits for a click on the canvas
 }
 // A widget with a control the pilot flies with: any bound axis, or a key with a flight job.
@@ -8334,9 +8409,9 @@ const flies = w => !isUnbound(w) && (AXIS_TYPES.has(w.type) || !!w.job);
 function placeShip(pr, look, place) {
   if (place === "new") closeWizard();
   const src = profile.widgets, fromName = activeLayout().name, was = shipOf(activeLayout()), names = profile.settings.groupNames;
-  const old = placeRoles(src), had = lookRoles(src), used = new Set(LOOK_ROLES.map(k => old[k]).filter(Boolean));
+  const old = placeRoles(src), had = lookRoles(src), used = new Set(LOOK_SPOTS.map(k => old[k]).filter(Boolean));
   // Left behind: an empty spot a bound widget now fills, and, when the old profile keeps it anyway, whatever isn't bound.
-  const extras = src.filter(w => !used.has(w) && !(isUnbound(w) && (place === "new" || LOOK_ROLES.some(k => had[k] === w))));
+  const extras = src.filter(w => !used.has(w) && !(isUnbound(w) && (place === "new" || LOOK_SPOTS.some(k => had[k] === w))));
   // On this profile a spot with no control goes; a new one the pilot has nothing for yet keeps all four, to bind.
   const fill = place !== "new" || !!was && src.length > 0 || [...used].some(w => !isUnbound(w)) || extras.some(flies);
   // From one ship to the next, what sat beside the old group follows; what the pilot put elsewhere stays where it is.
@@ -8354,14 +8429,15 @@ function placeShip(pr, look, place) {
   setZonesShown(false);
   e.preset = pr.id; e.look = look;
   if (place !== "new" && was && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
+  old.fit = fill;
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
   if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
-  const drop = new Set(fill ? LOOK_ROLES.filter(k => !old[k] && now[k]).map(k => now[k]) : []);
+  const drop = new Set(fill ? LOOK_SPOTS.filter(k => !old[k] && now[k]).map(k => now[k]) : []);
   if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets); rebuildAll(); }
   const kept = fresh.filter(w => !drop.has(w)), box = kept.length ? unionBox(kept) : spot;
   const move = !kept.length ? extras : extras.filter(w => follow.includes(w) || boxesHit(boxOf(w), box));
   // Keys take the strafe stick's side when there is no strafe stick (W A S D strafe and throttle).
-  if (move.length) placeBeside(move, box, !kept.length ? "center" : !old.strafe ? "left" : "right");
+  if (move.length) placeBeside(move, box, !kept.length ? "center" : !old.strafe && !old.lr && !old.updown ? "left" : "right");
   useShipShot(pr);
   stampSetup(); saveStep(); renderPanel();
   // A ship layout does not open Bind Inputs (design spec, 2026-12-18): it would cover the result. Its group's row in
@@ -9395,7 +9471,7 @@ function renderProfilesPanel(p) {
   name.addEventListener("change", () => { name.value = cur.name; renderPanel(); });
   name.addEventListener("keydown", e => { if (e.key === "Enter") name.blur(); });
   p.append(el("div", { class: "fields" }, fld("Name", name, null, true)));
-  const waiting = profile.widgets.filter(isUnbound).length;
+  const waiting = profile.widgets.filter(toBind).length;
   if (waiting) p.append(el("div", { class: "hint warn" }, `${widgetsAre(waiting)} not bound to an input yet.`),
     el("div", { class: "actions" }, el("button", { class: "primary", onclick: startBinding }, "Bind Inputs")));
   p.append(el("div", { class: "actions" },
@@ -9432,7 +9508,7 @@ function backgroundStatus(p) {
 function renderHome(p) {
   const has = profile.widgets.length > 0;
   p.append(el("h3", {}, has ? activeLayout().name : "Setup"));
-  const unbound = profile.widgets.filter(isUnbound).length;
+  const unbound = profile.widgets.filter(toBind).length;
   if (has) {
     const n = profile.widgets.length, th = commonTheme(profile.widgets.filter(w => w.type !== "label"));
     p.append(el("div", { class: "status", id: "home-status" }, [n === 1 ? "1 widget" : n + " widgets", unbound ? unbound + " not bound yet" : "all bound", th ? (th.title || th.name) + " theme" : "custom colors"].join(" · ")));
@@ -9935,13 +10011,14 @@ function renderWiz() {
   } else if (wiz.kind === "set") {
     // The finish line: what works, the one next thing to do in this version, and the tour for whoever wants it.
     const pr = shipOf(activeLayout()), ws = profile.widgets.filter(w => w.type !== "label" && !isUnbound(w)), keys = ws.some(w => w.key), left = unboundNames();
-    const names = [...new Set(ws.filter(w => !w.key && (IN_GAME || !w.mouse)).map(spokenName))], notLive = keysNotLive(); if (keys && keysLive()) names.push("your keys");
+    const names = [...new Set(ws.filter(w => !w.key && (IN_GAME || !w.mouse)).map(hasName))], notLive = keysNotLive(); if (keys && keysLive()) names.push("your keys");
     const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], one = names.length === 1 && names[0] !== "your keys";
     head(0, "", wiz.followed && pr ? `You're Set in Your ${shipLabel(pr)}` : "You're Set",
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
       + (wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
     if (pr && !(notLive && innerHeight < 720)) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out. In a small window the words come first
-      const pic = el("div", { class: "set-pic" }, lookPreview(pr, activeLayout().look || SHIP_LOOK_DEFAULT)), bs = shipLookWidgets(pr, activeLayout().look || SHIP_LOOK_DEFAULT).map(w => w._b);
+      const look = activeLayout().look || SHIP_LOOK_DEFAULT, have = lookHave(), all = shipLookWidgets(pr, look, have), at = lookRoles(all), mine = all.filter(w => LOOK_SPOTS.some(k => have[k] && at[k] === w)), show = mine.length ? mine : all;   // the pilot's own set
+      const pic = el("div", { class: "set-pic" }, lookPreview(pr, look, show)), bs = show.map(w => w._b);
       const x = Math.min(...bs.map(o => o.x)), r = Math.max(...bs.map(o => o.x + o.w)), y = Math.min(...bs.map(o => o.y)), bot = Math.max(...bs.map(o => o.y + o.h));
       const w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * 8 / 3)), h = w * 3 / 8;
       pic.querySelector("svg").setAttribute("viewBox", [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "));
@@ -9975,11 +10052,11 @@ function renderWiz() {
       const what = w.key ? (mouseBtn ? ({ MouseLeft: "Left", MouseRight: "Right", MouseMiddle: "Middle" })[w.key] + " mouse button" : `${keyLabel(w.key)} key`) : w.mouse ? "The mouse" : !w.match ? "Not bound" : (t ? devNameFull(t) : deviceLabel(w.match, w.nth) + ", not connected")
         + (w.type === "button" ? (w.hat != null ? ", hat " + HAT_DIRS[w.hatDir].toLowerCase() : `, button ${(w.button || 0) + 1}`)
           : ", " + Object.entries(w.axes || {}).map(([k, i]) => (readoutNames(w)[k] || k) + " on " + axisDesc(t, i).replace(/ \(.*\)$/, "").toLowerCase()).join(", "));
-      list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : isUnbound(w) ? "unbound" : "" },
+      list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : toBind(w) ? "unbound" : "" },
         el("b", {}, (w.key && w.job) || spokenName(w)), el("small", {}, what + (w.game ? " \u00b7 from Star Citizen" : "")), el("span", { class: "rv" }),
-        el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
+        el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : lacks(w) ? lackName(w) + " Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
-        w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, isUnbound(w) ? "Bind" : "Rebind")));
+        w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind")));
     }
     wiz.seen = reviewSeen(pads);
     b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
@@ -10002,7 +10079,7 @@ function renderWiz() {
     b.append(g);
     actions(queued && layoutFork && setupStart && !bindBack.length ? el("button", { onclick: setupToStart }, "Back") : wiz.remap ? el("button", { onclick: wizCancel }, "Cancel") : el("button", { onclick: startDeviceWizard }, "Back"), skip(), drop());
   } else if (wiz.stage === "check") {
-    const f = wiz.found, steps = TYPES[wiz.type].steps, cur = steps[wiz.step], users = axisUsers(f.dev, f.i);
+    const f = wiz.found, cur = wizSteps()[wiz.step], users = axisUsers(f.dev, f.i);
     const other = wiz.dev && !sameDev(f.dev, wiz.dev);
     const doubt = foundDoubt(f);
     head(...st(2, wiz.label || TYPES[wiz.type].name), doubt ? "Is This the Right Control?" : `Found: ${stepShort(cur)}`,
@@ -10030,7 +10107,7 @@ function renderWiz() {
         ? `This control already shows ${u.what} on your ${u.name} widget, which is the same job as ${here}. You only need one of them: press I Don't Use This to drop ${here}, or Try Again to show a different control.`
         : `This control already shows ${u.what} on your ${u.name} widget. If you use it here too, both widgets move together. Try Again to show the control you use for ${stepShort(cur).toLowerCase()}, or use it for both on purpose.`));
     }
-    if (other) b.append(el("p", { class: "tip" }, `This is on ${devName(f.dev)}, and the first move was on ${devName(wiz.dev)}. A stick widget reads one device, so this one will become two widgets, one for each.`));
+    if (other) b.append(el("p", { class: "tip" }, `This is on ${devName(f.dev)}, and ${wiz.only ? hasName(wizWidget()).toLowerCase() + " is" : "the first move was"} on ${devName(wiz.dev)}. A stick widget reads one device, so this one will become two widgets, one for each.`));
     b.append(el("p", { class: "warn", id: "wiz-check-noise", "aria-live": "polite" }, f.noise || ""));
     const auto = doubt ? { "data-autofocus": "" } : {};   // going on by itself: the heading has the focus, because a button that has it holds the pause
     actions(wiz.step > 0 || queued && bindBack.length ? el("button", { onclick: wizBackStep, title: "Go back and redo the control before this one" }, "Previous Step") : null,
@@ -10043,7 +10120,7 @@ function renderWiz() {
         : users.length ? el("button", { class: "primary", "data-autofocus": "", onclick: retryFound }, "Try Again")
         : el("button", { class: "primary", id: "wiz-use", disabled: "", ...auto, onclick: useFound }, "Use This"));
   } else if (wiz.stage === "steps") {
-    const steps = TYPES[wiz.type].steps, cur = steps[wiz.step];
+    const steps = TYPES[wiz.type].steps, cur = wizSteps()[wiz.step], had = s => wiz.only ? s !== cur : steps.indexOf(s) < wiz.step;
     head(...st(2, TYPES[wiz.type].name), stepAsk(cur) + (cur.optional ? " (if you have it)" : ""),
       (wiz.step === 0 ? "Hands off the controls first. Then " : "") + (stepIsJob(cur) ? (wiz.step === 0 ? "m" : "M") + "ake the move you make in the game, all the way" : (wiz.step === 0 ? "m" : "M") + "ake the move, all the way")
         + (wiz.type === "throttle" ? ", and hold it there." : ", and let go."));
@@ -10052,8 +10129,9 @@ function renderWiz() {
     if (stepIsFwd(cur)) b.append(el("p", { class: "tip", id: "wiz-fwd-any" }, "Forward and back is your throttle. It can be on anything: pedals, a throttle lever, a twist, a slider. Use whatever you fly forward with."));
     b.append(el("div", { class: "live", role: "progressbar", "aria-label": "Movement detected", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, el("i", { id: "wiz-live" })));
     if (wiz.remap) b.append(el("p", { class: "readout", id: "wiz-read", "aria-label": "What the widget reads now" }));
-    if (steps.length > 1) b.append(el("div", { class: "step-row" }, ...steps.map((s, i) => el("div", { class: i < wiz.step ? "step done" : i === wiz.step ? "step active" : "step" }, stepShort(s)))));
-    if (wiz.dev) b.append(el("p", { class: "tip" }, wiz.anyDev ? `Listening to every device except ${devName(wiz.dev)}. ` : "Device: " + devNameFull(wiz.dev) + ". ",
+    if (steps.length > 1) b.append(el("div", { class: "step-row" }, ...steps.map(s => el("div", { class: had(s) ? "step done" : s === cur ? "step active" : "step" }, stepShort(s)))));
+    if (wiz.only) b.append(el("p", { class: "tip", id: "wiz-has" }, `${hasName(wizWidget())} is set up already, on ${devNameFull(wiz.dev)}. ${lackName(wizWidget())} can be on that or on another device.`));
+    else if (wiz.dev) b.append(el("p", { class: "tip" }, wiz.anyDev ? `Listening to every device except ${devName(wiz.dev)}. ` : "Device: " + devNameFull(wiz.dev) + ". ",
       wiz.type === "stick" ? el("button", { class: "text", onclick: () => wizAnyDev(!wiz.anyDev) }, wiz.anyDev ? `It's on ${devName(wiz.dev)}` : "It's on Another Device") : null));
     b.append(el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }), noPad());
     actions(wiz.step > 0 || queued && bindBack.length ? el("button", { onclick: wizBackStep, title: "Go back and redo the control before this one" }, "Previous Step")
@@ -10731,6 +10809,7 @@ function bindRow(w, seen) {
   if (w.key) text = `Key: ${keyLabel(w.key)}`;
   else if (w.mouse) { text = "The mouse"; btn = "Use a Device Instead"; title = "Move a stick to show it here instead of the mouse"; }
   else if (!w.match) { text = "Not bound yet"; cls = " warn"; btn = "Bind"; }
+  else if (lacks(w)) { text = `${lackName(w)} is not bound yet`; cls = " warn"; btn = "Bind"; title = `Move the control you use for ${lackName(w).toLowerCase()}`; }
   else { text = deviceLabel(w.match, w.nth) + (seen ? "" : ", not connected"); if (!seen) cls = " warn"; }
   return el("div", { class: "bind-row" }, el("span", { class: "hint small" + cls }, text), el("button", { onclick: () => startRemap(w), title }, btn));
 }
@@ -11718,11 +11797,10 @@ function gameFinish() {
 // The first question after Star Citizen's file filled in the rest: what came from it, and why this is still asked.
 let gameAsk = null;   // { id: the widget asked first, text }
 function gameAskWords() {
-  const open = profile.widgets.filter(isUnbound), told = j => !!(gb.jobs && gb.jobs[j] && gameDevice(gb.jobs[j])); if (!open.length) return null;
-  const jobs = open.flatMap(w => gameKeys(w).map(g => g[1])), miss = jobs.filter(j => !told(j)).map(j => GAME_JOBS[j]), along = jobs.filter(told).map(j => GAME_JOBS[j]), got = profile.widgets.filter(w => w.game).map(spokenName);
+  const open = profile.widgets.filter(toBind); if (!open.length) return null;
+  const miss = open.flatMap(w => lacks(w) ? [lackName(w)] : gameKeys(w).map(g => GAME_JOBS[g[1]])), got = profile.widgets.filter(w => w.game).map(hasName);
   if (!miss.length) return null;
-  return { id: open[0].id, text: (got.length ? `${listWords(got)} came from Star Citizen. ` : "") + `${listWords(miss)} couldn't be read there (maybe on a button, a hat or a key), so show ${miss.length > 1 ? "them" : "it"} here.`
-    + (along.length ? ` ${listWords(along)} ${along.length > 1 ? "are" : "is"} asked too, because one widget shows both.` : "") };
+  return { id: open[0].id, text: (got.length ? `${listWords(got)} came from Star Citizen. ` : "") + `${listWords(miss)} couldn't be read there (maybe on a button, a hat or a key), so show ${miss.length > 1 ? "them" : "it"} here.` };
 }
 function gameSwapTwins(key, n) {
   const m = gameCfg.twins[key]; if (!m) return;
@@ -11749,9 +11827,12 @@ function gameKeys(w) {
 // Binds a widget from the game's file. False when nothing changed, or when any of its jobs can't be told.
 // A positive reading is right, up, nose up or forward, as Bind Inputs has it: that is the game's own positive
 // direction for a stick axis, and its Invert setting turns it round.
-function gameFill(w) {
+function gameFill(w, half = !!lacks(w)) {
   if (!gb.jobs || (wiz && wiz.remap === w.id)) return false;
   const got = gameKeys(w).map(([k, j]) => { const o = gb.jobs[j], dev = o && gameDevice(o); return dev ? { k, o, dev, sig: `${j}=${o.d}#${dev.nth}/${o.a}${o.v ? "-" : "+"}` } : null; });
+  // One of a stick's two jobs is known and the other is not: it takes the one, and only the other is asked (half: while
+  // setting up). A widget that has both keeps both when the game's file loses one.
+  if (half && w.type === "stick" && got.filter(Boolean).length === 1) got.splice(0, 2, got.find(Boolean));
   if (!got.length || got.some(g => !g)) return false;
   const sig = got.map(g => g.sig).join(";"); if (w.game === sig) return false;
   const [first, second] = got, other = second && !sameDev(first.dev, second.dev) ? second : null, mine = other ? [first] : got;
@@ -11771,7 +11852,7 @@ function gameFill(w) {
 // Brings the profile on screen up to date with the game. True when a widget changed.
 function gameSync() {
   if (!gameCfg.on || !gb.jobs) return false;
-  const n = profile.widgets.filter(w => w.game).filter(gameFill).length; if (!n) return false;
+  const n = profile.widgets.filter(w => w.game).filter(w => gameFill(w)).length; if (!n) return false;
   rebuildAll();
   if (wiz && wiz.kind === "review") renderWiz();
   if (editing) toast("Your controls changed in Star Citizen: the overlay follows");
