@@ -8,9 +8,10 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 
 - **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** or **Shift** to move freely.
 - **Arrow keys** nudge 1 px, **Shift+Arrow** 10 px.
-- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, **Gap** with **Space Horizontally** and **Space Vertically**, and **Arrange in Grid**.
+- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**.
 - **Group** with **Ctrl+G**, and they move together. Click a member twice to pick only that one.
-- **Resize:** drag a corner or an edge, or use **Size** in the panel. Shift keeps the proportions. **Match Both** makes the selected widgets one size.
+- **Resize:** drag a corner or an edge, or use **Size** in the panel. Shift keeps the proportions. For exact pixels, or **Match Both** to make several widgets one size, open **More → Box and Spacing**.
+- **Place** centers one widget, or moves it to the bottom of the screen. Its align icons are under **More → Box and Spacing**.
 - **Right-click** for quick options.
 
 **Layers**, on the left, lists every widget with the front one on top. Drag a row to change the order, or double-click it to rename. Its dot is green when bound, amber when not bound yet, and red when its device isn't connected.
