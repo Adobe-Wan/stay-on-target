@@ -877,6 +877,7 @@ button.subtle:hover { border-color: var(--vg-line-control); color: var(--vg-text
 .step .live i { display: block; height: 100%; width: 0; background: var(--vg-accent-default); }
 #drag-hint { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 30; display: none; padding: 8px 16px; font-size: 12px; line-height: 16px; color: var(--vg-text-2); pointer-events: none; white-space: nowrap; }
 #drag-hint.open { display: block; }
+body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !important; }   /* the editor closed mid-drag */
 #drag-hint .nosnap, #drag-hint.free .snap { display: none; }
 #drag-hint.free .nosnap { display: inline; color: var(--vg-accent-default); }
 #toast {
@@ -2419,16 +2420,16 @@ function loadProfile() {
 // to BACKUP_KEY, where it can still be recovered by hand, and the app starts as on a first run. A second one goes
 // beside the first, never over it.
 const BACKUP_KEY = "joi.profile.unreadable";
-function setAsideSavedProfile(err) {
 let setAside = false;   // the pilot hasn't been told yet
+function setAsideSavedProfile(err) {
   console.error("Stay On Target: the saved layout couldn't be loaded", err);
   try {
     const key = localStorage.getItem(STORE_KEY) ? STORE_KEY : OLD_STORE_KEY, raw = localStorage.getItem(key);
     localStorage.removeItem(key);   // first, so the copy fits in the room the original took
     if (raw) localStorage.setItem(BACKUP_KEY + (localStorage.getItem(BACKUP_KEY) === null ? "" : ".2"), raw);
   } catch (e) {}
-  profile = newProfile(); rebuildAll();
   setAside = firstRun = true;
+  profile = newProfile(); rebuildAll();
 }
 // Said in the editor, never on stream, and once profile.js had its chance to bring a layout.
 async function tellSetAside() {
@@ -5558,7 +5559,13 @@ function syncMotionRate() {
   }
 }
 
+// A widget that was replaced or removed can't stay selected: the panel and the shortcuts read the selection as widgets.
+function pruneSelection() {
+  const n = selected.size; for (const id of selected) if (!profile.widgets.some(w => w.id === id)) selected.delete(id);
+  if (selected.size < n && (panelMode === "multi" || panelMode === "widget")) panelMode = selected.size > 1 ? "multi" : selected.size ? "widget" : "home";
+}
 function rebuildAll() {
+  pruneSelection();   // before anything renders
   applySettings();
   const stage = $("#stage");
   if (holoRO) holoRO.disconnect();   // attachHolo observes the new roots again
@@ -5572,13 +5579,7 @@ function rebuildAll() {
   syncHoloList();
   adaptLayout();
   drawBeams();
-// A widget that was replaced or removed can't stay selected: the panel and the shortcuts read the selection as widgets.
-function pruneSelection() {
-  const n = selected.size; for (const id of selected) if (!profile.widgets.some(w => w.id === id)) selected.delete(id);
-  if (selected.size < n && (panelMode === "multi" || panelMode === "widget")) panelMode = selected.size > 1 ? "multi" : selected.size ? "widget" : "home";
-}
   renderZones();
-  pruneSelection();   // before anything renders
   renderPanel();
   updateOffscreenNote();
   hasInputs = profile.widgets.some(w => w.type !== "label");
@@ -6947,16 +6948,25 @@ function showPreviewChip() {
 function resetTabStart() {
   const b = document.body; b.tabIndex = -1; b.focus({ preventScroll: true }); b.removeAttribute("tabindex");
 }
+// Nothing of the editor stays on stage once editing ends, whatever ended it (In-Game's hotkey works with any window
+// open): viewers would see it. The windows that setEditing doesn't close itself, each closed as its Cancel does.
+function clearStage() {
+  closeShips(false); endPick(); closeCtx(); closeColorPop();
+  for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
+  $("#coach").classList.remove("open");   // a tip waits: it is not marked seen
+  $("#toast").classList.remove("show");
+}
 function setEditing(on) {
   queueSnap();   // windows appear and move: back onto whole pixels
-  const leaving = editing && !on;
+  const leaving = editing && !on, opening = on && !editing;
   editing = on;
   document.body.classList.toggle("editing", on);
   $("#edit-switch").checked = on;
-  if (!on) { closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
-  else { setTimeout(checkCarryover, 0); offerGameBinds(); }
-  // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it.
-  if (leaving && profile.widgets.length && !tipsSeen.backup && !tipsSeen.didBackup && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) {
+  if (!on) { clearStage(); closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
+  else { setTimeout(checkCarryover, 0); offerGameBinds(); if (document.readyState === "complete") tellSetAside(); }   // before that, the load event tells
+  // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it. On stream
+  // that waits for the next time the editor opens, so viewers never see it.
+  if ((IN_OBS ? opening && document.readyState === "complete" : leaving) && profile.widgets.length && !tipsSeen.backup && !tipsSeen.didBackup && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) {
     tipsSeen.backup = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
     toast("Keep this layout safe: Profiles → Download profile.js, saved next to StayOnTarget.html.", 7000);
   }
@@ -8182,6 +8192,7 @@ async function resetAll() {
   closeWizard();
   try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
   if (live) stopLive(false);
+  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect();
   obsCfg = { port: 4455, source: "", password: "" }; obsSessionPw = ""; capWay = "";
   profile = newProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
   refImage = null; autoSample = true; pickSampleForScreen();
@@ -8205,7 +8216,6 @@ $("#welcome").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopPropagation(); closeWelcome(); }
   trapTab(e, $("#welcome"), "button");
 });
-  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect();
 
 function togglePanel() {
   const hidden = document.body.classList.toggle("panel-hidden");
@@ -8790,10 +8800,13 @@ function syncToolbar() {
 function fitToolbar() {
   const tb = $("#toolbar"); tb.classList.remove("compact", "compact2", "compact3");
   if (!editing) return;
+  document.body.style.removeProperty("--tb-below");
   const rows = () => tb.offsetHeight > parseFloat(getComputedStyle(document.documentElement).fontSize) * 4.5;
   if (rows()) tb.classList.add("compact");
   if (rows()) tb.classList.add("compact2");
   if (rows()) tb.classList.add("compact3");
+  // A small window still wraps it: Layers and the zone bar start under the last row, on the 4 px grid.
+  if (rows()) document.body.style.setProperty("--tb-below", Math.ceil((tb.getBoundingClientRect().bottom + 4) / 4) * 4 + "px");
 }
 function showPanel() { if (document.body.classList.contains("panel-hidden")) togglePanel(); }
 // The widget panel's tabs: its option families, one at a time. The choice is kept between selections and sessions,
@@ -8813,13 +8826,10 @@ function tabBar(head, ids) {
   const bar = el("div", { class: "ptabs", role: "tablist", "aria-label": "Widget options" });
   for (const id of ids) bar.append(el("button", { type: "button", role: "tab", id: "ptab-" + id, "aria-selected": String(id === cur), tabindex: id === cur ? "0" : "-1", onclick: () => setPanelTab(id, true) }, PANEL_TABS[id]));
   bar.addEventListener("keydown", e => {
-  document.body.style.removeProperty("--tb-below");
     const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (!d) return;
     e.preventDefault(); e.stopPropagation();
     setPanelTab(ids[(ids.indexOf(cur) + d + ids.length) % ids.length], true);
   });
-  // A small window still wraps it: Layers and the zone bar start under the last row, on the 4 px grid.
-  if (rows()) document.body.style.setProperty("--tb-below", Math.ceil((tb.getBoundingClientRect().bottom + 4) / 4) * 4 + "px");
   head.append(bar);
   return cur;
 }
@@ -9527,6 +9537,9 @@ function renderWiz() {
       el("button", { class: "primary", onclick: wizFinish }, "Add to Overlay"));
   }
   placeWiz();
+  // A new step starts at its top, not where the last one was scrolled to.
+  const view = [wiz.kind, wiz.stage, wiz.step].join("|"); if (b._view !== view) b.scrollTop = 0;
+  b._view = view;
   // Deferred so the dialog is laid out first; skipped if the wizard closed in between (a quick Escape on a slow
   // machine), so it never takes focus back from the control closeWizard just returned it to.
   setTimeout(() => {
@@ -9550,9 +9563,6 @@ $("#wizard").addEventListener("pointerdown", e => { if (e.target.id === "wizard"
     const btn = el("button", { role: "menuitem", tabindex: "-1", "aria-label": "Add " + it.name,
       style: `--x:0.25rem;--y:${-(ADD_ITEMS.length - i) * 3.5}rem;--d:${(ADD_ITEMS.length - 1 - i) * 25}ms`,
       html: `<svg viewBox="0 0 24 24">${it.icon}</svg><span aria-hidden="true">${it.name}</span>` });
-  // A new step starts at its top, not where the last one was scrolled to.
-  const view = [wiz.kind, wiz.stage, wiz.step].join("|"); if (b._view !== view) b.scrollTop = 0;
-  b._view = view;
     btn.addEventListener("click", () => wizChooseType(it.key));
     m.append(btn);
   });
