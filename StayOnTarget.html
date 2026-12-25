@@ -992,6 +992,13 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 .dialog.pinned > .mid::-webkit-scrollbar { width: 12px; }
 .dialog.pinned > .mid::-webkit-scrollbar-thumb { background: var(--vg-surface-ink-3); border-radius: var(--vg-radius-pill); border: 2px solid transparent; background-clip: padding-box; }
 .dialog.pinned > .foot { border-top: 1px solid var(--vg-line-default); padding-top: var(--vg-space-4); }
+/* Large text in a small window (see applySettings): head and foot alone fill it, so the whole dialog scrolls, or the
+   ships and the buttons could not be reached at all. The ship list is long: there the foot stays in view. */
+body.short .dialog.pinned { display: block; overflow-y: auto; }
+body.short .dialog.pinned > .mid { overflow: visible; }
+body.short #ships .foot { position: sticky; bottom: calc(-1 * var(--vg-space-6)); margin: 0 calc(-1 * var(--vg-space-8)); padding: var(--vg-space-3) var(--vg-space-8); background: var(--vg-navy-900); z-index: 1; }
+body.short #ships .btns { flex-wrap: wrap; }
+body.short #ships.side .dialog.paper { margin-left: auto; margin-right: var(--vg-space-4); max-height: calc(100vh - 2rem); }   /* beside Layers it would start past the middle and leave the screen */
 #welcome .dialog { width: min(56rem, calc(100vw - 2rem)); padding: var(--vg-space-6) var(--vg-space-8); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 #welcome h2 { margin: 0 0 var(--vg-space-1); font-size: var(--vg-text-2xl); line-height: var(--vg-leading-2xl); font-weight: var(--vg-weight-semibold); letter-spacing: -0.005em; }
 #welcome .lead { color: var(--vg-text-2); margin: 0 0 var(--vg-space-3); }
@@ -5894,6 +5901,7 @@ function applySettings() {
   if (maker) root.dataset.vgTheme = maker; else delete root.dataset.vgTheme;
   const stage = $("#stage");
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
+  document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   stage.style.transform = `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   $("#center-lines .v").style.left = Math.round(C.w / 2) + "px";
   $("#center-lines .h").style.top = Math.round(C.h / 2) + "px";
@@ -11313,8 +11321,8 @@ const GAME_STATUS_TEXT = {
   reading: "Reading your controls\u2026",
   ok: "Following your controls in Star Citizen.",
   missing: "Star Citizen's controls file wasn't found. Start the game once with this open: it goes on by itself.",
-  unreadable: "Star Citizen's controls file couldn't be read. Select your inputs instead.",
-  none: "Star Citizen has no joystick axis set for flying. Select your inputs instead."
+  unreadable: "Star Citizen's controls file couldn't be read. Use Set Up by Hand instead.",
+  none: "Star Citizen has no joystick axis set for flying. Use Set Up by Hand instead."
 };
 function gameStatus(s) {
   gb.status = s;
