@@ -44,10 +44,14 @@ pub struct Shared {
     pub report: Mutex<Report>,
     /// Send every pad again (the page loaded or reloaded).
     pub resend: AtomicBool,
+    /// The page is hidden by Ship Detection: send only button changes, which may be Show Anyway.
+    pub quiet: AtomicBool,
 }
 
 const TIMER_MS: u32 = 16;
 const XINPUT_RESCAN_TICKS: u32 = 120;
+/// The timer while the overlay's window is hidden (Ctrl+Alt+H): nothing is sent, so it only looks for the window coming back.
+const HIDDEN_TIMER_MS: u32 = 100;
 
 struct Axis {
     cap: ValueCap,
@@ -61,11 +65,12 @@ struct Dev {
     axes: Vec<Option<Axis>>,
     buttons: Vec<bool>,
     button_report: Vec<Option<u8>>,
-    seq: u32,
     report_index: usize,
 }
 
 struct Reader {
+    outbox: Outbox,
+    asleep: bool,
     hwnd: HWND,
     send: Box<dyn Fn(String) + Send>,
     active: Arc<AtomicBool>,
@@ -90,7 +95,7 @@ fn w(s: &str) -> Vec<u16> {
 
 /// Starts the reader thread. `send` gets each script for the page; `active` false (overlay hidden) holds them back.
 pub fn start(send: Box<dyn Fn(String) + Send>, active: Arc<AtomicBool>) -> Arc<Shared> {
-    let shared = Arc::new(Shared { report: Mutex::new(Report::default()), resend: AtomicBool::new(true) });
+    let shared = Arc::new(Shared { report: Mutex::new(Report::default()), resend: AtomicBool::new(true), quiet: AtomicBool::new(false) });
     let sh = shared.clone();
     std::thread::Builder::new()
         .name("pads".into())
@@ -117,6 +122,8 @@ unsafe fn run(send: Box<dyn Fn(String) + Send>, active: Arc<AtomicBool>, shared:
     shared.report.lock().unwrap().registered = Some(if ok { Ok(()) } else { Err(GetLastError()) });
 
     let mut r = Reader {
+        outbox: Outbox::default(),
+        asleep: false,
         hwnd,
         send,
         active,
@@ -358,7 +365,6 @@ impl Reader {
             axes,
             buttons: vec![false; blen],
             button_report: button_report[..blen].to_vec(),
-            seq: 1,
             report_index: 0,
         })
     }
@@ -442,7 +448,6 @@ impl Reader {
 
         let idx = dev.report_index;
         if changed {
-            dev.seq = dev.seq.wrapping_add(1);
             self.dirty = true;
         }
         if let Ok(mut rep) = self.shared.report.try_lock() {
@@ -480,7 +485,6 @@ impl Reader {
                     *packet = st.dwPacketNumber;
                     pad.axes = axes;
                     pad.buttons = buttons;
-                    pad.seq = pad.seq.wrapping_add(1);
                 }
                 None => {
                     let Some(slot) = self.slots.get(self.xinput_slot_keys[iu]) else { continue };
@@ -500,12 +504,21 @@ impl Reader {
     }
 
     unsafe fn tick(&mut self) {
-        self.ticks = self.ticks.wrapping_add(1);
-        self.poll_xinput(self.ticks.is_multiple_of(XINPUT_RESCAN_TICKS));
-        if self.shared.resend.swap(false, Ordering::Relaxed) {
-            self.dirty = true;
+        // The window is hidden: Xbox-style pads aren't polled and nothing is sent. HID reports still arrive and are kept,
+        // because many devices report only a change: they hold the state to send when the window shows again.
+        let asleep = !self.active.load(Ordering::Relaxed);
+        let woke = self.asleep && !asleep;
+        if asleep != self.asleep {
+            self.asleep = asleep;
+            SetTimer(self.hwnd, 1, if asleep { HIDDEN_TIMER_MS } else { TIMER_MS }, None);
         }
-        if !self.dirty || !self.active.load(Ordering::Relaxed) {
+        if asleep {
+            return;
+        }
+        self.ticks = self.ticks.wrapping_add(1);
+        self.poll_xinput(woke || self.ticks.is_multiple_of(XINPUT_RESCAN_TICKS));
+        let all = self.shared.resend.swap(false, Ordering::Relaxed) || woke;
+        if !self.dirty && !all {
             return;
         }
         self.dirty = false;
@@ -518,13 +531,14 @@ impl Reader {
                 standard: false,
                 axes: d.axes.iter().map(|a| a.as_ref().map_or(0.0, |a| a.value)).collect(),
                 buttons: d.buttons.iter().map(|b| if *b { 1.0 } else { 0.0 }).collect(),
-                seq: d.seq,
+                seq: 1,   // the outbox counts
             })
             .collect();
         pads.extend(self.xinput.iter().flatten().map(|(_, p)| p.clone()));
         pads.sort_by_key(|p| p.slot);
-        let _ = self.hwnd;
-        (self.send)(pads_script(&pads));
+        if let Some(js) = self.outbox.next(pads, self.shared.quiet.load(Ordering::Relaxed), all) {
+            (self.send)(js);
+        }
     }
 }
 

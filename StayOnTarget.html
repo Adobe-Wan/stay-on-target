@@ -10386,6 +10386,13 @@ let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { K
 function inGameKeys() {
   const codes = [...new Set([...profile.widgets.filter(w => w.key).map(w => w.key), ...Object.keys(inGameActions)])].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
+// Hidden by Ship Detection: nothing on screen follows a stick, so the app sends the controllers only when a button
+// changes (Show Anyway may be one). Shown again, or in the editor, it sends them all at once and goes on as before.
+let inGameQuietSent = false;
+function inGameQuiet() {
+  const on = linkHidden && !editing;
+  if (on !== inGameQuietSent) { inGameQuietSent = on; inGameSay({ t: "quiet", on }); }
+}
 }
 // The app's controllers first (slots 0-7), then any the browser lists that the app doesn't (slot 8 + the browser's
 // index). Xbox-style pads come from the app through XInput, so the browser's standard-mapping copies are left out.
@@ -10711,7 +10718,7 @@ function linkSeat(seat, gone) {
 function linkApply(d) {
   link.decided = d;
   if (d.layout === "switch" && d.ship) {
-    if (editing) linkQueueOffer(d);   // never change the layout under the pilot's hands: in the editor it is an offer
+    if (editing) { linkQueueOffer(d); if (link.offer) link.offer.auto = true; }   // never change the layout under the pilot's hands: in the editor it is an offer, and linkOnEdit switches after it
     else linkSwitch(d.ship);
   } else if (d.layout === "offer") linkQueueOffer(d);
   linkSetHidden(!d.visible);
@@ -10770,6 +10777,7 @@ function linkAction(a) {
   } else if (a === "load") {
     const o = link.offer; if (o && o.ship) { link.offer = null; hideShipOffer(); linkSwitch(o.ship); }
   } else if (a === "pause") {
+  inGameQuiet();
     link.paused = !link.paused;
     if (!link.paused && link.seat) { const s = link.seat; link.seat = null; linkSeat(s); }
   }
@@ -10849,7 +10857,14 @@ function linkStatusLine() {
 }
 function linkOnEdit(on) {
   if (on) { if (link.offer) linkShowOffer(); clearTimeout(link.padT); }
-  else linkWatchPads();
+  else {
+    linkWatchPads();
+    // A switch held back by the editor: decide the seat again as it is now, once. Not when the pilot answered the offer
+    // (it is gone then) or opened another profile meanwhile, and a paused Ship Detection stays paused.
+    const o = link.offer;
+    if (o && o.auto) { link.offer = null; hideShipOffer(); if (o.layout === activeLayout().id && !link.paused) linkReplay(); }
+  }
+  inGameQuiet();
   syncLinkUi();
 }
 

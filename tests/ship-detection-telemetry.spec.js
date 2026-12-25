@@ -209,6 +209,44 @@ test.describe("ship detection from telemetry", () => {
     expect(await layouts(page)).toMatchObject({ n: 2, preset: "ship-aegis-gladius" });
   });
 
+  test("a seat taken while the editor is open switches once it closes, unless paused, answered, or the pilot opened another profile", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: hosas(), devices: [h.DEV.virpil()], storage: ON, query: "?edit" });
+    await expect.poll(() => link.sent.length).toBeGreaterThan(0);
+    const offered = page.locator("#ship-offer.open"), edit = on => page.evaluate(v => setEditing(v), on);
+    const foot = () => page.evaluate(() => { linkSeat(cleanSeat({ state: "foot" })); });
+    const stays = async o => { await page.waitForTimeout(1300); expect(await layouts(page)).toMatchObject(o); };
+    // Still in the seat: it switches, once.
+    link.send(GLADIUS); await expect(offered).toBeVisible({ timeout: 4000 });
+    await stays({ n: 1 });
+    await edit(false);
+    await expect.poll(() => layouts(page), { timeout: 4000 }).toMatchObject({ n: 2, preset: "ship-aegis-gladius" });
+    await edit(true); await expect(offered).toHaveCount(0);
+    const gladius = { n: 2, preset: "ship-aegis-gladius" };
+    // Paused: nothing switches.
+    link.send(AVENGER); await expect(offered).toBeVisible({ timeout: 4000 });
+    await page.evaluate(() => linkAction("pause")); await edit(false); await stays(gladius);
+    // Not Now: the pilot said no.
+    await edit(true); await page.evaluate(() => linkAction("pause")); await expect(offered).toBeVisible({ timeout: 4000 });
+    await page.click("#ship-offer [data-offer=no]"); await edit(false); await stays(gladius);
+    // Left the seat before the editor closed: the situation then is what counts.
+    await edit(true); await foot(); link.send(AVENGER); await expect(offered).toBeVisible({ timeout: 4000 });
+    await foot(); await edit(false); await stays(gladius);
+    // Another profile opened after the offer: that choice wins.
+    await edit(true); link.send(AVENGER); await expect(offered).toBeVisible({ timeout: 4000 });
+    await page.evaluate(() => switchLayout(profile.layouts.list.find(o => !o.preset).id));
+    await edit(false); await stays({ n: 2, preset: "" });
+  });
+
+  test("Custom: Offer in the Editor never switches when the editor closes", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: hosas(), devices: [h.DEV.virpil()], query: "?edit", storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode: "custom", custom: { pilot: "offer" } }) } });
+    await expect.poll(() => link.sent.length).toBeGreaterThan(0);
+    link.send(GLADIUS); await expect(page.locator("#ship-offer.open")).toBeVisible({ timeout: 4000 });
+    await page.evaluate(() => setEditing(false)); await page.waitForTimeout(1300);
+    expect((await layouts(page)).n).toBe(1);
+  });
+
   test("Offer in the Editor waits for Edit Mode; Load Offered Layout takes it from the stream", async ({ app, page }) => {
     const link = await helper(page);
     await app.open({ profile: hosas(), devices: [h.DEV.virpil()], storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode: "custom", custom: { pilot: "offer" } }) } });

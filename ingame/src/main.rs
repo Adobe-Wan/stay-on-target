@@ -417,7 +417,14 @@ mod app {
                     }
                 }
                 Ev::Page(FromPage::Report(lines)) => self.write_report(&lines),
+                Ev::Page(FromPage::Quiet(on)) => {
+                    self.pads.quiet.store(on, Ordering::Relaxed);
+                    if !on {
+                        self.pads.resend.store(true, Ordering::Relaxed);
+                    }
+                }
                 Ev::Page(FromPage::Ready) => {
+                    self.pads.quiet.store(false, Ordering::Relaxed);
                     self.pads.resend.store(true, Ordering::Relaxed);
                     if self.editing {
                         self.eval("window.sotInGame&&sotInGame.edit(true)");
