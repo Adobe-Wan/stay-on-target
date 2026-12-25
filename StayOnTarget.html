@@ -2678,6 +2678,7 @@ function takeNewer() {
 addEventListener("storage", e => { if (e.key === STORE_KEY) takeNewer(); });
 // A hidden source may have missed it.
 for (const t of ["focus", "pageshow"]) addEventListener(t, takeNewer);
+addEventListener("load", () => setTimeout(takeNewer, 1000));   // or been handed storage from a moment before, as it opened (seen in headless Chromium)
 document.addEventListener("visibilitychange", takeNewer);
 // ---------- undo / redo ----------
 // Every save() compares the layout and settings with the last recorded state. Saves that come in a quick burst

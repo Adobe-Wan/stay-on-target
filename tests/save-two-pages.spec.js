@@ -15,7 +15,7 @@ const watch = page => page.addInitScript(k => {
   const set = Storage.prototype.setItem;
   Storage.prototype.setItem = function (key, v) { if (key === k) window.__writes++; return set.call(this, key, v); };
   // A missed event: while muted, the page isn't told about the other page's saves.
-  addEventListener("storage", e => { if (window.__mute) e.stopImmediatePropagation(); });
+  for (const t of ["storage", "focus", "pageshow", "visibilitychange"]) addEventListener(t, e => { if (window.__mute) e.stopImmediatePropagation(); }, true);
 }, KEY);
 // The second source. Its errors fail the test like the first one's.
 async function second(app, context, { query = "", devices = [], before } = {}) {
@@ -24,9 +24,16 @@ async function second(app, context, { query = "", devices = [], before } = {}) {
   await p.addInitScript({ path: path.join(__dirname, "fixtures", "fake-gamepad.js") });
   await p.addInitScript(ds => { for (const d of ds) window.__fakeGP.plug(d); }, devices);
   await watch(p); if (before) await before(p);
-  await p.goto(APP_URL + query); await p.waitForLoadState("load");
+  // Opened again when it was handed older, empty storage (headless Chromium does that now and then on file://).
+  for (let i = 0; i < 3; i++) {
+    await p.goto(APP_URL + query); await p.waitForLoadState("load");
+    const has = q => q.evaluate(k => localStorage.getItem(k) !== null, KEY);
+    if (await has(p) === await has(app.page)) break;
+  }
   return p;
 }
+// Past the page's own second look at storage, a second after it loads.
+const mute = async page => { await page.waitForFunction(() => performance.now() - performance.getEntriesByType("navigation")[0].loadEventEnd > 1200, null, { polling: 50 }); await page.evaluate(() => { window.__mute = true; }); };
 const stored = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY);
 const names = page => page.evaluate(() => profile.layouts.list.map(e => e.name));
 const active = page => page.evaluate(() => activeLayout().name);
@@ -68,7 +75,7 @@ test("a page that missed the news doesn't write over it: different profiles are 
   await app.open({ profile: two(), query: "?edit" });
   const b = await second(app, context, { query: "?edit" });
   await settled(page, b);
-  await b.evaluate(() => { window.__mute = true; });
+  await mute(b);
   await nudge(page, "a1", 480);
   await page.evaluate(() => addBlankLayout());
   await settled(page);
@@ -87,7 +94,7 @@ test("the same profile changed in both: the newest stays, the other is a named c
   await app.open({ profile: two(), query: "?edit" });
   const b = await second(app, context, { query: "?edit" });
   await settled(page, b);
-  await b.evaluate(() => { window.__mute = true; });
+  await mute(b);
   await nudge(page, "a1", 480); await settled(page);
   await nudge(b, "a1", 640); await settled(b);
   const s = await stored(b);
@@ -126,7 +133,7 @@ test("both write in the same instant: the page that lost sees it and nothing is 
   await settled(page, b);
   // b's write as it lands when neither page had seen the other's: built on what both last saw, not on page's save.
   const fork = await b.evaluate(() => { const p = JSON.parse(JSON.stringify({ ...profile, savedAt: Date.now(), revs: ["fork", ...states[0].revs] })); p.layouts.list.find(e => e.id === "beta").widgets[0].x = 960; return JSON.stringify(p); });
-  await b.evaluate(() => { window.__mute = true; });
+  await mute(b);
   await nudge(page, "a1", 480); await settled(page);
   await b.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, fork]);
   await expect.poll(async () => (await stored(page)).widgets[0].x).toBe(480);
@@ -143,6 +150,18 @@ test("the first setup, made in one source, reaches the other one waiting on the 
   await expect.poll(() => b.evaluate(() => profile.widgets.length)).toBeGreaterThan(0);
   expect(await b.evaluate(() => editing), "on stream it shows the overlay, not the editor").toBe(false);
   await expect(b.locator("#welcome")).not.toHaveClass(/open/);
+});
+
+test("a source handed old storage as it opened catches up a second later, with no event", async ({ app, page, context }) => {
+  await watch(page);
+  await app.open({ profile: two(), query: "?edit" });
+  const b = await second(app, context, { before: q => q.addInitScript(k => {
+    const get = Storage.prototype.getItem, t0 = performance.now();
+    Storage.prototype.getItem = function (key) { return key === k && performance.now() - t0 < 900 && !window.__late ? null : get.call(this, key); };
+    addEventListener("load", () => setTimeout(() => { window.__late = true; }, 500));
+  }, KEY) });
+  await expect.poll(() => xOf(b, "a1")).toBe(400);
+  expect(await b.evaluate(() => editing)).toBe(false);
 });
 
 test("an open editor keeps its profile on screen when another source switches, and catches up as it closes", async ({ app, page, context }) => {
