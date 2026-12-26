@@ -234,20 +234,17 @@ test("Drake's Instrument Panel text stands out about 20% more than on plain 30% 
 });
 
 // AdobeWan, 2026-12-23, on the Buccaneer: "scale them so they are more in line with the two UI elements on either side of
-// them. Want it to look like a single system." The boxes are measured on its cockpit picture (1920 x 1080): x, y, w, h.
-// Then: "Bump them about halfway up toward their original positions, that way the radar isn't obscured at all."
-test("the Buccaneer's row sits between the game's speed and afterburner boxes, as tall as they are, halfway up to its old spot and clear of the radar", async ({ app, page }) => {
-  const SPEED = [774, 802, 70, 55], BURNER = [1077, 799, 67, 56], OLD_MID = 772, RADAR_TOP = 842;   // the old row's middle; the topmost contact mark
+// them. Want it to look like a single system." Boxes are x, y, w, h.
+// Fitted to the picture first, it was "still way too low" in flight (AdobeWan, 2026-12-26): there the dash sits about 72 px
+// higher. So the boxes and the radar's topmost contact mark are the ones in that in-flight capture, in 1920 x 1080.
+test("the Buccaneer's row sits between the game's speed and afterburner boxes as they are in flight: as tall, level, and clear of the radar", async ({ app, page }) => {
+  const SPEED = [774, 728, 73, 56], BURNER = [1077, 730, 72, 56], RADAR_TOP = 785;
   await app.open({ query: "?edit" });
   for (const look of ["panel", "proj"]) {
     const b = await page.evaluate(look => Object.fromEntries(shipLookWidgets(SHIP_TEMPLATES.find(p => p.name === "Drake Buccaneer"), look).map(w => [w.label, w._b])), look);
     const top = b.Roll.y, bottom = b.THR.y + b.THR.h, left = b.Strafe.x, right = b["Pitch / Yaw"].x + b["Pitch / Yaw"].w;
-    for (const [, y, , h] of [SPEED, BURNER]) {
-      expect(Math.abs(bottom - top - h), look).toBeLessThanOrEqual(2);
-      expect(Math.abs((top + bottom) / 2 - (OLD_MID + y + h / 2) / 2), look).toBeLessThanOrEqual(4);
-    }
-    expect(bottom, look).toBeLessThanOrEqual(RADAR_TOP - 8);
-    const gaps = [left - (SPEED[0] + SPEED[2]), BURNER[0] - right];
-    for (const g of gaps) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
+    for (const [, y, , h] of [SPEED, BURNER]) { expect(Math.abs(top - y), look).toBeLessThanOrEqual(2); expect(Math.abs(bottom - (y + h)), look).toBeLessThanOrEqual(2); }
+    expect(bottom, look).toBeLessThanOrEqual(RADAR_TOP);
+    for (const g of [left - (SPEED[0] + SPEED[2]), BURNER[0] - right]) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
   }
 });
