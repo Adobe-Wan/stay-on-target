@@ -1,0 +1,118 @@
+// Mouse overlay (AdobeWan, 2026-12-26: "you can drag a mouse, pick it up, and continue dragging it ... We would want it
+// to behave like the Pitch/Yaw widget, but correlate to mouse input."). A lifted mouse sends no movement, so what matters
+// is what the dot does between moves: VJoy keeps its place, Relative returns to center.
+// Simulated: the real mouse through Link or In-Game while Star Citizen has focus is not verified on hardware.
+const { test, expect } = require("./fixtures/app");
+
+const LINK = /^ws:\/\/localhost:2943\/?$/;
+const stick = (id, x, more) => ({ id, type: "stick", label: id, axisNames: "flight", mouse: true, axes: { x: 0, y: 1 }, x, y: 300, ...more });
+const layout = (...widgets) => ({ ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets });
+const at = (page, id) => page.evaluate(id => mouseOf(profile.widgets.find(w => w.id === id)).axes.map(v => +v.toFixed(3)), id);
+const move = (page, x, y) => page.evaluate(([x, y]) => mouseMoved(x, y), [x, y]);
+const fakeIpc = page => page.addInitScript(() => { window.__said = []; window.ipc = { postMessage: m => window.__said.push(JSON.parse(m)) }; });
+
+test("VJoy: the dot holds through a lift, goes on from there, stops at the edge and comes straight back", async ({ app, page }) => {
+  await app.open({ profile: layout(stick("v", 300, { mouseMode: "vjoy" })) });
+  await move(page, 200, -100);
+  await expect.poll(() => at(page, "v")).toEqual([0.4, 0.2]);   // 500 from center to edge; mouse up is nose up
+  await page.waitForTimeout(400);   // lifted
+  expect(await at(page, "v")).toEqual([0.4, 0.2]);
+  await move(page, 100, 0);
+  await expect.poll(() => at(page, "v")).toEqual([0.6, 0.2]);
+  await move(page, 5000, 100);
+  await expect.poll(() => at(page, "v")).toEqual([1, 0]);
+  await move(page, -250, 0);   // movement past the edge was not saved up
+  await expect.poll(() => at(page, "v")).toEqual([0.5, 0]);
+});
+
+test("a mouse widget from an older profile keeps returning to center, beside a VJoy one that doesn't", async ({ app, page }) => {
+  await app.open({ profile: layout(stick("old", 300), stick("v", 600, { mouseMode: "vjoy" })) });
+  await page.evaluate(() => { window.__peak = 0; const tick = mouseTick; mouseTick = dt => { const r = tick(dt); __peak = Math.max(__peak, mouseOf(profile.widgets[0]).axes[0]); return r; }; });
+  await move(page, 250, 0);
+  await expect.poll(() => page.evaluate(() => __peak)).toBeGreaterThan(0.2);
+  await expect.poll(() => at(page, "old")).toEqual([0, 0]);
+  expect(await at(page, "v")).toEqual([0.5, 0]);
+  expect(await page.evaluate(() => profile.widgets[0].mouseMode)).toBeUndefined();
+});
+
+test("+ Add, Mouse: places a VJoy Pitch / Yaw widget with nothing to bind; mode, travel and Recenter Key survive a reload", async ({ app, page }) => {
+  await app.open({ query: "?edit", profile: layout(stick("s", 300)) });
+  await page.evaluate(() => { setSelection([]); startDeviceWizard(); });
+  await page.locator("#wizard .types button", { hasText: "Mouse" }).click();
+  await expect(page.locator("#wizard")).not.toHaveClass(/open/);
+  const id = await page.evaluate(() => profile.widgets.at(-1).id);
+  expect(await page.evaluate(() => profile.widgets.at(-1))).toMatchObject({ type: "stick", label: "Pitch / Yaw", mouse: true, mouseMode: "vjoy" });
+  await page.evaluate(id => setSelection([id]), id);
+  await page.locator("#panel [role=tab]", { hasText: "Input" }).click();
+  await expect(page.locator("#panel").getByRole("button", { name: "VJoy" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Set Recenter Key" }).click();
+  await page.keyboard.press("F9");
+  await expect(page.getByRole("button", { name: "Change Recenter Key" })).toBeVisible();
+  await page.locator("#panel input[type=range]").first().fill("1000");
+  expect(await page.evaluate(() => profile.widgets.at(-1))).toMatchObject({ mouseKey: "F9", mouseTravel: 1000 });
+  await app.flushSave(); await app.reload("?edit");
+  const w = () => page.evaluate(() => profile.widgets.at(-1));
+  expect(await w()).toMatchObject({ mouseMode: "vjoy", mouseKey: "F9", mouseTravel: 1000 });
+  await page.evaluate(id => setSelection([id]), id);
+  await page.locator("#panel").getByRole("button", { name: "Relative" }).click();
+  expect((await w()).mouseMode).toBeUndefined();
+});
+
+test("In-Game: the app is asked for the mouse only with a mouse widget; the Recenter Key and leaving the editor center it", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: layout(stick("v", 300, { mouseMode: "vjoy", mouseKey: "F13" })) });
+  const asks = () => page.evaluate(() => __said.filter(m => m.t === "mouse").map(m => m.on));
+  expect(await asks()).toEqual([true]);
+  expect(await page.evaluate(() => __said.filter(m => m.t === "keys").at(-1).codes)).toEqual(["F13"]);
+  await page.evaluate(() => sotInGame.mouse(250, 0));
+  await expect.poll(() => at(page, "v")).toEqual([0.5, 0]);
+  await page.evaluate(() => sotInGame.keys([["F13", true]]));
+  await expect.poll(() => at(page, "v")).toEqual([0, 0]);
+  await page.evaluate(() => { sotInGame.keys([["F13", false]]); sotInGame.mouse(250, 0); });
+  await expect.poll(() => at(page, "v")).toEqual([0.5, 0]);
+  await page.evaluate(() => { setEditing(true); setEditing(false); });
+  expect(await at(page, "v")).toEqual([0, 0]);
+  await page.evaluate(() => { profile.widgets = []; rebuildAll(); });
+  expect(await asks()).toEqual([true, false]);
+});
+
+test.describe("OBS, through Link", () => {
+  async function helper(page) {
+    const h = { sent: [] };
+    await page.routeWebSocket(LINK, ws => {
+      h.ws = ws; ws.onMessage(m => { m = JSON.parse(m); h.sent.push(m); if (m.t === "mouse") h.send({ t: "mouse", on: m.on }); });
+      ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0" })); ws.send(JSON.stringify({ t: "status", s: "connected" }));
+    });
+    h.send = m => h.ws.send(JSON.stringify(m)); h.asks = () => h.sent.filter(m => m.t === "mouse").map(m => m.on);
+    return h;
+  }
+  const cfg = more => ({ "joi.shipDetect": JSON.stringify({ on: true, agreed: true, ...more }) });
+  const v = () => layout(stick("v", 300, { mouseMode: "vjoy" }));
+
+  test("Link's movement moves the dot, bad messages don't, and a fresh pilot seat starts centered", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: v(), storage: cfg({ mouse: true }) });
+    await expect.poll(() => link.asks().at(-1)).toBe(true);   // the fixture may load the page twice, and each load asks
+    await expect.poll(() => page.evaluate(() => mouseLive())).toBe(true);
+    link.send({ t: "mm", x: "9", y: 1 }); link.send({ t: "mm" }); link.send({ t: "mm", x: 100, y: -50 });
+    await expect.poll(() => at(page, "v")).toEqual([0.2, 0.1]);
+    await page.evaluate(() => linkApply({ situation: "pilot", visible: true }));
+    expect(await at(page, "v")).toEqual([0, 0]);
+  });
+
+  test("a pilot who agreed before the mouse was read is not read until they turn it on", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ query: "?edit", profile: v(), storage: cfg() });
+    await expect.poll(() => page.evaluate(() => link.status)).toBe("connected");
+    expect(link.asks()).toEqual([]);
+    expect(await page.evaluate(() => keysNotLive())).toContain("Show Mouse While You Fly");
+    link.send({ t: "mm", x: 100, y: 0 });
+    await page.evaluate(() => { setSelection([]); showPanel(); panelMode = "settings"; renderPanel(); });
+    const row = page.locator("#panel .trow", { hasText: "Show Mouse While You Fly" });
+    if (!await row.isVisible()) await page.locator("#panel summary, #panel button", { hasText: "Ship Detection" }).first().click();
+    await row.locator(".lab").click();
+    await expect.poll(link.asks).toEqual([true]);
+    expect(await at(page, "v")).toEqual([0, 0]);
+    expect(await page.evaluate(() => keysNotLive())).toBe("");
+  });
+});

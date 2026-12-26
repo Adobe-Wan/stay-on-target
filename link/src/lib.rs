@@ -13,6 +13,7 @@
 
 pub mod bindings;
 pub mod keys;
+pub mod mouse;
 pub mod passphrase;
 pub mod seat;
 pub mod server;
@@ -98,6 +99,8 @@ pub struct Hub {
     pub watch_changed: Notify,
     /// Up / down changes of watched keys, for every connected overlay (each passes on only its own).
     pub key_states: broadcast::Sender<(String, bool)>,
+    /// Mouse movement for the overlays that show a mouse widget.
+    pub mouse: Arc<mouse::Feed>,
     next_client: AtomicU64,
     /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
     pub pasted: Mutex<Option<Passphrase>>,
@@ -119,6 +122,7 @@ impl Hub {
             watch: Mutex::new(Vec::new()),
             watch_changed: Notify::new(),
             key_states: broadcast::channel(64).0,
+            mouse: mouse::Feed::new(),
             next_client: AtomicU64::new(1),
             pasted: Mutex::new(None),
             retry: Notify::new(),

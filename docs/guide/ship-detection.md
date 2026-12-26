@@ -39,5 +39,6 @@ Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, and your seat
 - the up and down of the keys your keycap widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
+- how far the mouse moves while Star Citizen is in front, if your layout has a mouse widget. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
 Nothing goes on the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).

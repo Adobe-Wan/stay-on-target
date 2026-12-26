@@ -87,6 +87,8 @@ pub enum FromPage {
     Edit(bool),
     /// The keys the page's widgets show, as KeyboardEvent.code names. Only these are read.
     Keys(Vec<(String, u16)>),
+    /// Whether the page shows a mouse widget. The mouse's movement is read only then.
+    Mouse(bool),
     /// The page has loaded and its in-game hooks are ready.
     Ready,
     /// Whether the overlay is hidden by Ship Detection (and the editor closed): only button changes are sent then.
@@ -103,6 +105,7 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
     let v: Value = serde_json::from_str(msg).ok()?;
     match v.get("t")?.as_str()? {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
+        "mouse" => Some(FromPage::Mouse(v.get("on")?.as_bool()?)),
         "ready" => Some(FromPage::Ready),
         "quiet" => Some(FromPage::Quiet(v.get("on")?.as_bool()?)),
         "report" => Some(FromPage::Report(
@@ -222,6 +225,8 @@ mod tests {
     fn page_messages() {
         assert_eq!(parse_page(r#"{"t":"edit","on":true}"#), Some(FromPage::Edit(true)));
         assert_eq!(parse_page(r#"{"t":"ready"}"#), Some(FromPage::Ready));
+        assert_eq!(parse_page(r#"{"t":"mouse","on":true}"#), Some(FromPage::Mouse(true)));
+        assert_eq!(parse_page(r#"{"t":"mouse"}"#), None);
         assert_eq!(parse_page(r#"{"t":"quiet","on":true}"#), Some(FromPage::Quiet(true)));
         assert_eq!(
             parse_page(r#"{"t":"keys","codes":["KeyW","KeyW","Space","MouseLeft","Nope",3]}"#),

@@ -40,7 +40,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 ## Good to know
 
-- **Mouse movement** doesn't show In-Game yet. Mouse buttons and keys do.
+- **Mouse movement** shows only while Star Citizen is in front. [Match it to your mouse mode](keys-and-mouse.md#mouse-movement).
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
 - **Recordings.** The overlay is its own window over the game. Tools that record only the game, such as NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md).
 - **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.

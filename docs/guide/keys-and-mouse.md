@@ -24,7 +24,28 @@ In OBS's Interact window, a Shift, Ctrl or Alt key always binds as the left one.
 
 ## Mouse movement
 
-The mouse **Pitch / Yaw** widget shows which way and how fast the mouse moves, and eases back to center. In OBS it moves only while the Interact window is in front. In-Game doesn't show mouse movement yet. **Use a Device Instead**, in its **Input** tab, turns it into a stick widget.
+Press **+ Add** and choose **Mouse** for a **Pitch / Yaw** widget that follows your mouse. The keyboard and mouse setup adds one for you.
+
+Lifting the mouse to reach further is fine. A lifted mouse sends no movement, to the game or to the overlay. What the dot does in between is up to **Mouse Mode**, in the widget's **Input** tab. Pick the mode you use in Star Citizen:
+
+- **VJoy**, the game's default: the dot stays where you push it until you move it back.
+- **Relative**: the dot shows how fast the mouse moves, and returns to center when it stops. Mouse widgets made before this choice existed use it.
+
+Two settings help the dot match the game's own cursor:
+
+- **Mouse Travel** is how much mouse movement takes the dot from center to edge. Push the mouse to the edge in the game, and change this until both get there together.
+- **Recenter Key** puts the dot back in the middle, and keeps it there while held.
+
+The game doesn't share where its cursor is, so the dot is worked out from your mouse. It can drift, for example after a menu or free look. It starts from the middle again when you leave the editor, and when you take a pilot seat with Ship Detection on.
+
+**While you fly:**
+
+- **In-Game** follows the mouse by itself.
+- **In OBS**, run [Stay On Target Link](ship-detection.md) with Ship Detection on, and turn on **Show Mouse While You Fly** in **Settings › Ship Detection**. Your Browser source must have **Local file** ticked. Without Link, the dot moves only in OBS's Interact window.
+
+Both read only how far the mouse moves, and only while Star Citizen is in front. So the dot stays still on your desktop. Neither is confirmed on real hardware yet.
+
+**Use a Device Instead** turns it into a stick widget.
 
 ## Editor shortcuts
 
