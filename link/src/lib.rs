@@ -1,7 +1,7 @@
 //! Stay On Target Link: tells the Stay On Target overlay which Star Citizen ship and seat the pilot is in.
 //!
 //! - Reads the game's own telemetry (`TelemetryStream` only; it never triggers a game action) on 127.0.0.1:2942.
-//! - Keeps only the ship and the seat ([`seat::Seat`]) and serves them on a WebSocket on this PC only
+//! - Keeps only the ship, the seat and whether the ship is landed ([`seat::Seat`]) and serves them on a WebSocket on this PC only
 //!   (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
 //! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
 //!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.

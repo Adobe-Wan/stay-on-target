@@ -55,14 +55,14 @@ test.describe("ship detection from telemetry", () => {
     await page.click("#panel .sec-t:has-text('Ship Detection')");
     await page.click('#sec-s-link [data-v="telemetry"]');
     await expect(page.locator("#confirm")).toHaveClass(/open/);
-    await expect(page.locator("#confirm-body")).toContainText("only the ship's name and your seat");
+    await expect(page.locator("#confirm-body")).toContainText("only the ship's name, your seat and whether the ship is landed");
     await expect(page.locator("#confirm-body")).toContainText("GitHub Issues");
     await page.click("#confirm [data-confirm=no]");
     expect(await page.evaluate(() => linkCfg.on)).toBe(false);
     expect(link.opened).toBe(0);
     await page.click('#sec-s-link [data-v="telemetry"]');
     await page.click("#confirm [data-confirm=yes]");
-    await expect.poll(() => link.sent.map(m => m.t)).toEqual(["hello", "keys"]);
+    await expect.poll(() => link.sent.map(m => m.t)).toEqual(["hello", "keys", "watch", "mouse"]);   // the mouse, and the keys that take it off the ship: this layout has a Pitch / Yaw
     expect(link.sent[1].keys).toEqual({ show: "Insert", load: "", pause: "" });
     await expect(page.locator("#link-chip")).toHaveText("Connected");
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem("joi.shipDetect")))).toMatchObject({ on: true, agreed: true, mode: "auto" });
@@ -324,6 +324,6 @@ test.describe("ship detection from telemetry", () => {
   test("tampered settings fall back to safe defaults", async ({ app, page }) => {
     await app.open({ storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: false, mode: "<b>", custom: { foot: "explode" }, binds: { show: { key: "javascript:" }, load: { pad: 5 } } }) } });
     expect(await page.evaluate(() => linkCfg)).toEqual({ on: false, agreed: false, mode: "auto",
-      custom: { pilot: "switch", nolayout: "keep", foot: "hide", menu: "hide", crew: "hide", ground: "show" }, binds: { show: null, load: null, pause: null }, keys: true });
+      custom: { pilot: "switch", nolayout: "keep", foot: "hide", menu: "hide", crew: "hide", ground: "show" }, binds: { show: null, load: null, pause: null }, keys: true, mouse: false });
   });
 });

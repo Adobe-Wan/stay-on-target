@@ -17,7 +17,8 @@ This project is unofficial and independent. It is neither endorsed nor supported
 Cloud Imperium Games. Free, with no ads, accounts or paid features.
 
 What it shares
-- Only the ship's name, its maker and type, and your seat (pilot, gunner, crew, on foot, in a menu).
+- Only the ship's name, its maker and type, your seat (pilot, gunner, crew, on foot, in a menu) and
+  whether the ship is landed.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick or pedal flies
   pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
@@ -59,7 +60,7 @@ keys, and doesn't take any from the game or other apps.
 
 Resource use
 It has no window and draws nothing, so it can't affect G-Sync or the game's frame pacing. It reads the game only while
-an overlay is connected, and tells the overlay only when your ship or seat changes. Check it on your PC with
+an overlay is connected, and tells the overlay only when your ship or seat changes, or it lands or takes off. Check it on your PC with
 Check-Performance.ps1 (right-click > Run with PowerShell) while flying.
 
 Support and privacy questions

@@ -184,7 +184,7 @@ test.describe("OBS, through Link", () => {
     const link = await helper(page);
     await app.open({ profile: v(), storage: cfg({ mouse: true }) });
     await expect.poll(() => page.evaluate(() => mouseLive())).toBe(true);
-    const seat = (state, role = "", cls = "") => link.send({ t: "seat", state, role, cls, name: cls, maker: "Aegis Dynamics", vtype: cls ? "spaceship" : "" });
+    const seat = (state, role = "", cls = "", landed) => link.send({ t: "seat", landed, state, role, cls, name: cls, maker: "Aegis Dynamics", vtype: cls ? "spaceship" : "" });
     const go = async (x, want) => { link.send({ t: "mm", x, y: 0 }); await page.waitForTimeout(150); expect(await at(page, "v")).toEqual([want, 0]); };
     seat("seated", "pilot", "AEGS_Gladius"); await go(250, 0.5);
     seat("foot"); await go(250, 0);   // looking around on foot
@@ -192,6 +192,15 @@ test.describe("OBS, through Link", () => {
     seat("seated", "pilot", "AEGS_Gladius"); await go(100, 0.2);
     await page.evaluate(() => linkSeat(null, true)); seat("seated", "pilot", "AEGS_Gladius"); await go(50, 0.3);
     seat("seated", "pilot", "AEGS_Sabre"); await go(50, 0.1);
+    // Landed (AdobeWan: "not have it affect it unless it's 'in air'"): the mouse waits, takeoff starts from the middle, and neither picks a layout.
+    await page.evaluate(() => { window.__applied = 0; linkApply = () => { __applied++; }; });
+    await expect.poll(() => page.evaluate(() => __applied)).toBe(1);   // the Sabre's, once it settled
+    seat("seated", "pilot", "AEGS_Sabre", true); await go(250, 0);
+    seat("seated", "pilot", "AEGS_Sabre", false); await go(100, 0.2);
+    await page.waitForTimeout(1300); expect(await page.evaluate(() => __applied)).toBe(1);
+    await page.evaluate(() => { mouse.relative = true; });   // the pause menu keeps the dot and the mode: the pilot never left the seat
+    seat("menu"); await go(250, 0.2); seat("seated", "pilot", "AEGS_Sabre", false); await page.waitForTimeout(100);
+    expect([await at(page, "v"), await page.evaluate(() => mouse.relative)]).toEqual([[0.2, 0], true]);
   });
 
   test("a pilot who agreed before the mouse was read is not read until they turn it on", async ({ app, page }) => {

@@ -1,7 +1,7 @@
-//! What the overlay is told: the ship and the seat, and nothing else.
+//! What the overlay is told: the ship, the seat and whether the ship is landed, and nothing else.
 //!
 //! A telemetry frame carries much more (the pilot's handle, credits, location, contracts, vitals). Those are dropped
-//! here, before anything else sees the frame: only the six fields below ever leave this module.
+//! here, before anything else sees the frame: only the fields below ever leave this module.
 
 use sc_telemetry_proto::v1::{
     ActorCrewRole, ActorLocomotionState, GameState, TelemetryStreamResponse, VehicleType,
@@ -23,6 +23,8 @@ pub struct Seat {
     pub maker: String,
     /// "spaceship", "ground", "gravlev", "boat" or "".
     pub vtype: &'static str,
+    /// Resting on a surface, as the game says it. The mouse flies nothing then. False when the game doesn't say.
+    pub landed: bool,
 }
 
 const MAX_TEXT: usize = 80;
@@ -70,6 +72,7 @@ impl Seat {
                 VehicleType::Boat => "boat",
                 VehicleType::Unspecified => "",
             };
+            seat.landed = v.flight.as_ref().and_then(|f| f.state.as_ref()).is_some_and(|s| s.is_landed);
         }
         seat
     }
@@ -77,7 +80,7 @@ impl Seat {
     /// The message the overlay reads (protocol version 1).
     pub fn message(&self) -> Value {
         json!({ "t": "seat", "state": self.state, "role": self.role, "cls": self.cls, "name": self.name,
-                "maker": self.maker, "vtype": self.vtype })
+                "maker": self.maker, "vtype": self.vtype, "landed": self.landed })
     }
 
     /// The seat sent when the game has gone quiet for a while (a game on the main menu may send no frames).
@@ -89,7 +92,7 @@ impl Seat {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_telemetry_proto::v1::{ActorFrame, ActorState, GameFrame, VehicleFrame, VehicleState};
+    use sc_telemetry_proto::v1::{ActorFrame, ActorState, GameFrame, VehicleFlight, VehicleFlightState, VehicleFrame, VehicleState};
 
     fn frame(loco: ActorLocomotionState, role: ActorCrewRole, vehicle: Option<(&str, &str)>) -> TelemetryStreamResponse {
         let mut state = ActorState { player_name: "SomePilot".into(), uec_balance: 123_456, ..ActorState::default() };
@@ -112,7 +115,7 @@ mod tests {
     #[test]
     fn a_pilot_in_a_ship_is_seated_with_the_ship() {
         let s = Seat::from_frame(&frame(ActorLocomotionState::Seated, ActorCrewRole::Pilot, Some(("AEGS_Gladius", "Aegis Gladius"))));
-        assert_eq!(s, Seat { state: "seated", role: "pilot", cls: "AEGS_Gladius".into(), name: "Aegis Gladius".into(), maker: "Aegis Dynamics".into(), vtype: "spaceship" });
+        assert_eq!(s, Seat { state: "seated", role: "pilot", cls: "AEGS_Gladius".into(), name: "Aegis Gladius".into(), maker: "Aegis Dynamics".into(), vtype: "spaceship", landed: false });
     }
 
     #[test]
@@ -120,7 +123,18 @@ mod tests {
         let m = Seat::from_frame(&frame(ActorLocomotionState::Seated, ActorCrewRole::Pilot, Some(("AEGS_Gladius", "Aegis Gladius")))).message().to_string();
         assert!(!m.contains("SomePilot") && !m.contains("123456"), "{m}");
         let keys: Vec<String> = Seat::default().message().as_object().unwrap().keys().cloned().collect();
-        assert_eq!(keys, ["cls", "maker", "name", "role", "state", "t", "vtype"]);
+        assert_eq!(keys, ["cls", "landed", "maker", "name", "role", "state", "t", "vtype"]);
+    }
+
+    #[test]
+    fn landed_is_told_apart_from_flying() {
+        let mut f = frame(ActorLocomotionState::Seated, ActorCrewRole::Pilot, Some(("AEGS_Gladius", "Aegis Gladius")));
+        let mut at = |is_landed| {
+            let state = VehicleFlightState { is_landed, ..VehicleFlightState::default() };
+            f.vehicle.as_mut().unwrap().state.as_mut().unwrap().flight = Some(VehicleFlight { state: Some(state), ..VehicleFlight::default() });
+            Seat::from_frame(&f).landed
+        };
+        assert_eq!([at(true), at(false)], [true, false]);
     }
 
     #[test]

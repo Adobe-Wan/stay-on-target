@@ -44,7 +44,7 @@ Two settings help the dot match the game's own cursor:
 The game doesn't share where its cursor is, so the dot is worked out from your mouse. It can still drift, for example after a menu. These keep it close:
 
 - While you hold **Interact** (F) or free look (Z), the dot waits. If you use your Star Citizen bindings, it knows your own keys for them. A combination such as Alt+F, or a stick button, is not followed yet.
-- With [Ship Detection](ship-detection.md) on, it starts from the middle when you take the pilot seat, and stays there on foot and in gunner seats.
+- With [Ship Detection](ship-detection.md) on, the mouse moves the dot only while you fly. It stays in the middle while the ship is landed, on foot and in gunner seats, and starts from there at takeoff. Your stick always shows, landed or not.
 - It starts from the middle when you leave the editor.
 
 **While you fly:**

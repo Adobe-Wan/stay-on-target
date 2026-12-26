@@ -37,7 +37,7 @@ While you are in the editor, nothing switches or hides. It offers the ship's lay
 
 Only between the game and the overlay, on your PC:
 
-- the ship's name, maker and type, and your seat
+- the ship's name, maker and type, your seat, and whether the ship is landed
 - the up and down of the keys your keycap widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

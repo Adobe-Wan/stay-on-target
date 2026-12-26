@@ -86,7 +86,7 @@ test("Let Telemetry Pick: what is read is said beside its button, and nothing co
   await toShip(page);
   const says = page.locator("#ships-follow-reads");
   await expect(says).toBeVisible();
-  for (const t of ["only the ship's name and your seat", "only the keys your key widgets show", "Nothing leaves your PC", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
+  for (const t of ["only the ship's name, your seat and whether the ship is landed", "only the keys your key widgets show", "Nothing leaves your PC", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
   await expect(page.locator("#ships [data-setup=follow]")).toHaveAttribute("aria-describedby", /ships-follow-reads/);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => linkOn())).toBe(false);

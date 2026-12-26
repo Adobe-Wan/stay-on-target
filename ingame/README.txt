@@ -64,7 +64,7 @@ What it reads
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
-- Ship and seat: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
+- Ship, seat and whether the ship is landed: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
 
 Checks you can run
 (In the docs folder.)
