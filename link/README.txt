@@ -40,7 +40,7 @@ Set up (once)
    Local Services Access there, Local Only). If those options aren't there, RSI's StarDeck read-me describes the
    other way: the line  server.game.telemetry.enabled = 1  in user.cfg in the game's LIVE folder.
 2. Open StayOnTarget-Link.exe, beside StayOnTarget.html. The first time, it asks whether to start with Windows; nothing is
-   set without your Yes. Windows may warn that it's from an unknown publisher (it isn't code-signed yet): More info > Run anyway. It has no window: its icon sits in the tray by the clock (click ^ if hidden).
+   set unless you press Start With Windows. Windows may warn that it's from an unknown publisher (it isn't code-signed yet): More info > Run anyway. It has no window: its icon sits in the tray by the clock (click ^ if hidden).
 3. In Stay On Target (Edit Mode): Settings > Star Citizen > Ship Detection > Pick Layouts: With Telemetry.
    The toolbar chip shows what it sees.
 

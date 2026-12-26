@@ -17,7 +17,7 @@ Sticks and pedals work without it. **In-Game has it built in.**
 ## Turn it on
 
 1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes**. If you see *Local Services Access* there, choose **Local Only**.
-2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Yes** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
+2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Start With Windows** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
 3. **In Stay On Target:** on setup's Pick Your Ship screen, **Let Telemetry Pick My Ship** is already picked: press **Next**. Later, use **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
 4. **Take a pilot seat.** The layout loads.
 

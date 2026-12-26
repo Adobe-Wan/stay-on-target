@@ -2526,6 +2526,7 @@ dependencies = [
 name = "stay-on-target-link"
 version = "3.0.0"
 dependencies = [
+ "embed-resource",
  "futures-util",
  "quick-xml",
  "sc-telemetry-client",
