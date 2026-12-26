@@ -5,7 +5,7 @@
 const { test, expect } = require("./fixtures/app");
 
 const LINK = /^ws:\/\/localhost:2943\/?$/;
-const stick = (id, x, more) => ({ id, type: "stick", label: id, axisNames: "flight", mouse: true, axes: { x: 0, y: 1 }, x, y: 300, ...more });
+const stick = (id, x, more) => ({ id, type: "stick", label: id, axisNames: "flight", mouse: true, mouseTravel: 500, axes: { x: 0, y: 1 }, x, y: 300, ...more });
 const layout = (...widgets) => ({ ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets });
 const at = (page, id) => page.evaluate(id => mouseOf(profile.widgets.find(w => w.id === id)).axes.map(v => +v.toFixed(3)), id);
 const move = (page, x, y) => page.evaluate(([x, y]) => mouseMoved(x, y), [x, y]);
@@ -33,6 +33,15 @@ test("a mouse widget from an older profile keeps returning to center, beside a V
   await expect.poll(() => at(page, "old")).toEqual([0, 0]);
   expect(await at(page, "v")).toEqual([0.5, 0]);
   expect(await page.evaluate(() => profile.widgets[0].mouseMode)).toBeUndefined();
+});
+
+// 900: measured against the game's own arrow in AdobeWan's clip, 2026-12-26. Relative's speed stays as it was in saved layouts.
+test("without a Mouse Travel of its own, VJoy takes 900 from center to edge and Relative keeps its speed", async ({ app, page }) => {
+  await app.open({ profile: layout(stick("v", 300, { mouseMode: "vjoy", mouseTravel: undefined }), stick("a", 600, { mouseMode: "auto", mouseTravel: undefined })) });
+  await move(page, 450, -225);
+  await expect.poll(() => at(page, "v")).toEqual([0.5, 0.25]);
+  expect(await at(page, "a")).toEqual([0.5, 0.25]);
+  expect(await page.evaluate(() => [true, false].map(holds => mouseTravelOf({}, holds)))).toEqual([900, 500]);
 });
 
 test("+ Add, Mouse: places an Auto Pitch / Yaw widget with nothing to bind; mode, travel and Recenter Key survive a reload", async ({ app, page }) => {
@@ -107,7 +116,7 @@ test("Auto: VJoy until the game's Cycle Mouse Mode key is tapped, a long hold on
 
 // AdobeWan, 2026-12-26: "just have the 'pitch/yaw' be the box, and the input changes based on what the user is actively changing".
 test.describe("one Pitch / Yaw box for the stick and the mouse", () => {
-  const box = more => ({ id: "s", type: "stick", label: "Pitch / Yaw", axisNames: "flight", match: "231d:0200", nth: 0, slot: 0, axes: { x: 3, y: 4 }, inv: { y: true }, x: 300, y: 300, ...more });
+  const box = more => ({ id: "s", type: "stick", label: "Pitch / Yaw", axisNames: "flight", match: "231d:0200", nth: 0, slot: 0, axes: { x: 3, y: 4 }, inv: { y: true }, mouseTravel: 500, x: 300, y: 300, ...more });
   const shown = page => page.evaluate(() => { const w = profile.widgets[0], pad = padOf(w, runtime[w.id]); return ["x", "y"].map(k => +readAxis(pad, w, k).toFixed(2) || 0); });
   const push = (page, x, y = 0) => page.evaluate(([x, y]) => sotInGame.mouse(x, y), [x, y]);
   const fly = (page, x, y = 0) => page.evaluate(([x, y]) => __fakeGP.set(0, { axes: { 3: x, 4: y } }), [x, y]);
@@ -148,6 +157,16 @@ test.describe("one Pitch / Yaw box for the stick and the mouse", () => {
     expect(await page.evaluate(() => [profile.widgets.length, profile.widgets[0].mouseToo, [...selected], __said.filter(m => m.t === "mouse").at(-1).on])).toEqual([1, undefined, ["s"], true]);
     await page.evaluate(() => { setEditing(false); gameMessage(JSON.stringify({ t: "hello", v: 1, binds: true })); gameMessage(JSON.stringify({ t: "binds", s: "ok", jobs: {}, mouse: { interact: "KeyF", look: "KeyZ", mode: null, fly: false } })); });
     await stays("no mouse on pitch or yaw in the game");
+  });
+
+  test("landed, the box stays on the stick; in the air the mouse starts from where the game's cursor was left", async ({ app, page }) => {
+    await open(app, page);
+    await page.evaluate(() => { link.seat = { state: "seated", role: "pilot", cls: "AEGS_Sabre", name: "Sabre", maker: "", vtype: "spaceship" }; mouseSeat(link.seat); mouseLanded(true); });
+    await fly(page, 0.05); await push(page, 200); await page.waitForTimeout(100);
+    expect(await shown(page)).toEqual([0.05, 0]);
+    await page.evaluate(() => mouseLanded(false)); await page.waitForTimeout(100);
+    expect(await shown(page), "takeoff alone doesn't hand it to the mouse").toEqual([0.05, 0]);
+    await push(page, 100); await expect.poll(() => shown(page)).toEqual([0.6, 0]);
   });
 
   test("a layout with a box for the mouse alone keeps the two apart", async ({ app, page }) => {
@@ -192,15 +211,18 @@ test.describe("OBS, through Link", () => {
     seat("seated", "pilot", "AEGS_Gladius"); await go(100, 0.2);
     await page.evaluate(() => linkSeat(null, true)); seat("seated", "pilot", "AEGS_Gladius"); await go(50, 0.3);
     seat("seated", "pilot", "AEGS_Sabre"); await go(50, 0.1);
-    // Landed (AdobeWan: "not have it affect it unless it's 'in air'"): the mouse waits, takeoff starts from the middle, and neither picks a layout.
+    // Landed (AdobeWan: "not have it affect it unless it's 'in air'"): the dot rests in the middle. The game's cursor doesn't
+    // (AdobeWan's clip, 2026-12-26), so takeoff shows it where the mouse left it. Neither picks a layout.
     await page.evaluate(() => { window.__applied = 0; linkApply = () => { __applied++; }; });
     await expect.poll(() => page.evaluate(() => __applied)).toBe(1);   // the Sabre's, once it settled
     seat("seated", "pilot", "AEGS_Sabre", true); await go(250, 0);
-    seat("seated", "pilot", "AEGS_Sabre", false); await go(100, 0.2);
+    seat("seated", "pilot", "AEGS_Sabre", false); await expect.poll(() => at(page, "v")).toEqual([0.6, 0]); await go(100, 0.8);
+    seat("seated", "pilot", "AEGS_Sabre", true); await go(1000, 0); await go(-250, 0);   // stopped at the edge there too
+    seat("seated", "pilot", "AEGS_Sabre", false); await go(-50, 0.4);
     await page.waitForTimeout(1300); expect(await page.evaluate(() => __applied)).toBe(1);
     await page.evaluate(() => { mouse.relative = true; });   // the pause menu keeps the dot and the mode: the pilot never left the seat
-    seat("menu"); await go(250, 0.2); seat("seated", "pilot", "AEGS_Sabre", false); await page.waitForTimeout(100);
-    expect([await at(page, "v"), await page.evaluate(() => mouse.relative)]).toEqual([[0.2, 0], true]);
+    seat("menu"); await go(250, 0.4); seat("seated", "pilot", "AEGS_Sabre", false); await page.waitForTimeout(100);
+    expect([await at(page, "v"), await page.evaluate(() => mouse.relative)]).toEqual([[0.4, 0], true]);
   });
 
   test("a pilot who agreed before the mouse was read is not read until they turn it on", async ({ app, page }) => {

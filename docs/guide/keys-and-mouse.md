@@ -38,14 +38,16 @@ Lifting the mouse to reach further is fine. A lifted mouse sends no movement, to
 
 Two settings help the dot match the game's own cursor:
 
-- **Mouse Travel** is how much mouse movement takes the dot from center to edge. Push the mouse to the edge in the game, and change this until both get there together.
+- **Mouse Travel** is how much mouse movement takes the dot from center to edge. Push the mouse to the edge in the game, and change this until both get there together. It starts at 900, which matched the game's arrow on the PC it was measured on. Your mouse and the game's sensitivity settings can need another number.
 - **Recenter Key** puts the dot back in the middle, and keeps it there while held.
 
 The game doesn't share where its cursor is, so the dot is worked out from your mouse. It can still drift, for example after a menu. These keep it close:
 
 - While you hold **Interact** (F) or free look (Z), the dot waits. If you use your Star Citizen bindings, it knows your own keys for them. A combination such as Alt+F, or a stick button, is not followed yet.
-- With [Ship Detection](ship-detection.md) on, the mouse moves the dot only while you fly. It stays in the middle while the ship is landed, on foot and in gunner seats, and starts from there at takeoff. Your stick always shows, landed or not.
+- With [Ship Detection](ship-detection.md) on, the mouse moves the dot only while you fly. It stays in the middle on foot, in gunner seats and while the ship is landed. The game's cursor still moves while you're landed, so at takeoff the dot goes to where that cursor is. Your stick always shows, landed or not.
 - It starts from the middle when you leave the editor.
+
+The dot shows what your hand does, so the game's **Mouse Deadzone** isn't applied, the same as with a stick's deadzone. The game's **Pilots Range** only changes how large its indicator is on screen, so it needs no matching here.
 
 **While you fly:**
 
