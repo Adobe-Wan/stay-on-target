@@ -35,16 +35,16 @@ test("a mouse widget from an older profile keeps returning to center, beside a V
   expect(await page.evaluate(() => profile.widgets[0].mouseMode)).toBeUndefined();
 });
 
-test("+ Add, Mouse: places a VJoy Pitch / Yaw widget with nothing to bind; mode, travel and Recenter Key survive a reload", async ({ app, page }) => {
+test("+ Add, Mouse: places an Auto Pitch / Yaw widget with nothing to bind; mode, travel and Recenter Key survive a reload", async ({ app, page }) => {
   await app.open({ query: "?edit", profile: layout(stick("s", 300)) });
   await page.evaluate(() => { setSelection([]); startDeviceWizard(); });
   await page.locator("#wizard .types button", { hasText: "Mouse" }).click();
   await expect(page.locator("#wizard")).not.toHaveClass(/open/);
   const id = await page.evaluate(() => profile.widgets.at(-1).id);
-  expect(await page.evaluate(() => profile.widgets.at(-1))).toMatchObject({ type: "stick", label: "Pitch / Yaw", mouse: true, mouseMode: "vjoy" });
+  expect(await page.evaluate(() => profile.widgets.at(-1))).toMatchObject({ type: "stick", label: "Pitch / Yaw", mouse: true, mouseMode: "auto" });
   await page.evaluate(id => setSelection([id]), id);
   await page.locator("#panel [role=tab]", { hasText: "Input" }).click();
-  await expect(page.locator("#panel").getByRole("button", { name: "VJoy" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#panel").getByRole("button", { name: "Auto", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.getByRole("button", { name: "Set Recenter Key" }).click();
   await page.keyboard.press("F9");
   await expect(page.getByRole("button", { name: "Change Recenter Key" })).toBeVisible();
@@ -52,7 +52,7 @@ test("+ Add, Mouse: places a VJoy Pitch / Yaw widget with nothing to bind; mode,
   expect(await page.evaluate(() => profile.widgets.at(-1))).toMatchObject({ mouseKey: "F9", mouseTravel: 1000 });
   await app.flushSave(); await app.reload("?edit");
   const w = () => page.evaluate(() => profile.widgets.at(-1));
-  expect(await w()).toMatchObject({ mouseMode: "vjoy", mouseKey: "F9", mouseTravel: 1000 });
+  expect(await w()).toMatchObject({ mouseMode: "auto", mouseKey: "F9", mouseTravel: 1000 });
   await page.evaluate(id => setSelection([id]), id);
   await page.locator("#panel").getByRole("button", { name: "Relative" }).click();
   expect((await w()).mouseMode).toBeUndefined();
@@ -63,7 +63,7 @@ test("In-Game: the app is asked for the mouse only with a mouse widget; the Rece
   await app.open({ query: "?ingame", profile: layout(stick("v", 300, { mouseMode: "vjoy", mouseKey: "F13" })) });
   const asks = () => page.evaluate(() => __said.filter(m => m.t === "mouse").map(m => m.on));
   expect(await asks()).toEqual([true]);
-  expect(await page.evaluate(() => __said.filter(m => m.t === "keys").at(-1).codes)).toEqual(["F13"]);
+  expect(await page.evaluate(() => __said.filter(m => m.t === "keys").at(-1).codes)).toEqual(["F13", "KeyF", "KeyZ"]);
   await page.evaluate(() => sotInGame.mouse(250, 0));
   await expect.poll(() => at(page, "v")).toEqual([0.5, 0]);
   await page.evaluate(() => sotInGame.keys([["F13", true]]));
@@ -74,6 +74,35 @@ test("In-Game: the app is asked for the mouse only with a mouse widget; the Rece
   expect(await at(page, "v")).toEqual([0, 0]);
   await page.evaluate(() => { profile.widgets = []; rebuildAll(); });
   expect(await asks()).toEqual([true, false]);
+});
+
+test("holding Interact or free look keeps the dot where it is, with the pilot's own keys once they are read", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: layout(stick("v", 300, { mouseMode: "vjoy" })) });
+  const key = (c, d) => page.evaluate(([c, d]) => sotInGame.keys([[c, d]]), [c, d]);
+  const go = async (x, want) => { await page.evaluate(x => sotInGame.mouse(x, 0), x); await page.waitForTimeout(100); expect(await at(page, "v")).toEqual([want, 0]); };
+  await go(100, 0.2);
+  for (const c of ["KeyF", "KeyZ"]) { await key(c, true); await go(200, 0.2); await key(c, false); }
+  await go(100, 0.4);   // what moved meanwhile was not saved up
+  await page.evaluate(() => { gameMessage(JSON.stringify({ t: "hello", v: 1, binds: true })); gameMessage(JSON.stringify({ t: "binds", s: "ok", jobs: {}, mouse: { interact: "KeyG", look: null, mode: "Period" } })); });
+  expect(await page.evaluate(() => __said.filter(m => m.t === "keys").at(-1).codes)).toEqual(["KeyG", "Period"]);
+  await key("KeyG", true); await go(100, 0.4); await key("KeyG", false);
+});
+
+test("Auto: VJoy until the game's Cycle Mouse Mode key is tapped, a long hold only borrows the other mode, a new seat is VJoy again", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: layout(stick("v", 300, { mouseMode: "auto" })) });
+  await page.evaluate(() => { gb.mouse = { interact: "KeyF", look: "KeyZ", mode: "Period" }; });
+  const key = d => page.evaluate(d => sotInGame.keys([["Period", d]]), d), rel = () => page.evaluate(() => mouse.relative);
+  await page.evaluate(() => sotInGame.mouse(250, 0));
+  await expect.poll(() => at(page, "v")).toEqual([0.5, 0]);
+  await key(true); await expect.poll(rel).toBe(true); await page.evaluate(() => { mouse.modeAt = performance.now(); }); await key(false);
+  await page.waitForTimeout(100); expect(await rel()).toBe(true);
+  await page.evaluate(() => sotInGame.mouse(250, 0));
+  await expect.poll(() => at(page, "v")).toEqual([0, 0]);   // returned to center
+  await key(true); await expect.poll(rel).toBe(false); await page.waitForTimeout(350); await key(false); await expect.poll(rel).toBe(true);
+  await page.evaluate(() => mouseSeat({ state: "seated", role: "pilot", cls: "AEGS_Gladius", name: "Gladius", maker: "", vtype: "spaceship" }));
+  expect(await rel()).toBe(false);
 });
 
 test.describe("OBS, through Link", () => {
@@ -89,15 +118,27 @@ test.describe("OBS, through Link", () => {
   const cfg = more => ({ "joi.shipDetect": JSON.stringify({ on: true, agreed: true, ...more }) });
   const v = () => layout(stick("v", 300, { mouseMode: "vjoy" }));
 
-  test("Link's movement moves the dot, bad messages don't, and a fresh pilot seat starts centered", async ({ app, page }) => {
+  test("Link's movement moves the dot, bad messages don't", async ({ app, page }) => {
     const link = await helper(page);
     await app.open({ profile: v(), storage: cfg({ mouse: true }) });
     await expect.poll(() => link.asks().at(-1)).toBe(true);   // the fixture may load the page twice, and each load asks
     await expect.poll(() => page.evaluate(() => mouseLive())).toBe(true);
     link.send({ t: "mm", x: "9", y: 1 }); link.send({ t: "mm" }); link.send({ t: "mm", x: 100, y: -50 });
     await expect.poll(() => at(page, "v")).toEqual([0.2, 0.1]);
-    await page.evaluate(() => linkApply({ situation: "pilot", visible: true }));
-    expect(await at(page, "v")).toEqual([0, 0]);
+  });
+
+  test("with telemetry: a pilot seat starts centered, walking and gunner seats don't move the dot, a gap in the telemetry keeps it", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: v(), storage: cfg({ mouse: true }) });
+    await expect.poll(() => page.evaluate(() => mouseLive())).toBe(true);
+    const seat = (state, role = "", cls = "") => link.send({ t: "seat", state, role, cls, name: cls, maker: "Aegis Dynamics", vtype: cls ? "spaceship" : "" });
+    const go = async (x, want) => { link.send({ t: "mm", x, y: 0 }); await page.waitForTimeout(150); expect(await at(page, "v")).toEqual([want, 0]); };
+    seat("seated", "pilot", "AEGS_Gladius"); await go(250, 0.5);
+    seat("foot"); await go(250, 0);   // looking around on foot
+    seat("seated", "gunner", "AEGS_Gladius"); await go(250, 0);
+    seat("seated", "pilot", "AEGS_Gladius"); await go(100, 0.2);
+    await page.evaluate(() => linkSeat(null, true)); seat("seated", "pilot", "AEGS_Gladius"); await go(50, 0.3);
+    seat("seated", "pilot", "AEGS_Sabre"); await go(50, 0.1);
   });
 
   test("a pilot who agreed before the mouse was read is not read until they turn it on", async ({ app, page }) => {
