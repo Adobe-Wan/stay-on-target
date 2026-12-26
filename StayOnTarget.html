@@ -2202,7 +2202,9 @@ function learnSlots() {
   if (changed) persist();
 }
 function padOf(w, rt) {
-  if (w.mouse) return mouseOf(w);
+  return w.mouse || mouse.leads.has(w.id) ? mouseOf(w) : deviceOf(w, rt);
+}
+function deviceOf(w, rt) {
   if (rt.padGen !== padsGen) {
     rt.padGen = padsGen;
     rt.padEntry = twinFor(w, padList);
@@ -2241,6 +2243,7 @@ const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor
 // A widget that can't be repaired (bad id, unknown type) is dropped.
 const WIDGET_TYPES = new Set(["stick", "throttle", "pedals", "axis", "button", "label"]);
 const AXIS_TYPES = new Set(["stick", "throttle", "pedals", "axis"]);
+const isFlight = w => w.type === "stick" && w.axisNames === "flight";   // a Pitch / Yaw box
 const isRadar = w => w.type === "stick" && w.face === "radar";
 // The stick gate's grid: cells per side on the square face (1 = no inner lines), rings inside the radar's rim.
 const GRID_DEF = 4, RINGS_DEF = 2;
@@ -2346,8 +2349,9 @@ const WIDGET_CHECK = {
   face: v => oneOf(v, ["square", "radar", "ticks"]), dot: numRange(2, 12),   // ticks: the Minimalist marks; dot: a small live mark (radius, px)
   grid: intRange(1, 8), rings: intRange(0, 4), outline: optBool, cross: optBool, areaBg: optHex, areaAlpha: numRange(0, 100),
   key: v => typeof v === "string" && KEY_CODE_RE.test(v) ? v : undefined, shape: v => oneOf(v, Object.keys(SHAPES)), mouse: optBool,
-  mouseMode: v => oneOf(v, ["auto", "vjoy"]), mouseTravel: intRange(100, 3000),   // a mouse widget's own (mouseTick). No mode: Relative, as every mouse widget was through 3.0.0
+  mouseMode: v => oneOf(v, ["auto", "vjoy", "relative"]), mouseTravel: intRange(100, 3000),   // how the mouse moves a Pitch / Yaw (mouseTick). No mode: mouseModeOf
   mouseKey: v => typeof v === "string" && KEY_CODE_RE.test(v) ? v : undefined,
+  mouseToo: v => v === false ? false : undefined,   // off: this stick's Pitch / Yaw never follows the mouse
   pad: numRange(0, 100), radius: numRange(0, 100), depth: numRange(0, 100),
   dims: v => pickFields(v, { box: numRange(1, 1000), bw: numRange(1, 1000), bh: numRange(1, 1000), rw: numRange(1, 1000), rh: numRange(1, 1000), cd: numRange(1, 1000) }),
   showTitle: optBool, showValues: optBool, showAxisLabels: optBool, axisNames: v => oneOf(v, ["xy", "flight", "strafe", "strafefb", "yaw", "roll", "strafe-lr", "fwd", "rudder"]),
@@ -2370,7 +2374,7 @@ const ZONES_MAX = 24, ZONE_CHECK = { x: numRange(0, 1), y: numRange(0, 1), w: nu
 const zoneList = v => { if (!Array.isArray(v)) return undefined;
   const out = v.slice(0, ZONES_MAX).map(z => pickFields(z, ZONE_CHECK)).filter(z => Object.keys(z).length === 4);
   return out.length ? out : undefined; };
-const MOUSE_FIELDS = ["mouseMode", "mouseTravel", "mouseKey"];
+const MOUSE_FIELDS = ["mouseMode", "mouseTravel", "mouseKey", "mouseToo"];
 const SETTINGS_CHECK = {
   scaleMode: v => oneOf(v, ["auto", "manual"]) ?? DEF.scaleMode, scale: v => inRange(v, 0.3, 4) ?? DEF.scale,
   uiScale: v => v === "auto" ? v : oneOf(+v, [1, 1.25, 1.5, 2, 2.5]) ?? DEF.uiScale,
@@ -2395,7 +2399,8 @@ function normalizeWidget(src) {
   if (w.type === "button") w.button ??= 0; else { delete w.key; delete w.shape; }
   if (w.type !== "button" || w.hat == null || w.key) { delete w.hat; delete w.hatDir; } else w.hatDir ??= 0;
   if (w.key) { delete w.match; delete w.nth; delete w.slot; }   // a keyboard key, not a device input
-  if (w.mouse && w.type === "stick") { delete w.match; delete w.nth; delete w.slot; w.axes = { x: 0, y: 1 }; } else for (const k of ["mouse", ...MOUSE_FIELDS]) delete w[k];
+  if (w.mouse && w.type === "stick") { delete w.match; delete w.nth; delete w.slot; w.axes = { x: 0, y: 1 }; } else delete w.mouse;
+  if (!w.mouse && !isFlight(w)) for (const k of MOUSE_FIELDS) delete w[k];
   if (w.orient === "c" && !(isBar(w) || w.type === "pedals")) delete w.orient;
   return w;
 }
@@ -3064,7 +3069,7 @@ const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "center", "game"];  
 // under "a", so a throttle's binding moved onto a ship layout's THR bar (an axis) is renamed, and back.
 function copyBinding(src, w) {
   for (const k of BIND_FIELDS) if (src[k] !== undefined) w[k] = JSON.parse(JSON.stringify(src[k])); else delete w[k];
-  for (const k of ["mouse", ...MOUSE_FIELDS]) if (src.mouse && src[k] !== undefined) w[k] = src[k]; else delete w[k];   // the mouse is that widget's input
+  for (const k of ["mouse", ...MOUSE_FIELDS]) if (src[k] !== undefined) w[k] = src[k]; else delete w[k];   // the mouse is that widget's input, or its second one
   if (src.type !== w.type) {   // pedals keep theirs under "r"; a ship layout's bar takes that one axis
     const key = o => ({ throttle: "t", pedals: "r", axis: "a" })[o.type], a = key(src), b = key(w); if (!a || !b) return;
     for (const f of ["axes", "inv", "center"]) if (isObj(w[f])) { if (a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; } if (a === "r") { delete w[f].bl; delete w[f].br; } }
@@ -5269,6 +5274,7 @@ function buttonOn(w, pad) {
 // An axis that rests off the middle (see CENTER_MAP) reads 0% at rest and still reaches -100% and +100% at its ends.
 function centered(v, c) { if (!c) return v; return v >= c ? (v - c) / (1 - c) : (v - c) / (1 + c); }
 function readAxis(pad, w, key) {
+  if (pad && pad.mouse && !w.mouse) return pad.axes[key === "x" ? 0 : 1];   // the mouse leads: the stick's axes, Invert and center aren't the mouse's
   const i = w.axes && w.axes[key], x = pad == null || i == null ? undefined : axisValue(pad, i);
   if (x == null) return 0;
   const v = clamp(centered(clamp(x, -1, 1), w.center && w.center[key]), -1, 1);
@@ -6204,8 +6210,8 @@ function rebuildAll() {
   renderPanel();
   updateOffscreenNote();
   hasInputs = profile.widgets.some(w => w.type !== "label");
-  hasMouse = profile.widgets.some(w => w.mouse);
-  if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); }
+  mouseWidgets();
+  if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); }   // as mouseAsk
   queueCrisp(); wake(true); queueFab();
 }
 // ---------- moving a layout between screen shapes ----------
@@ -6683,7 +6689,7 @@ function inputChanged(w, rt, pad) {
     if (s[1] !== v) { s[1] = v; c = true; }
     return c;
   }
-  const ax = rt.axIdx;
+  const ax = pad.mouse ? MOUSE_AXES : rt.axIdx;
   for (let k = 0; k < ax.length; k++) {
     const v = clamp(axisValue(pad, ax[k]) ?? 0, -1, 1), last = s[k + 1];
     if (v !== last && (!(Math.abs(v - last) < AXIS_NOISE) || v === 0 || Math.abs(v) === 1)) { s[k + 1] = v; c = true; }
@@ -6769,15 +6775,53 @@ window.addEventListener("blur", () => { if (keysDown.size) { keysDown.clear(); w
 // Mouse Travel is the movement from center to edge; in Relative, three times that in a second is full travel.
 // Movement comes from the page's own pointer events (the editor, OBS's Interact window) or, while the game has the mouse,
 // from Stay On Target Link or In-Game (mouseMoved).
+//
+// One Pitch / Yaw box for both (AdobeWan, 2026-12-26: "just have the 'pitch/yaw' be the box, and the input changes based on
+// what the user is actively changing"). The game binds the mouse to pitch and yaw beside the stick until the pilot clears
+// it, so a Pitch / Yaw on a stick shows whichever is in use: the mouse leads once it moves on purpose (MOUSE_TAKE within
+// MOUSE_TAKE_MS, so a bumped desk doesn't count) while the stick rests, and the stick has it back as soon as it moves
+// (STICK_TAKE). Only the mouse in the game leads, never the editor's or the Interact window's. A layout with a box for the mouse
+// alone keeps the two apart.
 const MOUSE_BTNS = [[1, "MouseLeft"], [2, "MouseRight"], [4, "MouseMiddle"]], MOUSE_TRAVEL = 500, MOUSE_EASE = 0.35;
+const MOUSE_AXES = [0, 1], MOUSE_TAKE = 60, MOUSE_TAKE_MS = 250, STICK_REST = 0.1, STICK_TAKE = 0.08;
 const MOUSE_TAP = 250;   // ms. The game's smart_toggle: a tap switches, a longer hold switches back when let go
 // at: each mouse widget's dot, by widget id, shaped like a gamepad. seat: the ship flown, as telemetry last said it.
 // relative: what Auto takes the game's mode for. modeAt: when the Cycle Mouse Mode key went down, 0 while it is up.
-const mouse = { at: new Map(), dx: 0, dy: 0, seat: "", relative: false, modeAt: 0 };
+// leads: the sticks' boxes the mouse has now, by widget id, with where the stick was then. push: the move that may take them.
+const mouse = { at: new Map(), dx: 0, dy: 0, seat: "", relative: false, modeAt: 0, leads: new Map(), push: { x: 0, y: 0, d: 0, t: 0 } };
 const mouseGameKeys = () => gb.mouse || { interact: "KeyF", look: "KeyZ", mode: "" };   // the game's defaults, until its controls file is read
-const mouseHolds = w => w.mouseMode === "vjoy" || (w.mouseMode === "auto" && !mouse.relative);
+const mouseModeOf = w => w.mouseMode || (w.mouse ? "relative" : "auto");   // a mouse widget with no mode is from 3.0.0 or before: Relative, as they all were
+const mouseHolds = w => { const m = mouseModeOf(w); return m === "vjoy" || (m === "auto" && !mouse.relative); };
+const mouseHeld = () => { const k = mouseGameKeys(); return [k.interact, k.look].some(c => c && keysDown.has(c)); };
+const mouseCanJoin = w => isFlight(w) && !w.mouse && !!w.match && !lacks(w);
+const mouseJoins = w => !ownMouse && mouseCanJoin(w) && w.mouseToo !== false && !(gb.mouse && gb.mouse.fly === false);
+const stickAt = w => { const pad = runtime[w.id] ? deviceOf(w, runtime[w.id]) : null; return [readAxis(pad, w, "x"), readAxis(pad, w, "y")]; };
 // Movement from the app or Link: it flies the ship only from the pilot seat, when telemetry says where the pilot is.
-function gameMouse(x, y) { if (!link.seat || flySeat(link.seat)) mouseMoved(x, y); }
+function gameMouse(x, y) {
+  if (link.seat && !flySeat(link.seat)) return;
+  if (ownMouse || !mouseTakes(x, y)) mouseMoved(x, y);
+}
+// True when this movement gives the mouse a stick's box: the whole push is passed on then, not only its end.
+function mouseTakes(x, y) {
+  if (editing || !hasMouse || !Number.isFinite(x) || !Number.isFinite(y) || mouseHeld()) return false;
+  const p = mouse.push, now = performance.now(), free = profile.widgets.filter(w => mouseJoins(w) && !mouse.leads.has(w.id)); if (!free.length) return false;
+  if (now - p.t > MOUSE_TAKE_MS) { p.x = p.y = p.d = 0; p.t = now; }
+  p.x += x; p.y += y; p.d += Math.hypot(x, y); if (p.d < MOUSE_TAKE) return false;
+  const rest = free.map(w => [w, stickAt(w)]).filter(([, a]) => Math.hypot(...a) < STICK_REST); if (!rest.length) return false;
+  for (const [w, a] of rest) { mouseOf(w).axes.fill(0); mouse.leads.set(w.id, a); }
+  mouse.dx = mouse.dy = 0; mouseMoved(p.x, p.y); p.x = p.y = p.d = p.t = 0;
+  return true;
+}
+// The stick moved: its box shows the stick again.
+function stickTakes() {
+  let ch = false;
+  for (const [id, was] of mouse.leads) {
+    const w = profile.widgets.find(o => o.id === id), a = w && mouseJoins(w) && stickAt(w);
+    if (a && Math.hypot(a[0] - was[0], a[1] - was[1]) < STICK_TAKE) continue;
+    mouse.leads.delete(id); mouse.at.delete(id); ch = true;
+  }
+  return ch;
+}
 const flySeat = seat => ["pilot", "nolayout", "ground"].includes(linkSituation(seat));
 // Taking or leaving the pilot seat, or another ship: the game's cursor starts over. A gap in the telemetry is neither.
 function mouseSeat(seat) {
@@ -6785,34 +6829,37 @@ function mouseSeat(seat) {
   const at = flySeat(seat) ? "in " + seat.cls : ""; if (at === mouse.seat) return;
   mouse.seat = at; mouse.relative = false; mouseCenter();
 }
-function mouseSwitch() { mouse.relative = !mouse.relative; for (const w of profile.widgets) if (w.mouseMode === "auto") mouseOf(w).axes.fill(0); }
-let hasMouse = false;
-function mouseOf(w) { let p = mouse.at.get(w.id); if (!p) mouse.at.set(w.id, p = { axes: [0, 0], buttons: [] }); return p; }
+function mouseSwitch() { mouse.relative = !mouse.relative; for (const w of profile.widgets) if (mouseModeOf(w) === "auto") mouseOf(w).axes.fill(0); }
+// ownMouse: a box is on the mouse alone. hasMouse: the mouse moves something here, so it has to be read.
+let hasMouse = false, ownMouse = false;
+function mouseWidgets() { ownMouse = profile.widgets.some(w => w.mouse); hasMouse = ownMouse || profile.widgets.some(mouseJoins); }
+function mouseAsk() { mouseWidgets(); if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); } }
+function mouseOf(w) { let p = mouse.at.get(w.id); if (!p) mouse.at.set(w.id, p = { axes: [0, 0], buttons: [], mouse: true }); return p; }
 function mouseMoved(x, y) {
-  if (!hasMouse || !Number.isFinite(x) || !Number.isFinite(y) || (!x && !y)) return;
+  if (!(ownMouse || mouse.leads.size) || !Number.isFinite(x) || !Number.isFinite(y) || (!x && !y)) return;
   mouse.dx += clamp(x, -1e5, 1e5); mouse.dy += clamp(y, -1e5, 1e5); wake();
 }
-function mouseCenter() { mouse.dx = mouse.dy = 0; for (const p of mouse.at.values()) p.axes.fill(0); if (hasMouse) wake(true); }
+function mouseCenter() { mouse.dx = mouse.dy = mouse.push.d = 0; mouse.leads.clear(); for (const p of mouse.at.values()) p.axes.fill(0); if (hasMouse) wake(true); }
 function mouseEvent(e) {
   if (e.pointerType !== "mouse") return;
   let ch = false;
   for (const [bit, code] of MOUSE_BTNS) { const on = !!(e.buttons & bit); if (on !== keysDown.has(code)) { if (on) keysDown.add(code); else keysDown.delete(code); ch = true; } }
-  if (e.type === "pointermove") mouseMoved(e.movementX, e.movementY);
+  if (e.type === "pointermove" && ownMouse) mouseMoved(e.movementX, e.movementY);
   if (ch) wake();
 }
 for (const t of ["pointerdown", "pointerup", "pointermove"]) window.addEventListener(t, mouseEvent, { capture: true, passive: true });
 // Turns the movement since the last frame into each mouse widget's X and Y (up is +Y, like pushing a stick forward).
 function mouseTick(dt) {
   if (!hasMouse) return false;
-  const keys = mouseGameKeys(), held = [keys.interact, keys.look].some(c => c && keysDown.has(c)), modeKey = !!keys.mode && keysDown.has(keys.mode);
-  let ch = false;
+  const keys = mouseGameKeys(), held = mouseHeld(), modeKey = !!keys.mode && keysDown.has(keys.mode);
+  let ch = mouse.leads.size > 0 && stickTakes();
   if (modeKey !== !!mouse.modeAt) {
     if (modeKey || performance.now() - mouse.modeAt > MOUSE_TAP) { mouseSwitch(); ch = true; }
     mouse.modeAt = modeKey ? performance.now() : 0;
   }
   const dx = held ? 0 : mouse.dx, dy = held ? 0 : mouse.dy; mouse.dx = mouse.dy = 0;
   for (const w of profile.widgets) {
-    if (!w.mouse) continue;
+    if (!w.mouse && !mouse.leads.has(w.id)) continue;
     const a = mouseOf(w).axes, travel = w.mouseTravel || MOUSE_TRAVEL;
     let x, y;
     if (w.mouseKey && keysDown.has(w.mouseKey)) x = y = 0;
@@ -6830,7 +6877,7 @@ function mouseTick(dt) {
   return ch;
 }
 // Movement still to draw, or a Relative dot on its way back. A VJoy dot at rest costs nothing, wherever it is.
-const mouseBusy = () => hasMouse && (!!(mouse.dx || mouse.dy) || profile.widgets.some(w => { const a = w.mouse && !mouseHolds(w) && mouseOf(w).axes; return !!a && !!(a[0] || a[1]); }));
+const mouseBusy = () => hasMouse && (!!(mouse.dx || mouse.dy) || profile.widgets.some(w => { const a = (w.mouse || mouse.leads.has(w.id)) && !mouseHolds(w) && mouseOf(w).axes; return !!a && !!(a[0] || a[1]); }));
 window.addEventListener("gamepaddisconnected", () => wake());
 document.addEventListener("visibilitychange", () => wake());
 window.addEventListener("obsSourceVisibleChanged", e => { obsState.visible = !(e.detail && e.detail.visible === false); wake(); });
@@ -7682,7 +7729,7 @@ function setEditing(on) {
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(); }
   else { fitToolbar(); setTimeout(tellBindLeft, 0); }
   if (on) { autoMade.clear(); setTimeout(tellKept, 0); } else if (leaving) takeNewer();   // what waited for the editor to close
-  if (leaving) mouseCenter();   // the mouse was busy with the editor
+  if (leaving || on) mouseCenter();   // the mouse is the editor's, or was: sticks have their boxes back
   linkOnEdit(on);
   if (IN_GAME) inGameSay({ t: "edit", on });
   if (IN_GAME && leaving) inGameHint(true);
@@ -7692,8 +7739,16 @@ function addLabel() {
   const s = profile.settings;
   addAndPlace({ id: uid(), type: "label", x: 0, y: 0, label: "Label", size: 1, accent: s.accent, text: s.text, bg: s.panel, bgAlpha: 0 });
 }
-// A Pitch / Yaw widget the mouse moves. There is nothing to bind, so it is placed straight away.
-function addMouse() { addAndPlace({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(PRESET_MOUSE.w)) }); }
+// A Pitch / Yaw widget the mouse moves. There is nothing to bind, so it is placed straight away. One box shows both the
+// stick and the mouse, so a layout that has it gets no second one.
+function addMouse() {
+  const w = profile.widgets.find(o => o.mouse) || profile.widgets.find(mouseCanJoin);
+  if (w) {
+    if (w.mouseToo === false) { delete w.mouseToo; save(); mouseAsk(); }
+    setSelection([w.id]); return toast(w.mouse ? `${spokenName(w)} already follows your mouse` : `${spokenName(w)} already shows both: the stick, or the mouse when you fly with it`);
+  }
+  addAndPlace({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(PRESET_MOUSE.w)) });
+}
 // W, A, S and D as keycaps in one go, laid out like the keyboard (W above S, A and D beside it), joining the bottom
 // middle like any new widget, and selected together so they can be styled at once.
 function addWasd() {
@@ -10211,7 +10266,7 @@ const ADD_ITEMS = [
   { key: "stick", name: "Stick", hint: "X and Y", icon: '<circle cx="12" cy="6" r="3"/><path d="M12 9v8M6 20h12M9 17h6"/>' },
   { key: "pedals", name: "Pedals", hint: "One axis, plus toe brakes if you have them", icon: '<path d="M4 20l2-13h4l-1 13zM15 20l-1-13h4l2 13z"/>' },
   { key: "button", name: "Button/Key", hint: "Any button, trigger or keyboard key", icon: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="3"/>' },
-  { key: "mouse", name: "Mouse", hint: "Pitch and yaw from your mouse", icon: '<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v4"/>' },
+  { key: "mouse", name: "Mouse", hint: "Pitch and yaw, in one box with your stick", icon: '<rect x="6.5" y="3" width="11" height="18" rx="5.5"/><path d="M12 7v4"/>' },
   { key: "throttle", name: "Throttle", hint: "One forward axis", icon: '<rect x="8.5" y="3" width="7" height="5" rx="1.5"/><path d="M12 8v9M6 20h12M9 17h6"/>' },
   { key: "axis", name: "Single Axis", hint: "Slider, dial or twist", icon: '<path d="M4 12h16M7 9l-3 3 3 3M17 9l3 3-3 3"/>' },
   { key: "label", name: "Label", hint: "Text on screen", icon: '<path d="M5 6h14M12 6v13M9 19h6"/>' }
@@ -11063,16 +11118,8 @@ function renderWidgetPanel(p) {
   } else if (tab !== "input") { /* Layout and Style are drawn above */
   } else if (w.mouse) {
     const d = section(p, "Input", { key: "device", fam: "input", icon: "device", summary: "Mouse" });
-    choiceRow(d, "Mouse Mode", { get v() { return w.mouseMode || "relative"; }, set v(x) { if (x !== "relative") w.mouseMode = x; else delete w.mouseMode; mouse.at.delete(w.id); } }, "v",
-      [["auto", "Auto", "Starts in VJoy at each pilot seat and switches when you press the game's Cycle Mouse Mode key. " + (!gb.mouse ? "To know that key, it needs Settings \u203a Star Citizen Bindings." : gb.mouse.mode ? `Yours is ${keyLabel(gb.mouse.mode)}.` : "You have no key for it, so it stays in VJoy.")],
-        ["vjoy", "VJoy", "Star Citizen's default. The dot stays where you push it, also while you lift the mouse, until you move back."],
-        ["relative", "Relative", "The dot shows how fast the mouse moves and returns to center when it stops."]]);
-    sliderRow(d, "Mouse Travel", { get v() { return w.mouseTravel || MOUSE_TRAVEL; }, set v(x) { w.mouseTravel = x; } }, "v", 100, 3000, "", null,
-      { hint: "Higher needs more mouse movement to reach the edge. Set it so the dot and the game's cursor reach the edge together." });
-    d.append(mouseKeyRow(w));
-    d.append(el("div", { class: "hint small" }, mouseLive() ? "Follows the mouse while Star Citizen is in front." : `While you fly, OBS needs Stay On Target Link for this, with Settings \u203a Ship Detection \u203a ${MOUSE_SWITCH} on. Without it, the dot moves only in OBS's Interact window.`));
-    d.append(el("div", { class: "hint small" }, `The dot waits while you hold Interact${mouseGameKeys().interact ? ` (${keyLabel(mouseGameKeys().interact)})` : ""} or free look${mouseGameKeys().look ? ` (${keyLabel(mouseGameKeys().look)})` : ""}, and starts from the middle when you take the pilot seat with Ship Detection on. The game doesn't share its own cursor, so it can still drift.`));
-    d.append(el("div", { class: "actions" }, el("button", { onclick: () => startRemap(w), title: "Move a stick to show it here instead of the mouse" }, "Use a Device Instead")));
+    mouseRows(d, w);
+    d.append(el("div", { class: "actions" }, el("button", { onclick: () => startRemap(w), title: mouseAddTitle(w) }, mouseAddName(w))));
   } else if (w.type !== "label") {
     const name = w.match ? deviceLabel(w.match, w.nth) : "";
     const d = section(p, "Device", { key: "device", fam: "input", icon: "device", summary: name ? name + (seen ? "" : " (not connected)") : "None yet" });
@@ -11086,10 +11133,32 @@ function renderWidgetPanel(p) {
         toggleRow(d, lbl, w.inv, s.key);
       }
     }
+    if (mouseCanJoin(w) && !ownMouse) {
+      const m = section(p, "Mouse", { key: "mouse", fam: "input", icon: "device", summary: w.mouseToo === false ? "Off" : "Shown when you fly with it" });
+      toggleRow(m, "Follow the Mouse Too", { get v() { return w.mouseToo !== false; }, set v(x) { if (x) delete w.mouseToo; else w.mouseToo = false; } }, "v", () => { save(); mouseAsk(); renderPanel(); },
+        "Shows your stick, and switches to the mouse when you fly with that instead. Moving the stick switches back.");
+      if (gb.mouse && !gb.mouse.fly) m.append(el("div", { class: "hint small" }, "Your Star Citizen controls have no mouse on pitch or yaw, so this stays on the stick."));
+      else if (w.mouseToo !== false) mouseRows(m, w);
+    }
   }
   panelFoot(p, "Remove");
 }
 
+const mouseAddName = w => isFlight(w) ? "Add a Stick" : "Use a Device Instead";
+const mouseAddTitle = w => isFlight(w) ? "Move your stick: the widget then shows the stick or the mouse, whichever you fly with" : "Move a stick to show it here instead of the mouse";
+// How the mouse moves this box: the same rows whether it has the box alone or shares it with a stick.
+function mouseRows(d, w) {
+  const keys = mouseGameKeys(), named = c => c ? ` (${keyLabel(c)})` : "";
+  choiceRow(d, "Mouse Mode", { get v() { return mouseModeOf(w); }, set v(x) { w.mouseMode = x; mouse.at.delete(w.id); } }, "v",
+    [["auto", "Auto", "Starts in VJoy at each pilot seat and switches when you press the game's Cycle Mouse Mode key. " + (!gb.mouse ? "To know that key, it needs Settings \u203a Star Citizen Bindings." : gb.mouse.mode ? `Yours is ${keyLabel(gb.mouse.mode)}.` : "You have no key for it, so it stays in VJoy.")],
+      ["vjoy", "VJoy", "Star Citizen's default. The dot stays where you push it, also while you lift the mouse, until you move back."],
+      ["relative", "Relative", "The dot shows how fast the mouse moves and returns to center when it stops."]]);
+  sliderRow(d, "Mouse Travel", { get v() { return w.mouseTravel || MOUSE_TRAVEL; }, set v(x) { w.mouseTravel = x; } }, "v", 100, 3000, "", null,
+    { hint: "Higher needs more mouse movement to reach the edge. Set it so the dot and the game's cursor reach the edge together." });
+  d.append(mouseKeyRow(w));
+  d.append(el("div", { class: "hint small" }, mouseLive() ? "Follows the mouse while Star Citizen is in front." : `While you fly, OBS needs Stay On Target Link for this, with Settings \u203a Ship Detection \u203a ${MOUSE_SWITCH} on.` + (w.mouse ? " Without it, the dot moves only in OBS's Interact window." : "")));
+  d.append(el("div", { class: "hint small" }, `The dot waits while you hold Interact${named(keys.interact)} or free look${named(keys.look)}, and starts from the middle when you take the pilot seat with Ship Detection on. The game doesn't share its own cursor, so it can still drift.`));
+}
 // The key that puts the dot back in the middle, for when it has drifted from the game's cursor.
 let mouseListen = null;   // { id, stop }
 function mouseKeyRow(w) {
@@ -11122,10 +11191,10 @@ function bindRow(w, seen) {
   if (w.type === "label") return null;
   let text, cls = "", btn = "Rebind", title = w.type === "button" ? "Press another button or key" : "Move the device again to bind it";
   if (w.key) text = `Key: ${keyLabel(w.key)}`;
-  else if (w.mouse) { text = "The mouse"; btn = "Use a Device Instead"; title = "Move a stick to show it here instead of the mouse"; }
+  else if (w.mouse) { text = "The mouse"; btn = mouseAddName(w); title = mouseAddTitle(w); }
   else if (!w.match) { text = "Not bound yet"; cls = " warn"; btn = "Bind"; }
   else if (lacks(w)) { text = `${lackName(w)} is not bound yet`; cls = " warn"; btn = "Bind"; title = `Move the control you use for ${lackName(w).toLowerCase()}`; }
-  else { text = deviceLabel(w.match, w.nth) + (seen ? "" : ", not connected"); if (!seen) cls = " warn"; }
+  else { text = deviceLabel(w.match, w.nth) + (seen ? "" : ", not connected") + (mouseJoins(w) && mouseLive() ? ", or the mouse" : ""); if (!seen) cls = " warn"; }
   return el("div", { class: "bind-row" }, el("span", { class: "hint small" + cls }, text), el("button", { onclick: () => startRemap(w), title }, btn));
 }
 function renderMultiPanel(p) {
@@ -11372,7 +11441,7 @@ function inGameKeys() {
   const codes = [...new Set([...profile.widgets.flatMap(w => [w.key, w.mouseKey]), ...mouseCodes()].filter(Boolean).concat( Object.keys(inGameActions)))].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
-// The app reads the mouse's movement only while this layout has a mouse widget, and only over the game.
+// The app reads the mouse's movement only while this layout has a Pitch / Yaw widget the mouse can move, and only over the game.
 let inGameMouseSent = false;
 function inGameMouse() { if (hasMouse !== inGameMouseSent) { inGameMouseSent = hasMouse; inGameSay({ t: "mouse", on: hasMouse }); } }
 // The app's controllers first (slots 0-7), then any the browser lists that the app doesn't (slot 8 + the browser's
@@ -11655,7 +11724,7 @@ function linkSendKeys() {
 // OBS passes no keys to the overlay while the game has focus, so Link reads just the keys this layout's keycap widgets
 // show and sends their up / down changes ("kd"). Only with Ship Detection on (the one approved connection, already
 // disclosed) and Show Keys While You Fly on (linkCfg.keys, on by default). In-Game reads them itself (inGameKeys).
-const mouseCodes = () => hasMouse ? Object.values(mouseGameKeys()) : [];   // Interact, free look and Cycle Mouse Mode
+const mouseCodes = () => { const k = mouseGameKeys(); return hasMouse ? [k.interact, k.look, k.mode] : []; };   // Interact, free look and Cycle Mouse Mode
 const linkCodes = () => [...new Set([...profile.widgets.flatMap(w => [linkCfg.keys && w.key, linkCfg.mouse && w.mouseKey]), ...(linkCfg.mouse ? mouseCodes() : [])].filter(Boolean))].sort().slice(0, 32);
 function linkSendWatch() {
   const ws = link.ws; if (IN_GAME || !ws || ws.readyState !== 1) return;
@@ -11672,7 +11741,7 @@ function linkKey(code, down) {
 function linkReleaseKeys() { for (const c of link.held) keysDown.delete(c); if (link.held.size) wake(); link.held.clear(); link.watchSent = null; }
 // The mouse while you fly (AdobeWan, 2026-12-26: "Enable the ability to have a Mouse Overlay"): the game takes the mouse
 // and its telemetry has no pilot input, so Link asks Windows for the mouse's movement, only while this layout has a
-// mouse widget and only while Star Citizen is in front, and sends the distance moved ("mm"). An older Link never answers.
+// Pitch / Yaw widget the mouse can move and only while Star Citizen is in front, and sends the distance moved ("mm"). An older Link never answers.
 function linkSendMouse() {
   const ws = link.ws, on = linkCfg.mouse && hasMouse; if (IN_GAME || !ws || ws.readyState !== 1 || on === link.mouseSent) return;
   link.mouseSent = on; if (!on) link.mouseOk = false;
@@ -11888,11 +11957,11 @@ function renderShipDetection(p) {
   if (!IN_GAME) toggleRow(sec, KEYS_SWITCH, linkCfg, "keys", () => { saveLink(); linkSendWatch(); if (!linkCfg.keys) linkReleaseKeys(); },
     "Your keycap widgets light up while the game is in front. Link reads only the keys they show, and only tells this overlay when one goes down or up.");
   if (!IN_GAME) toggleRow(sec, MOUSE_SWITCH, linkCfg, "mouse", () => { saveLink(); linkSendMouse(); linkSendWatch(); mouseCenter(); },
-    "Your mouse widget moves while the game is in front. Link reads how far the mouse moves, only while Star Citizen is in front and this layout has a mouse widget, and whether your Interact, free look and mouse mode keys are down.");
+    "Pitch / Yaw follows the mouse when you fly with it. Link reads how far the mouse moves, only while Star Citizen is in front and this layout has a Pitch / Yaw widget, and whether your Interact, free look and mouse mode keys are down.");
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name and your seat, from the game to this overlay, the up and down of the keys your keycap widgets show, and, if you show a mouse widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name and your seat, from the game to this overlay, the up and down of the keys your keycap widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -11900,7 +11969,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name and your seat to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a mouse widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name and your seat to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -11912,7 +11981,7 @@ async function linkSetSource(x) {
 // Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
 const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
   : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name and your seat from the game on this PC, and only the keys your key widgets show while you fly, plus, for a mouse widget, how far the mouse moves in the game and the keys that change what it does. `
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name and your seat from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
   + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
@@ -12073,8 +12142,8 @@ function gameMessage(text) {
   } else if (m.t === "binds" && gb.status !== "old") {
     if (m.s !== "ok") return gameStatus(m.s === "missing" ? "missing" : "unreadable");
     gb.jobs = normalizeGameJobs(m.jobs);
-    gb.mouse = isObj(m.mouse) ? Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])) : null;   // an older Link sends none
-    if (hasMouse) { if (IN_GAME) inGameKeys(); else linkSendWatch(); }
+    gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;   // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
+    mouseAsk();
     gameStatus("ok");
     if (gb.want) gameBuild(); else if (gameSync()) save();
   }

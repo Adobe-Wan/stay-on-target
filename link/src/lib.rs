@@ -99,7 +99,7 @@ pub struct Hub {
     pub watch_changed: Notify,
     /// Up / down changes of watched keys, for every connected overlay (each passes on only its own).
     pub key_states: broadcast::Sender<(String, bool)>,
-    /// Mouse movement for the overlays that show a mouse widget.
+    /// Mouse movement for the overlays that show a Pitch / Yaw widget.
     pub mouse: Arc<mouse::Feed>,
     next_client: AtomicU64,
     /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).

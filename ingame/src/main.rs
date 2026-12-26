@@ -269,7 +269,7 @@ mod app {
         dir: PathBuf,
         pads: Arc<hid_win::Shared>,
         visible: Arc<AtomicBool>,
-        /// Mouse movement, and whether the page shows a mouse widget.
+        /// Mouse movement, and whether the page shows a Pitch / Yaw widget the mouse can move.
         mouse: Arc<mouse::Feed>,
         page_mouse: bool,
     }

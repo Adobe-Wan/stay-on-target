@@ -24,7 +24,11 @@ In OBS's Interact window, a Shift, Ctrl or Alt key always binds as the left one.
 
 ## Mouse movement
 
-Press **+ Add** and choose **Mouse** for a **Pitch / Yaw** widget that follows your mouse. The keyboard and mouse setup adds one for you.
+Your **Pitch / Yaw** widget shows whatever you fly with. Move the stick and it shows the stick. Fly with the mouse while the stick rests, and it switches to the mouse. Move the stick again and it switches back. You don't need a second widget, or a different layout for each.
+
+If you fly with the mouse only, press **+ Add** and choose **Mouse**. The keyboard and mouse setup adds it for you. If you get a stick later, press **Add a Stick** on the same widget.
+
+To keep a widget on the stick, turn off **Follow the Mouse Too** in its **Input** tab. If you use your Star Citizen bindings and took the mouse off pitch and yaw in the game, it stays on the stick by itself. Pitch and yaw on two separate controls, such as a stick and pedals, are two widgets, and those don't follow the mouse yet.
 
 Lifting the mouse to reach further is fine. A lifted mouse sends no movement, to the game or to the overlay. What the dot does in between is up to **Mouse Mode**, in the widget's **Input** tab:
 
@@ -46,11 +50,9 @@ The game doesn't share where its cursor is, so the dot is worked out from your m
 **While you fly:**
 
 - **In-Game** follows the mouse by itself.
-- **In OBS**, run [Stay On Target Link](ship-detection.md) with Ship Detection on, and turn on **Show Mouse While You Fly** in **Settings › Ship Detection**. Your Browser source must have **Local file** ticked. Without Link, the dot moves only in OBS's Interact window.
+- **In OBS**, run [Stay On Target Link](ship-detection.md) with Ship Detection on, and turn on **Show Mouse While You Fly** in **Settings › Ship Detection**. Your Browser source must have **Local file** ticked. Without Link, a mouse-only widget moves only in OBS's Interact window, and one with a stick stays on the stick.
 
 Both read how far the mouse moves only while Star Citizen is in front, and whether those few keys are down. So the dot stays still on your desktop. Neither is confirmed on real hardware yet.
-
-**Use a Device Instead** turns it into a stick widget.
 
 ## Editor shortcuts
 

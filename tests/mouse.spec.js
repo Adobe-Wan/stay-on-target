@@ -36,7 +36,7 @@ test("a mouse widget from an older profile keeps returning to center, beside a V
 });
 
 test("+ Add, Mouse: places an Auto Pitch / Yaw widget with nothing to bind; mode, travel and Recenter Key survive a reload", async ({ app, page }) => {
-  await app.open({ query: "?edit", profile: layout(stick("s", 300)) });
+  await app.open({ query: "?edit", profile: layout() });
   await page.evaluate(() => { setSelection([]); startDeviceWizard(); });
   await page.locator("#wizard .types button", { hasText: "Mouse" }).click();
   await expect(page.locator("#wizard")).not.toHaveClass(/open/);
@@ -55,7 +55,7 @@ test("+ Add, Mouse: places an Auto Pitch / Yaw widget with nothing to bind; mode
   expect(await w()).toMatchObject({ mouseMode: "auto", mouseKey: "F9", mouseTravel: 1000 });
   await page.evaluate(id => setSelection([id]), id);
   await page.locator("#panel").getByRole("button", { name: "Relative" }).click();
-  expect((await w()).mouseMode).toBeUndefined();
+  expect((await w()).mouseMode).toBe("relative");
 });
 
 test("In-Game: the app is asked for the mouse only with a mouse widget; the Recenter Key and leaving the editor center it", async ({ app, page }) => {
@@ -103,6 +103,59 @@ test("Auto: VJoy until the game's Cycle Mouse Mode key is tapped, a long hold on
   await key(true); await expect.poll(rel).toBe(false); await page.waitForTimeout(350); await key(false); await expect.poll(rel).toBe(true);
   await page.evaluate(() => mouseSeat({ state: "seated", role: "pilot", cls: "AEGS_Gladius", name: "Gladius", maker: "", vtype: "spaceship" }));
   expect(await rel()).toBe(false);
+});
+
+// AdobeWan, 2026-12-26: "just have the 'pitch/yaw' be the box, and the input changes based on what the user is actively changing".
+test.describe("one Pitch / Yaw box for the stick and the mouse", () => {
+  const box = more => ({ id: "s", type: "stick", label: "Pitch / Yaw", axisNames: "flight", match: "231d:0200", nth: 0, slot: 0, axes: { x: 3, y: 4 }, inv: { y: true }, x: 300, y: 300, ...more });
+  const shown = page => page.evaluate(() => { const w = profile.widgets[0], pad = padOf(w, runtime[w.id]); return ["x", "y"].map(k => +readAxis(pad, w, k).toFixed(2) || 0); });
+  const push = (page, x, y = 0) => page.evaluate(([x, y]) => sotInGame.mouse(x, y), [x, y]);
+  const fly = (page, x, y = 0) => page.evaluate(([x, y]) => __fakeGP.set(0, { axes: { 3: x, 4: y } }), [x, y]);
+  async function open(app, page, more, query = "?ingame") {
+    await fakeIpc(page);
+    await app.open({ query, devices: [{ id: "VPC Stick (Vendor: 231d Product: 0200)", index: 0, axes: [0, 0, 0, 0, 0, 0], buttons: 8 }], profile: layout(box(more)) });
+    await expect.poll(() => page.evaluate(() => !!deviceOf(profile.widgets[0], runtime.s))).toBe(true);
+  }
+
+  test("a saved stick's box shows the mouse when that flies, and the stick again as soon as it moves", async ({ app, page }) => {
+    await open(app, page);
+    await fly(page, 0.5, 0.2); await expect.poll(() => shown(page)).toEqual([0.5, -0.2]);
+    await push(page, 300); await page.waitForTimeout(100);
+    expect(await shown(page), "a stick held over keeps the box").toEqual([0.5, -0.2]);
+    await fly(page, 0.02); await expect.poll(() => shown(page)).toEqual([0.02, 0]);
+    await page.waitForTimeout(300); await push(page, 20); await page.waitForTimeout(100);
+    expect(await shown(page), "a bump is not flying").toEqual([0.02, 0]);
+    await page.waitForTimeout(300); await push(page, 30); await push(page, 220, -100);
+    await expect.poll(() => shown(page), "the whole push counts, and the stick's Invert doesn't").toEqual([0.5, 0.2]);
+    await fly(page, 0.05); await page.waitForTimeout(100);
+    expect(await shown(page), "a stick's jitter doesn't take it back").toEqual([0.5, 0.2]);
+    await fly(page, -0.4); await expect.poll(() => shown(page)).toEqual([-0.4, 0]);
+    expect(await page.evaluate(() => mouse.leads.size)).toBe(0);
+  });
+
+  test("Interact, the editor, the switch, and controls with no mouse on pitch or yaw leave it on the stick", async ({ app, page }) => {
+    await open(app, page);
+    const stays = async why => { await push(page, 300); await page.waitForTimeout(80); expect(await page.evaluate(() => mouse.leads.size), why).toBe(0); };
+    await page.evaluate(() => sotInGame.keys([["KeyF", true]])); await stays("Interact held");
+    await page.evaluate(() => sotInGame.keys([["KeyF", false]]));
+    await push(page, 300); await expect.poll(() => shown(page)).toEqual([0.6, 0]);
+    await page.evaluate(() => setEditing(true)); expect(await shown(page)).toEqual([0, 0]); await stays("editing");
+    await page.evaluate(() => setSelection(["s"]));
+    await page.locator("#panel [role=tab]", { hasText: "Input" }).click();
+    await page.locator("#panel .trow", { hasText: "Follow the Mouse Too" }).locator(".lab").click();
+    expect(await page.evaluate(() => [profile.widgets[0].mouseToo, __said.filter(m => m.t === "mouse").at(-1).on])).toEqual([false, false]);
+    await page.evaluate(() => { setSelection([]); addMouse(); });   // + Add, Mouse: no second box, the switch goes back on
+    expect(await page.evaluate(() => [profile.widgets.length, profile.widgets[0].mouseToo, [...selected], __said.filter(m => m.t === "mouse").at(-1).on])).toEqual([1, undefined, ["s"], true]);
+    await page.evaluate(() => { setEditing(false); gameMessage(JSON.stringify({ t: "hello", v: 1, binds: true })); gameMessage(JSON.stringify({ t: "binds", s: "ok", jobs: {}, mouse: { interact: "KeyF", look: "KeyZ", mode: null, fly: false } })); });
+    await stays("no mouse on pitch or yaw in the game");
+  });
+
+  test("a layout with a box for the mouse alone keeps the two apart", async ({ app, page }) => {
+    await open(app, page);
+    await page.evaluate(m => { profile.widgets.push(m); rebuildAll(); }, stick("m", 600, { mouseMode: "vjoy" }));
+    await push(page, 250); await expect.poll(() => at(page, "m")).toEqual([0.5, 0]);
+    expect(await shown(page)).toEqual([0, 0]);
+  });
 });
 
 test.describe("OBS, through Link", () => {

@@ -1,10 +1,10 @@
-//! How far the mouse moves while Star Citizen is in front, for the overlay's mouse widgets.
+//! How far the mouse moves while Star Citizen is in front, for the overlay's Pitch / Yaw.
 //!
 //! The game takes the mouse, so an overlay behind it (OBS) or over it (In-Game) sees no movement of its own, and the
 //! game's telemetry has none either. Windows can hand raw mouse movement to an app in the background, so this module
 //! asks for it, under tight limits:
 //!
-//! - Only while an overlay with a mouse widget asks ([`Feed::want`]). Otherwise Windows is told to stop sending it and
+//! - Only while an overlay with a Pitch / Yaw widget asks ([`Feed::want`]). Otherwise Windows is told to stop sending it and
 //!   the thread sleeps.
 //! - Only while Star Citizen's own window is in front. Movement anywhere else is dropped, never kept or passed on.
 //! - Only the distance moved since the last report: no position on the screen, no buttons, no history.

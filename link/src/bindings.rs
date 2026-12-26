@@ -163,7 +163,7 @@ pub fn jobs_in(xml: &str) -> Option<Value> {
     Some(Value::Object(out))
 }
 
-/// The keys that change what the mouse does in a ship, for the overlay's mouse widget: its word, the game's action map
+/// The keys that change what the mouse does in a ship, for the overlay's Pitch / Yaw: its word, the game's action map
 /// and action, and the key the game gives it until the pilot changes it (defaultProfile.xml, Alpha 5.0.0). Holding
 /// Interact or free look takes the mouse off the ship; Cycle Mouse Mode switches VJoy and Relative and has no key at first.
 const MOUSE_KEYS: [(&str, &str, &str, Option<&str>); 3] = [
@@ -171,6 +171,9 @@ const MOUSE_KEYS: [(&str, &str, &str, Option<&str>); 3] = [
     ("look", "spaceship_view", "v_view_freelook_mode", Some("KeyZ")),
     ("mode", "spaceship_movement", "v_toggle_relative_mouse_mode", None),
 ];
+
+/// What the mouse does on its own axis in a ship: on pitch and yaw beside any stick until the pilot clears it.
+const MOUSE_FLIES: [&str; 2] = ["v_pitch_mouse", "v_yaw_mouse"];
 
 /// The KeyboardEvent.code for the game's name of a key or mouse button (`f`, `lctrl`, `mouse4`). None for a wheel, a
 /// combination or nothing: the overlay can't follow those.
@@ -203,10 +206,11 @@ fn key_code(name: &str) -> Option<String> {
 }
 
 /// The three keys of [`MOUSE_KEYS`] as KeyboardEvent.code names, null for one the pilot cleared or the overlay can't
-/// follow. The text is one [`jobs_in`] could read.
+/// follow, and `fly`: whether the mouse is on pitch or yaw. The text is one [`jobs_in`] could read.
 pub fn mouse_keys_in(xml: &str) -> Value {
     let mut keys = MOUSE_KEYS.map(|(.., default)| default.map(str::to_owned));
-    let (mut map, mut action, mut other_profile) = (String::new(), None::<usize>, false);
+    let mut flies = [true; 2];
+    let (mut map, mut action, mut axis, mut other_profile) = (String::new(), None::<usize>, None::<usize>, false);
     let mut reader = Reader::from_str(xml);
     while let Ok(event) = reader.read_event() {
         match event {
@@ -216,6 +220,7 @@ pub fn mouse_keys_in(xml: &str) -> Value {
                 "action" => {
                     let name = attr(&tag, "name");
                     action = MOUSE_KEYS.iter().position(|(_, m, a, _)| !other_profile && *m == map && name.as_deref() == Some(*a));
+                    axis = MOUSE_FLIES.iter().position(|a| !other_profile && map == "spaceship_movement" && name.as_deref() == Some(*a));
                 }
                 "rebind" => {
                     // A stick button beside the key leaves the key as it is.
@@ -223,15 +228,20 @@ pub fn mouse_keys_in(xml: &str) -> Value {
                     if let (Some(i), Some(k)) = (action, input.strip_prefix("kb1_").or_else(|| input.strip_prefix("mo1_"))) {
                         keys[i] = key_code(k.trim());
                     }
+                    if let (Some(i), Some(k)) = (axis, input.strip_prefix("mo1_")) {
+                        flies[i] = !k.trim().is_empty();
+                    }
                 }
                 _ => {}
             },
-            Event::End(tag) if tag.name().as_ref() == "action" => action = None,
+            Event::End(tag) if tag.name().as_ref() == "action" => (action, axis) = (None, None),
             Event::Eof => break,
             _ => {}
         }
     }
-    MOUSE_KEYS.iter().zip(keys).map(|((word, ..), k)| (word.to_string(), k.map_or(Value::Null, Value::from))).collect::<Map<_, _>>().into()
+    let mut out: Map<_, _> = MOUSE_KEYS.iter().zip(keys).map(|((word, ..), k)| (word.to_string(), k.map_or(Value::Null, Value::from))).collect();
+    out.insert("fly".into(), flies.contains(&true).into());
+    out.into()
 }
 
 /// The newest controls file in the first of these folders' newest profiles.
@@ -412,6 +422,11 @@ mod tests {
         let acts = [map("spaceship_view", &act("v_view_freelook_mode", "kb1_ ")), map("player_choice", &act("pc_interaction_mode", "kb1_lalt+f"))].concat();
         assert_eq!(keys(&acts), [Value::Null, Value::Null, Value::Null], "cleared, and a combination");
         assert_eq!(keys(&map("turret", &act("pc_interaction_mode", "kb1_g")))[0], "KeyF", "another map's action");
+        let fly = |acts: &str| mouse_keys_in(&file(&sticks(), acts))["fly"].clone();
+        let cleared = |a: &str| act(a, "mo1_ ");
+        assert_eq!(fly(""), true, "the game's default");
+        assert_eq!(fly(&cleared("v_yaw_mouse")), true, "still on pitch");
+        assert_eq!(fly(&[cleared("v_yaw_mouse"), cleared("v_pitch_mouse")].concat()), false, "cleared from both");
     }
 
     #[test]

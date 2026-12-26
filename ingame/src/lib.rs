@@ -87,7 +87,7 @@ pub enum FromPage {
     Edit(bool),
     /// The keys the page's widgets show, as KeyboardEvent.code names. Only these are read.
     Keys(Vec<(String, u16)>),
-    /// Whether the page shows a mouse widget. The mouse's movement is read only then.
+    /// Whether the page shows a Pitch / Yaw widget the mouse can move. The mouse's movement is read only then.
     Mouse(bool),
     /// The page has loaded and its in-game hooks are ready.
     Ready,
