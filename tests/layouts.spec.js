@@ -222,7 +222,7 @@ test.describe("presets", () => {
     // Mouse movement swings the Mouse widget right, and it stays there, as the game's own VJoy cursor does.
     await page.mouse.move(200, 200);
     const mx = () => page.evaluate(() => mouseOf(profile.widgets.find(w => w.mouse)).axes[0]);
-    await page.mouse.move(450, 200, { steps: 5 });
+    await page.mouse.move(650, 200, { steps: 5 });   // 450 of the 900 from center to edge
     await expect.poll(mx).toBeCloseTo(0.5, 5);
     // A held mouse button lights its key
     const lmb = await page.evaluate(() => profile.widgets.find(w => w.label === "LMB").id);
