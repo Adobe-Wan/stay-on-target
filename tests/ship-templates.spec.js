@@ -268,7 +268,8 @@ test.describe("manufacturer colors re-measured 2026-12-15", () => {
     // Measured again and confirmed as they were.
     esperia: { primary: "#FFFFFF", accent: "#F53137", background: "#14080A" }, gatac: { primary: "#D0CCFF", accent: "#8A5CF5", background: "#0C0E33" },
     kruger: { primary: "#F2F0DA", accent: "#7FDBC3", background: "#0B1211" }, misc: { primary: "#FCDD92", accent: "#55EDE3", background: "#141614" },
-    origin: { primary: "#EBFDFF", accent: "#77A2D4", background: "#22222A" }
+    // Measured again 2026-12-26 from six Origin cockpits; the M80's red glass had grayed the old values (AdobeWan approved).
+    origin: { primary: "#EBFDFF", accent: "#68B1FA", background: "#06111F" }
   };
   test("the theme list holds the approved values, 17 makers as before", async ({ app, page }) => {
     await app.open({ query: "?edit" });
@@ -302,7 +303,7 @@ test.describe("maker border styles v3", () => {
     esperia: ["round-brackets", 2, "#FC7057"], gatac: ["hexagon", 1, "#776EFF"],
     greys: ["crt", 3, "#2B2E27", "#BEFA94", "#0F2A12", 88], kruger: ["rounded", 2, "#95FDDC"],
     mirai: ["slanted", 1, "#3AC2EE"], misc: ["round-brackets", 3, "#F1D256"],
-    origin: ["round-brackets", 1, "#92C7FB", undefined, "#0C1A2A", 60], rsi: ["slab", 1, "#E6E8F5", "#E6E8F5", "#1A1D2A", 80]
+    origin: ["round-brackets", 1, "#68B1FA", undefined, "#0C1A2A", 60], rsi: ["slab", 1, "#E6E8F5", "#E6E8F5", "#1A1D2A", 80]
   };
   const GENS = {
     "anvil.legacy": ["brackets", 1.5, "#5FFAEE"], "esperia.stinger": ["cap-bar", 3, "#A873F9", "#D9C8FF", "#2A1050", 55],
@@ -352,7 +353,7 @@ test.describe("maker border styles v3", () => {
     expect(await pick()).toEqual({ bg: "#0c1a2a", bgAlpha: 40, theme: "origin" });
     expect(await page.evaluate(() => profile.settings.panel)).toBe("#0c1a2a");
     await page.evaluate(() => applyThemeTo(MFG_THEMES.find(t => t.id === "origin"), profile.widgets, false));
-    expect(await pick()).toEqual({ bg: "#22222a", bgAlpha: 40, theme: "origin" });
+    expect(await pick()).toEqual({ bg: "#06111f", bgAlpha: 40, theme: "origin" });
   });
 });
 
