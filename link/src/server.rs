@@ -101,6 +101,7 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     let id = hub.client_id();
     let _ = talk(&hub, ws, id, keys).await;
     hub.set_watch(id, Vec::new());
+    hub.mouse.want(id, false);
     hub.clients.send_modify(|n| *n = n.saturating_sub(1));
 }
 
@@ -136,6 +137,8 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     let mut seat = hub.seat.subscribe();
     let mut keys = hub.key_events.subscribe();
     let mut states = hub.key_states.subscribe();
+    let mut moves = hub.mouse.moves.subscribe();
+    let mut mouse = false;   // whether this overlay asked for mouse movement
     let mut mine: Vec<String> = Vec::new();   // the keys this overlay watches; others' changes aren't sent to it
     let send = |v: Value| Message::Text(v.to_string().into());
     tx.send(send(json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION }))).await.map_err(|_| ())?;
@@ -148,7 +151,14 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     loop {
         tokio::select! {
             m = rx.next() => match m {
-                Some(Ok(Message::Text(t))) => { if !read(hub, &t, id, keys_ok, &mut mine) { return Ok(()); } }
+                Some(Ok(Message::Text(t))) => { 
+                    if !read(hub, &t, id, keys_ok, &mut mine) { return Ok(()); }
+                    if let Some(on) = mouse_ask(&t).filter(|_| keys_ok) {
+                        mouse = on;
+                        hub.mouse.want(id, on);
+                        tx.send(send(json!({ "t": "mouse", "on": on }))).await.map_err(|_| ())?;   // the answer tells the overlay this Link can
+                    }
+                }
                 Some(Ok(Message::Ping(p))) => tx.send(Message::Pong(p)).await.map_err(|_| ())?,
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
                 _ => {}
@@ -165,6 +175,9 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
             }
             k = keys.recv() => {
                 if let (Ok(a), true) = (k, keys_ok) { tx.send(send(json!({ "t": "key", "a": a }))).await.map_err(|_| ())?; }
+            }
+            m = moves.recv() => {
+                if let (Ok((x, y)), true) = (m, mouse) { tx.send(send(json!({ "t": "mm", "x": x, "y": y }))).await.map_err(|_| ())?; }
             }
             k = states.recv() => {
                 if let Ok((c, d)) = k { if mine.contains(&c) { tx.send(send(json!({ "t": "kd", "c": c, "d": d }))).await.map_err(|_| ())?; } }
@@ -187,6 +200,12 @@ pub fn watch_list(v: &Value) -> Vec<(String, u16)> {
         }
     }
     out
+}
+
+/// Whether this message starts or stops mouse movement.
+fn mouse_ask(text: &str) -> Option<bool> {
+    let v: Value = serde_json::from_str(text).ok()?;
+    (v.get("t")?.as_str()? == "mouse").then(|| v.get("on").and_then(Value::as_bool)).flatten()
 }
 
 /// One message from the overlay. False means the overlay asked to stop.

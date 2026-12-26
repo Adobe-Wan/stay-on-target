@@ -227,7 +227,7 @@ test.describe("R13 and R17 one Add, one list of types", () => {
     await page.click("#toolbar [data-act=add-device]");
     await expect(page.locator("#wiz-title")).toHaveText("What Are You Adding?");
     const tiles = await page.evaluate(() => [...document.querySelectorAll("#wiz-body .types button")].map(b => b.childNodes[1].textContent));
-    expect(tiles).toEqual(["Stick", "Pedals", "Button/Key", "Throttle", "Single Axis", "Label"]);
+    expect(tiles).toEqual(["Stick", "Pedals", "Button/Key", "Mouse", "Throttle", "Single Axis", "Label"]);
   });
 });
 

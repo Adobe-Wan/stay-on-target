@@ -131,6 +131,7 @@ mod tray {
             let hub = Hub::new(&a.game);
             *hub.pasted.lock().unwrap() = read_pasted();
             let _ = HUB.set(hub.clone());
+            stay_on_target_link::mouse::start(hub.mouse.clone());
             let key_down = |vk: u16| (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0;
             let post = |_s: Status| { PostMessageW(HWND_ALL.load(Ordering::SeqCst) as HWND, WM_STATUS, 0, 0); };
             if let Err(e) = start(hub, a.port, key_down, post) {

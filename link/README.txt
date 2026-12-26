@@ -2,10 +2,11 @@ Stay On Target Link
 ===================
 
 An optional helper for the OBS version of Stay On Target. It is not an overlay: on its own it shows nothing. It is a small
-tray app that gives the overlay in OBS three things it can't get by itself:
+tray app that gives the overlay in OBS four things it can't get by itself:
 - Which Star Citizen ship and seat you're in, so it can switch to your layout for that ship and hide while you're on foot.
 - Your flight bindings, if you press Use My Star Citizen Bindings.
 - The keys your keycap widgets show, so they light up while the game has focus.
+- The mouse, if your layout has a Pitch / Yaw widget.
 
 It comes inside the Stay On Target for OBS downloads: StayOnTarget-Link.exe, beside StayOnTarget.html. Nothing runs until
 you open it, and the overlay works without it: if you don't want it, leave it alone or delete it.
@@ -16,13 +17,19 @@ This project is unofficial and independent. It is neither endorsed nor supported
 Cloud Imperium Games. Free, with no ads, accounts or paid features.
 
 What it shares
-- Only the ship's name, its maker and type, and your seat (pilot, gunner, crew, on foot, in a menu).
+- Only the ship's name, its maker and type, your seat (pilot, gunner, crew, on foot, in a menu) and
+  whether the ship is landed.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick or pedal flies
   pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
-  which is read and never changed. No other binding is passed on.
+  which is read and never changed. For the mouse, also whether it is on
+  pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode.
+  No other binding is passed on.
 - The up and down of the keys your keycap widgets show (W, Space ...), only while Ship Detection is on. Never any other
   key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
   normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
+- How far the mouse moves, only if your layout has a Pitch / Yaw widget, only while Star Citizen is in front, and only to the
+  same OBS source, with the up and down of your keys for Interact, free look and mouse mode. Never where the pointer
+  is, and never a log. Turn it on or off in Settings > Ship Detection > Show Mouse While You Fly.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
   refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only) and whether it
   starts with Windows.
@@ -53,7 +60,7 @@ keys, and doesn't take any from the game or other apps.
 
 Resource use
 It has no window and draws nothing, so it can't affect G-Sync or the game's frame pacing. It reads the game only while
-an overlay is connected, and tells the overlay only when your ship or seat changes. Check it on your PC with
+an overlay is connected, and tells the overlay only when your ship or seat changes, or it lands or takes off. Check it on your PC with
 Check-Performance.ps1 (right-click > Run with PowerShell) while flying.
 
 Support and privacy questions

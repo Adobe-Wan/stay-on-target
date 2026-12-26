@@ -1,7 +1,7 @@
 //! Stay On Target Link: tells the Stay On Target overlay which Star Citizen ship and seat the pilot is in.
 //!
 //! - Reads the game's own telemetry (`TelemetryStream` only; it never triggers a game action) on 127.0.0.1:2942.
-//! - Keeps only the ship and the seat ([`seat::Seat`]) and serves them on a WebSocket on this PC only
+//! - Keeps only the ship, the seat and whether the ship is landed ([`seat::Seat`]) and serves them on a WebSocket on this PC only
 //!   (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
 //! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
 //!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.
@@ -13,6 +13,7 @@
 
 pub mod bindings;
 pub mod keys;
+pub mod mouse;
 pub mod passphrase;
 pub mod seat;
 pub mod server;
@@ -98,6 +99,8 @@ pub struct Hub {
     pub watch_changed: Notify,
     /// Up / down changes of watched keys, for every connected overlay (each passes on only its own).
     pub key_states: broadcast::Sender<(String, bool)>,
+    /// Mouse movement for the overlays that show a Pitch / Yaw widget.
+    pub mouse: Arc<mouse::Feed>,
     next_client: AtomicU64,
     /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
     pub pasted: Mutex<Option<Passphrase>>,
@@ -119,6 +122,7 @@ impl Hub {
             watch: Mutex::new(Vec::new()),
             watch_changed: Notify::new(),
             key_states: broadcast::channel(64).0,
+            mouse: mouse::Feed::new(),
             next_client: AtomicU64::new(1),
             pasted: Mutex::new(None),
             retry: Notify::new(),

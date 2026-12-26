@@ -60,6 +60,16 @@ pub(crate) fn running_root() -> Option<PathBuf> {
     exe.parent()?.parent().map(Path::to_path_buf)
 }
 
+/// Whether this process is the game, by its program's name.
+#[cfg(windows)]
+pub(crate) fn is_game(pid: u32) -> bool {
+    use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
+    let Ok(mut system) = System::new() else { return false };
+    let pid = Pid::from_u32(pid);
+    system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), true, ProcessRefreshKind::nothing());
+    system.process(pid).is_some_and(|p| GAME_EXES[0].eq_ignore_ascii_case(&p.name().to_string_lossy()))
+}
+
 /// This file of every client's default profile under the root, newest first.
 pub(crate) fn profile_files(root: &Path, name: &str) -> Vec<PathBuf> {
     let Some(clients) = child(root, "USER").and_then(|user| child(&user, "Client")) else { return Vec::new() };

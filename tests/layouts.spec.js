@@ -219,14 +219,11 @@ test.describe("presets", () => {
     const labels = (await h.widgets(page)).map(w => w.label);
     expect(labels).toEqual(["Q", "W", "E", "A", "S", "D", "Ctrl", "Space", "Pitch / Yaw", "LMB", "RMB"]);
     await page.evaluate(() => setEditing(false));
-    // Mouse movement swings the Mouse widget right; it eases back to center when the mouse stops.
+    // Mouse movement swings the Mouse widget right, and it stays there, as the game's own VJoy cursor does.
     await page.mouse.move(200, 200);
-    const mx = () => page.evaluate(() => mouse.pad.axes[0]);
-    // The value is speed in px/s, so a slow CI runner (long frames) reads lower: check the peak of fast moves.
-    let peak = 0;
-    for (let i = 1; i <= 6; i++) { await page.mouse.move(200 + i * 120, 200); await app.frames(1); peak = Math.max(peak, await mx()); }
-    expect(peak).toBeGreaterThan(0.2);
-    await expect.poll(mx, { timeout: 3000 }).toBe(0);
+    const mx = () => page.evaluate(() => mouseOf(profile.widgets.find(w => w.mouse)).axes[0]);
+    await page.mouse.move(450, 200, { steps: 5 });
+    await expect.poll(mx).toBeCloseTo(0.5, 5);
     // A held mouse button lights its key
     const lmb = await page.evaluate(() => profile.widgets.find(w => w.label === "LMB").id);
     await page.mouse.down();

@@ -28,7 +28,7 @@ mod app {
     use std::time::Duration;
 
     use stay_on_target_ingame::*;
-    use stay_on_target_link::{bindings, passphrase, server, Hub, Status, GAME_ADDR, PORT};
+    use stay_on_target_link::{bindings, mouse, passphrase, server, Hub, Status, GAME_ADDR, PORT};
     use tao::dpi::{PhysicalPosition, PhysicalSize};
     use tao::event::{Event, StartCause, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
@@ -65,6 +65,8 @@ mod app {
         Link(Status),
         /// A script with the controllers' current state, from the reader thread.
         Pads(String),
+        /// How far the mouse moved in the game since the last one.
+        Mouse(i32, i32),
     }
 
     fn w(s: &str) -> Vec<u16> {
@@ -140,6 +142,21 @@ mod app {
                 }
             })
             .expect("the key thread starts");
+    }
+
+    /// Hands the mouse's movement to the window's thread. Asleep while there is none.
+    fn start_mouse(proxy: EventLoopProxy<Ev>, feed: &mouse::Feed) {
+        use tokio::sync::broadcast::error::RecvError;
+        let mut moves = feed.moves.subscribe();
+        let _ = std::thread::Builder::new().name("mouse-page".into()).spawn(move || loop {
+            match moves.blocking_recv() {
+                Ok((x, y)) => {
+                    let _ = proxy.send_event(Ev::Mouse(x, y));
+                }
+                Err(RecvError::Lagged(_)) => {}
+                Err(RecvError::Closed) => return,
+            }
+        });
     }
 
     /// Runs Stay On Target Link's server and telemetry reader in this app. Returns None when Link is already running
@@ -252,6 +269,9 @@ mod app {
         dir: PathBuf,
         pads: Arc<hid_win::Shared>,
         visible: Arc<AtomicBool>,
+        /// Mouse movement, and whether the page shows a Pitch / Yaw widget the mouse can move.
+        mouse: Arc<mouse::Feed>,
+        page_mouse: bool,
     }
 
     impl App {
@@ -264,7 +284,9 @@ mod app {
         }
 
         fn sync_active(&self) {
-            self.active.store(!self.editing && !self.hidden, Ordering::Relaxed);
+            let on = !self.editing && !self.hidden;
+            self.active.store(on, Ordering::Relaxed);
+            self.mouse.want(mouse::PAGE, on && self.page_mouse);
         }
 
         fn release_keys(&self) {
@@ -437,6 +459,15 @@ mod app {
                         self.eval(&keys_script(&k));
                     }
                 }
+                Ev::Page(FromPage::Mouse(on)) => {
+                    self.page_mouse = on;
+                    self.sync_active();
+                }
+                Ev::Mouse(x, y) => {
+                    if self.page_mouse && !self.editing && !self.hidden {
+                        self.eval(&format!("window.sotInGame&&sotInGame.mouse&&sotInGame.mouse({x},{y})"));
+                    }
+                }
                 Ev::Link(s) => self.tooltip(Some(s)),
                 Ev::Pads(js) => {
                     if !self.hidden {
@@ -589,7 +620,12 @@ mod app {
         let pads_proxy = proxy.clone();
         let pads = hid_win::start(Box::new(move |js| { let _ = pads_proxy.send_event(Ev::Pads(js)); }), visible.clone());
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible };
+        // One reader for this page and, when Link's part runs here too, for an overlay in OBS.
+        let feed = hub.as_ref().map_or_else(mouse::Feed::new, |h| h.mouse.clone());
+        mouse::start(feed.clone());
+        start_mouse(proxy.clone(), &feed);
+
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {

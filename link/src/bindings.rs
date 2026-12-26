@@ -2,8 +2,8 @@
 //! (`USER\Client\0\Profiles\default\actionmaps.xml`), so the overlay doesn't have to ask for them (AdobeWan,
 //! 2026-12-22).
 //!
-//! - Only the six flight jobs leave this module: which controller, which axis, and whether the game inverts it.
-//!   Every other line of the file is skipped.
+//! - Only the six flight jobs leave this module (which controller, which axis, and whether the game inverts it) and the
+//!   three keys that change what the mouse does ([`MOUSE_KEYS`]). Every other line of the file is skipped.
 //! - The file is only ever read, never written, and only while an overlay asks for bindings.
 //! - The game writes down only what the pilot changed, so [`JOBS`] carries the game's own default for each job. The
 //!   defaults need a check at each game patch; the overlay's Check Your Bindings shows the pilot what was read.
@@ -163,6 +163,87 @@ pub fn jobs_in(xml: &str) -> Option<Value> {
     Some(Value::Object(out))
 }
 
+/// The keys that change what the mouse does in a ship, for the overlay's Pitch / Yaw: its word, the game's action map
+/// and action, and the key the game gives it until the pilot changes it (defaultProfile.xml, Alpha 5.0.0). Holding
+/// Interact or free look takes the mouse off the ship; Cycle Mouse Mode switches VJoy and Relative and has no key at first.
+const MOUSE_KEYS: [(&str, &str, &str, Option<&str>); 3] = [
+    ("interact", "player_choice", "pc_interaction_mode", Some("KeyF")),
+    ("look", "spaceship_view", "v_view_freelook_mode", Some("KeyZ")),
+    ("mode", "spaceship_movement", "v_toggle_relative_mouse_mode", None),
+];
+
+/// What the mouse does on its own axis in a ship: on pitch and yaw beside any stick until the pilot clears it.
+const MOUSE_FLIES: [&str; 2] = ["v_pitch_mouse", "v_yaw_mouse"];
+
+/// The KeyboardEvent.code for the game's name of a key or mouse button (`f`, `lctrl`, `mouse4`). None for a wheel, a
+/// combination or nothing: the overlay can't follow those.
+fn key_code(name: &str) -> Option<String> {
+    let b = name.as_bytes();
+    if let [c] = b {
+        return match c {
+            b'a'..=b'z' => Some(format!("Key{}", name.to_ascii_uppercase())),
+            b'0'..=b'9' => Some(format!("Digit{name}")),
+            _ => None,
+        };
+    }
+    if name.strip_prefix('f').and_then(|n| n.parse::<u8>().ok()).is_some_and(|n| (1..=24).contains(&n)) {
+        return Some(name.to_ascii_uppercase());
+    }
+    if let Some(n) = name.strip_prefix("np_").filter(|n| n.len() == 1 && n.as_bytes()[0].is_ascii_digit()) {
+        return Some(format!("Numpad{n}"));
+    }
+    Some(match name {
+        "space" => "Space", "enter" => "Enter", "tab" => "Tab", "backspace" => "Backspace", "capslock" => "CapsLock",
+        "lshift" => "ShiftLeft", "rshift" => "ShiftRight", "lctrl" => "ControlLeft", "rctrl" => "ControlRight", "lalt" => "AltLeft", "ralt" => "AltRight",
+        "up" => "ArrowUp", "down" => "ArrowDown", "left" => "ArrowLeft", "right" => "ArrowRight",
+        "insert" => "Insert", "delete" => "Delete", "home" => "Home", "end" => "End", "pgup" => "PageUp", "pgdn" => "PageDown", "pause" => "Pause",
+        "comma" => "Comma", "period" => "Period", "slash" => "Slash", "backslash" => "Backslash", "semicolon" => "Semicolon", "apostrophe" => "Quote",
+        "lbracket" => "BracketLeft", "rbracket" => "BracketRight", "minus" => "Minus", "equals" => "Equal", "tilde" => "Backquote",
+        "np_add" => "NumpadAdd", "np_subtract" => "NumpadSubtract", "np_multiply" => "NumpadMultiply", "np_divide" => "NumpadDivide", "np_period" => "NumpadDecimal",
+        "mouse1" => "MouseLeft", "mouse2" => "MouseRight", "mouse3" => "MouseMiddle", "mouse4" => "MouseBack", "mouse5" => "MouseForward",
+        _ => return None,
+    }.to_owned())
+}
+
+/// The three keys of [`MOUSE_KEYS`] as KeyboardEvent.code names, null for one the pilot cleared or the overlay can't
+/// follow, and `fly`: whether the mouse is on pitch or yaw. The text is one [`jobs_in`] could read.
+pub fn mouse_keys_in(xml: &str) -> Value {
+    let mut keys = MOUSE_KEYS.map(|(.., default)| default.map(str::to_owned));
+    let mut flies = [true; 2];
+    let (mut map, mut action, mut axis, mut other_profile) = (String::new(), None::<usize>, None::<usize>, false);
+    let mut reader = Reader::from_str(xml);
+    while let Ok(event) = reader.read_event() {
+        match event {
+            Event::Start(tag) | Event::Empty(tag) => match tag.name().as_ref() {
+                "ActionProfiles" => other_profile = attr(&tag, "profileName").is_some_and(|p| !p.eq_ignore_ascii_case("default")),
+                "actionmap" => map = attr(&tag, "name").unwrap_or_default(),
+                "action" => {
+                    let name = attr(&tag, "name");
+                    action = MOUSE_KEYS.iter().position(|(_, m, a, _)| !other_profile && *m == map && name.as_deref() == Some(*a));
+                    axis = MOUSE_FLIES.iter().position(|a| !other_profile && map == "spaceship_movement" && name.as_deref() == Some(*a));
+                }
+                "rebind" => {
+                    // A stick button beside the key leaves the key as it is.
+                    let input = attr(&tag, "input").unwrap_or_default().to_ascii_lowercase();
+                    if let (Some(i), Some(k)) = (action, input.strip_prefix("kb1_").or_else(|| input.strip_prefix("mo1_"))) {
+                        keys[i] = key_code(k.trim());
+                    }
+                    if let (Some(i), Some(k)) = (axis, input.strip_prefix("mo1_")) {
+                        flies[i] = !k.trim().is_empty();
+                    }
+                }
+                _ => {}
+            },
+            Event::End(tag) if tag.name().as_ref() == "action" => (action, axis) = (None, None),
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    let mut out: Map<_, _> = MOUSE_KEYS.iter().zip(keys).map(|((word, ..), k)| (word.to_string(), k.map_or(Value::Null, Value::from))).collect();
+    out.insert("fly".into(), flies.contains(&true).into());
+    out.into()
+}
+
 /// The newest controls file in the first of these folders' newest profiles.
 fn newest(roots: &[PathBuf]) -> Option<(PathBuf, (SystemTime, u64))> {
     roots
@@ -215,12 +296,12 @@ impl Watcher {
         if self.read.as_ref() == Some(&found) {
             return None;
         }
-        let jobs = if found.1 .1 > MAX_FILE { None } else { read_text(&found.0).as_deref().and_then(jobs_in) };
-        match jobs {
-            Some(jobs) => {
+        let text = if found.1 .1 > MAX_FILE { None } else { read_text(&found.0) };
+        match text.as_deref().and_then(|t| Some((jobs_in(t)?, mouse_keys_in(t)))) {
+            Some((jobs, mouse)) => {
                 self.read = Some(found);
                 self.unreadable = 0;
-                Some(json!({ "t": "binds", "s": "ok", "jobs": jobs }))
+                Some(json!({ "t": "binds", "s": "ok", "jobs": jobs, "mouse": mouse }))
             }
             // Half written: the next check usually reads it. Say so only when it stays that way.
             None => {
@@ -329,6 +410,23 @@ mod tests {
         let v = jobs_in(&mine.replace("</ActionMaps>", &other)).unwrap();
         assert_eq!(at(&v, "roll"), Some(("3344:0201".into(), 2, 2, false)));
         assert_eq!(at(&v, "yaw").unwrap().0, "3344:40c8");
+    }
+
+    #[test]
+    fn the_keys_that_take_the_mouse_off_the_ship() {
+        let map = |name: &str, acts: &str| format!(r#"</actionmap><actionmap name="{name}">{acts}"#);
+        let keys = |acts: &str| { let v = mouse_keys_in(&file(&sticks(), acts)); [v["interact"].clone(), v["look"].clone(), v["mode"].clone()] };
+        assert_eq!(keys(""), [json!("KeyF"), json!("KeyZ"), Value::Null], "not in the file: the game's defaults");
+        let acts = [act("v_toggle_relative_mouse_mode", "kb1_period"), map("spaceship_view", &act("v_view_freelook_mode", "mo1_mouse4")), map("player_choice", &act("pc_interaction_mode", "js1_button6"))].concat();
+        assert_eq!(keys(&acts), [json!("KeyF"), json!("MouseBack"), json!("Period")], "a stick button leaves the key alone");
+        let acts = [map("spaceship_view", &act("v_view_freelook_mode", "kb1_ ")), map("player_choice", &act("pc_interaction_mode", "kb1_lalt+f"))].concat();
+        assert_eq!(keys(&acts), [Value::Null, Value::Null, Value::Null], "cleared, and a combination");
+        assert_eq!(keys(&map("turret", &act("pc_interaction_mode", "kb1_g")))[0], "KeyF", "another map's action");
+        let fly = |acts: &str| mouse_keys_in(&file(&sticks(), acts))["fly"].clone();
+        let cleared = |a: &str| act(a, "mo1_ ");
+        assert_eq!(fly(""), true, "the game's default");
+        assert_eq!(fly(&cleared("v_yaw_mouse")), true, "still on pitch");
+        assert_eq!(fly(&[cleared("v_yaw_mouse"), cleared("v_pitch_mouse")].concat()), false, "cleared from both");
     }
 
     #[test]

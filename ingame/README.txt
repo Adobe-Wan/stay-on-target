@@ -62,7 +62,9 @@ What it reads
 - Keys: only the keys your keycap widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows. If your overlay in OBS uses Ship Detection too, also the keys its keycap widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
-- Ship and seat: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
+- Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
+  front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
+- Ship, seat and whether the ship is landed: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
 
 Checks you can run
 (In the docs folder.)

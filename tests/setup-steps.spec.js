@@ -178,7 +178,7 @@ test.describe("from the keyboard", () => {
     await expect(title(page)).toBeFocused();
     await round(page, "#wizard", 10);
     await press('#wiz-body [data-fork="next"]');
-    await expect(page.locator("#ships-search, #ships input").first()).toBeFocused();
+    await expect(page.locator("#ships [data-setup=follow]")).toBeFocused();   // the first choice, already picked
     await page.focus("#ships [data-setup=own]"); await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("You're Set");
     await expect(title(page)).toBeFocused();
@@ -325,9 +325,8 @@ test.describe("keys over the game", () => {
     await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(title(page)).toHaveText("You're Set");
     const note = page.locator("#wiz-keys-live"), lead = page.locator("#wiz-body .lead");
     await expect(lead).not.toContainText("follow your hands");
-    await expect(note).toContainText("Your keys don't show over the game yet");
+    await expect(note).toContainText("Your keys and the mouse don't show over the game yet");
     await expect(note).toContainText("Settings \u203a Ship Detection and run Stay On Target Link");
-    await expect(note).toContainText("Pitch / Yaw is on the mouse");
     expect(await page.locator("#wiz-next").evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector("#wiz-body .actions").getBoundingClientRect().top), "Next is read without scrolling").toBe(true);
     expect(await page.evaluate(() => linkOn())).toBe(false);
     // On, but Link isn't answering yet: the next step is Link. Once it does, the keys follow.

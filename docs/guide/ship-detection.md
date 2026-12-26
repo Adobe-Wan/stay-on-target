@@ -18,7 +18,7 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes**. If you see *Local Services Access* there, choose **Local Only**.
 2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Yes** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
-3. **In Stay On Target:** press **Let Telemetry Pick My Ship** during setup. Later, use **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
+3. **In Stay On Target:** on setup's Pick Your Ship screen, **Let Telemetry Pick My Ship** is already picked: press **Next**. Later, use **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
 4. **Take a pilot seat.** The layout loads.
 
 <p align="center"><img src="../settings-ship-detection.png" width="300" alt="Settings with Ship Detection open under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
@@ -37,7 +37,8 @@ While you are in the editor, nothing switches or hides. It offers the ship's lay
 
 Only between the game and the overlay, on your PC:
 
-- the ship's name, maker and type, and your seat
+- the ship's name, maker and type, your seat, and whether the ship is landed
 - the up and down of the keys your keycap widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
+- how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
 Nothing goes on the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).

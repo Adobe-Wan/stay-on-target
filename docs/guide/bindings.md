@@ -14,7 +14,7 @@ Optional, and off until you press the button.
 2. Press **Use My Star Citizen Bindings** on the Start screen. Already have a layout? The button is in a bar at the top of the editor. After **Not Now**, find it under **Profiles → + New From Template**. Your other profiles stay as they are.
 3. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong.
 
-**What it reads:** which stick or pedal flies each of the six moves, and which way. It comes from the game's `actionmaps.xml` on your PC. The file is never changed, and nothing leaves your PC.
+**What it reads:** which stick or pedal flies each of the six moves, and which way. For the mouse, also whether it is on pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode. It comes from the game's `actionmaps.xml` on your PC. The file is never changed, and nothing leaves your PC.
 
 **What it still asks:** a move you have on a hat, a button or a second slider. If you fly two sticks of the same model, it asks which is which, once.
 

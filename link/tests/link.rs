@@ -258,3 +258,35 @@ async fn keys_go_to_obs_and_never_to_a_null_origin() {
         if let Message::Text(t) = m { assert!(!t.contains("\"kd\"") && !t.contains("\"key\""), "{t}"); }
     }
 }
+
+#[tokio::test]
+async fn mouse_movement_goes_only_to_an_overlay_that_asks_and_never_to_a_null_origin() {
+    let hub = Hub::new("127.0.0.1:1");
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    let open = |origin: &'static str| async move {
+        let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+        req.headers_mut().insert("origin", origin.parse().unwrap());
+        let mut ws = tokio_tungstenite::connect_async(req).await.unwrap().0;
+        assert_eq!(next(&mut ws).await["t"], "hello");
+        assert_eq!(next(&mut ws).await["t"], "status");
+        ws
+    };
+    let ask = || Message::Text(r#"{"t":"mouse","on":true}"#.into());
+    let mut web = open("null").await;   // may be a website
+    web.send(ask()).await.unwrap();
+    let mut quiet = open("http://absolute").await;   // never asks
+    let mut obs = open("http://absolute").await;
+    assert!(!hub.mouse.wanted());
+    obs.send(ask()).await.unwrap();
+    assert_eq!(next(&mut obs).await, serde_json::json!({ "t": "mouse", "on": true }));
+    assert!(hub.mouse.wanted());
+    hub.mouse.moves.send((12, -5)).unwrap();
+    assert_eq!(next(&mut obs).await, serde_json::json!({ "t": "mm", "x": 12, "y": -5 }));
+    for ws in [&mut web, &mut quiet] {
+        assert!(tokio::time::timeout(Duration::from_millis(300), ws.next()).await.is_err(), "nothing for an overlay that may not or did not ask");
+    }
+    obs.close(None).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), async { while hub.mouse.wanted() { tokio::time::sleep(Duration::from_millis(20)).await; } }).await.expect("reading stops when the overlay leaves");
+}
