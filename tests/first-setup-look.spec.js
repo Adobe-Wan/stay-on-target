@@ -31,6 +31,7 @@ async function link(page) {
   l.status = s => l.ws.send(JSON.stringify({ t: "status", s }));
   return l;
 }
+const pickTelemetry = async page => { await page.click("#ships [data-setup=follow]"); await page.click("#ships [data-ships=next]"); };
 const rows = page => page.locator("#wiz-follow li").evaluateAll(ls => ls.map(l => l.className || "todo"));
 
 test("the welcome shows where it is in the four screens", async ({ app, page }) => {
@@ -56,6 +57,29 @@ test("Pick Your Ship: Back returns to Check Your Controls, Arrange My Own goes o
   expect(await page.evaluate(() => [layoutFork, linkOn()])).toEqual([false, false]);
 });
 
+// AdobeWan, 2026-12-26: "Make 'let telemetry pick my ship' be the top option after the user sets their bindings, and have
+// it pre-selected. Include information that Star Citizen Link is required, included in the folder."
+test("Let Telemetry Pick is the first choice and already picked, says it needs Link, and a ship can be picked instead", async ({ app, page }) => {
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  const follow = page.locator("#ships [data-setup=follow]"), next = page.locator("#ships [data-ships=next]");
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  await expect(follow).toBeFocused();
+  await expect(page.locator("#ships-follow-needs")).toContainText("Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe");
+  expect(await page.evaluate(() => document.querySelector("#ships-setup").getBoundingClientRect().bottom <= document.querySelector("#ships-find").getBoundingClientRect().top)).toBe(true);
+  await expect(next).toContainText("Next"); await expect(next).toBeEnabled();
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await expect(follow).toHaveAttribute("aria-pressed", "false"); await expect(next).toContainText("Place Layout");
+  await page.click("#ships-follow-needs");   // anywhere on the card
+  await expect(follow).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#ships-list [aria-pressed="true"]')).toHaveCount(0);
+  expect(await page.evaluate(() => linkOn()), "picked is not yet the yes").toBe(false);
+  await next.click();
+  await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
+  await page.click('#wiz-body .actions button:has-text("Pick a Starting Ship")');
+  await expect(follow).toHaveAttribute("aria-pressed", "false");   // here for a ship
+});
+
 test("Let Telemetry Pick: what is read is said beside its button, and nothing connects before the press", async ({ app, page }) => {
   let opened = 0; await page.routeWebSocket(LINK, () => { opened++; });
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
@@ -63,11 +87,11 @@ test("Let Telemetry Pick: what is read is said beside its button, and nothing co
   const says = page.locator("#ships-follow-reads");
   await expect(says).toBeVisible();
   for (const t of ["only the ship's name and your seat", "only the keys your key widgets show", "Nothing leaves your PC", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
-  await expect(page.locator("#ships [data-setup=follow]")).toHaveAttribute("aria-describedby", "ships-follow-reads");
+  await expect(page.locator("#ships [data-setup=follow]")).toHaveAttribute("aria-describedby", /ships-follow-reads/);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => linkOn())).toBe(false);
   expect(opened).toBe(0);
-  await page.click("#ships [data-setup=follow]");   // the press is the yes: no second dialog
+  await pickTelemetry(page);   // the press is the yes: no second dialog
   await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
   await expect(page.locator("#confirm")).not.toHaveClass(/open/);
   await expect.poll(() => opened).toBeGreaterThan(0);
@@ -78,7 +102,7 @@ test("Let Telemetry Pick: it is the same setting as Settings; the checklist tick
   const l = await link(page);
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
-  await page.click("#ships [data-setup=follow]");
+  await pickTelemetry(page);
   await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
   await expect(page.locator("#wiz-body .setup-steps [aria-current]")).toHaveText("Pick Your Ship");
   expect(await page.evaluate(() => [linkOn(), linkCfg.mode, JSON.parse(localStorage.getItem("joi.shipDetect")).on])).toEqual([true, "auto", true]);
@@ -109,13 +133,13 @@ test("Let Telemetry Pick with Link not running: nothing ticks, and the pilot can
   await page.routeWebSocket(LINK, ws => ws.close());   // never the real port: a Link running on this PC would answer
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
-  await page.click("#ships [data-setup=follow]");
+  await pickTelemetry(page);
   await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
   await page.waitForTimeout(500);
   expect(await rows(page)).toEqual(["todo", "todo", "todo"]);
   await page.click('#wiz-body .actions button:has-text("Pick a Starting Ship")');
   await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
-  await page.click("#ships [data-setup=follow]");
+  await pickTelemetry(page);
   await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
   await page.click('#wiz-body .actions button:has-text("Next")');
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
@@ -128,7 +152,7 @@ test("Let Telemetry Pick: a detected pilot seat sets up that ship's layout by it
   const l = await link(page);
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
-  await page.click("#ships [data-setup=follow]");
+  await pickTelemetry(page);
   await expect.poll(() => !!l.ws).toBe(true);
   l.status("connected");
   await expect.poll(() => rows(page)).toEqual(["ok", "ok", "ok"]);
@@ -148,7 +172,7 @@ test("Let Telemetry Pick: a seat with no ship layout stays on Connect, with Pick
   const l = await link(page);
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
-  await page.click("#ships [data-setup=follow]");
+  await pickTelemetry(page);
   await expect.poll(() => !!l.ws).toBe(true);
   l.status("connected");
   l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "XXXX_Made_Up", name: "Made Up", maker: "Nobody", vtype: "spaceship" }));

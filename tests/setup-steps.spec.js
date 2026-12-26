@@ -178,7 +178,7 @@ test.describe("from the keyboard", () => {
     await expect(title(page)).toBeFocused();
     await round(page, "#wizard", 10);
     await press('#wiz-body [data-fork="next"]');
-    await expect(page.locator("#ships-search, #ships input").first()).toBeFocused();
+    await expect(page.locator("#ships [data-setup=follow]")).toBeFocused();   // the first choice, already picked
     await page.focus("#ships [data-setup=own]"); await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("You're Set");
     await expect(title(page)).toBeFocused();

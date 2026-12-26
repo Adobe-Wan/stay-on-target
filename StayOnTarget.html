@@ -1260,10 +1260,15 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 .set-pic svg { display: block; width: 100%; height: auto; max-height: clamp(8rem, calc(100vh - 28rem), 40vh); background: var(--vg-surface-ground); border: 1px solid var(--vg-line-default); }
 .set-next { display: grid; grid-template-columns: max-content 1fr; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; padding: var(--vg-space-3) var(--vg-space-4); border: 1px solid var(--vg-line-accent); box-shadow: inset 4px 0 0 var(--vg-accent-default); background: var(--vg-surface-ink-2); }
 .set-next b { color: var(--vg-text-accent); }
-#ships .telemetry { display: flex; align-items: center; gap: var(--vg-space-4); flex: none; padding: var(--vg-space-3) 0 var(--vg-space-4); border-top: 1px solid var(--vg-line-default); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+#ships .telemetry { margin-bottom: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4); background: var(--vg-surface-ink-1); border: 1px solid var(--vg-line-default); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
+#ships .telemetry:hover { border-color: var(--vg-line-accent); }
+#ships .telemetry:has([aria-pressed=true]) { background: var(--vg-surface-ink-2); border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
 #ships .telemetry[hidden] { display: none; }
-#ships .telemetry > div { flex: 1; }
-#ships .telemetry button { flex: none; }
+/* The choice's name, with a mark that says it is one of several: this, or a ship below. */
+#ships .telemetry button { display: flex; align-items: center; gap: var(--vg-space-2); min-height: 0; padding: 0; background: none; border: 0; clip-path: none; color: var(--vg-text-1); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); font-weight: var(--vg-weight-semibold); }
+#ships .telemetry button::before { content: ""; flex: none; box-sizing: border-box; width: 1rem; height: 1rem; border: 1px solid var(--vg-text-2); border-radius: 50%; }
+#ships .telemetry button[aria-pressed=true]::before { border: 0.25rem solid var(--vg-accent-default); }
+#ships .telemetry p { margin: var(--vg-space-1) 0 0; }
 #wizard .kicker { display: flex; align-items: center; gap: var(--vg-space-2); color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; font-weight: var(--vg-weight-semibold); }
 #wizard .kicker::before { content: ""; flex: none; width: 0.75rem; height: 0.125rem; border-radius: 1px; background: var(--vg-accent-default); }
 /* Step tracker: earlier steps are buttons you can jump back to. */
@@ -1566,9 +1571,9 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 <div id="ships" role="dialog" aria-modal="true" aria-labelledby="ships-title">
   <div class="dialog paper pinned">
     <div class="head"><ol class="setup-steps" id="ships-steps" hidden></ol><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p><p class="hint small" id="ships-auto" hidden></p>
+      <div class="telemetry" id="ships-setup" hidden><button type="button" data-setup="follow" aria-pressed="false" aria-describedby="ships-follow-needs ships-follow-reads">Let Telemetry Pick My Ship</button><p id="ships-follow-needs"></p><small id="ships-follow-reads"></small></div>
       <input type="search" id="ships-find" placeholder="Find a ship or maker" aria-label="Find a ship or maker" autocomplete="off"></div>
     <div class="mid" id="ships-mid"><div class="ship-groups" id="ships-list" role="group" aria-labelledby="ships-title"></div><div id="ships-step"></div></div>
-    <div class="telemetry" id="ships-setup" hidden><div><b>Or let the game say which ship it is</b><small id="ships-follow-reads"></small></div><button type="button" data-setup="follow" aria-describedby="ships-follow-reads">Let Telemetry Pick My Ship</button></div>
     <div class="foot"><span id="ships-count" role="status"></span><span class="btns"><button type="button" data-setup="own" hidden>Arrange My Own</button><button type="button" data-setup="back" hidden>Back</button><button type="button" data-ships="close">Cancel</button><button type="button" data-ships="back" hidden>Back</button><button type="button" class="primary" data-ships="next" hidden>Next</button></span></div>
   </div>
 </div>
@@ -4462,21 +4467,25 @@ function setupToStart() {
   if (s.sel) inputSel = s.sel;
   if (s.hand) showWelcomeHand(true);
 }
-function setupToShip() {
+// follow: Let Telemetry Pick My Ship is the choice made at first (AdobeWan, 2026-12-26: "the top option after the user sets
+// their bindings, and have it pre-selected"). Next is still the yes: nothing is read before it.
+function setupToShip(follow = true) {
   layoutFork = false; setupOf = null; wiz = null; wizAdded = []; bindQueue = []; renderWiz(); wizBack = null;
   openShips(); if (!$("#ships").classList.contains("open")) return;
-  shipsWiz.mine = shipsWiz.setup = true;
+  shipsWiz.mine = shipsWiz.setup = true; shipsWiz.follow = follow;
   $("#ships-lead").textContent = SHIPS_MINE; renderShips();
+  if (follow) setTimeout(() => $("#ships [data-setup=follow]").focus(), 0);
 }
-// What Pick Your Ship has beside the ships: telemetry, with what it reads said beside its button, and going without one.
+// What Pick Your Ship has over the ships: telemetry, with what it needs and reads, and going without a ship.
 function syncShipsSetup() {
   const on = !!shipsWiz.setup, next = $("#ships [data-ships=next]");
   for (const e of [$("#ships-steps"), $("#ships-setup"), ...document.querySelectorAll("#ships .foot [data-setup]")]) e.hidden = !on;
   $("#ships [data-ships=close]").hidden = on;
   if (!on) return;
   setupSteps(3, $("#ships-steps")); $("#ships-auto").hidden = true;
-  $("#ships-follow-reads").textContent = LINK_READS;
-  setShipsNext(next, "Place Layout");
+  $("#ships-follow-needs").textContent = LINK_NEEDS; $("#ships-follow-reads").textContent = LINK_READS;
+  $("#ships [data-setup=follow]").setAttribute("aria-pressed", !!shipsWiz.follow);
+  setShipsNext(next, shipsWiz.follow ? "Next" : "Place Layout"); if (shipsWiz.follow) next.disabled = false;
 }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
 // start with; Display Style changes it in the editor.
@@ -4495,8 +4504,11 @@ function setupDone(followed = false) {
 // You're Set's main button: the overlay as viewers (or the pilot) will see it. In-Game this gives the game its mouse back.
 function setupFinish() { closeWizard(); setEditing(false); }
 $("#ships").addEventListener("click", e => {
-  const a = e.target.closest("[data-setup]")?.dataset.setup; if (!a) return;
-  if (a === "follow") return setupFollow();
+  const a = e.target.closest("#ships-setup") ? "follow" : e.target.closest("[data-setup]")?.dataset.setup; if (!a) return;
+  if (a === "follow") {   // picked like a ship: Next goes on, and so does a double-click
+    shipsWiz.follow = true; shipsWiz.ship = null; renderShips(); $("#ships [data-setup=follow]").focus();
+    return e.detail === 2 ? setupFollow() : undefined;
+  }
   closeShips(false);
   if (a === "own") setupDone();
   else { layoutFork = true; setupOf = activeLayout().id; openReview(); }
@@ -8613,6 +8625,7 @@ function shipsGo(step) {
   setTimeout(() => { const f = $(step === "ship" ? "#ships-list [tabindex='0']" : "#ships-step [aria-pressed=true]"); if (f) f.focus(); }, 0);
 }
 function shipsNext() {
+  if (shipsWiz.setup && shipsWiz.follow) return setupFollow();
   const pr = shipsPr(); if (!pr) return;
   if (shipsWiz.setup) return setupPlace(pr);
   if (shipsWiz.step === "ship") return shipsGo("look");
@@ -8745,7 +8758,7 @@ function openShips(here = null) {
   if (!editing) return;
   closeFab(); closeBgMenu();
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
-  shipsFor = here; shipsWiz.setup = false;   // Pick Your Ship turns it on (setupToShip)
+  shipsFor = here; shipsWiz.setup = shipsWiz.follow = false;   // Pick Your Ship turns it on (setupToShip)
   Object.assign(shipsWiz, { step: "ship", ship: null, look: nextLook(), had: null, inUse: false, other: null, move: false, place0: null, mine: !here && !shipOf(activeLayout()) && setupUntouched() }); shipsValues = null;
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
@@ -8779,7 +8792,7 @@ $("#ships").addEventListener("click", e => {
   if (pick) {
     const here = shipsFor, pr = SHIP_TEMPLATES.find(t => t.id === pick.dataset.shipPick);
     if (here) { closeShips(true); return applyShipHere(pr); }
-    shipsWiz.ship = pr.id; renderShips();
+    shipsWiz.ship = pr.id; shipsWiz.follow = false; renderShips();
     if (e.detail === 2) return shipsNext();   // a double-click goes straight on
     const again = $(`#ships-list [data-ship-pick="${pr.id}"]`); if (again) again.focus();
     return;
@@ -8795,7 +8808,7 @@ $("#ships").addEventListener("click", e => {
 $("#ships-find").addEventListener("keydown", e => {
   if (e.key !== "Enter" || shipsFor) return;
   const tiles = $("#ships-list").querySelectorAll("[data-ship-pick]");
-  if (tiles.length === 1) { e.preventDefault(); shipsWiz.ship = tiles[0].dataset.shipPick; shipsNext(); }
+  if (tiles.length === 1) { e.preventDefault(); shipsWiz.ship = tiles[0].dataset.shipPick; shipsWiz.follow = false; shipsNext(); }
   else if (shipsWiz.ship) { e.preventDefault(); shipsNext(); }
 });
 // E presses the main button on every step (not while typing in the search box); on the last step it also leaves
@@ -10274,7 +10287,7 @@ function renderWiz() {
     head(0, "", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
       "Take a pilot seat and your layout sets itself up for that ship. Not in the game yet? Go on, and it happens when you sit down.");
     b.append(el("ol", { class: "follow-list", id: "wiz-follow", "aria-label": "Ship Detection setup" }), el("p", { class: "hint small", id: "wiz-follow-status", role: "status" }));
-    actions(el("button", { onclick: setupToShip }, "Pick a Starting Ship"), el("button", { class: "primary", onclick: () => setupDone() }, "Next"));
+    actions(el("button", { onclick: () => setupToShip(false) }, "Pick a Starting Ship"), el("button", { class: "primary", onclick: () => setupDone() }, "Next"));
     syncFollow();
   } else if (wiz.kind === "set") {
     // The finish line: what works, the one next thing to do in this version, and the tour for whoever wants it.
@@ -10331,7 +10344,7 @@ function renderWiz() {
     if (layoutFork) {
       if (anyPad) b.append(valuesSwitch("setup"));
       actions(setupStart || bindBack.length ? el("button", { onclick: bindBack.length ? bindGoBack : setupToStart }, "Back") : null,
-        el("button", { class: "primary", "data-fork": "next", onclick: setupToShip }, "Next"));
+        el("button", { class: "primary", "data-fork": "next", onclick: () => setupToShip() }, "Next"));
     } else actions(el("button", { class: "primary", onclick: closeWizard }, "Done"));
   } else if (wiz.stage === "bcheck") {
     head(...st(2, wiz.label || "Button/Key"), "Is This the Right Button?", wiz.key ? "Use This, or Try Again to pick another key." : "Press it again: the state below should follow it.");
@@ -11896,8 +11909,10 @@ async function linkSetSource(x) {
   }
   linkCfg.on = true; saveLink(); link.retry = 0; linkConnect(); renderPanel();
 }
-// Said beside Let Telemetry Pick My Ship on Pick Your Ship, so pressing it is the yes: the same things the dialog above says.
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link, a small tray app in your download,"} reads only the ship's name and your seat from the game on this PC, and only the keys your key widgets show while you fly, plus, for a mouse widget, how far the mouse moves in the game and the keys that change what it does. Each ship you sit in then loads its own layout. `
+// Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
+const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
+  : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name and your seat from the game on this PC, and only the keys your key widgets show while you fly, plus, for a mouse widget, how far the mouse moves in the game and the keys that change what it does. `
   + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).

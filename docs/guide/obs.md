@@ -70,9 +70,9 @@ More on each step: [Bindings](bindings.md).
 
 Choose your ship and press **Place Layout**. Your widgets move around that cockpit's screens and keep their controls.
 
-<p align="center"><img src="../setup/setup-5-ships.jpg" width="720" alt="Which Ship Do You Fly? Ships grouped by maker, a search box, Let Telemetry Pick My Ship, and Arrange My Own, Back and Place Layout"></p>
+<p align="center"><img src="../setup/setup-5-ships.jpg" width="720" alt="Which Ship Do You Fly? Let Telemetry Pick My Ship, already picked, over a search box and ships grouped by maker, with Arrange My Own, Back and Next"></p>
 
-- **Let Telemetry Pick My Ship** loads a layout for each ship you sit in. It needs [Stay On Target Link](ship-detection.md).
+- **Let Telemetry Pick My Ship**, already picked, loads a layout for each ship you sit in. It needs [Stay On Target Link](ship-detection.md), which is in your folder: `StayOnTarget-Link.exe`.
 - **Arrange My Own** leaves the widgets at the bottom middle of the screen for you to place.
 
 ### 4. You're Set

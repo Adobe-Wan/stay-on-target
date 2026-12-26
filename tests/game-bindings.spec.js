@@ -322,7 +322,7 @@ test("with a layout already: Let Telemetry Pick sets up the ship, and that setup
   // An older profile of the pilot's, for the same ship.
   await page.evaluate(() => { const e = profile.layouts.list.find(o => o.id !== profile.layouts.active); e.preset = "ship-origin-m80"; });
   await toShip(page);
-  await page.click("#ships [data-setup=follow]");
+  await page.click("#ships [data-ships=next]");   // Let Telemetry Pick My Ship is already picked
   await expect.poll(() => !!ws).toBe(true);
   ws.send(JSON.stringify({ t: "status", s: "connected" }));
   ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
