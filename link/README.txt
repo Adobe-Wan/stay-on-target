@@ -7,8 +7,8 @@ tray app that gives the overlay in OBS three things it can't get by itself:
 - Your flight bindings, if you press Use My Star Citizen Bindings.
 - The keys your keycap widgets show, so they light up while the game has focus.
 
-It comes inside the Stay On Target for OBS downloads, in this folder. Nothing runs until you start it, and the overlay works
-without it: if you don't want it, leave this folder alone or delete it.
+It comes inside the Stay On Target for OBS downloads: StayOnTarget-Link.exe, beside StayOnTarget.html. Nothing runs until
+you open it, and the overlay works without it: if you don't want it, leave it alone or delete it.
 Using Stay On Target In-Game instead? You don't need this app:
 it is built in.
 
@@ -24,14 +24,16 @@ What it shares
   key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
   normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
-  refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only).
+  refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only) and whether it
+  starts with Windows.
 - It never presses anything in the game. It doesn't use the game's Actions.
 
 Set up (once)
 1. In Star Citizen: Options > Comms, FOIP, VR & Head Tracking. Set Game Telemetry to Yes (and, if your game shows
    Local Services Access there, Local Only). If those options aren't there, RSI's StarDeck read-me describes the
    other way: the line  server.game.telemetry.enabled = 1  in user.cfg in the game's LIVE folder.
-2. Run StayOnTarget-Link.exe, in this folder. Windows may warn that it's from an unknown publisher (it isn't code-signed yet): More info > Run anyway. It has no window: its icon sits in the tray by the clock (click ^ if hidden).
+2. Open StayOnTarget-Link.exe, beside StayOnTarget.html. The first time, it asks whether to start with Windows; nothing is
+   set without your Yes. Windows may warn that it's from an unknown publisher (it isn't code-signed yet): More info > Run anyway. It has no window: its icon sits in the tray by the clock (click ^ if hidden).
 3. In Stay On Target (Edit Mode): Settings > Star Citizen > Ship Detection > Pick Layouts: With Telemetry.
    The toolbar chip shows what it sees.
 

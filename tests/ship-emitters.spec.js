@@ -34,6 +34,7 @@ const RADARS = {
   "Gatac Railen": [955, 905, 180, 105],
   "AopoA Khartu-al": [960, 725, 75, 35],
   "Banu Defender": [960, 760, 90, 45],
+  "Grey's Shiv": [958, 843, 104, 64],   // measured 2026-12-23 in flight, where the dash sits 84 px higher than in the cockpit picture
   "Drake Buccaneer": [960, 900, 100, 58]   // the radar and the contact marks round it, re-measured 2026-12-23: the glass above them is empty
 };
 // The crosshair: a no-go zone (AdobeWan, 2026-12-21: "the M50, 325A and Archimedes they're almost overlapping the
@@ -49,6 +50,25 @@ test("no ship layout widget sits on the ship's radar, in Instrument Panel or Pro
   const bad = [];
   for (const [name, disc] of Object.entries(RADARS)) for (const [look, label, b] of boxes[name]) if (ellipseHit(b, disc) < 1) bad.push(`${name} ${look}: ${label} at ${b.map(Math.round).join(", ")} is on the radar`);
   expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-23, after the Shiv's row landed on its radar: "I prefer this on the shiv, making them a bit more
+// opaque. Like those existing elements were purpose-built to house this. The middle 'rectangle' doesn't seem to do
+// anything." Measured in flight, where the dash sits about 84 px higher than in the cockpit picture.
+test("the Shiv's row is housed in its console: it covers the two round gauges and the strip, off the window and the radar screen, on darker glass", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const looks = await page.evaluate(() => { const pr = SHIP_TEMPLATES.find(t => t.name === "Grey's Shiv");
+    return ["panel", "proj"].map(look => Object.fromEntries(shipLookWidgets(pr, look).map(w => [w.label, { ...w._b, alpha: w.bgAlpha, back: w.frame.back || 0, named: w.showTitle }]))); });
+  for (const b of looks) {
+    const s = b.Strafe, f = b["Pitch / Yaw"], r = b.Roll, t = b.THR;
+    const d = (r.h + t.h - s.h) / 2;   // the border's reach past a stick's input: it is drawn as tall as the plate
+    for (const [q, x0, x1] of [[s, 849, 896], [f, 1022, 1068]]) { expect(q.x - d).toBeLessThanOrEqual(x0); expect(q.x + q.w + d).toBeGreaterThanOrEqual(x1); }   // each stick over its gauge's housing
+    expect(r.x).toBeLessThanOrEqual(908); expect(r.x + r.w).toBeGreaterThanOrEqual(1011);   // the plate over the whole strip
+    for (const q of [s, f, r, t]) { expect(q.y).toBeGreaterThanOrEqual(658); expect(q.y + q.h).toBeLessThanOrEqual(749); }   // the console's top edge, and the radar screen's
+    expect([r.named, t.named]).toEqual([false, false]);
+  }
+  for (const q of Object.values(looks[0])) expect(q.alpha).toBe(90);
+  for (const q of Object.values(looks[1])) expect(q.back).toBeGreaterThanOrEqual(80);
 });
 
 test("no Projection beam starts inside a ship's radar", async ({ app, page }) => {
@@ -160,8 +180,9 @@ test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 
 // any of the 'window' - especially near the cockpit where players need to aim." These ships had their row over the
 // window; it now sits on the dash (or, with no dash in view, on the screen's bottom edge), well below where the pilot aims.
 const OFF_WINDOW = ["Aegis Hammerhead", "Anvil Hurricane", "AopoA Khartu-al", "ARGO RAFT", "Banu Defender",
-  "C.O. Mustang Alpha", "Drake Clipper", "Drake Golem", "Drake Vulture", "Esperia Blade", "Esperia Stinger", "Grey's Shiv", "Mirai Fury",
+  "C.O. Mustang Alpha", "Drake Clipper", "Drake Golem", "Drake Vulture", "Esperia Blade", "Esperia Stinger", "Mirai Fury",
   "Mirai Guardian", "MISC Prospector", "MISC Reliant Tana", "Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"];
+// (The Shiv left this list on 2026-12-23: AdobeWan housed it in its console, whose top edge is at y 658 in flight. Its own test is above.)
 test("AdobeWan's window rule of 2026-12-21: the ships whose row sat over the window now keep it low, on the dash or the bottom edge", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const tops = await page.evaluate(names => names.map(n => { const pr = SHIP_TEMPLATES.find(t => t.name === n);
@@ -234,20 +255,17 @@ test("Drake's Instrument Panel text stands out about 20% more than on plain 30% 
 });
 
 // AdobeWan, 2026-12-23, on the Buccaneer: "scale them so they are more in line with the two UI elements on either side of
-// them. Want it to look like a single system." The boxes are measured on its cockpit picture (1920 x 1080): x, y, w, h.
-// Then: "Bump them about halfway up toward their original positions, that way the radar isn't obscured at all."
-test("the Buccaneer's row sits between the game's speed and afterburner boxes, as tall as they are, halfway up to its old spot and clear of the radar", async ({ app, page }) => {
-  const SPEED = [774, 802, 70, 55], BURNER = [1077, 799, 67, 56], OLD_MID = 772, RADAR_TOP = 842;   // the old row's middle; the topmost contact mark
+// them. Want it to look like a single system." Boxes are x, y, w, h.
+// Fitted to the picture first, it was "still way too low" in flight (AdobeWan, 2026-12-26): there the dash sits about 72 px
+// higher. So the boxes and the radar's topmost contact mark are the ones in that in-flight capture, in 1920 x 1080.
+test("the Buccaneer's row sits between the game's speed and afterburner boxes as they are in flight: as tall, level, and clear of the radar", async ({ app, page }) => {
+  const SPEED = [774, 728, 73, 56], BURNER = [1077, 730, 72, 56], RADAR_TOP = 785;
   await app.open({ query: "?edit" });
   for (const look of ["panel", "proj"]) {
     const b = await page.evaluate(look => Object.fromEntries(shipLookWidgets(SHIP_TEMPLATES.find(p => p.name === "Drake Buccaneer"), look).map(w => [w.label, w._b])), look);
     const top = b.Roll.y, bottom = b.THR.y + b.THR.h, left = b.Strafe.x, right = b["Pitch / Yaw"].x + b["Pitch / Yaw"].w;
-    for (const [, y, , h] of [SPEED, BURNER]) {
-      expect(Math.abs(bottom - top - h), look).toBeLessThanOrEqual(2);
-      expect(Math.abs((top + bottom) / 2 - (OLD_MID + y + h / 2) / 2), look).toBeLessThanOrEqual(4);
-    }
-    expect(bottom, look).toBeLessThanOrEqual(RADAR_TOP - 8);
-    const gaps = [left - (SPEED[0] + SPEED[2]), BURNER[0] - right];
-    for (const g of gaps) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
+    for (const [, y, , h] of [SPEED, BURNER]) { expect(Math.abs(top - y), look).toBeLessThanOrEqual(2); expect(Math.abs(bottom - (y + h)), look).toBeLessThanOrEqual(2); }
+    expect(bottom, look).toBeLessThanOrEqual(RADAR_TOP);
+    for (const g of [left - (SPEED[0] + SPEED[2]), BURNER[0] - right]) { expect(g, look).toBeGreaterThanOrEqual(8); expect(g, look).toBeLessThanOrEqual(16); }
   }
 });

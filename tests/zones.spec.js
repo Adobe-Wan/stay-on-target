@@ -176,6 +176,9 @@ test.describe("Make It Yours", () => {
     const st = await steps(page);
     expect(st[0]).toEqual(["Bind your inputs", false]);
     expect(st[3]).toEqual(["Choose a theme", true]);
+    // Folded while setup is unfinished, so Bind Inputs is the one next step; the pilot can still open it.
+    await expect(page.locator("#panel .steps")).toBeHidden();
+    await expect(page.locator("#panel button.primary:visible")).toHaveText(["Bind Inputs"]);
   });
 });
 

@@ -14,6 +14,7 @@ const { pathToFileURL } = require("url");
 const base = require("@playwright/test");
 const { expect } = base;
 const gp = require("../../fixtures/gamepad");
+const { markStorage, openReal, firstOpen } = require("../../fixtures/storage");
 const KNOWN = require("../known-regressions");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
@@ -38,6 +39,7 @@ const test = base.test.extend({
     const errors = [], external = [];
     page.on("pageerror", e => errors.push(String(e && e.stack || e)));
     await context.route(u => !LOCAL.test(u.href), r => { external.push(r.request().url()); return r.abort(); });
+    await markStorage(page);
     await page.addInitScript({ path: FAKE_GAMEPAD });
 
     const g = {
@@ -54,15 +56,14 @@ const test = base.test.extend({
         await page.addInitScript(([devs, seed, token]) => {
           for (const d of devs) window.__fakeGP.plug(d);
           try {
-            if (sessionStorage.getItem("__seeded") !== token && localStorage.getItem("__seeded") !== token) {
+            if (localStorage.getItem("__seeded") !== token) {
               for (const k in seed) localStorage.setItem(k, seed[k]);
-              sessionStorage.setItem("__seeded", token); localStorage.setItem("__seeded", token);
+              localStorage.setItem("__seeded", token);
             }
           } catch (e) { /* storage disabled */ }
         }, [devices, seed, token]);
         g.query = "?" + [edit && "edit", obs && "transparent"].filter(Boolean).join("&");
-        await page.goto(APP_URL + g.query);
-        await page.waitForLoadState("load");
+        await firstOpen(page, APP_URL + g.query);
         await gp.frames(page, 3);
         return page;
       },
@@ -70,11 +71,11 @@ const test = base.test.extend({
       async reopen(opts = {}) {
         const q = "?" + [(opts.edit ?? /edit/.test(g.query)) && "edit", (opts.obs ?? /transparent/.test(g.query)) && "transparent"].filter(Boolean).join("&");
         await page.waitForTimeout(400);   // let the debounced save land first
-        await page.goto(APP_URL + q); await page.waitForLoadState("load"); await gp.frames(page, 3);
+        await openReal(page, APP_URL + q); await gp.frames(page, 3);
       },
       // Become a pilot on a fresh browser: the next time the page opens, nothing is saved.
       async forgetEverything() {
-        await page.addInitScript(() => { try { if (!sessionStorage.getItem("__wiped")) { localStorage.clear(); sessionStorage.setItem("__wiped", "1"); } } catch (e) { /* storage disabled */ } });
+        await page.addInitScript(() => { try { if (!localStorage.getItem("__wiped")) { const own = ["__real", "__seeded"].map(k => [k, localStorage.getItem(k)]); localStorage.clear(); for (const [k, v] of [...own, ["__wiped", "1"]]) if (v !== null) localStorage.setItem(k, v); } } catch (e) { /* storage disabled */ } });
       },
       frames: n => gp.frames(page, n),
       play: (timeline, tail) => gp.play(page, timeline, tail),
@@ -117,9 +118,15 @@ const test = base.test.extend({
       },
       // First run: leave the welcome without picking a setup.
       async explore() { await page.locator("#welcome button", { hasText: "Explore on My Own" }).click(); await g.settle(); },
+      // Since 2026-12-24 (AdobeWan's yes to the four screens) the kind of game and the inputs are behind Set Up by Hand.
+      async byHand() {
+        const b = page.locator("#welcome button", { hasText: "Set Up by Hand" });
+        if (await b.count() && await b.first().isVisible()) { await b.first().click(); await gp.frames(page, 2); }
+      },
       // First run: pick a setup tile by the name on it.
       // A build that asks "What kind of game are you showing?" first gets the answer "Space Sim".
       async pickGame() {
+        await g.byHand();
         const t = page.locator("#welcome-games button", { hasText: "Space Sim" });
         if (await t.count() && await t.first().isVisible()) { await t.first().click(); await gp.frames(page, 2); }
       },

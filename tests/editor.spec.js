@@ -1,6 +1,7 @@
 // Editor behavior: undo/redo under a long random edit session, the Size slider keeping widget centers fixed,
 // Reset All being final, and Import moving a layout made on another screen shape.
 const { test, expect, readFixture } = require("./fixtures/app");
+const { DEV } = require("./fixtures/gamepad");
 
 const VALID = JSON.parse(readFixture("valid.json"));
 const snap = page => page.evaluate(() => JSON.parse(snapOf()));
@@ -186,5 +187,119 @@ test.describe("Import adapts the layout to the screen", () => {
     expect([at.right.x, at.right.y]).toEqual([2350, 500]);
     expect(await page.evaluate(() => [profile.settings.layoutW, profile.settings.layoutH])).toEqual([2520, 1080]);
     expect(await page.evaluate(() => offscreenWidgets().length)).toBe(0);
+  });
+});
+
+// ---------- placing ships, leaving the editor, starting over, damaged saves, small windows ----------
+const TWIN = DEV.virpil().id;
+const FLYER = () => ({ ver: 3, savedAt: 1, settings: {}, widgets: [
+  { id: "s1", type: "stick", label: "Strafe", axisNames: "strafe", x: 600, y: 800, match: TWIN, nth: 0, slot: 0, axes: { x: 0, y: 1 }, inv: {}, center: { x: 0.29 } },
+  { id: "s2", type: "stick", label: "Pitch / Yaw", axisNames: "flight", x: 800, y: 800, match: TWIN, nth: 1, slot: 1, axes: { x: 0, y: 1 }, inv: {} },
+  { id: "t1", type: "throttle", label: "Throttle", x: 700, y: 700, match: TWIN, nth: 1, slot: 1, axes: { t: 2 }, inv: { t: true }, center: { t: -0.2 } }] });
+const pickShip = async (page, name) => {
+  await page.keyboard.press("s");
+  await expect(page.locator("#ships")).toHaveClass(/open/);
+  await expect(page.locator("#ships-find")).toBeFocused();
+  await page.keyboard.type(name); await page.keyboard.press("Enter");   // Enter picks the one ship left
+  await expect(page.locator("#ships-title")).toContainText("Choose a Look");
+  for (let i = 0; i < 3 && await page.evaluate(() => $("#ships").classList.contains("open")); i++) { await page.click("#ships [data-ships=next]"); await page.waitForTimeout(150); }
+  await expect(page.locator("#ships")).not.toHaveClass(/open/);
+};
+const staleIds = page => page.evaluate(() => [...selected].filter(id => !profile.widgets.some(w => w.id === id)).length);
+
+test("right after a ship is placed, Minimalist and a second ship picked with the keyboard both work", async ({ app, page }) => {
+  await app.open({ profile: FLYER(), devices: [DEV.virpil(), DEV.virpil()], query: "?edit" });
+  await focusStage(page);
+  await pickShip(page, "Gladius");
+  await page.click('#layers [data-look-set="minimal"]');
+  await expect.poll(() => page.evaluate(() => activeLayout().look)).toBe("minimal");
+  expect(await staleIds(page)).toBe(0);
+  await page.evaluate(() => setSelection(profile.widgets.map(w => w.id))); await focusStage(page);
+  await pickShip(page, "Avenger Titan");
+  expect(await page.evaluate(() => activeLayout().preset)).toBe("ship-aegis-avenger-titan");
+  expect(await staleIds(page)).toBe(0);
+});
+
+test("a ship layout keeps each control's measured center, on a bar that reads a throttle's axis too", async ({ app, page }) => {
+  await app.open({ profile: FLYER(), devices: [{ ...DEV.virpil(), axes: [0.29, 0, 0, 0, 0, 0, 0, 0, 0] }, DEV.virpil()], query: "?edit" });
+  const read = () => page.evaluate(() => { const f = lookRoles(profile.widgets); return { strafe: f.strafe.center, flight: f.flight.center, thr: [f.thr.type, f.thr.axes, f.thr.inv, f.thr.center], x: Math.abs(readAxis(connectedPads()[0].pad, f.strafe, "x")) < 0.01 }; });
+  expect(await read()).toMatchObject({ x: true });
+  await page.evaluate(() => { placeShipLayout(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"), "panel", "mine"); });
+  const want = { strafe: { x: 0.29 }, flight: undefined, thr: ["axis", { a: 2 }, { a: true }, { a: -0.2 }], x: true };
+  await page.evaluate(() => { setShipLook("minimal", { force: true, keep: true }); });
+  expect(await read()).toEqual(want);
+  // A new profile takes them by job.
+  await page.evaluate(() => { const from = profile.widgets; newLayout("Next", FLYER2()); inheritBindings(from); function FLYER2() { return from.map(w => { const o = { ...JSON.parse(JSON.stringify(w)), id: uid() }; for (const k of ["match", "nth", "slot", "axes", "inv", "center"]) delete o[k]; return o; }); } });
+  expect(await read()).toEqual(want);
+});
+
+test("nothing of the editor stays on stage once editing ends", async ({ app, page }) => {
+  await app.open({ profile: FLYER(), devices: [DEV.virpil(), DEV.virpil()], query: "?transparent&edit" });
+  const opens = {
+    confirm: () => { confirmDialog({ title: "T", body: "B", ok: "OK" }); }, ships: () => openShips(),
+    help: () => openHelp(), welcome: () => openWelcome("new"), wizard: () => startDeviceWizard(), tour: () => startTour(), obs: () => { captureGameView(); },
+    copy: () => copyDialog("profile.js", "x"), toast: () => toast("Editor message", 9000), menu: () => openCtx(100, 100), background: () => openBgMenu(),
+    drag: () => $("#drag-hint").classList.add("open"), marquee: () => { $("#marquee").style.display = "block"; }, offer: () => $("#ship-offer").classList.add("open"),
+    binds: () => $("#binds-offer").classList.add("open"), theme: () => toggleThemeWin(true), zones: () => startZoneDraw()
+  };
+  for (const [name, open] of Object.entries(opens)) {
+    await page.evaluate(() => { setSelection([profile.widgets[0].id]); });
+    await page.evaluate(`(${open})()`);
+    await page.waitForTimeout(30);
+    await page.evaluate(() => setEditing(false));   // what In-Game's hotkey does, whatever is open
+    await page.waitForTimeout(250);
+    const left = await page.evaluate(() => [...document.body.children].filter(e => !["stage", "SCRIPT"].includes(e.id || e.tagName))
+      .filter(e => { const s = getComputedStyle(e), r = e.getBoundingClientRect(); return s.display !== "none" && s.visibility !== "hidden" && +s.opacity > 0 && r.width > 1 && r.height > 1; }).map(e => e.id || e.className || e.tagName));
+    expect(left, name).toEqual([]);
+    await page.evaluate(() => setEditing(true));
+    expect(await page.evaluate(() => [...document.querySelectorAll("#confirm, #ships, #help, #welcome, #wizard, #obs-dlg, #save-copy")].filter(e => e.classList.contains("open")).map(e => e.id)), name + ", back in the editor").toEqual([]);
+  }
+});
+
+test("Reset All turns off Ship Detection and Star Citizen Bindings, and disconnects", async ({ app, page }) => {
+  const socks = []; const open = () => socks.filter(s => !s.closed).length;
+  await page.routeWebSocket(/^ws:\/\/localhost:2943/, ws => {
+    const s = { closed: false }; socks.push(s); ws.onClose(() => { s.closed = true; });
+    ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0", binds: ws.url().endsWith("/bindings") }));
+  });
+  const on = JSON.stringify({ on: true, agreed: true });
+  await app.open({ profile: FLYER(), query: "?edit", storage: { "joi.shipDetect": on, "joi.gameBinds": on } });
+  await expect.poll(open).toBe(2);
+  await page.evaluate(() => { resetAll(); });
+  await expect(page.locator("#confirm-body")).toContainText("Ship Detection and Star Citizen Bindings turn off and disconnect");
+  await page.click("#confirm [data-confirm=yes]");
+  await expect.poll(open).toBe(0);
+  expect(await page.evaluate(() => [linkCfg.on, linkCfg.agreed, gameCfg.on, gameCfg.agreed, link.status, gb.status])).toEqual([false, false, false, false, "off", "off"]);
+  await app.flushSave(); await app.reload("?edit"); await page.waitForTimeout(200);
+  expect(socks.length, "nothing reconnects after a reload").toBe(2);
+});
+
+for (const [name, text] of [["cut off", '{"ver":3,"widgets":[{"id":"a"'], ["not a layout", '["x"]'], ["no readable widget", '{"ver":3,"widgets":[1,2]}']])
+  test(`a damaged saved profile (${name}) says so, keeps the text and starts setup`, async ({ app, page }) => {
+    await app.open({ profile: text, storage: { "joi.profile.unreadable": "older" } });
+    await expect(page.locator("#confirm-title")).toHaveText("Your Saved Profiles Couldn't Be Read");
+    expect(await page.evaluate(() => [localStorage.getItem("joi.profile.unreadable"), localStorage.getItem("joi.profile.unreadable.2")])).toEqual(["older", text]);
+    await expect(page.locator("#welcome")).not.toHaveClass(/open/);   // one thing at a time
+    await page.click("#confirm [data-confirm=yes]");
+    await expect(page.locator("#welcome")).toHaveClass(/open/);
+    await page.evaluate(() => { closeWelcome(); addPreset("hosas"); }); await app.flushSave();
+    await app.reload("?edit"); await page.waitForTimeout(100);
+    await expect(page.locator("#confirm")).not.toHaveClass(/open/);
+    expect(await page.evaluate(() => [profile.widgets.length > 0, localStorage.getItem("joi.profile.unreadable.2")])).toEqual([true, text]);
+  });
+
+test.describe("a 960 x 600 window", () => {
+  test.use({ viewport: { width: 960, height: 600 } });
+  test("Layers stays clear of the toolbar's second row, and Pick Your Ship opens at its top", async ({ app, page }) => {
+    await app.open({ profile: FLYER(), devices: [DEV.virpil(), DEV.virpil()], query: "?edit" });
+    for (const sel of ["#toolbar button:visible", "#toolbar .switch"]) for (const b of await page.locator(sel).all())
+      expect(await b.evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e.contains(at); }), await b.evaluate(e => e.id || e.textContent)).toBe(true);
+    await page.evaluate(() => { addPreset("wasd-mouse"); layoutFork = true; wiz = { kind: "review" }; renderWiz(); });
+    await page.waitForTimeout(100);
+    await page.evaluate(() => { $("#wizard .wiz-mid").scrollTop = 9999; });
+    await page.locator('#wizard [data-fork="next"]').click(); await page.waitForTimeout(100);
+    await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
+    expect(await page.evaluate(() => $("#ships-mid").scrollTop)).toBe(0);
+    await expect(page.locator("#ships-steps")).toBeInViewport({ ratio: 1 });
   });
 });

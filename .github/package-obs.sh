@@ -2,7 +2,7 @@
 # Builds the two OBS downloads, StayOnTarget-Full.zip and StayOnTarget.zip (Lite), in <out>.
 # Usage, from the repository's root: .github/package-obs.sh <link-folder> <out> [tag]
 #   <link-folder>  Stay On Target Link as link/package.ps1 lays it out: the exe with its read-me and licenses.
-#                  It goes into both zips as "Stay On Target/Stay On Target Link/".
+#                  The exe goes beside StayOnTarget.html, so nobody has to look for it; the rest goes into docs/link/.
 # The Release workflow runs this, and tests/package-obs.spec.js checks what ends up in the zips.
 set -euo pipefail
 LINK=$1 OUT=$2 TAG=${3:-}
@@ -14,17 +14,20 @@ for f in StayOnTarget-Link.exe README.txt LICENSE-STAY-ON-TARGET.txt LICENSE-STA
 done
 [ ! -e "$APP" ] || { echo "$APP already exists: use an empty output folder"; exit 1; }
 
-mkdir -p "$APP/docs"
-cp StayOnTarget.html README.md LICENSE "$APP/"
-cp -r fonts "$APP/"   # licenses of the fonts inside StayOnTarget.html
+# A newcomer opens this folder and must see what to do: the read-me, the page to drag onto OBS and Link. The rest is in docs/.
+mkdir -p "$APP/docs/licenses"
+cp StayOnTarget.html "$APP/"
+cp docs/START-HERE.txt "$APP/START HERE.txt"
 if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "$APP/"; fi   # tester guide, betas only
+# The app loads its sample cockpits from this folder beside the page.
 if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "$APP/"; fi
-mkdir "$APP/Stay On Target Link"
-cp -r "$LINK/." "$APP/Stay On Target Link/"
-# The README's images only: docs/ also holds working notes (product rules, regression report) pilots don't need.
-for f in $(grep -o 'docs/[A-Za-z0-9_./-]*\.\(png\|jpg\|gif\|svg\)' README.md | sort -u); do
-  mkdir -p "$APP/$(dirname "$f")"; cp "$f" "$APP/$f"
-done
+# The README's quick starts and docs/guide as one offline page: Windows opens a .md file as raw text.
+node .github/make-guide.js obs "$APP/docs/Guide.html"
+cp LICENSE "$APP/docs/licenses/LICENSE-STAY-ON-TARGET.txt"
+cp fonts/OFL-*.txt "$APP/docs/licenses/"   # licenses of the fonts inside StayOnTarget.html
+mkdir "$APP/docs/link"
+cp -r "$LINK/." "$APP/docs/link/"
+mv "$APP/docs/link/StayOnTarget-Link.exe" "$APP/"
 
 # Full: every ship's cockpit screenshot too. The plain zip (Lite) carries only the 16:9 and 21:9 samples.
 cd "$OUT"

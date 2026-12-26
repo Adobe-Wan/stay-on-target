@@ -14,6 +14,7 @@ const { pathToFileURL } = require("url");
 const base = require("@playwright/test");
 const { expect } = base;
 const { frames, play } = require("./gamepad");
+const { markStorage, openReal, firstOpen } = require("./storage");
 
 const APP_PATH = process.env.APP ? path.resolve(process.env.APP) : path.resolve(__dirname, "..", "..", "StayOnTarget.html");
 const APP_URL = pathToFileURL(APP_PATH).href;
@@ -41,6 +42,7 @@ const test = base.test.extend({
     page.on("console", m => { if (m.type() === "error" && !/ERR_FILE_NOT_FOUND|Failed to load resource/.test(m.text())) consoleErrors.push(m.text()); });
     page.on("request", r => { if (!LOCAL.test(r.url())) seen.push(r.url()); });
     await context.route(u => !LOCAL.test(u.href), r => { external.push(r.request().url()); return r.abort(); });
+    await markStorage(page);
     await page.addInitScript({ path: FAKE_GAMEPAD });
 
     const app = {
@@ -52,38 +54,34 @@ const test = base.test.extend({
       //   devices: fake-gamepad specs plugged before the page loads
       //   profile: object or string written to localStorage["joi.profile"]
       //   storage: extra localStorage keys
-      //   confirm: keep Bind's "Is This the Right Control?" check (default false: detection tests accept what is found)
-      //   tips: mark the coach tip and the editor tour as seen (default true) so they don't cover the stage
+      //   confirm: keep Bind's check of what was found (default false: detection tests accept what is found)
+      //   tips: mark what the pilot has seen (default true)
       async open({ devices = [], confirm = false, gestureGate = false, maxSlots = 4, query = "", profile = null, storage = {}, tips = true } = {}) {
         // "joi.game": the kind of game is picked already (Space), so a test lands on the hardware step; the game step has its own test.
         const seed = { "joi.seenVersion": APP_VERSION, "joi.seenBuild": APP_BUILD, "joi.game": "space", ...storage };
         if (profile != null) seed[STORE_KEY] = typeof profile === "string" ? profile : JSON.stringify(profile);
         if (tips) seed["joi.tips"] = JSON.stringify({ groups: true, tour: true });
-        // The "seeded" mark lives in both storages: sessionStorage normally, and localStorage as a backstop, because
-        // on a file:// page Chromium now and then hands a reload a fresh sessionStorage, and re-seeding would throw
-        // away what the app had saved (a reload test then sees the seed, not the save). The app never clears the
-        // localStorage mark on its own; Reset All removes only its own keys.
+        // The "seeded" mark: the app never clears it on its own, and Reset All removes only its own keys.
         const token = String(Date.now()) + Math.random().toString(36).slice(2);
         await page.addInitScript(([devs, cfg, seed, token]) => {
           window.__fakeGP.config(cfg);
-          // Bind's "Is This the Right Control?" check: the detection tests skip it to time the detector alone;
+          // Bind's check of what was found: the detection tests skip it to time the detector alone;
           // tests of the check itself open with confirm: true.
           if (!cfg.confirm) window.__sotAutoConfirm = true;
           for (const d of devs) window.__fakeGP.plug(d);
           try {
-            if (sessionStorage.getItem("__seeded") !== token && localStorage.getItem("__seeded") !== token) {
+            if (localStorage.getItem("__seeded") !== token) {
               for (const k in seed) localStorage.setItem(k, seed[k]);
-              sessionStorage.setItem("__seeded", token);
               localStorage.setItem("__seeded", token);
             }
           } catch (e) { /* storage disabled */ }
         }, [devices, { gestureGate, maxSlots, confirm }, seed, token]);
-        await page.goto(APP_URL + query);
-        await page.waitForLoadState("load");
+        await firstOpen(page, APP_URL + query);
         await frames(page, 2);
         return page;
       },
-      async reload(query = "") { await page.goto(APP_URL + query); await page.waitForLoadState("load"); await frames(page, 2); },
+      // Open the page again; an edit made just before is saved as it closes.
+      async reload(query = "") { await openReal(page, APP_URL + query); await frames(page, 2); },
       frames: n => frames(page, n),
       play: (timeline, tail) => play(page, timeline, tail),
       // Import a profile through the real file picker. `file` is a path, or { name, mimeType, buffer }.
@@ -102,6 +100,7 @@ const test = base.test.extend({
         const named = { hosas: { joystick: 2 }, hotas: { joystick: 1, throttle: true }, hosam: { joystick: 1, mouse: true }, "wasd-mouse": { keyboard: true, mouse: true } };
         // AdobeWan's cockpit layouts left the home screen (2026-12-17): build one as its tile did.
         if (typeof what === "string" && !named[what]) return page.evaluate(id => { welcomeBack = null; closeWelcome(); addPreset(id); }, what);
+        if (await page.locator("#welcome-hand-go").isVisible()) await page.click("#welcome-hand-go");   // Set Up by Hand
         const sel = { ...(typeof what === "string" ? named[what] : what) }; if (pedals) sel.pedals = true;
         if (sel.joystick) await page.click(`#welcome-presets [data-sticks="${sel.joystick}"]`);
         for (const k of ["throttle", "pedals", "keyboard", "mouse", "controller"]) if (sel[k]) await page.click(`#welcome-presets [data-input="${k}"]`);
@@ -109,8 +108,8 @@ const test = base.test.extend({
       },
       toast: () => page.evaluate(() => document.querySelector("#toast").textContent),
       storedProfile: () => page.evaluate(k => { const s = localStorage.getItem(k); return s && JSON.parse(s); }, STORE_KEY),
-      // Wait until the debounced save (150 ms) has reached localStorage.
-      flushSave: () => page.waitForTimeout(250),
+      // Wait until the debounced save (150 ms) has reached localStorage, however slow the machine is.
+      async flushSave() { await page.waitForTimeout(250); await page.waitForFunction(() => !saveTimer, null, { polling: 50 }); },
       profile: () => page.evaluate(() => JSON.parse(JSON.stringify(profile))),
       // What the page shows: each widget's box in layout pixels, read from the app's own geometry.
       boxes: () => page.evaluate(() => profile.widgets.map(w => ({ id: w.id, type: w.type, ...boxOf(w) }))),

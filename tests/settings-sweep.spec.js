@@ -4,9 +4,10 @@
 // change that the widget still draws (input area, border), that no border cuts into the input, that nothing threw,
 // and that setting the control back gives the same widget.
 const { test, expect } = require("./fixtures/app");
+const { MORE_OPEN } = require("./fixtures/panel");
 
 test.use({ viewport: { width: 1920, height: 1080 } });
-const ALL_SECTIONS = JSON.stringify(Object.fromEntries(["arrange", "border", "device", "effects", "layout", "look", "pos", "projector", "show", "theme"].map(k => [k, true])));
+const ALL_SECTIONS = JSON.stringify({ ...MORE_OPEN, ...Object.fromEntries(["arrange", "border", "box", "detail", "device", "effects", "layout", "look", "pos", "projector", "rows", "show", "text", "theme"].map(k => [k, true])) });
 
 // In the page: drive the panel for one widget and report what breaks.
 async function sweep(page, ship, look, label, projector) {

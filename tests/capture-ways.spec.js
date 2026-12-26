@@ -194,3 +194,21 @@ test("the 21:9 sample shows its real shape on a 16:9 screen instead of a crop th
   expect(css[1]).toBe("no-repeat");
   expect(css[2]).toContain("21by9.jpg");
 });
+
+test.describe("in a small window", () => {
+  test.use({ viewport: { width: 960, height: 600 } });
+  test("Cancel and the main button stay in view whichever way is picked", async ({ app, page }) => {
+    await page.routeWebSocket(/^ws:\/\/localhost:4455\/?$/, ws => ws.close({ code: 1006 }));
+    await app.open({ query: "?edit" }); await closeWelcome(page);
+    await page.click("#capture-btn");
+    for (const way of ["window", "obs", "paste"]) {
+      await page.click("#cap-way-" + way);
+      for (const b of ['[data-obs="cancel"]', "#obs-go"]) if (await page.locator("#obs-dlg " + b).isVisible())
+        await expect(page.locator("#obs-dlg " + b), `${way} ${b}`).toBeInViewport({ ratio: 1 });
+    }
+    // Try Again keeps the keyboard where it was when OBS still doesn't answer.
+    await page.click("#cap-way-obs");
+    await page.locator("#obs-go", { hasText: "Try Again" }).click();
+    await expect(page.locator("#obs-go")).toBeFocused();
+  });
+});

@@ -159,6 +159,17 @@ impl Hub {
     }
 }
 
+/// Starts everything the overlay can ask for, on the current runtime: the socket, the ship and seat, the flight
+/// bindings, the three hotkeys and the keycap widgets' keys. Link and In-Game both start here, so OBS gets the same from
+/// either. `down` reads one key's state.
+pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static) {
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    tokio::spawn(run_game(hub.clone(), lookup));
+    tokio::spawn(bindings::run(hub.clone(), controls));
+    tokio::spawn(keys::watch(hub.clone(), down));
+    tokio::spawn(keys::watch_display(hub.clone(), down));
+}
+
 /// Where the passphrase comes from: the game's profile first (it follows Regenerate), then a pasted one.
 pub type Lookup = Arc<dyn Fn() -> Option<Passphrase> + Send + Sync>;
 
@@ -258,5 +269,27 @@ fn classify(status: &tonic::Status) -> Outcome {
         Code::Unimplemented => Outcome::Changed,
         Code::Unavailable => Outcome::Unreachable,   // no passphrase in the game yet, or the game is closing
         _ => Outcome::Unreachable,
+    }
+}
+
+/// Should Windows start `exe` instead of `old`, the copy it starts now? Yes when that copy is gone, or when it is the one
+/// in the "Stay On Target Link" folder that downloads before 3.0 kept beside the overlay, where `exe` is now.
+pub fn startup_outdated(old: &std::path::Path, exe: &std::path::Path, old_exists: bool) -> bool {
+    let before = exe.parent().map(|d| d.join("Stay On Target Link"));
+    old != exe && (!old_exists || (before.is_some() && old.parent() == before.as_deref()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn windows_starts_the_copy_that_is_there() {
+        let p = std::path::Path::new;
+        let exe = p("/sot/StayOnTarget-Link.exe");
+        assert!(!startup_outdated(exe, exe, true));
+        assert!(startup_outdated(p("/gone/StayOnTarget-Link.exe"), exe, false));
+        assert!(startup_outdated(p("/sot/Stay On Target Link/StayOnTarget-Link.exe"), exe, true)); // left behind by an update
+        assert!(!startup_outdated(p("/other/StayOnTarget-Link.exe"), exe, true)); // another copy: the pilot's choice
     }
 }

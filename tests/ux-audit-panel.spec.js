@@ -3,12 +3,13 @@
 // value readouts big enough to hit, and quiet buttons that line up with the content above them.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 
 const VID = h.DEV.virpil().id;
 const stick = (o = {}) => ({ id: "s1", type: "stick", x: 400, y: 300, label: "Stick", match: VID, nth: 0, axes: { x: 0, y: 1 }, inv: {}, ...o });
 const base = (widgets, extra = {}) => ({ ver: 2, savedAt: 1, settings: { background: "solid", bgColor: "#24303c" }, widgets, ...extra });
 const edit = (page, ids, mode) => page.evaluate(([ids, mode]) => { setEditing(true); setSelection(ids, mode); }, [ids, mode]);
-const openAll = page => page.evaluate(() => { for (const t of document.querySelectorAll('#panel .sec-t[aria-expanded="false"]')) t.click(); });
+const openAll = async page => { await openMore(page); await page.evaluate(() => { for (const t of document.querySelectorAll('#panel .sec-t[aria-expanded="false"]')) t.click(); }); };
 // The widget panel shows one tab at a time: run fn on each tab the panel has and join what it returns.
 const TABS = ["layout", "style", "input"];
 async function eachTab(page, fn, { open = false } = {}) {
@@ -76,6 +77,7 @@ test("Cockpit Look: Flat is only the Style, the default screen look is Straight 
   await app.open({ profile: base([stick()]), devices: [h.DEV.virpil()], query: "?transparent" });
   await edit(page, ["s1"]);
   await page.evaluate(() => setPanelTab("style"));
+  await openMore(page);
   const look = page.locator("#sec-look");
   const head = page.locator('#panel .sec-t[aria-controls="sec-look"]');
   await head.click();
@@ -85,6 +87,8 @@ test("Cockpit Look: Flat is only the Style, the default screen look is Straight 
   await expect(screens.first()).toHaveText("Straight On");
   await expect(screens.first()).toHaveAttribute("aria-pressed", "true");
   await expect(look.locator(".look-tile", { hasText: /^Flat$/ })).toHaveCount(0);
+  // They draw their own corner marks, so the shared cut corner stays off them.
+  expect(await screens.first().evaluate(b => [getComputedStyle(b).clipPath, getComputedStyle(b, "::after").width, getComputedStyle(b, "::after").height])).toEqual(["none", "12px", "12px"]);
   await expect(head.locator(".sum")).toHaveText("Flat · Straight On");
   await look.locator('.look-tile[aria-label="Left Screen"]').click();
   await expect(page.locator('#panel .sec-t[aria-controls="sec-look"] .sum')).toHaveText("Flat · Left Screen");

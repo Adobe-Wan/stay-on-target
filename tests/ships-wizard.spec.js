@@ -203,15 +203,12 @@ test("a picked ship tile's rings follow its maker frame, with no box ring or out
   expect(await page.evaluate(() => ["ring-sel", "ring-focus", "ring-sel-focus"].every(id => document.getElementById(id) instanceof SVGFilterElement))).toBe(true);
 });
 
-// AdobeWan, 2026-12-18: "the tutorial and the style selection are blocking each other here" (the Edit Widgets
-// Together tip over the Look window, and the Look window over the Layers drawer).
-test("no tip over the Ships window, and the Look window sits beside the Layers drawer", async ({ app, page }) => {
+// AdobeWan, 2026-12-18: "the tutorial and the style selection are blocking each other here" (a tip
+// over the Look window, and the Look window over the Layers drawer). The tip cards are gone since 2026-12-24.
+test("the Look window sits beside the Layers drawer", async ({ app, page }) => {
   await app.open({ profile: empty(), query: "?edit" });
   await page.evaluate(() => { closeWelcome(); tipsSeen.tour = true; addPreset("hosas"); closeWizard(); });
-  await page.evaluate(() => { $("#coach").classList.add("open"); openShips(); });
-  await expect(page.locator("#coach")).not.toHaveClass(/open/);
-  await page.evaluate(() => maybeTip("groups"));
-  await expect(page.locator("#coach")).not.toHaveClass(/open/);
+  await page.evaluate(() => openShips());
   await page.click('#ships-list [data-ship-pick="ship-anvil-arrow"]');
   await next(page);
   await expect(page.locator("#ships")).toHaveClass(/side/);
@@ -287,4 +284,37 @@ test("a setup saved by an older version still asks, with This Profile suggested"
   await pickBuccaneer(page); await next(page);
   await expect(page.locator('#ships-step [data-place="mine"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#ships-lead")).not.toContainText("suggested");
+});
+
+test("Back from the Look step returns the ship step whole: its own words, and the keyboard on the picked ship", async ({ app, page }) => {
+  await app.open({ profile: empty(), query: "?edit" });
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  const lead = await page.locator("#ships-lead").innerText();
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await next(page);
+  await page.click("#ships [data-ships=back]");
+  await expect(page.locator("#ships-title")).toHaveText("Which Ship Do You Fly?");
+  await expect(page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]')).toBeFocused();
+  await expect(page.locator("#ships-lead")).toHaveText(lead);
+});
+
+// Found by a random walk (2026-12-25): with Editor Text Size at 200% the words above the list filled a small window, so
+// no ship and no button could be reached, and setup stopped there.
+test.describe("large text in a small window", () => {
+  test.use({ viewport: { width: 960, height: 600 } });
+  test("a ship can be picked and placed with the wheel and the mouse", async ({ app, page }) => {
+    await app.open({ profile: { ...empty(), settings: { uiScale: 2 } }, query: "?edit" });
+    await page.evaluate(() => { closeWelcome(); openShips(); });
+    await expect(page.locator("#ships [data-ships=close]")).toBeInViewport({ ratio: 1 });
+    const tile = page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]'), at = async () => { const b = await tile.boundingBox(); return b.y + b.height / 2; };
+    await page.mouse.move(480, 300);
+    for (let i = 0; i < 12 && await at() > 400; i++) { await page.mouse.wheel(0, 120); await app.frames(4); }
+    const b = await tile.boundingBox();
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(tile).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#ships [data-ships=next]")).toBeInViewport({ ratio: 1 });
+    await next(page);
+    await expect(page.locator("#ships-title")).toHaveText("Choose a Look for the Gladius");
+    await expect(page.locator("#ships [data-ships=next]")).toBeInViewport({ ratio: 1 });
+  });
 });

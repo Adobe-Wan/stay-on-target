@@ -122,11 +122,11 @@ async function finishShips(page) {
 
 test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replace the Cockpit Layouts)", () => {
   // Since 2026-12-20 (AdobeWan said go to the two-step first setup) the welcome has no Start With a Ship Layout:
-  // ship layouts come after binding, in Look and Feel, or from Ship Layouts in the toolbar, as here.
+  // ship layouts come after binding, on Pick Your Ship, or from Ship Layouts in the toolbar, as here.
   test("the welcome has no ship button and no Cockpit Layouts; Ship Layouts in the toolbar opens the Ships window", async ({ app, page }) => {
     await app.open({ query: "?edit" });
     await expect(page.locator("#welcome")).toHaveClass(/open/);
-    await expect(page.locator("#welcome-title")).toHaveText("Welcome to Stay On Target");
+    await expect(page.locator("#welcome-title")).toHaveText("See Your Hands Fly");
     expect(await page.locator("#welcome-templates, #welcome-templates-title").count()).toBe(0);
     expect(await page.locator("#welcome").innerText()).not.toContain("Cockpit Layouts");
     expect(await page.locator("#welcome-ships-go, #welcome-ships-title").count()).toBe(0);
@@ -149,7 +149,6 @@ test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replac
     await page.click("#toolbar [data-act=profiles]");
     await page.click("#new-from-template");
     await expect(page.locator("#welcome-title")).toHaveText("New Profile From a Template");
-    await expect(page.locator("#welcome-hw-title")).toHaveText("Select the flight inputs that you use");
     await expect(page.locator('#welcome .foot button:visible')).toHaveText(["Import a Profile", "Cancel", "Blank Profile"]);
     await page.click('#welcome .foot button:has-text("Cancel")');
     await page.click("#ships-btn");

@@ -3,12 +3,13 @@
 // lives here now, not in Colors. A widget saved before Border Options keeps the plain border it had.
 const { test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
+const { openMore } = require("./fixtures/panel");
 
 const VID = h.DEV.virpil().id;
 const stick = (o = {}) => ({ id: "s1", type: "stick", x: 400, y: 300, label: "Strafe", match: VID, nth: 0, axes: { x: 0, y: 1 }, inv: {}, bg: "#1e1a0d", bgAlpha: 60, ...o });
 const open = (app, widgets, storage = {}) => app.open({ profile: { ver: 3, savedAt: 1, settings: { background: "solid", bgColor: "#24303c" }, widgets }, devices: [h.DEV.virpil()], query: "?edit",
   storage: { "joi.sections": JSON.stringify({ border: true }), ...storage } });
-const styleTab = async page => { await page.evaluate(() => { panelTab = "style"; setSelection([profile.widgets[0].id]); }); };
+const styleTab = async page => { await page.evaluate(() => { panelTab = "style"; setSelection([profile.widgets[0].id]); }); await openMore(page); };
 
 test("an old widget keeps its plain CSS border: no frame drawing, the box carries the background", async ({ app, page }) => {
   await open(app, [stick({ border: "#e59a3c" })]);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Retakes the README's pictures of the app from StayOnTarget.html in this checkout, with simulated devices.
+// Retakes the README's and the guide's pictures of the app from StayOnTarget.html in this checkout, with simulated devices.
 //
 //   node tests/tools/make-docs-screenshots.js              # every picture
 //   node tests/tools/make-docs-screenshots.js welcome ships # just some (names are the keys of SHOTS below)
@@ -9,7 +9,8 @@
 // toolbar shows its full labels. Widgets are bound to simulated devices, so they read "VPC Alpha Prime R" and similar ids.
 //
 // Not made here: docs/setup/obs-browser-source.png and docs/setup/obs-websocket-settings.png are diagrams of
-// OBS's own windows, which a browser can't show. Replace them with real OBS screenshots by hand.
+// OBS's own windows, which a browser can't show, and so is docs/setup/drag-onto-obs.svg. Replace them with real OBS
+// screenshots by hand.
 const fs = require("fs"), path = require("path");
 const { pathToFileURL } = require("url");
 const { chromium } = require("@playwright/test");
@@ -40,16 +41,17 @@ const HOSAS = {
 };
 
 let browser;
-async function open({ devices = [DEV.virpil(), DEV.virpil()], query = "?edit", storage = {}, viewport = { width: 1920, height: 1080 }, scale = 1, confirm = true } = {}) {
+async function open({ devices = [DEV.virpil(), DEV.virpil()], query = "?edit", storage = {}, viewport = { width: 1920, height: 1080 }, scale = 1, confirm = true, ingame = false } = {}) {
   const ctx = await browser.newContext({ viewport, deviceScaleFactor: scale });
   await ctx.route(u => !/^(file|data|blob|about):/.test(u.href), r => r.abort());   // the page never goes online; make sure
   const page = await ctx.newPage();
   await page.addInitScript({ path: FAKE_GAMEPAD });
-  await page.addInitScript(([devs, storage, confirm]) => {
+  await page.addInitScript(([devs, storage, confirm, ingame]) => {
+    if (ingame) window.ipc = { postMessage() {} };   // what the In-Game app gives the page
     window.__fakeGP.config({ maxSlots: 4, confirm });
     for (const d of devs) window.__fakeGP.plug(d);
     if (!sessionStorage.getItem("__seeded")) { for (const k in storage) localStorage.setItem(k, storage[k]); sessionStorage.setItem("__seeded", "1"); }
-  }, [devices, storage, confirm]);
+  }, [devices, storage, confirm, ingame]);
   await page.goto(APP + query);
   await page.waitForLoadState("load");
   await gp.frames(page, 4);
@@ -61,6 +63,9 @@ const settle = async page => { await gp.frames(page, 6); await page.waitForTimeo
 const jpg = (page, name, opts = {}) => page.screenshot({ path: path.join(name.startsWith("setup-") ? SETUP : DOCS, name), type: "jpeg", quality: 86, ...opts });
 const png = (page, name, opts = {}) => page.screenshot({ path: path.join(name.startsWith("setup-") ? SETUP : DOCS, name), ...opts });
 const clipOf = async (loc, pad = 0) => { const b = await loc.boundingBox(); return { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + pad * 2, height: b.height + pad * 2 }; };
+
+// A setup screen with some of the page around it, so its words can be read at the width a guide page shows it.
+const dialogJpg = async (page, sel, name) => jpg(page, name, { clip: await clipOf(page.locator(sel + " .dialog"), 40) });
 
 // Bind the HOSAS pilot until a dialog with this title shows, and stop there.
 async function bindUntil(page, title) {
@@ -75,7 +80,7 @@ async function bindUntil(page, title) {
       await page.waitForFunction(() => { const b = [...document.querySelectorAll("#wiz-body button")].find(b => /Use This/.test(b.innerText)); return b && !b.disabled; }, null, { timeout: 5000 });
       await click(page, "Use This"); continue;
     }
-    if (/check your bindings/i.test(s.title)) { await click(page, "Next"); continue; }
+    if (/^found:/i.test(s.title)) { await page.waitForTimeout(100); i--; continue; }   // goes on by itself
     const name = (s.kicker.split("·")[2] || "").trim().toLowerCase();   // the kicker shows in capitals
     const spec = Object.entries(HOSAS).find(([k]) => k.toLowerCase() === name)?.[1];
     if (!spec) { await click(page, "Skip for Now"); continue; }
@@ -85,18 +90,20 @@ async function bindUntil(page, title) {
   throw new Error("never reached " + title);
 }
 
+// Set Up by Hand, two joysticks (SEEN has the kind of game answered).
+async function toBinding(page) { await page.click("#welcome-hand-go"); await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go"); }
+// On to Pick Your Ship.
+async function toShips(page) { await toBinding(page); await bindUntil(page, /check your controls/i); await click(page, "Next"); await page.waitForSelector("#ships.open"); }
+
 // Everything the browser saved after setup with the Gladius layout (made once, then reused by later pictures).
 let gladius = null;
 async function gladiusStorage() {
   if (gladius) return gladius;
   const page = await open({ storage: SEEN(), query: "" });
-  await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-  await bindUntil(page, /how should your overlay look/i);
-  await page.locator("#wiz-body [data-look=ship]").click();
-  await page.waitForSelector("#ships.open");
+  await toShips(page);
   await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
-  await page.locator("#ships button", { hasText: /^Next/ }).first().click();
   await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
+  await click(page, "Edit My Layout");
   await page.waitForTimeout(800);
   gladius = await page.evaluate(() => Object.fromEntries(Object.keys(localStorage).filter(k => k !== "__seeded").map(k => [k, localStorage.getItem(k)])));
   await page.context().close();
@@ -112,6 +119,14 @@ async function editor(look = null, query = "?edit") {
   await settle(page);
   return page;
 }
+// What the page drew without its background, laid over a cockpit picture.
+async function overCockpit(page, shot, cockpit) {
+  const bg = "data:image/jpeg;base64," + fs.readFileSync(cockpit).toString("base64");   // a blank page may not load file: pictures
+  await page.setContent(`<body style="margin:0;background:#000"><div style="position:relative;width:1920px;height:1080px;overflow:hidden">
+    <img src="${bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+    <img src="data:image/png;base64,${shot.toString("base64")}" style="position:absolute;inset:0;width:100%;height:100%"></div></body>`);
+  await page.waitForTimeout(300);
+}
 // Overlay mode over a cockpit screenshot: the page is drawn without its background and laid over the picture.
 async function overOverlay(page, cockpit, name, { padX = 260, padTop = 200 } = {}) {
   await page.evaluate(() => { if (editing) setEditing(false); });
@@ -121,11 +136,7 @@ async function overOverlay(page, cockpit, name, { padX = 260, padTop = 200 } = {
   const u = await page.evaluate(() => { const r = profile.widgets.map(w => runtime[w.id].root.getBoundingClientRect()); return { x0: Math.min(...r.map(b => b.left)), x1: Math.max(...r.map(b => b.right)), y0: Math.min(...r.map(b => b.top)) }; });
   const x = Math.max(0, Math.round(u.x0 - padX)), y = Math.max(0, Math.round(u.y0 - padTop)), crop = { x, y, width: Math.min(1920 - x, Math.round(u.x1 - u.x0 + padX * 2)), height: 1056 - y };   // stops above the game's own build line
   const shot = await page.screenshot({ omitBackground: true });
-  const bg = "data:image/jpeg;base64," + fs.readFileSync(cockpit).toString("base64");   // a blank page may not load file: pictures
-  await page.setContent(`<body style="margin:0;background:#000"><div style="position:relative;width:1920px;height:1080px;overflow:hidden">
-    <img src="${bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
-    <img src="data:image/png;base64,${shot.toString("base64")}" style="position:absolute;inset:0;width:100%;height:100%"></div></body>`);
-  await page.waitForTimeout(300);
+  await overCockpit(page, shot, cockpit);
   await jpg(page, name, { clip: crop });
 }
 const COCKPIT = path.join(ROOT, "Background Images for Edit Mode", "Ships", "Aegis Gladius.jpg");
@@ -159,60 +170,55 @@ const around = (page, pad = 24) => page.evaluate(pad => {
 }, pad);
 
 const SHOTS = {
-  // Step 1: the welcome, with Space Sim chosen and two joysticks picked.
+  // Start.
   async welcome() {
-    const page = await open({ query: "" });
-    await page.locator("#welcome-games button", { hasText: "Space Sim" }).first().click();
-    await page.click('#welcome-presets [data-sticks="2"]');
+    const page = await open({ query: "?transparent" });
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await settle(page);
-    await jpg(page, "setup-1-welcome.jpg");
+    await dialogJpg(page, "#welcome", "setup-1-welcome.jpg");
   },
-  // Step 1: "Is This the Right Control?" after the first move, the stick still held to the right.
+  // In-Game's first start: the same Start screen, over the game.
+  async ingame() {
+    const page = await open({ query: "?ingame&edit", ingame: true });
+    await page.evaluate(() => { document.activeElement && document.activeElement.blur(); });
+    await settle(page);
+    const { x, y, width, height } = await clipOf(page.locator("#welcome .dialog"), 200);
+    const shot = await page.screenshot({ omitBackground: true });
+    await overCockpit(page, shot, COCKPIT);
+    await jpg(page, "setup-ingame.jpg", { clip: { x, y, width, height: Math.min(height, 1080 - y) } });
+  },
+  // Found: Strafe right, after the first move, the stick still held to the right.
   async check() {
     const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
+    await toBinding(page);
     await gp.frames(page, 6);
     await gp.play(page, [...gp.move(0, 5, gp.ms(250), { [AX.x]: [0, 1] })], 20);
-    await page.waitForFunction(() => /is this the right/i.test((document.querySelector("#wiz-title") || {}).innerText || ""), null, { timeout: 8000 });
+    await page.waitForFunction(() => /^found/i.test((document.querySelector("#wiz-title") || {}).innerText || ""), null, { timeout: 8000 });
     await page.evaluate(() => window.__fakeGP.set(0, { axes: { 0: 0.82 } }));
     await settle(page);
-    await jpg(page, "setup-2-check-control.jpg");
+    await dialogJpg(page, "#wizard", "setup-2-check-control.jpg");
   },
-  // Step 1 ends with Check Your Bindings.
+  // Check Your Controls, every control moved.
   async review() {
     const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-    await bindUntil(page, /check your bindings/i);
+    await toBinding(page);
+    await bindUntil(page, /check your controls/i);
     await page.evaluate(() => { window.__fakeGP.set(0, { axes: { 0: 0.4, 1: -0.25 } }); window.__fakeGP.set(1, { axes: { 0: -0.2, 1: 0.3, 5: 0.15 } }); });
     await settle(page);
-    await jpg(page, "setup-3-check-bindings.jpg");
+    await dialogJpg(page, "#wizard", "setup-3-check-bindings.jpg");
   },
-  // Step 2: How Should Your Overlay Look?
-  async look() {
-    const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-    await bindUntil(page, /how should your overlay look/i);
-    await page.evaluate(() => document.activeElement && document.activeElement.blur());
-    await settle(page);
-    await jpg(page, "setup-4-look-and-feel.jpg");
-  },
-  // Choose My Ship: the Ships window, grouped by maker.
+  // Pick Your Ship, then You're Set as OBS shows it.
   async ships() {
-    const page = await open({ storage: SEEN(), query: "" });
-    await page.click('#welcome-presets [data-sticks="2"]'); await page.click("#welcome-go");
-    await bindUntil(page, /how should your overlay look/i);
-    await page.locator("#wiz-body [data-look=ship]").click();
-    await page.waitForSelector("#ships.open");
+    const page = await open({ storage: SEEN(), query: "?transparent" });
+    await toShips(page);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.waitForTimeout(1500);   // cockpit thumbnails load from Background Images for Edit Mode/Ships
-    await jpg(page, "setup-5-ships.jpg");
-    // The Look step for the Gladius.
+    await page.setViewportSize({ width: 1920, height: 900 }); await settle(page);   // fewer rows of ships: the picture stays short
+    await dialogJpg(page, "#ships", "setup-5-ships.jpg");
     await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
-    await gp.frames(page, 4);
-    const next = page.locator("#ships button", { hasText: /^Next/ });
-    if (await next.count() && await next.first().isVisible()) await next.first().click();
+    await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
     await page.waitForTimeout(1200);
-    await jpg(page, "setup-6-ship-look.jpg");
+    await dialogJpg(page, "#wizard", "setup-4-youre-set.jpg");
   },
   // The editor after Place Layout: Layers on the left, Make It Yours on the right.
   async editor() { const page = await editor(); await jpg(page, "setup-7-editor.jpg"); },

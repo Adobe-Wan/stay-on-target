@@ -36,6 +36,7 @@ test("without ?ingame, or without the app, nothing changes: the OBS and browser 
   await fakeIpc(page);
   await app.open({ query: "?edit" });
   await expect(page.locator("body")).not.toHaveClass(/ingame/);
+  await page.evaluate(() => closeWelcome());   // setup stands alone: the toolbar comes with the editor
   await expect(page.locator("#capture-btn")).toBeVisible();
   expect(await said(page)).toEqual([]);
   expect(await page.evaluate(() => typeof window.sotInGame)).toBe("undefined");
@@ -248,4 +249,63 @@ test("Ship Detection's hotkeys come from the app: never asked of Link, only whil
   expect(await page.evaluate(() => [link.forceShow, linkHidden])).toEqual([true, false]);   // Show Anyway
   await page.evaluate(() => { linkCfg.on = false; linkDisconnect(); });
   await expect.poll(codes).toEqual([]);
+});
+
+// Over the game only Ctrl+Alt+E opens the editor: the window is click-through and hears no E. Every way back says so.
+test("in-game: leaving the editor says Ctrl+Alt+E opens it, until Ctrl+Alt+E has been used once; Help and the tour say it too", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame&edit", profile: VALID });
+  const hint = page.locator("#ingame-hint");
+  await page.evaluate(() => openHelp());
+  await expect(page.locator("#help dl.keys div:visible", { hasText: "the editor" }).first()).toHaveText(/^Ctrl\+Alt\+E\s*Open or close the editor, also while you fly$/);
+  await expect(page.locator("#help dl.keys div:visible", { hasText: "Open or close the editor" })).toHaveCount(1);
+  await page.evaluate(() => closeHelp());
+  expect(await page.evaluate(() => TOUR.at(-1).body)).toContain("Ctrl+Alt+E brings the editor back");
+  for (let i = 0; i < 2; i++) {   // after each exit, not only the first
+    await page.evaluate(() => setEditing(false));
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText("Ctrl+Alt+E opens the editor.");
+    await page.evaluate(() => setEditing(true));
+    await expect(hint).toBeHidden();
+  }
+  await page.evaluate(() => { sotInGame.edit(false); sotInGame.edit(true); sotInGame.edit(false); });
+  await expect(hint).toBeHidden();
+});
+
+test("in-game: an empty overlay says Ctrl+Alt+E, never the Open Editor card a click can't reach", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] } });
+  await expect(page.locator("#enter-edit")).toBeHidden();
+  await page.evaluate(() => { sotInGame.edit(true); closeWelcome(); sotInGame.edit(false); });
+  await expect(page.locator("#enter-edit")).toBeHidden();
+  await expect(page.locator("#ingame-hint")).toContainText("Press Ctrl+Alt+E to set up your layout");
+});
+
+test("in-game: a controller update never starts an extra pass while the loop runs", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame" });
+  await page.evaluate(p => sotInGame.pads([p]), hostPad());
+  await app.frames(3);
+  expect(await page.evaluate(p => { stopLoop(); passDue = false; rafId = requestAnimationFrame(frame); sotInGame.pads([p]); return passDue; }, hostPad({ a: [0.4, -1, 0], n: 2 }))).toBe(false);
+});
+
+test("in-game: hidden by Ship Detection, the app is asked for button changes only; all controllers again once shown or in the editor", async ({ app, page }) => {
+  await fakeIpc(page);
+  await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, s => { s.onMessage(() => {}); s.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "2.1.2" })); s.send(JSON.stringify({ t: "status", s: "connected" })); });
+  const bind = { pad: "231d:0200", nth: 0, b: 1 };
+  await app.open({ query: "?ingame", profile: VALID, storage: { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, binds: { show: bind } }) } });
+  await page.evaluate(p => sotInGame.pads([p]), hostPad());
+  await app.frames(3);
+  const quiet = async () => (await said(page)).filter(m => m.t === "quiet").map(m => m.on);
+  expect(await quiet()).toEqual([]);
+  await page.evaluate(() => linkSetHidden(true));
+  expect(await quiet()).toEqual([true]);
+  await page.evaluate(() => setEditing(true));
+  expect(await quiet()).toEqual([true, false]);
+  await page.evaluate(() => setEditing(false));
+  expect(await quiet()).toEqual([true, false, true]);
+  // Show Anyway on a controller button still works from there.
+  await page.evaluate(p => sotInGame.pads([p]), hostPad({ b: [1, 1, 0], n: 2 }));
+  await expect.poll(() => page.evaluate(() => linkHidden)).toBe(false);
+  expect(await quiet()).toEqual([true, false, true, false]);
 });

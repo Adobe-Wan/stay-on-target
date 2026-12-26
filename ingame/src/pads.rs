@@ -226,6 +226,56 @@ pub fn pads_script(pads: &[Pad]) -> String {
     format!("window.sotInGame&&sotInGame.pads&&sotInGame.pads({})", Value::Array(list))
 }
 
+/// How far an axis (-1..1) must move from the value last sent before the page hears of it: under one step of a 12-bit
+/// stick (1/4096 of its travel), and an eighth of a pixel on a 600 px wide widget. The page itself redraws at half a
+/// percent, twelve times this. It only stops the last bits of a 16-bit sensor, which never sit still, from waking the
+/// page 60 times a second with nothing to show.
+pub const AXIS_STEP: f32 = 0.0004;
+
+/// Whether the page should hear about these axes: one moved AXIS_STEP, or reached an end or the center exactly (as sent,
+/// to 4 decimals), which the page draws exactly.
+fn axes_moved(last: &[f32], now: &[f32]) -> bool {
+    let r = |v: f32| (v * 10000.0).round();
+    last.len() != now.len()
+        || last.iter().zip(now).any(|(&a, &b)| {
+            let exact = r(b) == 0.0 || r(b).abs() >= 10000.0;
+            r(a) != r(b) && (exact || (a - b).abs() >= AXIS_STEP || a.is_finite() != b.is_finite())
+        })
+}
+
+/// Decides what the page is sent, and when: nothing while no controller changed, and only button changes (or a
+/// controller coming or going) while the page is quiet, hidden by Ship Detection. What it sends is always every
+/// controller's current state, so the page never needs an earlier message.
+#[derive(Default)]
+pub struct Outbox {
+    sent: Vec<Pad>,
+}
+
+impl Outbox {
+    /// `now`: the current controllers, sorted by slot; their `seq` is set here. `all`: send even if nothing changed.
+    pub fn next(&mut self, mut now: Vec<Pad>, quiet: bool, all: bool) -> Option<String> {
+        let same_list = now.len() == self.sent.len() && now.iter().zip(&self.sent).all(|(a, b)| a.slot == b.slot && a.id == b.id);
+        let (mut moved, mut pressed) = (false, false);
+        for p in now.iter_mut() {
+            let Some(old) = self.sent.iter().find(|o| o.slot == p.slot && o.id == p.id) else { continue };
+            let btn = old.buttons != p.buttons;
+            let axis = axes_moved(&old.axes, &p.axes);
+            pressed |= btn;
+            moved |= axis;
+            if btn || axis {
+                p.seq = old.seq.wrapping_add(1);
+            } else {
+                *p = old.clone();   // not moved: the same numbers under the same seq
+            }
+        }
+        if !(all || !same_list || pressed || (moved && !quiet)) {
+            return None;
+        }
+        self.sent = now;
+        Some(pads_script(&self.sent))
+    }
+}
+
 /// Slot numbers for connected controllers: the lowest free one for each new controller, kept while it stays.
 #[derive(Default)]
 pub struct Slots {
@@ -328,6 +378,61 @@ mod tests {
         assert_eq!(a[3], 1.0);
         assert_eq!(b.len(), 17);
         assert_eq!((b[0], b[6], b[7], b[12]), (1.0, 1.0, 0.0, 1.0));
+    }
+
+    fn pad(slot: usize, axes: &[f32], buttons: &[f32]) -> Pad {
+        Pad { slot, id: format!("Dev {slot}"), standard: false, axes: axes.to_vec(), buttons: buttons.to_vec(), seq: 1 }
+    }
+
+    #[test]
+    fn the_page_hears_only_of_moves_it_could_show() {
+        let mut o = Outbox::default();
+        assert!(o.next(vec![pad(0, &[0.5], &[0.0])], false, false).is_some(), "a new controller");
+        assert_eq!(o.next(vec![pad(0, &[0.5], &[0.0])], false, false), None);
+        // The last bits of a 16-bit axis, up and down: nothing.
+        for i in 0..100 {
+            assert_eq!(o.next(vec![pad(0, &[0.5 + (i % 9) as f32 * 2.0 / 65535.0], &[0.0])], false, false), None);
+        }
+        // One step of a 12-bit stick is sent.
+        assert!(o.next(vec![pad(0, &[0.5 + 2.0 / 4095.0], &[0.0])], false, false).is_some());
+        // A slow move adds up: the page is never further off than the threshold.
+        let (mut v, mut sent) = (0.5f32, 0);
+        o.next(vec![pad(0, &[v], &[0.0])], false, true);
+        for _ in 0..1000 {
+            v += 2.0 / 65535.0;
+            sent += o.next(vec![pad(0, &[v], &[0.0])], false, false).is_some() as i32;
+            assert!((o.sent[0].axes[0] - v).abs() < AXIS_STEP);
+        }
+        assert!((60..=90).contains(&sent), "{sent}");
+        // The ends and the center are always reached exactly, however small the last step.
+        for end in [1.0f32, -1.0, 0.0] {
+            o.next(vec![pad(0, &[end - end.signum() * 0.0002], &[0.0])], false, true);
+            assert!(o.next(vec![pad(0, &[end], &[0.0])], false, false).is_some(), "{end}");
+            assert_eq!(o.sent[0].axes[0], end);
+        }
+    }
+
+    #[test]
+    fn a_quiet_page_hears_buttons_and_controllers_only_then_everything_again() {
+        let mut o = Outbox::default();
+        o.next(vec![pad(0, &[0.0], &[0.0]), pad(1, &[0.0], &[])], false, false);
+        assert_eq!(o.next(vec![pad(0, &[0.9], &[0.0]), pad(1, &[0.0], &[])], true, false), None, "a move");
+        let s = o.next(vec![pad(0, &[0.7], &[1.0]), pad(1, &[0.0], &[])], true, false).expect("a button (Show Anyway)");
+        assert!(s.contains("0.7") && s.contains("\"b\":[1]"), "with everything current: {s}");
+        assert!(o.next(vec![pad(0, &[0.7], &[0.0]), pad(1, &[0.0], &[])], true, false).is_some(), "and its release");
+        assert!(o.next(vec![pad(0, &[0.7], &[0.0])], true, false).is_some(), "a controller unplugged");
+        assert_eq!(o.next(vec![pad(0, &[-0.4], &[0.0])], true, false), None);
+        let s = o.next(vec![pad(0, &[-0.4], &[0.0])], false, true).expect("shown again");
+        assert!(s.contains("-0.4"));
+    }
+
+    #[test]
+    fn seq_goes_up_only_for_the_controller_that_changed() {
+        let mut o = Outbox::default();
+        o.next(vec![pad(0, &[0.0], &[]), pad(1, &[0.0], &[])], false, false);
+        o.next(vec![pad(0, &[0.5], &[]), pad(1, &[0.0001], &[])], false, false);
+        assert_eq!((o.sent[0].seq, o.sent[1].seq), (2, 1));
+        assert_eq!(o.sent[1].axes[0], 0.0, "sent as it was");
     }
 
     #[test]

@@ -89,6 +89,8 @@ pub enum FromPage {
     Keys(Vec<(String, u16)>),
     /// The page has loaded and its in-game hooks are ready.
     Ready,
+    /// Whether the overlay is hidden by Ship Detection (and the editor closed): only button changes are sent then.
+    Quiet(bool),
     /// The page's half of the Controller Report: what WebView2's own Gamepad API lists, one line per controller.
     Report(Vec<String>),
 }
@@ -102,6 +104,7 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
     match v.get("t")?.as_str()? {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "ready" => Some(FromPage::Ready),
+        "quiet" => Some(FromPage::Quiet(v.get("on")?.as_bool()?)),
         "report" => Some(FromPage::Report(
             v.get("lines")?.as_array()?.iter().filter_map(Value::as_str).take(64).map(|l| l.chars().take(300).collect()).collect(),
         )),
@@ -219,6 +222,7 @@ mod tests {
     fn page_messages() {
         assert_eq!(parse_page(r#"{"t":"edit","on":true}"#), Some(FromPage::Edit(true)));
         assert_eq!(parse_page(r#"{"t":"ready"}"#), Some(FromPage::Ready));
+        assert_eq!(parse_page(r#"{"t":"quiet","on":true}"#), Some(FromPage::Quiet(true)));
         assert_eq!(
             parse_page(r#"{"t":"keys","codes":["KeyW","KeyW","Space","MouseLeft","Nope",3]}"#),
             Some(FromPage::Keys(vec![("KeyW".into(), 0x57), ("Space".into(), 0x20), ("MouseLeft".into(), 0x01)]))
