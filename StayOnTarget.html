@@ -3448,7 +3448,8 @@ function shipLight(b, pr) {
 // brighter ground a dark backing comes first, at 1 - 1.3 x target / ground, capped at 70%, then a 14% tint (Drake 16%).
 // Backing is Border Options > Dark backing; a mirrored pair (the two sticks; Roll and Throttle) shares the higher one.
 // SHIP_GROUND: the ground under each pair, [sticks, Roll and Throttle], the 90th percentile of luminance x 1000 on the
-// ship's cockpit image (scripts/measure-ship-ground.py in the project folder).
+// ship's cockpit image (scripts/measure-ship-ground.py in the project folder). The Buccaneer's is measured 72 px lower than its
+// row: the same part of the dash, which sits that much higher in flight than in the picture.
 const GLASS_TARGET = 0.030;
 const SHIP_GROUND = {
   "ARGO MOLE": [19, 75], "ARGO RAFT": [26, 8], "Aegis Avenger Titan": [38, 37], "Aegis Gladius": [70, 124], "Aegis Hammerhead": [53, 28],
@@ -3456,7 +3457,7 @@ const SHIP_GROUND = {
   "Anvil F7A Hornet Mk II": [6, 6], "Anvil Hurricane": [612, 86], "Anvil Paladin": [24, 18], "AopoA Khartu-al": [1, 1], "AopoA San'tok.yai": [9, 12],
   "Banu Defender": [181, 376], "C.O. Mustang Alpha": [6, 9], "C.O. Nomad": [114, 175], "Crusader Ares Star Fighter": [39, 106],
   "Crusader C1 Spirit": [3, 3], "Crusader C2 Hercules": [31, 76], "Crusader Intrepid": [8, 9], "Crusader Mercury Star Runner": [123, 167],
-  "Drake Buccaneer": [349, 308], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
+  "Drake Buccaneer": [231, 234], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
   "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [4, 55],
   "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [2, 3], "Esperia Talon": [74, 51], "Gatac Hyun": [36, 5],
   "Gatac Railen": [26, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [130, 50], "Kruger L-22 Alpha Wolf": [14, 8],
@@ -3902,7 +3903,7 @@ const SHIP_LOOKS = [
   { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {light: "#3fb4f0", sh: 0.47, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {light: "#3fb4f0", sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
   { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {light: "#3fb4f0", sh: 0.46, row: {y: 1024, S: 48}} },
-  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 772, S: 56, size: 56}, lit: 0} },   // between the game's speed box (x 774-844) and afterburner box (1077-1144), as tall as they are and 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"), halfway up to its old spot on the hood divider (y 748) so it clears the radar and its contact marks (AdobeWan, 2026-12-23: "Bump them about halfway up toward their original positions, that way the radar isn't obscured at all")
+  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 728, S: 56, size: 56}, lit: 0} },   // between the game's speed and afterburner boxes, as tall as they are, level with them and about 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"). Measured in flight, where the dash sits about 72 px higher than in our cockpit picture (boxes at y 728 there, 800 in the picture); at y 772, fitted to the picture, it was "still way too low" (AdobeWan, 2026-12-26)
   { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {light: "#f2be8f", sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
