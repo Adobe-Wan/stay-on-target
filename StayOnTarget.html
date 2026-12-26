@@ -1262,7 +1262,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 .set-next b { color: var(--vg-text-accent); }
 #ships .telemetry { margin-bottom: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4); background: var(--vg-surface-ink-1); border: 1px solid var(--vg-line-default); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
 #ships .telemetry:hover { border-color: var(--vg-line-accent); }
-#ships .telemetry:has([aria-pressed=true]) { background: var(--vg-surface-ink-2); border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
+#ships .telemetry.on { background: var(--vg-surface-ink-2); border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
 #ships .telemetry[hidden] { display: none; }
 /* The choice's name, with a mark that says it is one of several: this, or a ship below. */
 #ships .telemetry button { display: flex; align-items: center; gap: var(--vg-space-2); min-height: 0; padding: 0; background: none; border: 0; clip-path: none; color: var(--vg-text-1); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); font-weight: var(--vg-weight-semibold); }
@@ -4489,7 +4489,7 @@ function syncShipsSetup() {
   if (!on) return;
   setupSteps(3, $("#ships-steps")); $("#ships-auto").hidden = true;
   $("#ships-follow-needs").textContent = LINK_NEEDS; $("#ships-follow-reads").textContent = LINK_READS;
-  $("#ships [data-setup=follow]").setAttribute("aria-pressed", !!shipsWiz.follow);
+  $("#ships [data-setup=follow]").setAttribute("aria-pressed", !!shipsWiz.follow); $("#ships-setup").classList.toggle("on", !!shipsWiz.follow);
   setShipsNext(next, shipsWiz.follow ? "Next" : "Place Layout"); if (shipsWiz.follow) next.disabled = false;
 }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
