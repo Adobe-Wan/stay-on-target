@@ -62,7 +62,7 @@ test.describe("ship detection from telemetry", () => {
     expect(link.opened).toBe(0);
     await page.click('#sec-s-link [data-v="telemetry"]');
     await page.click("#confirm [data-confirm=yes]");
-    await expect.poll(() => link.sent.map(m => m.t)).toEqual(["hello", "keys", "watch", "mouse"]);   // the mouse, and the keys that take it off the ship: this layout has a Pitch / Yaw
+    await expect.poll(() => link.sent.map(m => m.t)).toEqual(["hello", "keys", "watch", "mouse", "quantum"]);   // Quantum Travel is on by default; the mouse, and the keys that take it off the ship: this layout has a Pitch / Yaw
     expect(link.sent[1].keys).toEqual({ show: "Insert", load: "", pause: "" });
     await expect(page.locator("#link-chip")).toHaveText("Connected");
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem("joi.shipDetect")))).toMatchObject({ on: true, agreed: true, mode: "auto" });
