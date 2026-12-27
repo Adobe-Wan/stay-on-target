@@ -30,7 +30,7 @@ const now = page => page.evaluate(() => {
 const clean = page => page.evaluate(() => ({ phase: quantum.phase, runs: !!(quantum.raf || quantum.timer || quantum.demo), canvas: !!document.querySelector("#quantum"), moved: document.body.classList.contains("quantum-moves"), op: $("#stage").style.opacity + $("#stage").style.visibility, at: [$("#stage").getBoundingClientRect()].every(r => !r.x && !r.y && Math.abs(r.width - innerWidth) < 1), bare: quantum.bare || quantum.away }));
 const CLEAN = { phase: "rest", runs: false, canvas: false, moved: false, op: "", at: true, bare: false };
 
-test("off unless the pilot turns it on: Link isn't asked and nothing is drawn", async ({ app, page }) => {
+test("a layout saved without it stays without: Link isn't asked and nothing is drawn", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V(null) });
   l.say({ s: "travel", eta: 60, kind: "world" }); await go(page, 500);
   expect(l.asked).toEqual([]); expect(await clean(page)).toEqual(CLEAN);
@@ -126,6 +126,20 @@ test("every ship layout: its maker's own style, on the screen and off the crossh
   await page.setViewportSize({ width: 3840, height: 2160 }); await app.frames(3);
   const px = await page.evaluate(() => { quantum.geo = quantumGeo(); quantumCanvas(0.5, false); const r = [quantum.geo.z, quantum.el.width]; quantumReset(); return r; });
   expect(px[0]).toBeGreaterThan(400); expect(px[1]).toBeLessThanOrEqual(640);
+});
+
+test("a new setup has Quantum Travel on, with its switch on You're Set, and the pilot's Off holds", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  expect(await page.evaluate(() => profile.settings.quantumTravel)).toBeUndefined();
+  await app.pickInputs("wasd-mouse");
+  await page.click("#wiz-body .actions .primary");
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  const tile = name => page.locator("#wizard").getByRole("group", { name: "Quantum Travel" }).getByRole("button", { name, exact: true });
+  await expect(tile("On")).toHaveAttribute("aria-pressed", "true");
+  await tile("Off").click(); await expect.poll(async () => (await app.profile()).settings.quantumTravel).toBe(false);
+  await page.click("#wiz-body .actions .primary");
+  expect(await page.evaluate(() => { newLayout("Second"); addPreset("hosas"); closeWizard(); return profile.settings.quantumTravel; })).toBe(false);
 });
 
 test("the switch in the Theme window is kept and shared, and Preview a Jump plays over the layout and leaves it as it was", async ({ app, page }) => {

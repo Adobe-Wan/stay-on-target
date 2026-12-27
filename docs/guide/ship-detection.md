@@ -47,7 +47,7 @@ In Quantum your sticks have nothing to show, so a tunnel in your ship maker's st
 - **Jumping:** the dots in your sticks race to the center, everything flies past and the tunnel opens, with the time to arrival under it.
 - **Arriving:** your destination grows out of the center: a planet or moon, a station, a place on the surface, asteroids, or a plain marker when the game gives no name. Then your widgets come back.
 
-It is off until you turn it on, in the **Theme** window or on **You're Set**, the last step of setup. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
+A new setup turns it on. If your layout is older, turn it on yourself. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
 
 ## What it shares
 

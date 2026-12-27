@@ -2543,7 +2543,7 @@ const SETTINGS_CHECK = {
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
-  quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; off until the pilot turns it on
+  quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as off, and setup turns it on, like Boost Glow
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -3362,7 +3362,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
-  if (!pr.template) profile.settings.boostGlow ??= true;   // on for a new setup, with its switch on You're Set
+  if (!pr.template) { profile.settings.boostGlow ??= true; profile.settings.quantumTravel ??= true; }   // on for a new setup, with their switches on You're Set
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too

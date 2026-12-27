@@ -19,8 +19,8 @@ Cloud Imperium Games. Free, with no ads, accounts or paid features.
 What it shares
 - Only the ship's name, its maker and type, your seat (pilot, gunner, crew, on foot, in a menu) and
   whether the ship is landed or boosting.
-- Only if you turn on Quantum Travel in Stay On Target: how far your ship has calibrated for a Quantum jump, the seconds
-  to arrival and what kind of place is ahead (planet, station, surface, asteroids or a marker). Never the place's name.
+- Only with Quantum Travel on in Stay On Target (a new setup turns it on): how far your ship has calibrated for a
+  Quantum jump, the seconds to arrival and what kind of place is ahead (planet, station, surface, asteroids or a marker). Never the place's name.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
   buttons or keys fly pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
