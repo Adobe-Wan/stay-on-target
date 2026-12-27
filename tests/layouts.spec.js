@@ -217,7 +217,7 @@ test.describe("presets", () => {
     expect(await page.evaluate(() => wiz && wiz.kind)).toBe("review");
     await page.evaluate(() => closeWizard());
     const labels = (await h.widgets(page)).map(w => w.label);
-    expect(labels).toEqual(["Q", "W", "E", "A", "S", "D", "Ctrl", "Space", "Pitch / Yaw", "LMB", "RMB"]);
+    expect(labels).toEqual(["Q", "W", "E", "A", "S", "D", "Ctrl", "Space", "LMB", "RMB", "Pitch / Yaw"]);
     await page.evaluate(() => setEditing(false));
     // Mouse movement swings the Mouse widget right, and it stays there, as the game's own VJoy cursor does.
     await page.mouse.move(200, 200);

@@ -28,7 +28,7 @@ Your **Pitch / Yaw** widget shows whatever you fly with. Move the stick and it s
 
 If you fly with the mouse only, press **+ Add** and choose **Mouse**. The keyboard and mouse setup adds it for you. If you get a stick later, press **Add a Stick** on the same widget.
 
-To keep a widget on the stick, turn off **Follow the Mouse Too** in its **Input** tab. If you use your Star Citizen bindings and took the mouse off pitch and yaw in the game, it stays on the stick by itself. Pitch and yaw on two separate controls, such as a stick and pedals, are two widgets, and those don't follow the mouse yet.
+To keep a widget on one of them, set **Show** in its **Input** tab: your stick, or **Mouse**. If you use your Star Citizen bindings and took the mouse off pitch and yaw in the game, it stays on the stick by itself. Pitch and yaw on two separate controls, such as a stick and pedals, are two widgets. They follow the mouse together, and **Show** sets both.
 
 Lifting the mouse to reach further is fine. A lifted mouse sends no movement, to the game or to the overlay. What the dot does in between is up to **Mouse Mode**, in the widget's **Input** tab:
 

@@ -2,8 +2,9 @@
 //! (`USER\Client\0\Profiles\default\actionmaps.xml`), so the overlay doesn't have to ask for them (AdobeWan,
 //! 2026-12-22).
 //!
-//! - Only the six flight jobs leave this module (which controller, which axis, and whether the game inverts it) and the
-//!   three keys that change what the mouse does ([`MOUSE_KEYS`]). Every other line of the file is skipped.
+//! - Only the six flight jobs leave this module (which axis, hat, buttons or keys fly each, on which controller, whether
+//!   the game inverts it, and whether the mouse flies it) and the three keys that change what the mouse does
+//!   ([`MOUSE_KEYS`]). No other binding is passed on.
 //! - The file is only ever read, never written, and only while an overlay asks for bindings.
 //! - The game writes down only what the pilot changed, so [`JOBS`] carries the game's own default for each job. The
 //!   defaults need a check at each game patch; the overlay's Check Your Bindings shows the pilot what was read.
@@ -28,22 +29,43 @@ const RESCAN: u32 = 5;
 const MAX_FILE: u64 = 16 * 1024 * 1024;
 
 /// One flight job: the word the overlay uses, the game's action, its option tags (where Invert is kept), and the axis
-/// Star Citizen gives it on joystick 1 until the pilot changes it.
+/// Star Citizen gives it on joystick 1 until the pilot changes it. `ends` are the two actions a button, hat or key can do
+/// instead (left, down or back first), with the game's own joystick 1 control and key for each; `mouse` is its mouse axis.
+/// Defaults: defaultProfile.xml, Alpha 5.0.0.
 struct Job {
     word: &'static str,
     action: &'static str,
     options: &'static [&'static str],
     default: Option<&'static str>,
+    ends: [End; 2],
+    mouse: Option<&'static str>,
+}
+
+struct End {
+    action: &'static str,
+    stick: Option<&'static str>,
+    key: &'static str,
+}
+
+const fn end(action: &'static str, stick: Option<&'static str>, key: &'static str) -> End {
+    End { action, stick, key }
 }
 
 const JOBS: [Job; 6] = [
-    Job { word: "pitch", action: "v_pitch", options: &["flight_move_pitch"], default: Some("y") },
-    Job { word: "yaw", action: "v_yaw", options: &["flight_move_yaw"], default: Some("x") },
-    Job { word: "roll", action: "v_roll", options: &["flight_move_roll"], default: Some("rotz") },
-    Job { word: "lr", action: "v_strafe_lateral", options: &["flight_move_strafe_lateral"], default: None },
-    Job { word: "updown", action: "v_strafe_vertical", options: &["flight_move_strafe_vertical"], default: None },
+    // The game's keys tip the nose like a stick does: Up pushes it down.
+    Job { word: "pitch", action: "v_pitch", options: &["flight_move_pitch"], default: Some("y"),
+        ends: [end("v_pitch_down", None, "up"), end("v_pitch_up", None, "down")], mouse: Some("v_pitch_mouse") },
+    Job { word: "yaw", action: "v_yaw", options: &["flight_move_yaw"], default: Some("x"),
+        ends: [end("v_yaw_left", None, "left"), end("v_yaw_right", None, "right")], mouse: Some("v_yaw_mouse") },
+    Job { word: "roll", action: "v_roll", options: &["flight_move_roll"], default: Some("rotz"),
+        ends: [end("v_roll_left", None, "q"), end("v_roll_right", None, "e")], mouse: None },
+    Job { word: "lr", action: "v_strafe_lateral", options: &["flight_move_strafe_lateral"], default: None,
+        ends: [end("v_strafe_left", Some("hat1_left"), "a"), end("v_strafe_right", Some("hat1_right"), "d")], mouse: None },
+    Job { word: "updown", action: "v_strafe_vertical", options: &["flight_move_strafe_vertical"], default: None,
+        ends: [end("v_strafe_down", Some("button10"), "lctrl"), end("v_strafe_up", Some("button9"), "space")], mouse: None },
     // Forward and back: the game calls it a strafe, the flight model calls it the throttle.
-    Job { word: "fwd", action: "v_strafe_longitudinal", options: &["flight_strafe_longitudinal", "flight_move_strafe_longitudinal"], default: None },
+    Job { word: "fwd", action: "v_strafe_longitudinal", options: &["flight_strafe_longitudinal", "flight_move_strafe_longitudinal"], default: None,
+        ends: [end("v_strafe_back", None, "s"), end("v_strafe_forward", None, "w")], mouse: None },
 ];
 
 /// The axis number a browser gives each of the game's axis names (their HID usage order). `slider2` is left out: the
@@ -85,14 +107,30 @@ fn joystick_input(input: &str) -> Option<(u8, String)> {
     Some((n.parse().ok()?, name.trim().to_ascii_lowercase()))
 }
 
-/// The six jobs in the overlay's words, or none when the text isn't a whole controls file (the game may be writing it).
-/// A job that is on a button, a hat, a key or nothing is null: the overlay asks the pilot for that one.
-pub fn jobs_in(xml: &str) -> Option<Value> {
+/// A stick's button or first hat in the overlay's words: `button9` is `b8` (counted from 0, as a browser does) and
+/// `hat1_left` is `hl`. None for what a browser doesn't show: buttons past 32, a second hat, a combination.
+fn stick_control(name: &str) -> Option<String> {
+    if let Some(n) = name.strip_prefix("button").and_then(|n| n.parse::<u8>().ok()) {
+        return (1..=32).contains(&n).then(|| format!("b{}", n - 1));
+    }
+    let way = name.strip_prefix("hat1_")?;
+    ["up", "down", "left", "right"].contains(&way).then(|| format!("h{}", &way[..1]))
+}
+
+/// What the file says about flying: the joysticks by number, the options the game inverts, and each flight action's own
+/// inputs (`js2_z`), in lower case. An action that isn't here still has the game's default.
+#[derive(Default)]
+struct Flight {
+    devices: HashMap<u8, Device>,
+    inverted: Vec<(u8, String)>,
+    inputs: HashMap<String, Vec<String>>,
+}
+
+/// None when the text isn't a whole controls file (the game may be writing it).
+fn flight(xml: &str) -> Option<Flight> {
     let mut reader = Reader::from_str(xml);
-    let mut devices: HashMap<u8, Device> = HashMap::new();
-    let mut inverted: Vec<(u8, String)> = Vec::new();
-    let mut inputs: HashMap<&'static str, Vec<(u8, String)>> = HashMap::new();
-    let (mut stick, mut in_flight, mut action, mut other_profile) = (None::<u8>, false, None::<&'static str>, false);
+    let mut out = Flight::default();
+    let (mut stick, mut in_flight, mut action, mut other_profile) = (None::<u8>, false, None::<String>, false);
     let mut whole = false;
     loop {
         let event = reader.read_event().ok()?;
@@ -111,23 +149,20 @@ pub fn jobs_in(xml: &str) -> Option<Value> {
                     "options" if attr(&tag, "type").as_deref() == Some("joystick") => {
                         let n = attr(&tag, "instance").and_then(|i| i.parse().ok());
                         if let (Some(n), Some(d)) = (n, attr(&tag, "Product").as_deref().and_then(device)) {
-                            devices.insert(n, d);
+                            out.devices.insert(n, d);
                         }
                         stick = if open { n } else { None };
                     }
                     "actionmap" => in_flight = open && attr(&tag, "name").as_deref() == Some("spaceship_movement"),
-                    "action" if in_flight => {
-                        let name = attr(&tag, "name");
-                        action = JOBS.iter().find(|j| open && name.as_deref() == Some(j.action)).map(|j| j.action);
-                    }
+                    "action" if in_flight => action = attr(&tag, "name").filter(|_| open),
                     "rebind" => {
-                        if let (Some(a), Some(i)) = (action, attr(&tag, "input").as_deref().and_then(joystick_input)) {
-                            inputs.entry(a).or_default().push(i);
+                        if let (Some(a), Some(i)) = (&action, attr(&tag, "input")) {
+                            out.inputs.entry(a.clone()).or_default().push(i.trim_start().to_ascii_lowercase());
                         }
                     }
                     _ => {
                         if let (Some(n), Some("1")) = (stick, attr(&tag, "invert").as_deref()) {
-                            inverted.push((n, name.to_owned()));
+                            out.inverted.push((n, name.to_owned()));
                         }
                     }
                 }
@@ -144,21 +179,99 @@ pub fn jobs_in(xml: &str) -> Option<Value> {
             _ => {}
         }
     }
-    if !whole {
-        return None;
+    whole.then_some(out)
+}
+
+impl Flight {
+    /// The pilot's own joystick inputs for an action; None when the game's default still stands.
+    fn sticks(&self, action: &str) -> Option<Vec<(u8, String)>> {
+        let own: Vec<_> = self.inputs.get(action)?.iter().filter_map(|i| joystick_input(i)).collect();
+        (!own.is_empty()).then_some(own)
     }
+    /// The pilot's own key or mouse input for an action (`kb1_`, `mo1_`), empty when cleared; None: the default stands.
+    fn own(&self, action: &str, device: &str) -> Option<&str> {
+        self.inputs.get(action)?.iter().find_map(|i| i.strip_prefix(device)).map(str::trim)
+    }
+    fn axis(&self, job: &Job, n: u8, axis: u8) -> Option<Value> {
+        let d = self.devices.get(&n)?;
+        let v = self.inverted.iter().any(|(i, t)| *i == n && job.options.contains(&t.as_str()));
+        Some(json!({ "d": d.key, "n": d.name, "i": n, "a": axis, "v": v }))
+    }
+    /// Whether the pilot put something of their own on this control of joystick 1: the game's default there gives way.
+    fn taken(&self, control: &str) -> bool {
+        self.inputs.values().flatten().filter_map(|i| joystick_input(i)).any(|(n, c)| n == 1 && c == control)
+    }
+}
+
+/// The six jobs in the overlay's words, as Link has sent them since 0.2.0: only the axis of each. A job that is on a button,
+/// a hat, a key or nothing is null. Overlays that know [`sources_in`] use that instead.
+pub fn jobs_in(xml: &str) -> Option<Value> {
+    let f = flight(xml)?;
     let mut out = Map::new();
     for j in &JOBS {
-        let (n, axis) = match inputs.get(j.action) {
+        let (n, axis) = match f.sticks(j.action) {
             // The pilot's own binding: the first one on an axis. Cleared, or on a button or a hat: not an axis.
             Some(list) => list.iter().find_map(|(n, name)| Some((*n, axis_index(name)?))).unzip(),
             None => (Some(1), j.default.and_then(axis_index)),
         };
-        let found = n.and_then(|n| Some((n, devices.get(&n)?, axis?)));
-        out.insert(j.word.into(), match found {
-            Some((n, d, a)) => json!({ "d": d.key, "n": d.name, "i": n, "a": a, "v": inverted.iter().any(|(i, t)| *i == n && j.options.contains(&t.as_str())) }),
-            None => Value::Null,
+        out.insert(j.word.into(), n.zip(axis).and_then(|(n, a)| f.axis(j, n, a)).unwrap_or(Value::Null));
+    }
+    Some(Value::Object(out))
+}
+
+/// Everything that can fly each of the six jobs, the likeliest first (AdobeWan's yes to the plan, 2026-12-27):
+///
+/// 1. what the pilot set on a stick: an axis, a hat or two buttons;
+/// 2. the game's own default on joystick 1, unless the pilot put something else on that control;
+/// 3. the mouse, for pitch and yaw, unless the pilot cleared it;
+/// 4. two keys (or mouse buttons).
+///
+/// Each is one of `{d,n,i,a,v}` (an axis, as in [`jobs_in`]), `{d,n,i,b}` (two of a stick's buttons or hat directions, left,
+/// down or back first), `{m}` (the mouse), `{k}` (two keys) or `{u}`: the pilot set something the overlay can't show, so it
+/// asks. `g` marks the game's own default.
+pub fn sources_in(xml: &str) -> Option<Value> {
+    let f = flight(xml)?;
+    let js1 = f.devices.contains_key(&1);
+    let mut out = Map::new();
+    for j in &JOBS {
+        let (mut own, mut game) = (Vec::new(), Vec::new());
+        let mark = |mut v: Value| { v["g"] = true.into(); v };
+        match f.sticks(j.action) {
+            Some(list) => {
+                let set = list.iter().filter(|(n, c)| !c.is_empty() && f.devices.contains_key(n));
+                own.extend(set.map(|(n, c)| axis_index(c).and_then(|a| f.axis(j, *n, a)).unwrap_or(json!({ "u": true }))));
+            }
+            None => game.extend(j.default.filter(|c| js1 && !f.taken(c)).and_then(axis_index).and_then(|a| f.axis(j, 1, a)).map(mark)),
+        }
+        // Each end on a stick: its number and control (none: one the overlay can't show), and whether the pilot set it.
+        let ends = j.ends.each_ref().map(|e| match f.sticks(e.action) {
+            Some(list) => list.into_iter().find(|(n, c)| !c.is_empty() && f.devices.contains_key(n)).map(|(n, c)| (n, stick_control(&c), true)),
+            None => e.stick.filter(|c| js1 && !f.taken(c)).map(|c| (1, stick_control(c), false)),
         });
+        if let [Some((n, a, x)), Some((m, b, y))] = ends {
+            let both = a.zip(b).filter(|_| n == m).map(|(a, b)| {
+                let d = &f.devices[&n];
+                json!({ "d": d.key, "n": d.name, "i": n, "b": [a, b] })
+            });
+            if x || y { own.push(both.unwrap_or(json!({ "u": true }))) } else { game.extend(both.map(mark)) }
+        }
+        if let Some(a) = j.mouse {
+            match f.own(a, "mo1_") {
+                None => game.push(json!({ "m": true, "g": true })),
+                Some("") => {}
+                Some(_) => game.push(json!({ "m": true })),
+            }
+        }
+        let keys = j.ends.each_ref().map(|e| {
+            let own = f.own(e.action, "kb1_").or_else(|| f.own(e.action, "mo1_"));
+            (key_code(own.unwrap_or(e.key)), own.is_none())
+        });
+        if let [(Some(a), x), (Some(b), y)] = keys {
+            let v = json!({ "k": [a, b] });
+            game.push(if x && y { mark(v) } else { v });
+        }
+        own.append(&mut game);
+        out.insert(j.word.into(), own.into());
     }
     Some(Value::Object(out))
 }
@@ -297,11 +410,11 @@ impl Watcher {
             return None;
         }
         let text = if found.1 .1 > MAX_FILE { None } else { read_text(&found.0) };
-        match text.as_deref().and_then(|t| Some((jobs_in(t)?, mouse_keys_in(t)))) {
-            Some((jobs, mouse)) => {
+        match text.as_deref().and_then(|t| Some((jobs_in(t)?, sources_in(t)?, mouse_keys_in(t)))) {
+            Some((jobs, from, mouse)) => {
                 self.read = Some(found);
                 self.unreadable = 0;
-                Some(json!({ "t": "binds", "s": "ok", "jobs": jobs, "mouse": mouse }))
+                Some(json!({ "t": "binds", "s": "ok", "jobs": jobs, "from": from, "mouse": mouse }))
             }
             // Half written: the next check usually reads it. Say so only when it stays that way.
             None => {
@@ -427,6 +540,64 @@ mod tests {
         assert_eq!(fly(""), true, "the game's default");
         assert_eq!(fly(&cleared("v_yaw_mouse")), true, "still on pitch");
         assert_eq!(fly(&[cleared("v_yaw_mouse"), cleared("v_pitch_mouse")].concat()), false, "cleared from both");
+    }
+
+    /// Each source in short: `js2:a3` (an axis), `js1:hl/hr`, `mouse`, `KeyA/KeyD`, `?`; `*` marks the pilot's own.
+    fn sources(options: &str, actions: &str) -> HashMap<String, String> {
+        let v = sources_in(&file(options, actions)).unwrap();
+        let pair = |v: &Value| format!("{}/{}", v[0].as_str().unwrap(), v[1].as_str().unwrap());
+        let short = |s: &Value| {
+            let own = if s["g"] == true { "" } else { "*" };
+            let what = if s["u"] == true { return "?".into() } else if s["m"] == true { "mouse".into() } else if s["k"].is_array() { pair(&s["k"]) }
+                else if s["b"].is_array() { format!("js{}:{}", s["i"], pair(&s["b"])) } else { format!("js{}:a{}", s["i"], s["a"]) };
+            what + own
+        };
+        v.as_object().unwrap().iter().map(|(k, l)| (k.clone(), l.as_array().unwrap().iter().map(short).collect::<Vec<String>>().join(" "))).collect()
+    }
+
+    #[test]
+    fn a_stick_nobody_changed_flies_with_the_games_defaults() {
+        let s = sources(&format!(r#"<options type="joystick" instance="1" {RIGHT}/>"#), "");
+        assert_eq!(s["pitch"], "js1:a1 mouse ArrowUp/ArrowDown");
+        assert_eq!(s["yaw"], "js1:a0 mouse ArrowLeft/ArrowRight");
+        assert_eq!(s["roll"], "js1:a5 KeyQ/KeyE");
+        assert_eq!(s["lr"], "js1:hl/hr KeyA/KeyD");
+        assert_eq!(s["updown"], "js1:b9/b8 ControlLeft/Space");
+        assert_eq!(s["fwd"], "KeyS/KeyW");
+        assert_eq!(s.len(), 6, "only the six flight jobs are passed on");
+    }
+
+    #[test]
+    fn a_stick_that_strafes_leaves_pitch_and_yaw_to_the_mouse() {
+        let one = format!(r#"<options type="joystick" instance="1" {LEFT}/>"#);
+        let strafes = [act("v_strafe_lateral", "js1_x"), act("v_strafe_vertical", "js1_y")].concat();
+        let s = sources(&one, &strafes);
+        assert_eq!((s["pitch"].as_str(), s["yaw"].as_str()), ("mouse ArrowUp/ArrowDown", "mouse ArrowLeft/ArrowRight"));
+        assert_eq!(s["lr"], "js1:a0* js1:hl/hr KeyA/KeyD");
+        let s = sources(&one, &[strafes, act("v_pitch", "js1_ "), act("v_yaw", "js1_ "), act("v_yaw_mouse", "mo1_ ")].concat());
+        assert_eq!((s["pitch"].as_str(), s["yaw"].as_str()), ("mouse ArrowUp/ArrowDown", "ArrowLeft/ArrowRight"), "cleared from both");
+    }
+
+    #[test]
+    fn hats_buttons_and_keys_the_pilot_set_come_first() {
+        let s = sources(&sticks(), &[act("v_strafe_left", "js2_hat1_left"), act("v_strafe_right", "js2_hat1_right"), act("v_strafe_up", "js2_button12"),
+            act("v_strafe_down", "js2_button11"), act("v_roll_left", "js1_button2"), act("v_roll_right", "js1_button3"), act("v_strafe_forward", "kb1_t"), act("v_strafe_back", "mo1_mouse4")].concat());
+        assert_eq!(s["lr"], "js2:hl/hr* KeyA/KeyD");
+        assert_eq!(s["updown"], "js2:b10/b11* ControlLeft/Space");
+        assert_eq!(s["roll"], "js1:b1/b2* js1:a5 KeyQ/KeyE", "the pilot's buttons before the game's twist");
+        assert_eq!(s["fwd"], "MouseBack/KeyT*");
+    }
+
+    #[test]
+    fn what_the_overlay_cannot_show_is_said_and_not_skipped() {
+        let s = sources(&sticks(), &[act("v_strafe_vertical", "js2_slider2"), act("v_roll", "js1_rctrl+z"), act("v_strafe_left", "js2_hat2_left"), act("v_strafe_right", "js2_hat2_right"),
+            act("v_strafe_longitudinal", "js4_x"), act("v_strafe_back", "kb1_ ")].concat());
+        assert!(s["updown"].starts_with("? "), "{}", s["updown"]);
+        assert!(s["roll"].starts_with("? "), "{}", s["roll"]);
+        assert!(s["lr"].starts_with("? "), "{}", s["lr"]);
+        assert_eq!(s["fwd"], "", "a stick that isn't in the file, and a cleared key");
+        let s = sources("", "");
+        assert_eq!((s["pitch"].as_str(), s["lr"].as_str()), ("mouse ArrowUp/ArrowDown", "KeyA/KeyD"), "no stick at all");
     }
 
     #[test]

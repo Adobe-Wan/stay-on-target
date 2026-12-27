@@ -151,7 +151,7 @@ test.describe("one Pitch / Yaw box for the stick and the mouse", () => {
     await page.evaluate(() => setEditing(true)); expect(await shown(page)).toEqual([0, 0]); await stays("editing");
     await page.evaluate(() => setSelection(["s"]));
     await page.locator("#panel [role=tab]", { hasText: "Input" }).click();
-    await page.locator("#panel .trow", { hasText: "Follow the Mouse Too" }).locator(".lab").click();
+    await page.locator("#panel").getByRole("group", { name: "Show" }).locator("button[data-v=stick]").click();
     expect(await page.evaluate(() => [profile.widgets[0].mouseToo, __said.filter(m => m.t === "mouse").at(-1).on])).toEqual([false, false]);
     await page.evaluate(() => { setSelection([]); addMouse(); });   // + Add, Mouse: no second box, the switch goes back on
     expect(await page.evaluate(() => [profile.widgets.length, profile.widgets[0].mouseToo, [...selected], __said.filter(m => m.t === "mouse").at(-1).on])).toEqual([1, undefined, ["s"], true]);

@@ -89,20 +89,19 @@ test("an axis another widget reads stops and asks", async ({ app, page }) => {
   expect(await step(page)).toEqual(["Throttle", "check", 0]);
 });
 
-test("the wrong control is named: the same axis again, a button, a hat, another device", async ({ app, page }) => {
+test("the wrong control is named: the same axis again, a button on another device, another device", async ({ app, page }) => {
   await hosas(app, page);
   const hint = page.locator("#wiz-hint");
-  await app.play(press(L, 5, 3), 4);
-  await expect(hint).toContainText("That was button 4 on VPC Alpha Prime R");
-  await expect(hint).toContainText("Strafe right needs a stick, twist, slider or pedal");
-  await app.play([{ at: 5, op: "set", slot: L, axes: { [AX.hat]: -1 } }, { at: 20, op: "set", slot: L, axes: { [AX.hat]: h.HAT_IDLE } }], 2);
-  await expect(hint).toContainText("That was a hat on VPC Alpha Prime R");
+  // A hat, buttons and keys are controls too since 2026-12-27 (tests/any-controls.spec.js), but on the device
+  // the widget reads.
   await app.play(throwAxis(L, 5, AX.x, 0, 1), 0); await expect.poll(() => step(page), { timeout: 6000 }).toEqual(["Strafe", "steps", 1]);
   await app.frames(4);
   await app.play(throwAxis(L, 5, AX.x, 0, 1), 4);
   await expect(hint).toHaveText("That was Strafe right again. Strafe up is a different move: make the one shown.");
   await app.play(throwAxis(R, 5, AX.y, 0, -1), 4);
   await expect(hint).toContainText("Right Stick moved, but this widget reads VPC Alpha Prime R");
+  await app.play(press(R, 5, 3), 4);
+  await expect(hint).toContainText("That was button 4 on Right Stick. This widget reads VPC Alpha Prime R");
   expect(await step(page)).toEqual(["Strafe", "steps", 1]);
 });
 

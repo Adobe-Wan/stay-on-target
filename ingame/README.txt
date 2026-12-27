@@ -40,7 +40,7 @@ axes and buttons. If one is missing:
 Bindings from Star Citizen (optional)
 Press Use My Star Citizen Bindings: in first setup, in the bar at the top of the editor if you already have a
 layout, or in Profiles > + New From Template. The app reads which
-stick or pedal flies each of the six flight jobs from the game's controls file, then Check Your Controls shows the
+stick, pedal, hat, buttons or keys fly each of the six flight jobs from the game's controls file, then Check Your Controls shows the
 result. It updates when you change them in the game. Turn it off in Settings > Star Citizen Bindings.
 
 Your layout
@@ -59,8 +59,8 @@ What it reads
   or hook is installed, and the game's memory is never read.
 - Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
   (actionmaps.xml). They are read, never changed.
-- Keys: only the keys your keycap widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
-  shows. If your overlay in OBS uses Ship Detection too, also the keys its keycap widgets show and its three hotkeys,
+- Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
+  shows. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.

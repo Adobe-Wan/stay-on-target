@@ -5,7 +5,7 @@ An optional helper for the OBS version of Stay On Target. It is not an overlay: 
 tray app that gives the overlay in OBS four things it can't get by itself:
 - Which Star Citizen ship and seat you're in, so it can switch to your layout for that ship and hide while you're on foot.
 - Your flight bindings, if you press Use My Star Citizen Bindings.
-- The keys your keycap widgets show, so they light up while the game has focus.
+- The keys your widgets show, so they light up while the game has focus.
 - The mouse, if your layout has a Pitch / Yaw widget.
 
 It comes inside the Stay On Target for OBS downloads: StayOnTarget-Link.exe, beside StayOnTarget.html. Nothing runs until
@@ -19,12 +19,12 @@ Cloud Imperium Games. Free, with no ads, accounts or paid features.
 What it shares
 - Only the ship's name, its maker and type, your seat (pilot, gunner, crew, on foot, in a menu) and
   whether the ship is landed.
-- Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick or pedal flies
-  pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
+- Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
+  buttons or keys fly pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
   pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode.
   No other binding is passed on.
-- The up and down of the keys your keycap widgets show (W, Space ...), only while Ship Detection is on. Never any other
+- The up and down of the keys your widgets show (W, Space ...), only while Ship Detection is on. Never any other
   key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
   normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
 - How far the mouse moves, only if your layout has a Pitch / Yaw widget, only while Star Citizen is in front, and only to the
@@ -55,7 +55,7 @@ Tray menu (right-click the icon)
 Keys
 Show Anyway (Insert by default), Load Offered Layout and Pause Ship Detection are set in Stay On Target's
 Settings > Ship Detection > Controls. Stay On Target Link checks those keys 25 times a second while the game is
-connected, and the keys your keycap widgets show 40 times a second while an overlay asks for them. It checks no other
+connected, and the keys your widgets show 40 times a second while an overlay asks for them. It checks no other
 keys, and doesn't take any from the game or other apps.
 
 Resource use

@@ -150,8 +150,8 @@ test.describe("keyboard and mouse", () => {
     expect(rows).toEqual([
       ["Roll Left", "Q key", true], ["Throttle Forward", "W key", true], ["Roll Right", "E key", true],
       ["Strafe Left", "A key", true], ["Throttle Back", "S key", true], ["Strafe Right", "D key", true],
-      ["Strafe Down", "Ctrl key", true], ["Strafe Up", "Space key", true], ["Pitch / Yaw", "The mouse", false],
-      ["Fire Weapon Group 1", "Left mouse button", false], ["Fire Weapon Group 2", "Right mouse button", false]]);
+      ["Strafe Down", "Ctrl key", true], ["Strafe Up", "Space key", true],
+      ["Fire Weapon Group 1", "Left mouse button", false], ["Fire Weapon Group 2", "Right mouse button", false], ["Pitch / Yaw", "The mouse", true]]);
     // Live: holding W shows on its row.
     const wRow = page.locator('#wiz-review li:has-text("Throttle Forward")');
     await page.keyboard.down("KeyW");

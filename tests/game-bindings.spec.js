@@ -39,7 +39,7 @@ test("first run: one press fills all six jobs and opens Check Your Controls, the
   const l = await helper(page);
   await ready(app, page);
   expect(l.opened, "nothing connects before the pilot says yes").toBe(0);
-  for (const t of ["actionmaps.xml", "only which stick or pedal flies what", "Nothing leaves your PC", "never changed", "Settings \u203a Star Citizen Bindings"]) await expect(page.locator("#welcome-binds")).toContainText(t);
+  for (const t of ["actionmaps.xml", "only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does)", "Nothing leaves your PC", "never changed", "Settings \u203a Star Citizen Bindings"]) await expect(page.locator("#welcome-binds")).toContainText(t);
   await use(page);
   await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   await expect(page.locator("#wiz-body .setup-steps [aria-current]")).toHaveText("Check Your Controls");
@@ -164,7 +164,7 @@ test("no file, no joystick and an old Link each say what to do, and picking inpu
   await use(page);
   await expect(page.locator("#welcome-binds-status")).toContainText("wasn't found");
   l.send({ t: "binds", s: "ok", jobs: {} });
-  await expect(page.locator("#welcome-binds-status")).toContainText("no joystick axis");
+  await expect(page.locator("#welcome-binds-status")).toContainText("no control for flying");
   await expect(page.locator("#welcome-binds-status"), "it names a button that is there").toContainText(await page.locator("#welcome-hand-go").innerText());
   await page.click("#welcome-hand-go");
   await page.click('#welcome-presets [data-input="joystick"]');

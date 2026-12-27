@@ -1339,6 +1339,10 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #wizard .review li > .tick.ok::before { content: "\2713"; margin-right: var(--vg-space-1); }
 #wizard .review li > button { grid-column: 3; grid-row: 1 / span 4; }
 #wizard .review li small { color: var(--vg-text-2); }
+#wizard .review li > .show { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--vg-space-1) var(--vg-space-2); margin-top: var(--vg-space-2); padding-top: var(--vg-space-2); border-top: 1px solid var(--vg-line-default); }
+#wizard .review li > .show .tiles { display: flex; gap: var(--vg-space-1); }
+#wizard .review li > .show small { flex-basis: 100%; }
+#wizard .or-pick { display: flex; flex-wrap: wrap; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
 #wizard .review li .rv { font: var(--vg-weight-medium) var(--vg-text-sm) / var(--vg-leading-sm) var(--vg-font-data); font-variant-numeric: tabular-nums; white-space: pre; min-height: var(--vg-leading-sm); }
 #wizard .review li.dup, #wizard .review li.unbound { border-color: var(--vg-status-warn); }
 #wizard .review li .warn { color: var(--vg-status-warn); margin: 0; }
@@ -2202,7 +2206,7 @@ function learnSlots() {
   if (changed) persist();
 }
 function padOf(w, rt) {
-  return w.mouse || mouse.leads.has(w.id) ? mouseOf(w) : deviceOf(w, rt);
+  return mouseOwn(w) || mouse.leads.has(w.id) ? mouseOf(w) : deviceOf(w, rt);
 }
 function deviceOf(w, rt) {
   if (rt.padGen !== padsGen) {
@@ -2326,6 +2330,22 @@ const AXIS_MAP = v => { const o = {}; if (isObj(v)) for (const k in v) if (/^[a-
 // center: where an axis rests when it isn't at the middle (raw -0.29 on a device whose report doesn't center at 0).
 const CENTER_MAP = v => { const o = {}; if (isObj(v)) for (const k in v) if (/^[a-z]{1,2}$/.test(k) && Number.isFinite(v[k]) && Math.abs(v[k]) < 0.9) o[k] = v[k]; return o; };
 const BOOL_MAP = v => { const o = {}; if (isObj(v)) for (const k in v) if (/^[a-z]{1,2}$/.test(k)) o[k] = !!v[k]; return o; };
+// push: a direction flown with two buttons, two ways of a hat, or two keys instead of an axis, as [left / down / back, right /
+// up / forward] (AdobeWan's yes to the plan, 2026-12-27). "b8" is button 9 of the widget's device, "h9l" its hat on axis 10
+// pushed left, anything else a KeyboardEvent.code or a mouse button ("KeyA", "MouseBack").
+const PUSH_DEV = /^(?:b\d{1,2}|h\d{1,2}[urdl])$/, PUSH_ENDS = v => Array.isArray(v) && v.length === 2 && v.every(s => typeof s === "string" && (PUSH_DEV.test(s) || KEY_CODE_RE.test(s)));
+const PUSH_MAP = v => { const o = {}; if (isObj(v)) for (const k of ["x", "y", "t", "a"]) if (PUSH_ENDS(v[k])) o[k] = [...v[k]]; return Object.keys(o).length ? o : undefined; };
+const pushKeys = w => w.push ? Object.values(w.push).flat().filter(s => !PUSH_DEV.test(s)) : [];   // the keys and mouse buttons a widget listens to beside its device
+const keysOnly = w => !!w.push && !w.match;   // nothing but keys: never "not connected"
+// "hat left and right", "buttons 9 and 10", "A and D". upDown: the job goes up or forward, and that end is said first.
+function pushWords(ends, upDown) {
+  const e = upDown ? [ends[1], ends[0]] : ends, dirs = { u: "up", r: "right", d: "down", l: "left" };
+  if (e.every(s => /^h/.test(s))) return `hat ${dirs[e[0].at(-1)]} and ${dirs[e[1].at(-1)]}`;
+  if (e.every(s => /^b/.test(s))) return `buttons ${+e[0].slice(1) + 1} and ${+e[1].slice(1) + 1}`;
+  return e.map(s => !PUSH_DEV.test(s) ? keyLabel(s) : s[0] === "b" ? "button " + (+s.slice(1) + 1) : "hat " + dirs[s.at(-1)]).join(" and ");
+}
+const waysOf = w => ((TYPES[w.type] || {}).steps || []).map(s => s.key).filter(k => hasWay(w, k));   // the directions it reads, on an axis, buttons, a hat or keys
+const goesUp = (w, k) => k === "y" || k === "t" || (k === "a" && ["updown", "fwd", "pitch"].includes(jobOf(w, "a")));
 const PERSP_CHECK = { rx: numRange(-180, 180), ry: numRange(-180, 180), rz: numRange(-180, 180), sx: numRange(-60, 60), sy: numRange(-60, 60), d: numRange(100, 10000) };
 // fade is read only to migrate layouts saved before Background fade became part of Background opacity (see normalize).
 const PROJ_CHECK = { glow: numRange(0, 100), fade: numRange(0, 100), scan: optBool };
@@ -2351,7 +2371,7 @@ const WIDGET_CHECK = {
   key: v => typeof v === "string" && KEY_CODE_RE.test(v) ? v : undefined, shape: v => oneOf(v, Object.keys(SHAPES)), mouse: optBool,
   mouseMode: v => oneOf(v, ["auto", "vjoy", "relative"]), mouseTravel: intRange(100, 3000),   // how the mouse moves a Pitch / Yaw (mouseTick). No mode: mouseModeOf
   mouseKey: v => typeof v === "string" && KEY_CODE_RE.test(v) ? v : undefined,
-  mouseToo: v => v === false ? false : undefined,   // off: this stick's Pitch / Yaw never follows the mouse
+  mouseToo: v => v === false || v === "only" ? v : undefined,   // false: this Pitch / Yaw never follows the mouse; "only": it shows nothing else (mouseShow). Unset: whichever flies
   pad: numRange(0, 100), radius: numRange(0, 100), depth: numRange(0, 100),
   dims: v => pickFields(v, { box: numRange(1, 1000), bw: numRange(1, 1000), bh: numRange(1, 1000), rw: numRange(1, 1000), rh: numRange(1, 1000), cd: numRange(1, 1000) }),
   showTitle: optBool, showValues: optBool, showAxisLabels: optBool, axisNames: v => oneOf(v, ["xy", "flight", "strafe", "strafefb", "yaw", "roll", "strafe-lr", "fwd", "rudder"]),
@@ -2360,7 +2380,7 @@ const WIDGET_CHECK = {
   valueLayout: v => oneOf(v, ["below", "axes"]), valueIn: optBool, valueSide: v => oneOf(v, ["right", "left", "above"]), valueSideX: v => oneOf(v, ["above"]),   // a stick's values: under the gate, or along its axes (and on which side)
   fonts: v => isObj(v) ? pickFields(v, { title: FONT_CHECK, values: FONT_CHECK, labels: FONT_CHECK }) : undefined,
   accent: optHex, text: optHex, bg: optHex, border: optHex, bgAlpha: numRange(0, 100), theme: idText,
-  axes: AXIS_MAP, inv: BOOL_MAP, center: CENTER_MAP,
+  axes: AXIS_MAP, inv: BOOL_MAP, center: CENTER_MAP, push: PUSH_MAP,
   game: textMax(200),   // bound from Star Citizen's controls file (gameFill): what was read. A widget bound by hand has none and is never changed by it
   persp: v => isObj(v) ? pickFields(v, PERSP_CHECK) : undefined, proj: v => isObj(v) ? pickFields(v, PROJ_CHECK) : undefined, holo: v => isObj(v) ? pickFields(v, HOLO_CHECK) : undefined,
   fx: v => isObj(v) ? pickFields(v, FX_CHECK) : undefined,
@@ -2399,8 +2419,11 @@ function normalizeWidget(src) {
   if (w.type === "button") w.button ??= 0; else { delete w.key; delete w.shape; }
   if (w.type !== "button" || w.hat == null || w.key) { delete w.hat; delete w.hatDir; } else w.hatDir ??= 0;
   if (w.key) { delete w.match; delete w.nth; delete w.slot; }   // a keyboard key, not a device input
-  if (w.mouse && w.type === "stick") { delete w.match; delete w.nth; delete w.slot; w.axes = { x: 0, y: 1 }; } else delete w.mouse;
-  if (!w.mouse && !isFlight(w)) for (const k of MOUSE_FIELDS) delete w[k];
+  if (w.push && !["stick", "axis", "throttle"].includes(w.type)) delete w.push;
+  if (w.push) for (const k in w.push) { delete w.axes[k]; if (!w.match && w.push[k].some(s => PUSH_DEV.test(s))) delete w.push[k]; }
+  if (w.push && !Object.keys(w.push).length) delete w.push;
+  if (w.mouse && w.type === "stick") { delete w.push; delete w.match; delete w.nth; delete w.slot; w.axes = { x: 0, y: 1 }; } else delete w.mouse;
+  if (!w.mouse && !isFlight(w) && w.type !== "axis") for (const k of MOUSE_FIELDS) delete w[k];
   if (w.orient === "c" && !(isBar(w) || w.type === "pedals")) delete w.orient;
   return w;
 }
@@ -2607,7 +2630,7 @@ const without = (o, keys) => Object.fromEntries(Object.entries(o).filter(([k]) =
 const canon = v => JSON.stringify(v, (k, x) => isObj(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)) : x);
 // What counts as a change to a profile. Never the browser slot a controller sits in (each page learns its own), and,
 // unless full, not what Star Citizen's controls file filled in either: every page gets that by itself.
-const GAME_FIELDS = ["slot", "match", "nth", "axes", "inv", "center", "game"];
+const GAME_FIELDS = ["slot", "match", "nth", "axes", "inv", "center", "push", "mouse", "key", "game"];
 const entryDiff = (a, b, full) => !a !== !b || !!a && entrySig(a, full) !== entrySig(b, full);
 const entrySig = (e, full) => canon({ preset: e.preset, look: e.look, settings: without(e.settings, [...SHARED_SETTINGS, "layoutW", "layoutH"]), widgets: e.widgets.map(w => without(w, w.game && !full ? GAME_FIELDS : ["slot"])) });
 // Carries over what entrySig leaves out: from's newer game bindings, and the slots this page learned. True when a slot or binding changed.
@@ -2615,7 +2638,7 @@ function graft(to, from, was, slots) {
   let changed = false;
   for (const w of to.widgets) {
     const f = from && from.widgets.find(o => o.id === w.id), b = was && was.widgets.find(o => o.id === w.id); if (!f) continue;
-    if (w.game && f.game && f.game !== w.game && (!b || f.game !== b.game)) { for (const k of GAME_FIELDS) if (f[k] === undefined) delete w[k]; else w[k] = f[k]; changed = true; }
+    if (w.game && f.game && f.game !== w.game && (!b || f.game !== b.game)) { for (const k of GAME_FIELDS) if (f[k] === undefined) delete w[k]; else w[k] = f[k]; if (w.mouse && f.mouseMode && !w.mouseMode) w.mouseMode = f.mouseMode; changed = true; }
     else if (slots && f.slot != null && f.slot !== w.slot && (f.nth || 0) === (w.nth || 0) && f.match && w.match && devKey(f.match) === devKey(w.match)) { w.slot = f.slot; changed = "slot"; }
   }
   return changed;
@@ -2997,8 +3020,8 @@ const TEMPLATE_W = (w, look, holo) => ({ showTitle: true, showValues: true, show
 const PRESETS = [
   { id: "wasd-mouse", name: "WASD + Mouse", hint: "W and S throttle, A and D strafe, Space and Ctrl strafe up and down, Q and E roll, the mouse pitches and yaws. Rebind any key.",
     groups: [[PRESET_KEY("KeyQ", "Q", 0, 0, "Roll Left"), PRESET_KEY("KeyW", "W", 1, 0, "Throttle Forward"), PRESET_KEY("KeyE", "E", 2, 0, "Roll Right"),
-      PRESET_KEY("KeyA", "A", 0, 1, "Strafe Left"), PRESET_KEY("KeyS", "S", 1, 1, "Throttle Back"), PRESET_KEY("KeyD", "D", 2, 1, "Strafe Right")],
-      [PRESET_KEY("ControlLeft", "Ctrl", 0, 0, "Strafe Down")], [PRESET_KEY("Space", "Space", 0, 0, "Strafe Up")], [PRESET_MOUSE], PRESET_CLICKS] },
+      PRESET_KEY("KeyA", "A", 0, 1, "Strafe Left"), PRESET_KEY("KeyS", "S", 1, 1, "Throttle Back"), PRESET_KEY("KeyD", "D", 2, 1, "Strafe Right"),
+      PRESET_KEY("ControlLeft", "Ctrl", 0, 2, "Strafe Down"), PRESET_KEY("Space", "Space", 1, 2, "Strafe Up")], PRESET_CLICKS, [PRESET_MOUSE]] },
   { id: "hosas", name: "HOSAS", full: "Hands On Stick And Stick", hint: "Strafe (left / right, up / down), Throttle, Roll and Pitch / Yaw. You show which control does each.",
     groups: [[PRESET_STICK("Strafe", "strafe")], PRESET_FWD, PRESET_ROLL, [PRESET_STICK("Pitch / Yaw", "flight")]] },
   { id: "hotas", name: "HOTAS", full: "Hands On Throttle And Stick", hint: "Throttle, Strafe (left / right, up / down), Roll and Pitch / Yaw. You show which control does each.",
@@ -3028,10 +3051,11 @@ const PRESETS = [
 ];
 // What a widget is called in a sentence: a ship layout's Throttle bar is labeled THR, which says little to a new pilot.
 const spokenName = w => /^\s*thr\s*$/i.test(w.label || "") ? "Throttle" : w.label || TYPES[w.type]?.name || "Button/Key";
-const isUnbound = w => w.type !== "label" && !w.match && !w.key && !w.mouse;
+const isUnbound = w => w.type !== "label" && !w.match && !w.key && !w.mouse && !w.push;
 // A stick that has one of its two directions from Star Citizen's file, the other still to ask (gameFill): "x" or "y", the
 // direction it lacks, else "". What it has stays bound and shown; only the other job is asked, never the one it has.
-const lacks = w => w.type === "stick" && w.game && w.match && STICK_JOB_KEYS[w.axisNames] ? w.axes.x == null ? "x" : w.axes.y == null ? "y" : "" : "";
+const hasWay = (w, k) => (w.axes && w.axes[k] != null) || !!(w.push && w.push[k]);
+const lacks = w => w.type === "stick" && w.game && (w.match || w.push) && STICK_JOB_KEYS[w.axisNames] ? !hasWay(w, "x") ? "x" : !hasWay(w, "y") ? "y" : "" : "";
 const toBind = w => isUnbound(w) || !!lacks(w);
 const lackName = w => lacks(w) ? GAME_JOBS[STICK_JOB_KEYS[w.axisNames][lacks(w)]] : spokenName(w);   // "Yaw", for a Pitch / Yaw stick that has its pitch
 const hasName = w => lacks(w) ? GAME_JOBS[STICK_JOB_KEYS[w.axisNames][lacks(w) === "x" ? "y" : "x"]] : spokenName(w);
@@ -3064,7 +3088,7 @@ function regrowInPlace(w, was, now) {
   w.y = Math.round(clamp(w.y, 0, Math.max(0, C.h - now.h)));
   positionWidget(w);
 }
-const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "center", "game"];   // center: where the control rests, measured when it was bound
+const BIND_FIELDS = ["match", "nth", "slot", "axes", "inv", "center", "push", "game"];   // center: where the control rests, measured when it was bound
 // Copies one widget's binding onto another doing the same job. A Throttle keeps its axis under "t" and a single axis
 // under "a", so a throttle's binding moved onto a ship layout's THR bar (an axis) is renamed, and back.
 function copyBinding(src, w) {
@@ -3072,7 +3096,7 @@ function copyBinding(src, w) {
   for (const k of ["mouse", ...MOUSE_FIELDS]) if (src[k] !== undefined) w[k] = src[k]; else delete w[k];   // the mouse is that widget's input, or its second one
   if (src.type !== w.type) {   // pedals keep theirs under "r"; a ship layout's bar takes that one axis
     const key = o => ({ throttle: "t", pedals: "r", axis: "a" })[o.type], a = key(src), b = key(w); if (!a || !b) return;
-    for (const f of ["axes", "inv", "center"]) if (isObj(w[f])) { if (a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; } if (a === "r") { delete w[f].bl; delete w[f].br; } }
+    for (const f of ["axes", "inv", "center", "push"]) if (isObj(w[f])) { if (a in w[f]) { w[f][b] = w[f][a]; delete w[f][a]; } if (a === "r") { delete w[f].bl; delete w[f].br; } }
   }
 }
 // The names a forward / back control goes by: a Throttle widget, a "Throttle" or "Rev / Fwd" bar, and a ship
@@ -3123,7 +3147,7 @@ const INPUT_KINDS = [
 ];
 const newInputSel = () => ({ joystick: 0, throttle: false, pedals: false, keyboard: false, mouse: false, controller: false });
 let inputSel = newInputSel();
-const KEY_GROUPS = () => PRESETS.find(o => o.id === "wasd-mouse").groups.slice(0, 3);
+const KEY_GROUPS = () => PRESETS.find(o => o.id === "wasd-mouse").groups.slice(0, 1);
 function buildSetup(sel) {
   const n = sel.joystick | 0, any = n || sel.throttle || sel.pedals || sel.keyboard || sel.mouse || sel.controller; if (!any) return null;
   const only = (...ks) => INPUT_KINDS.every(k => k.id === "pedals" || !!sel[k.id] === ks.includes(k.id));
@@ -3155,7 +3179,7 @@ function setupWords(pr) {
 // count, because binding is part of setup. While nothing else changed there is nothing of the pilot's to protect, so a
 // ship layout goes straight onto this profile (AdobeWan, 2026-12-23: "shouldn't it not create a new profile? I didn't
 // customize anything").
-const SETUP_SKIP = new Set(["id", "group", "match", "nth", "slot", "axes", "inv", "center", "game", "button", "hat", "hatDir", "key", "mouse"]);
+const SETUP_SKIP = new Set(["id", "group", "match", "nth", "slot", "axes", "inv", "center", "push", "game", "button", "hat", "hatDir", "key", "mouse"]);
 // A ship layout is fingerprinted the same way, by the ship's own widgets: the others stay when the ship is replaced.
 // Where they are is asked separately (movedLookWidgets), since another screen shape moves them by itself.
 const sorted = (k, v) => isObj(v) ? Object.fromEntries(Object.entries(v).sort((a, b) => a[0] < b[0] ? -1 : 1)) : v;   // a reload can list a frame's fields in another order
@@ -3205,7 +3229,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   // pick a look/feel or choose auto").
   layoutFork = !pr.template && editing;
   if (layoutFork) { setupOf = activeLayout().id; setupStart = { json: before, stored, hist: histBefore, hand: !game, sel: game ? null : setupSel }; bindHeard.clear(); }
-  if (game) { profile.widgets.slice().forEach(w => gameFill(w, true)); rebuildAll(); }
+  if (game) { profile.widgets.slice().forEach(w => gameFill(w, true)); if (dressFormation(profile.widgets)) { rebuildAll(); placePresetRow(pr); } else rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
   if (!pr.template) stampSetup();
   gameAsk = game ? gameAskWords() : null;
@@ -3298,12 +3322,15 @@ const FORM_W = FORM_STICK * 2 + FORM_GAP;   // the formation's width on the 1920
 // MFD background color, behind the grid, bar or dial only, at the HUD glass floor. Where the ship's own cockpit style
 // has a measured glass (Verseglass Maker Borders), that glass's color and opacity are used instead (shipColors).
 const FORM_GLASS = { ...LOOK_VISOR, bgAlpha: 80 };
-// Which widget does which job in the formation, or null when the profile isn't that set (keys, a mouse, a third stick...).
+// Which widget does which job in the formation, or null when the profile isn't that set (keys, a third stick...).
+// The mouse has the Pitch / Yaw spot like a stick, with its two buttons beside it (clicks), and pitch and yaw on two controls share that spot as two
+// bars (AdobeWan, 2026-12-26: "the placement guidelines of the existing layouts for HOSAS").
 function formationRoles(ws) {
-  const sticks = ws.filter(w => w.type === "stick"), strafe = sticks.find(w => w.axisNames === "strafe" && !w.mouse), flight = sticks.find(w => w.axisNames === "flight" && !w.mouse);
-  const roll = ws.find(w => w.type === "axis" && w.orient === "c"), thr = ws.find(w => w.type === "throttle" || (w.type === "axis" && w.orient !== "c")), pedals = ws.find(w => w.type === "pedals");
-  const used = [strafe, flight, roll, thr, pedals].filter(Boolean);
-  return flight && sticks.length === (strafe ? 2 : 1) && used.length === ws.length ? { strafe, flight, roll, thr, pedals } : null;
+  const sticks = ws.filter(w => w.type === "stick"), strafe = sticks.find(w => w.axisNames === "strafe" && !w.mouse), flight = sticks.find(w => w.axisNames === "flight");
+  const bar = j => ws.find(w => w.type === "axis" && w.orient !== "c" && jobOf(w, "a") === j), yaw = flight ? null : bar("yaw"), pitch = flight ? null : bar("pitch"), clicks = ws.filter(w => w.type === "button" && /^Mouse/.test(w.key || ""));
+  const roll = ws.find(w => w.type === "axis" && w.orient === "c"), thr = ws.find(w => w.type === "throttle" || (w.type === "axis" && w.orient !== "c" && w !== yaw && w !== pitch)), pedals = ws.find(w => w.type === "pedals");
+  const used = [strafe, flight, yaw, pitch, roll, thr, pedals, ...clicks].filter(Boolean);
+  return (flight || yaw && pitch) && sticks.length === (strafe ? 1 : 0) + (flight ? 1 : 0) && used.length === ws.length ? { strafe, flight, yaw, pitch, roll, thr, pedals, clicks } : null;
 }
 // Puts the widgets in the formation, centered on cx with the group's lowest edge at bottom. Pedals, when they are
 // their own widget, go under the Throttle. False (and nothing moved) when the widgets aren't the formation's set.
@@ -3313,8 +3340,11 @@ function placeFormation(ws, cx, bottom) {
   let y = bottom;
   // Pedals with toe brakes draw them above the rudder bar, inside the box: the next row up clears those too.
   for (const w of [r.pedals, r.thr]) if (w) { const b = inputBox(w); y -= b.h; put(w, cx - b.w / 2, y); const top = boxOf(w).y; y = (y - top > 8 ? top : y) - FORM_GAP; }
-  const f = inputBox(r.flight), s = r.strafe ? inputBox(r.strafe) : f, h = Math.max(s.h, f.h); y -= h;
-  if (r.strafe) { put(r.strafe, cx - FORM_GAP / 2 - s.w, y + h - s.h); put(r.flight, cx + FORM_GAP / 2, y + h - f.h); } else put(r.flight, cx - f.w / 2, y);
+  const by = r.yaw && inputBox(r.yaw), bp = r.pitch && inputBox(r.pitch), f = r.flight ? inputBox(r.flight) : { w: by.w, h: by.h + FORM_GAP + bp.h }, s = r.strafe ? inputBox(r.strafe) : f, h = Math.max(s.h, f.h); y -= h;
+  const fx = r.strafe ? cx + FORM_GAP / 2 : cx - f.w / 2;
+  if (r.strafe) put(r.strafe, cx - FORM_GAP / 2 - s.w, y + h - s.h);
+  if (r.flight) put(r.flight, fx, y + h - f.h); else { put(r.pitch, fx + (f.w - bp.w) / 2, y + h - f.h); put(r.yaw, fx, y + h - by.h); }
+  let bx = fx + f.w + FORM_GAP; for (const w of r.clicks) { const b = inputBox(w); put(w, bx, y + h - b.h); bx += b.w + FORM_GAP; }
   if (r.roll) { const b = inputBox(r.roll); put(r.roll, cx - b.w / 2, y - FORM_GAP - b.h); }
   // Anything a box adds below or beside its input (a frame, a projector base) still has to stay inside the safe margin.
   const C = canvasSize(), m = profile.settings.margin, fs = ws.map(footprintOf);
@@ -3325,11 +3355,12 @@ function placeFormation(ws, cx, bottom) {
 // A hardware setup's widgets take the formation's sizes and quiet look before they are placed.
 function dressFormation(ws) {
   const r = formationRoles(ws); if (!r) return false;
-  for (const w of ws) Object.assign(w, formQuiet());
+  for (const w of ws) if (!r.clicks.includes(w)) Object.assign(w, formQuiet());
   for (const w of [r.strafe, r.flight]) if (w) { w.dims = { ...(w.dims || {}), box: FORM_STICK }; w.grid = 4; if (!(w.bgAlpha > 0)) w.bgAlpha = FORM_GLASS.bgAlpha; }
   if (r.strafe) r.strafe.valueSide = "left";
   if (r.roll) r.roll.dims = { ...(r.roll.dims || {}), cd: FORM_ARC };
   if (r.thr) { r.thr.orient = "h"; r.thr.dims = { ...(r.thr.dims || {}), bw: FORM_BAR, bh: FORM_W }; }
+  if (r.yaw) { Object.assign(r.yaw, { orient: "h", dims: { ...(r.yaw.dims || {}), bw: FORM_BAR, bh: FORM_STICK } }); Object.assign(r.pitch, { orient: "v", dims: { ...(r.pitch.dims || {}), bw: FORM_BAR, bh: FORM_STICK - FORM_BAR - FORM_GAP } }); }
   if (r.pedals) r.pedals.dims = { ...(r.pedals.dims || {}), rw: FORM_W, rh: FORM_BAR };
   return true;
 }
@@ -4304,9 +4335,9 @@ function trimToPedals(w) {
 }
 // A stick with one direction bound and the other not flown (or on the pedals): a bar for the one it has, still bound.
 function oneBar(w) {
-  const k = lacks(w) === "x" ? "y" : "x", { axes, inv = {}, center = {} } = w;
+  const k = lacks(w) === "x" ? "y" : "x", { axes, inv = {}, center = {}, push = {} } = w;
   stickToBar(w, k, SPLIT_NAMES[w.axisNames]);
-  w.axes = { a: axes[k] }; w.inv = { a: !!inv[k] }; if (center[k] != null) w.center = { a: center[k] }; else delete w.center;
+  w.axes = axes[k] != null ? { a: axes[k] } : {}; w.inv = { a: !!inv[k] }; if (push[k]) w.push = { a: push[k] }; else delete w.push; if (center[k] != null) w.center = { a: center[k] }; else delete w.center;
 }
 // rest: where each device's axes rested during the bind before, so a stick still on its way back to center from
 // that one can't bind this one (the same guard as between the steps of one device).
@@ -4533,7 +4564,7 @@ const KEYS_SWITCH = "Show Keys While You Fly", MOUSE_SWITCH = "Show Mouse While 
 const keysLive = () => IN_GAME || (linkOn() && linkCfg.keys && LINK_STATUS.has(link.status));
 const mouseLive = () => IN_GAME || (linkOn() && linkCfg.mouse && link.mouseOk);
 function keysNotLive() {
-  const keys = !keysLive() && profile.widgets.some(w => w.key), onMouse = !mouseLive() && profile.widgets.find(w => w.mouse);
+  const keys = !keysLive() && profile.widgets.some(w => w.key || pushKeys(w).length), onMouse = !mouseLive() && profile.widgets.find(mouseOwn);
   const step = (on, name) => !linkOn() ? "press Edit My Layout, turn on Settings \u203a Ship Detection and run Stay On Target Link." : !on ? `press Edit My Layout and turn on Settings \u203a Ship Detection \u203a ${name}.`
     : link.status === "version" || (LINK_STATUS.has(link.status) && name === MOUSE_SWITCH) ? "get the newest Stay On Target Link and run it." : "open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder.";
   const k = keys && step(linkCfg.keys, KEYS_SWITCH), m = onMouse && step(linkCfg.mouse, MOUSE_SWITCH), says = "over the game yet: OBS doesn't pass them on while you fly. To see them, ";
@@ -4638,8 +4669,8 @@ function startRemap(w) {
     ? { kind: "button", stage: "press", remap: w.id, label: w.label, verb }
     : { kind: "device", type: w.type, name: w.label, label: w.label && spokenName(w), stage: w.type === "pedals" && verb === "Bind" ? "job" : "steps", step: 0, axes: {}, inv: {}, remap: w.id, verb };
   // Half of it came from Star Citizen: that half is in place, and the one step is for the other, on any device.
-  if (lack) Object.assign(wiz, { only: lack, axes: { ...w.axes }, inv: { ...w.inv }, center: { ...(w.center || {}) },
-    dev: twinFor(w, connectedPads()) || { id: w.match, key: devKey(w.match), nth: w.nth || 0, pad: { index: w.slot } } });
+  if (lack) Object.assign(wiz, { only: lack, axes: { ...w.axes }, inv: { ...w.inv }, center: { ...(w.center || {}) }, push: { ...(w.push || {}) },
+    dev: !w.match ? null : twinFor(w, connectedPads()) || { id: w.match, key: devKey(w.match), nth: w.nth || 0, pad: { index: w.slot } } });
   renderWiz();
 }
 function wizCancel() { if (wiz && wiz.review) { wiz = null; openReview(); } else closeWizard(); }   // out of one Rebind, back to the list it came from
@@ -4647,31 +4678,36 @@ function startRemapFromReview(w) { wiz = null; startRemap(w); wiz.review = true;
 function finishRemap() {
   const w = profile.widgets.find(o => o.id === wiz.remap), d = wiz.dev, key = wiz.key, plain = setupUntouched();
   bindMark();
-  if (w && (d || key)) {
-    if (key) { delete w.match; delete w.nth; delete w.slot; } else Object.assign(w, { match: d.id, nth: d.nth, slot: d.pad.index });
+  const push = wiz.push && Object.keys(wiz.push).length ? wiz.push : null;
+  if (w && (d || key || push || wiz.mouse)) {
+    if (key || !d) { delete w.match; delete w.nth; delete w.slot; } else Object.assign(w, { match: d.id, nth: d.nth, slot: d.pad.index });
     if (wiz.kind === "button") {
       // A keycap that shows its own key ("W") shows the new one after a rebind; a name the pilot typed stays.
       const auto = w.key && (w.label === keyLabel(w.key) || /^(Ctrl|Space|LMB|RMB)$/.test(w.label || ""));
       Object.assign(w, buttonFields());
       if (auto && key) w.label = wiz.name;
-    } else { w.axes = wiz.axes; w.inv = wiz.inv; w.center = { ...(wiz.center || {}) }; if (!Object.keys(w.center).length) delete w.center; }
+    } else if (wiz.mouse) toMouse(w);
+    else { w.axes = wiz.axes; w.inv = wiz.inv; if (push) w.push = push; else delete w.push; w.center = { ...(wiz.center || {}) }; if (!Object.keys(w.center).length) delete w.center; }
     if (wiz.job) w.axisNames = wiz.job;
     const from = wiz.only && wiz.split && w.game;
     delete w.game;   // bound by hand from here on: the game's controls file never changes it again
-    delete w.mouse;   // a device now, not the mouse
+    if (!wiz.mouse) delete w.mouse;   // a device now, not the mouse
+    if (w.mouseToo === "only") delete w.mouseToo;   // just set up on a control, so that shows
     for (const k in w) if (w[k] === undefined) delete w[k];
     const was = boxOf(w);
     rebuildAll();
     // A bind can change the widget's size (pedals gain toe bars).
     const now = boxOf(w);
     if (was.w && (now.w !== was.w || now.h !== was.h) && !reflowPreset()) regrowInPlace(w, was, now);
+    const auto = wiz.split && presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap();
     if (wiz.split && !key) splitStick(w, wiz.split);
+    if (auto && dressFormation(profile.widgets)) { rebuildAll(); placePresetRow(presetAuto.pr); }   // nothing moved since setup: the two bars share the stick's spot
     if (from) w.game = from;   // the half the game gave is a widget of its own now, and goes on following it
     if (!wiz.only) bindHeard.add(w.id); if (wiz.split && !key) bindHeard.add(profile.widgets[profile.widgets.indexOf(w) + 1].id);   // the pilot just moved them
     if (plain) stampSetup();
     save();
   }
-  const queued = bindQueue[0] === wiz.remap ? bindQueue.slice(1) : null, rest = wiz.rest, review = wiz.review, split = wiz.split && !key;
+  const queued = bindQueue[0] === wiz.remap ? bindQueue.slice(1) : null, rest = wiz.rest, review = wiz.review, split = wiz.split && !key, toMice = !!wiz.mouse;
   const fork = keepFork(closeWizard);
   bindLeft = "";
   if (queued) { bindQueue = queued; layoutFork = fork; if (nextBinding(rest)) return; if (w) queueDone(); return; }
@@ -4681,7 +4717,7 @@ function finishRemap() {
   }
   if (review) { layoutFork = fork; return openReview(); }   // Rebind from Check Your Controls goes back to it, still in setup
   if (w) setSelection([w.id]);
-  if (w && (d || key)) toast(`${spokenName(w)} now uses ${key ? "the " + keyLabel(key) + " key" : devName(d)}`);
+  if (w && (d || key || push || toMice)) toast(`${spokenName(w)} now uses ${key ? "the " + keyLabel(key) + " key" : toMice ? "the mouse" : d ? devName(d) : keysText(w)}`);
 }
 // The moves this widget is asked for: all of its type's, or the one direction a stick still lacks (lacks).
 const wizSteps = () => TYPES[wiz.type].steps.filter(s => !wiz.only || s.key === wiz.only);
@@ -4699,7 +4735,7 @@ function wizAfterStep() {
 // back at its rest, so what the last step left moving (a toe brake rolled while pushing the rudder) can't finish
 // this one.
 const CLEAN = 0.5;   // another axis that moved half as far as the one found, or more, makes it a question
-const DET = { ARM: 0.5, FRAMES: 3, GRACE_MS: 250, RATIO: 1.25, WAIT_MS: 1500, HAT: 1.01, END: 0.9, REST: 0.2, STILL: 0.04,
+const DET = { ARM: 0.5, FRAMES: 3, GRACE_MS: 250, RATIO: 1.25, WAIT_MS: 1500, HAT: 1.01, HAT_IDLE: 1.2, PUSH_MS: 400, END: 0.9, REST: 0.2, STILL: 0.04,
   STILL_MS: 150, PARK_MS: 1500, SETTLE_MS: 400, BTN_MS: 50, BTN_WIN_MS: 150, HINT_MS: 8000 };
 const detKey = d => d.pad.index + "|" + d.id;
 const restOf = v => Math.abs(v) >= DET.END ? v : 0;   // first seen mid-move: an axis rests at an end or in the middle
@@ -4728,6 +4764,7 @@ function wizReadout(pads, lead) {
   const names = readoutNames(w), d = wiz.dev && pads.find(o => sameDev(o, wiz.dev)), pct = v => Math.round(clamp(v, -1, 1) * 100) + "%";
   const text = TYPES[wiz.type].steps.map((st, i) => {
     let v = "\u2013";
+    const p = (i < wiz.step || wiz.only) && wiz.push && wiz.push[st.key]; if (p) return names[st.key] + " " + pct(pushed(p, d && d.pad)).padStart(5);
     if ((i < wiz.step || wiz.only) && wiz.axes[st.key] != null && d) { const x = axisValue(d.pad, wiz.axes[st.key]); if (x != null) { const c = centered(clamp(x, -1, 1), wiz.center && wiz.center[st.key]); v = pct(wiz.inv[st.key] ? -c : c); } }
     else if (wiz.only ? st.key === wiz.only : i === wiz.step) v = pct(lead);
     return names[st.key] + " " + v.padStart(5);
@@ -4752,9 +4789,23 @@ function wrongMove(pads, det, step) {
     const k = detKey(d), o = (det.other = det.other || {})[k], v = Array.from(d.pad.axes);
     if (!o || (o.blank && v.some(x => x))) { det.other[k] = { v, held: d.pad.buttons.map(b => b.pressed), near: [], n: {}, blank: v.every(x => x === 0) }; continue; }   // reads 0 until its first report
     const elsewhere = wiz.dev && !wiz.only && (wiz.anyDev ? sameDev(d, wiz.dev) : !sameDev(d, wiz.dev)), rest = wiz.rest[k] || o.v;
+    // A hat or a button: used for this move where the widget can show one (pushOk), else said by name.
+    const press = (s, name) => {
+      if (!pushOk()) det.said = { at: now, text: `That was ${name} on ${devName(d)}. ${want} needs a stick, twist, slider or pedal, moved all the way.` };
+      else if (wiz.half ? !wiz.half.dev || !sameDev(d, wiz.half.dev) : elsewhere) det.said = { at: now, text: `That was ${name} on ${devName(d)}. ${wiz.half ? "Both ways have to be on " + (wiz.half.dev ? devName(wiz.half.dev) : "the keyboard") : wiz.anyDev ? "Use a control on your other device" : `This widget reads ${devName(wiz.dev)}` + (wiz.type === "stick" ? ", or choose It's on Another Device" : "")}.` };
+      else if (wiz.half && s === "h") det.said = { at: now, text: `That was ${name}. Press the button for the other way, or Try Again to use the hat for both.` };
+      else if (wiz.half && wiz.half.s === s) det.said = { at: now, text: `That was ${name} again. Press the one for the other way.` };
+      else det.hit = { d, s, at: now };
+    };
     let moved = false;
     v.forEach((x, i) => {
-      if (Math.abs(o.v[i]) > DET.HAT) { if (three(o.n, "h" + i, Math.abs(x) <= DET.HAT)) det.said = { at: now, text: `That was a hat on ${devName(d)}. ${want} needs a stick, twist, slider or pedal, moved all the way.` }; return; }
+      if (Math.abs(x) > DET.HAT_IDLE) o.v[i] = x;   // one held over when the step opened is known as a hat once it is let go
+      if (Math.abs(o.v[i]) > DET.HAT_IDLE) {
+        const dir = hatDir(x);
+        if (!pushOk() || wiz.half) { if (three(o.n, "h" + i, dir >= 0)) press("h", "a hat"); }
+        else for (let j = 0; j < 8; j += 2) if (three(o.n, "h" + i + "." + j, dir === j)) press("h" + i + "urdl"[j / 2], "a hat");
+        return;
+      }
       const far = Math.abs(x - (rest[i] ?? o.v[i]));
       if (far >= DET.ARM / 2) moved = true;
       if (far < DET.REST) o.near[i] = true;
@@ -4767,10 +4818,40 @@ function wrongMove(pads, det, step) {
     d.pad.buttons.forEach((b, i) => {
       if (!b.pressed) { o.held[i] = false; o.n["b" + i] = 0; return; }
       if (o.held[i] || moved || (b.value > 0 && b.value < 1)) return;   // a switch left on, a detent on the way of a real move, a trigger
-      if (three(o.n, "b" + i, true)) det.said = { at: now, text: `That was button ${i + 1} on ${devName(d)}. ${want} needs a stick, twist, slider or pedal, moved all the way.` };
+      if (three(o.n, "b" + i, true)) press("b" + i, "button " + (i + 1));
     });
   }
   return det.said && now - det.said.at < DET.HINT_MS ? det.said.text : "";
+}
+// ---------- a move on a hat, two buttons or two keys ----------
+// (AdobeWan's yes, 2026-12-27: Set Up by Hand also takes hats, buttons and keys.) A hat gives both ways at once. For a
+// button or a key the pilot shows this way first and then the other one (wiz.half). Nothing is used without the card that
+// says what was found: a press is easier to make by accident than a full move. Pedals keep to axes.
+const pushOk = () => !!wiz && wiz.kind === "device" && wiz.stage === "steps" && wiz.type !== "pedals";
+const OTHER_WAY = { right: "left", up: "down", forward: "back" };
+const otherWay = t => /\b(right|up|forward)\b/i.test(t) ? t.replace(/\b(right|up|forward)\b/i, m => { const o = OTHER_WAY[m.toLowerCase()]; return m[0] === m[0].toUpperCase() ? o[0].toUpperCase() + o.slice(1) : o; }) : "The other way";
+const pushOne = s => !PUSH_DEV.test(s) ? "the " + keyLabel(s) + " key" : s[0] === "b" ? "button " + (+s.slice(1) + 1) : "the hat";
+function foundPush(dev, s) {
+  if (s[0] !== "h" && !wiz.half) { Object.assign(wiz, { half: { dev, s }, det: null }); return renderWiz(); }
+  const ends = wiz.half ? [s, wiz.half.s] : [s.slice(0, -1) + "urdl"[("urdl".indexOf(s.at(-1)) + 2) % 4], s];   // every step asks for the way that reads positive
+  Object.assign(wiz, { half: null, stage: "check", found: { push: ends, key: wizSteps()[wiz.step].key, dev, at: performance.now() } });
+  if (window.__sotAutoConfirm) useFound(); else renderWiz();
+}
+// A thumb brushes a hat or a trigger on the way to the real move, so a press counts only once PUSH_MS went by with no axis on its way.
+function pushHit(det, lead, now) {
+  if (det.hit && lead >= DET.ARM / 2) det.hit = null;
+  return !!det.hit && now - det.hit.at >= DET.PUSH_MS;
+}
+// What Star Citizen has for the job of this step besides what the widget reads now, to pick without showing it.
+function gameChoices() {
+  const w = wizWidget(), step = wizSteps()[wiz.step], j = w && w.type !== "pedals" && (gameKeys(w).find(g => g[0] === step.key) || [])[1]; if (!j || !gb.from) return [];
+  const now = (w.game || "").split(";");
+  return gb.from[j].map(o => ({ src: gameSource(step.key, j, o), o })).filter(c => c.src && !now.includes(c.src.sig));
+}
+const choiceName = ({ src: { k, dev }, o }) => { const t = o.b || o.k ? (o.k ? "keys " : "") + pushWords(o.b || o.k, goesUp(wizWidget(), k)) : `axis ${o.a + 1}`; return (t[0].toUpperCase() + t.slice(1)).replace(/ (up|down|left|right)\b/g, m => " " + m[1].toUpperCase() + m.slice(2)) + (dev ? " on " + devName(dev) : ""); };
+function pickChoice({ src: { k, dev }, o }) {
+  wiz.found = o.b || o.k ? { push: o.b || o.k, key: k, dev } : { key: k, i: o.a, inv: o.v, dev, center: null };
+  useFound();
 }
 const say = text => { const p = $("#wiz-say"); if (p.textContent !== text) p.textContent = text; };   // for a screen reader: it stays put while the screens change
 function wizHint(text) {
@@ -4793,6 +4874,10 @@ function wizardTick(pads) {
   if (!wiz.det || wiz.det.step !== wiz.step) wiz.det = { step: wiz.step, t0: now, pads: {}, armedAt: 0, pick: null, seen: new Set(pads.map(detKey)) };
   wiz.rest = wiz.rest || knownRest;
   const det = wiz.det, step = wizSteps()[wiz.step], used = Object.values(wiz.axes);
+  if (wiz.half) {   // only the other button or key is awaited
+    const t = wrongMove(pads, det, step); if (det.hit) return foundPush(det.hit.d, det.hit.s);   // one press is all that is asked here, so there is nothing to wait out
+    wizReadout(pads, 0); return wizHint(t || (now - det.t0 < DET.HINT_MS ? "" : "Nothing pressed yet. If this move has only one button, press Try Again and use another control."));
+  }
   det.frame = (det.frame || 0) + 1;
   let lead = 0;
   for (const d of pads) {
@@ -4847,7 +4932,7 @@ function wizardTick(pads) {
   const demo = document.querySelector("#wiz-body .wiz-demo svg");
   if (demo) { const on = lead > 0.08; if (demo.classList.contains("live") !== on) demo.classList.toggle("live", on); if (on) demo.style.setProperty("--p", clamp(lead / 0.9, 0, 1).toFixed(2)); }
   if (!det.pick) {
-    const wrong = wrongMove(pads, det, step);
+    const wrong = wrongMove(pads, det, step); if (pushHit(det, lead, now)) return foundPush(det.hit.d, det.hit.s);
     if (!det.armedAt) {
       if (wrong && lead < DET.ARM / 2) wizHint(wrong);
       else if (wiz.dev && !wiz.only && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
@@ -4998,26 +5083,28 @@ function autoTick(f, x, now) {
 }
 function useFound() {
   const f = wiz.found; if (!f) return;
-  if (wiz.dev && !sameDev(f.dev, wiz.dev)) wiz.split = { key: f.key, i: f.i, inv: f.inv, dev: f.dev, center: f.center };
+  wiz.push = wiz.push || {}; delete wiz.push[f.key];
+  if (wiz.dev && f.dev && !sameDev(f.dev, wiz.dev)) wiz.split = { push: f.push, key: f.key, i: f.i, inv: f.inv, dev: f.dev, center: f.center };
+  else if (f.push) { wiz.dev = wiz.dev || f.dev; wiz.push[f.key] = f.push; delete wiz.axes[f.key]; }
   else { wiz.dev = wiz.dev || f.dev; wiz.axes[f.key] = f.i; wiz.inv[f.key] = f.inv; wiz.center = wiz.center || {}; if (f.center != null) wiz.center[f.key] = f.center; else delete wiz.center[f.key]; }
   Object.assign(wiz, { found: null, anyDev: false, det: null, stage: "steps" });
   wiz.step++; wizAfterStep();
 }
 // Try Again: the same step listens afresh. The control just found has to come back to rest before it counts again.
-function retryFound() { Object.assign(wiz, { found: null, det: null, stage: "steps" }); renderWiz(); }
+function retryFound() { Object.assign(wiz, { found: null, half: null, det: null, stage: "steps" }); renderWiz(); }
 // Previous Step: forget the step before this one and ask for it again.
 function wizBackStep() {
   if (!wiz || wiz.step <= 0) return bindGoBack();
   wiz.step--;
   const k = wizSteps()[wiz.step].key;
-  delete wiz.axes[k]; delete wiz.inv[k]; if (wiz.center) delete wiz.center[k];
+  delete wiz.axes[k]; delete wiz.inv[k]; if (wiz.center) delete wiz.center[k]; if (wiz.push) delete wiz.push[k];
   if (wiz.split && wiz.split.key === k) wiz.split = null;
-  if (!Object.keys(wiz.axes).length) wiz.dev = null;
-  Object.assign(wiz, { found: null, det: null, anyDev: false, stage: "steps" }); renderWiz();
+  if (!Object.keys(wiz.axes).length && !Object.values(wiz.push || {}).flat().some(s => PUSH_DEV.test(s))) wiz.dev = null;
+  Object.assign(wiz, { found: null, half: null, det: null, anyDev: false, stage: "steps" }); renderWiz();
 }
 // Start Over: every step of this widget again, from the first, any device.
-function wizStartOver() { Object.assign(wiz, { step: 0, axes: {}, inv: {}, center: {}, dev: null, split: null, found: null, det: null, anyDev: false, stage: "steps" }); renderWiz(); }
-function wizAnyDev(on) { Object.assign(wiz, { anyDev: on, det: null }); renderWiz(); }
+function wizStartOver() { Object.assign(wiz, { step: 0, axes: {}, inv: {}, center: {}, push: {}, half: null, dev: null, split: null, found: null, det: null, anyDev: false, stage: "steps" }); renderWiz(); }
+function wizAnyDev(on) { Object.assign(wiz, { anyDev: on, half: null, det: null }); renderWiz(); }
 // The check stage, every frame: the found axis's value as the widget will read it, on a meter from the middle. An axis
 // that jumps back and forth on its own (a loose sensor, a mode switch, two values fighting) is called out: a hand can't
 // reverse a control four times a second by a third of its travel each time.
@@ -5030,6 +5117,13 @@ function showCenterNote(f) {
 }
 function checkTick(pads, now) {
   const f = wiz.found; if (!f) return;
+  if (f.push) {
+    const use = $("#wiz-use"), out = $("#wiz-bstate"), d = f.dev && pads.find(o => sameDev(o, f.dev)), v = pushed(f.push, d && d.pad), cur = stepShort(wizSteps()[wiz.step]);
+    const t = f.dev && !d ? "Disconnected" : v > 0 ? cur : v < 0 ? otherWay(cur) : "Released";
+    if (out && out.textContent !== t) { out.textContent = t; out.classList.toggle("on", !!v); }
+    if (use && use.disabled && now - f.at >= CHECK.GRACE_MS && !v) { use.disabled = false; const a = document.activeElement; if (!a || a === document.body || !a.closest("#wizard")) use.focus(); }
+    return;
+  }
   const d = pads.find(o => sameDev(o, f.dev)), val = $("#wiz-check-val"), bar = $("#wiz-check-bar"), warn = $("#wiz-check-noise"), use = $("#wiz-use");
   if (use && use.disabled && now - f.at >= CHECK.GRACE_MS && f.returned) {   // a short grace, so a held Enter or a double click can't accept unseen
     use.disabled = false;
@@ -5089,7 +5183,7 @@ function sharedAxes() {
   for (const w of profile.widgets) {
     if (!w.match || w.mouse || w.key || !isObj(w.axes)) continue;
     const t = twinFor(w, pads), dev = t ? "s" + t.pad.index : devKey(w.match) + "#" + (w.nth || 0);
-    for (const k in w.axes) { const id = dev + "|" + w.axes[k]; (seen[id] = seen[id] || []).push(w); if (seen[id].length > 1) seen[id].forEach(o => dup.add(o.id)); }
+    for (const c of [...Object.values(w.axes), ...Object.values(w.push || {}).flat().filter(s => PUSH_DEV.test(s))]) { const id = dev + "|" + c; (seen[id] = seen[id] || []).push(w); if (seen[id].length > 1) seen[id].forEach(o => dup.add(o.id)); }
   }
   return dup;
 }
@@ -5103,15 +5197,16 @@ function reviewTick(pads) {
     const w = profile.widgets.find(o => o.id === row.dataset.rid); if (!w) continue;
     const pad = w.mouse ? null : padFor(w, pads), out = row.querySelector(".rv");
     if (!out || w.mouse) continue;
+    if (mouseOwn(w)) { if (out.textContent) out.textContent = ""; const t = row.querySelector(".tick"); t.textContent = "Working"; t.classList.add("ok"); continue; }
     let text;
     if (w.key) text = keysDown.has(w.key) ? "pressed" : "released";
-    else if (!pad) text = w.match ? "not connected" : "not bound";
+    else if (!pad && !keysOnly(w)) text = w.match ? "not connected" : "not bound";
     else if (w.type === "button") text = buttonOn(w, pad) ? "pressed" : "released";
-    else { const names = readoutNames(w); text = Object.keys(w.axes || {}).map(k => (names[k] || k) + " " + fmt(readAxis(pad, w, k))).join("  "); }
+    else { const names = readoutNames(w); text = waysOf(w).map(k => (names[k] || k) + " " + fmt(readAxis(pad, w, k))).join("  "); }
     if (out.textContent !== text) out.textContent = text;
     // Green once its control has been seen moving: a third of the way from where it was when the list opened.
-    if (bindHeard.has(w.id) || !pad && !w.key) continue;
-    const vs = w.key || w.type === "button" ? [text === "pressed" ? 1 : 0] : Object.keys(w.axes || {}).map(k => readAxis(pad, w, k));
+    if (bindHeard.has(w.id) || !pad && !w.key && !keysOnly(w)) continue;
+    const vs = w.key || w.type === "button" ? [text === "pressed" ? 1 : 0] : waysOf(w).map(k => readAxis(pad, w, k));
     const from = (wiz.from = wiz.from || {})[w.id] = wiz.from[w.id] || (w.key || w.type === "button" ? [0] : vs);
     if (vs.some((v, i) => Math.abs(v - from[i]) >= 0.3)) { bindHeard.add(w.id); const t = row.querySelector(".tick"); if (t) { t.textContent = "Working"; t.classList.add("ok"); } }
   }
@@ -5168,11 +5263,17 @@ function buttonFields() {
 // Keyboard keys for Button/Key: pressing one while the Button/Key step listens binds it straight away (a key has no
 // analog travel or chatter to wait out). Escape still closes the setup and Tab still moves focus.
 document.addEventListener("keydown", e => {
-  if (!wiz || wiz.kind !== "button" || wiz.stage !== "press" || e.repeat) return;
+  if (!wiz || !pushOk() && (wiz.kind !== "button" || wiz.stage !== "press") || e.repeat) return;
   if (e.key === "Escape" || e.key === "Tab" || !KEY_CODE_RE.test(e.code || "")) return;
   // The step opens with focus on its heading, so Space and Enter bind; tabbed onto a button, they press it.
   if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("#wizard button")) return;
+  if (pushOk() && (e.ctrlKey && !e.code.startsWith("Control") || e.metaKey && !e.code.startsWith("Meta") || e.altKey && !e.code.startsWith("Alt"))) return;   // a shortcut
   e.preventDefault(); e.stopPropagation();
+  if (pushOk()) {
+    if (!wiz.half || !wiz.half.dev && wiz.half.s !== e.code) return foundPush(null, e.code);
+    if (wiz.det) wiz.det.said = { at: performance.now(), text: wiz.half.dev ? `That was a key. Both ways have to be on ${devName(wiz.half.dev)}.` : `That was the ${keyLabel(e.code)} key again. Press the one for the other way.` };
+    return;
+  }
   Object.assign(wiz, { key: e.code, dev: null, button: undefined, hat: null, name: keyLabel(e.code, e.key), stage: buttonFoundStage() });
   renderWiz();
 }, true);
@@ -5185,7 +5286,7 @@ function wizFinish() {
   const d = wiz.dev;
   const w = { ...newWidgetBase(), ...(wiz.type === "stick" ? STICK_NEW : {}), label: wiz.name, ...(d ? { match: d.id, nth: d.nth, slot: d.pad.index } : {}) };
   if (wiz.kind === "button") Object.assign(w, { type: "button" }, buttonFields(), wiz.key ? { shape: "keycap" } : {});
-  else Object.assign(w, { type: wiz.type, axes: wiz.axes, inv: wiz.inv }, wiz.job ? { axisNames: wiz.job } : {}, wiz.center && Object.keys(wiz.center).length ? { center: { ...wiz.center } } : {});
+  else Object.assign(w, { type: wiz.type, axes: wiz.axes, inv: wiz.inv }, wiz.push && Object.keys(wiz.push).length ? { push: wiz.push } : {}, wiz.job ? { axisNames: wiz.job } : {}, wiz.center && Object.keys(wiz.center).length ? { center: { ...wiz.center } } : {});
   addAndPlace(w);
   for (const k in w) if (w[k] === undefined) delete w[k];
   if (wiz.split && wiz.kind !== "button" && profile.widgets.includes(w)) { splitStick(w, wiz.split); save(); }
@@ -5203,9 +5304,11 @@ function splitStick(w, sp) {
   const names = SPLIT_NAMES[w.axisNames] || { x: (w.label || "Stick") + " X", y: (w.label || "Stick") + " Y" };
   const other = sp.key, mine = other === "y" ? "x" : "y", axes = w.axes || {}, inv = w.inv || {};
   const twin = JSON.parse(JSON.stringify(w));
-  const cen = w.center || {};
+  const cen = w.center || {}, push = w.push || {};
   stickToBar(w, mine, names); w.axes = axes[mine] != null ? { a: axes[mine] } : {}; w.inv = { a: !!inv[mine] }; w.center = cen[mine] != null ? { a: cen[mine] } : undefined; if (!w.center) delete w.center;
-  stickToBar(twin, other, names); Object.assign(twin, { id: sp.id || uid(), axes: { a: sp.i }, inv: { a: !!sp.inv }, match: sp.dev.id, nth: sp.dev.nth, slot: sp.dev.pad.index });
+  if (push[mine]) w.push = { a: push[mine] }; else delete w.push;
+  stickToBar(twin, other, names); if (sp.push) twin.push = { a: [...sp.push] }; else delete twin.push;
+  Object.assign(twin, { id: sp.id || uid(), axes: sp.push ? {} : { a: sp.i }, inv: { a: !!sp.inv }, match: sp.dev.id, nth: sp.dev.nth, slot: sp.dev.pad.index });
   if (sp.center != null) twin.center = { a: sp.center }; else delete twin.center;
   delete twin.key; delete twin.mouse;
   profile.widgets.splice(profile.widgets.indexOf(w) + 1, 0, twin);
@@ -5273,8 +5376,15 @@ function buttonOn(w, pad) {
 }
 // An axis that rests off the middle (see CENTER_MAP) reads 0% at rest and still reaches -100% and +100% at its ends.
 function centered(v, c) { if (!c) return v; return v >= c ? (v - c) / (1 - c) : (v - c) / (1 + c); }
+function pushedOne(s, pad) {
+  if (!PUSH_DEV.test(s)) return keysDown.has(s);
+  return !!pad && buttonOn(s[0] === "b" ? { button: +s.slice(1) } : { hat: +s.slice(1, -1), hatDir: "urdl".indexOf(s.at(-1)) * 2 }, pad);
+}
+// All the way one way, the other way, or the middle: with both held, too, as in the game.
+const pushed = (ends, pad) => (pushedOne(ends[1], pad) ? 1 : 0) - (pushedOne(ends[0], pad) ? 1 : 0);
 function readAxis(pad, w, key) {
-  if (pad && pad.mouse && !w.mouse) return pad.axes[key === "x" ? 0 : 1];   // the mouse leads: the stick's axes, Invert and center aren't the mouse's
+  if (pad && pad.mouse && !w.mouse) return pad.axes[key === "x" || (key === "a" && jobOf(w, "a") === "yaw") ? 0 : 1];   // the mouse leads: the stick's axes, Invert and center aren't the mouse's
+  if (w.push && w.push[key]) return pushed(w.push[key], pad);
   const i = w.axes && w.axes[key], x = pad == null || i == null ? undefined : axisValue(pad, i);
   if (x == null) return 0;
   const v = clamp(centered(clamp(x, -1, 1), w.center && w.center[key]), -1, 1);
@@ -5701,7 +5811,8 @@ function buildWidget(w, grow) {
   const rt = getRt(w); rt.root = root; rt.spans = {};
   // A new canvas is blank: inNew draws it on the next pass, and the cached input and pad lookup start over.
   rt.axIdx = w.axes ? Object.values(w.axes) : [];
-  rt.inVals = new Float64Array(rt.axIdx.length + 2).fill(NaN); rt.inNew = true; rt.padGen = -1;
+  rt.pushes = w.push ? Object.values(w.push) : [];
+  rt.inVals = new Float64Array(Math.max(2, rt.axIdx.length + rt.pushes.length) + 1).fill(NaN); rt.inNew = true; rt.padGen = -1;
   // A rebuilt root starts with the state the old one showed, so its box (measured with any "not connected" note)
   // doesn't jump until the next frame. A widget with no input yet is marked straight away, so a preset lays out
   // around its "not bound yet" note.
@@ -6681,7 +6792,7 @@ let heatTick = 0, heatShown = -1;
 const AXIS_NOISE = 0.005;
 function inputChanged(w, rt, pad) {
   const s = rt.inVals; let c = rt.inNew; rt.inNew = false;
-  const on = pad || w.key ? 1 : 0;
+  const on = pad || w.key || keysOnly(w) ? 1 : 0;
   if (s[0] !== on) { s[0] = on; c = true; }
   if (!on) return c;
   if (w.type === "button") {
@@ -6689,7 +6800,9 @@ function inputChanged(w, rt, pad) {
     if (s[1] !== v) { s[1] = v; c = true; }
     return c;
   }
-  const ax = pad.mouse ? MOUSE_AXES : rt.axIdx;
+  const ax = pad && pad.mouse ? MOUSE_AXES : rt.axIdx, held = pad && pad.mouse ? 0 : rt.pushes.length;
+  for (let n = 0; n < held; n++) { const v = pushed(rt.pushes[n], pad), i = ax.length + n + 1; if (s[i] !== v) { s[i] = v; c = true; } }
+  if (!pad) return c;
   for (let k = 0; k < ax.length; k++) {
     const v = clamp(axisValue(pad, ax[k]) ?? 0, -1, 1), last = s[k + 1];
     if (v !== last && (!(Math.abs(v - last) < AXIS_NOISE) || v === 0 || Math.abs(v) === 1)) { s[k + 1] = v; c = true; }
@@ -6793,13 +6906,37 @@ const MOUSE_TAP = 250;   // ms. The game's smart_toggle: a tap switches, a longe
 // leads: the sticks' boxes the mouse has now, by widget id, with where the stick was then. push: the move that may take them.
 const mouse = { at: new Map(), under: new Map(), dx: 0, dy: 0, seat: "", landed: false, relative: false, modeAt: 0, leads: new Map(), push: { x: 0, y: 0, d: 0, t: 0 } };
 const mouseGameKeys = () => gb.mouse || { interact: "KeyF", look: "KeyZ", mode: "" };   // the game's defaults, until its controls file is read
+const mouseOwn = w => !!w.mouse || (w.mouseToo === "only" && mouseCanJoin(w));   // this box shows the mouse and nothing else
 const mouseModeOf = w => w.mouseMode || (w.mouse ? "relative" : "auto");   // a mouse widget with no mode is from 3.0.0 or before: Relative, as they all were
 const mouseHolds = w => { const m = mouseModeOf(w); return m === "vjoy" || (m === "auto" && !mouse.relative); };
 const mouseTravelOf = (w, holds) => w.mouseTravel || (holds ? MOUSE_TRAVEL : MOUSE_SPEED);
 const mouseHeld = () => { const k = mouseGameKeys(); return [k.interact, k.look].some(c => c && keysDown.has(c)); };
-const mouseCanJoin = w => isFlight(w) && !w.mouse && !!w.match && !lacks(w);
+// Pitch and yaw on two controls (a stick and pedals) are two bars. Together they are one Pitch / Yaw to the mouse, so they
+// follow it as a pair, and only when the layout has both.
+const flightBar = w => w.type === "axis" && !!w.match && (jobOf(w, "a") === "yaw" || jobOf(w, "a") === "pitch");
+const flightPair = () => { const ws = profile.widgets.filter(flightBar), on = j => ws.find(w => jobOf(w, "a") === j), y = on("yaw"), p = on("pitch"); return y && p && !profile.widgets.some(isFlight) ? [p, y] : []; };
+const mouseCanJoin = w => isFlight(w) ? !w.mouse && !!w.match && !lacks(w) : flightBar(w) && flightPair().includes(w);
 const mouseJoins = w => !ownMouse && mouseCanJoin(w) && w.mouseToo !== false && !(gb.mouse && gb.mouse.fly === false);
-const stickAt = w => { const pad = runtime[w.id] ? deviceOf(w, runtime[w.id]) : null; return [readAxis(pad, w, "x"), readAxis(pad, w, "y")]; };
+const stickAt = w => { const pad = runtime[w.id] ? deviceOf(w, runtime[w.id]) : null; return w.type === "axis" ? [readAxis(pad, w, "a"), 0] : [readAxis(pad, w, "x"), readAxis(pad, w, "y")]; };
+// What this Pitch / Yaw shows: whichever flies ("auto"), its stick, or the mouse. A pair of bars is set together.
+const mouseShow = w => w.mouseToo === false ? "stick" : w.mouseToo === "only" ? "mouse" : "auto";
+function setMouseShow(w, v) {
+  for (const o of isFlight(w) ? [w] : flightPair()) { if (v === "auto") delete o.mouseToo; else o.mouseToo = v === "stick" ? false : "only"; mouse.leads.delete(o.id); mouse.at.delete(o.id); if (runtime[o.id]) runtime[o.id].inNew = true; }
+  save(); mouseAsk(); wake(true);
+}
+// Is there anything to choose? Only when a stick and the mouse both fly it: the pilot can have cleared the mouse in the game.
+const mouseChoice = w => mouseCanJoin(w) && !profile.widgets.some(o => o.mouse) && !(gb.mouse && gb.mouse.fly === false);
+const mouseShowOf = w => ({ get v() { return mouseShow(w); }, set v(x) { setMouseShow(w, x); } });
+function mouseShowOptions(w) {
+  const s = isFlight(w) ? "stick" : "controls";
+  return [["auto", "Auto", (gb.mouse ? "Star Citizen has both on Pitch / Yaw. " : "") + `The ${isFlight(w) ? "box follows" : "bars follow"} the one you are flying with and ${isFlight(w) ? "switches by itself" : "switch by themselves"}.`],
+    ["stick", mouseStickName(w), `Only your ${s} show${isFlight(w) ? "s" : ""} here, also when the mouse moves.`], ["mouse", "Mouse", `Only the mouse shows here. Your ${s} stay${isFlight(w) ? "s" : ""} set up.`]];
+}
+function mouseShowTiles(w, after) {
+  const hint = el("small", {}), opts = mouseShowOptions(w), paint = () => { hint.textContent = opts.find(o => o[0] === mouseShow(w))[2]; };
+  paint(); return el("div", { class: "show" }, el("span", {}, "Show"), tilesIn(mouseShowOf(w), "v", opts, () => { paint(); after(); }, "Show on Pitch / Yaw"), hint);
+}
+const mouseStickName = w => { const n = isFlight(w) ? prettyName(w.match) : "My Controls"; return n && n.length <= 16 ? n : "Stick"; };
 // Movement from the app or Link: it flies the ship only from the pilot seat and off the ground, when telemetry says so.
 function gameMouse(x, y) {
   if (link.seat && !flySeat(link.seat)) return;
@@ -6815,7 +6952,7 @@ function mousePush(a, dx, dy, travel) {
 function mouseUnder(x, y) {
   if (editing || !Number.isFinite(x) || !Number.isFinite(y) || mouseHeld()) return;
   for (const w of profile.widgets) {
-    if (!(w.mouse || mouseJoins(w)) || !mouseHolds(w)) continue;
+    if (!(mouseOwn(w) || mouseJoins(w)) || !mouseHolds(w)) continue;
     mouse.under.set(w.id, w.mouseKey && keysDown.has(w.mouseKey) ? [0, 0] : mousePush(mouse.under.get(w.id) || [0, 0], x, y, mouseTravelOf(w, true)));
   }
 }
@@ -6826,7 +6963,9 @@ function mouseTakes(x, y) {
   const p = mouse.push, now = performance.now(), free = profile.widgets.filter(w => mouseJoins(w) && !mouse.leads.has(w.id)); if (!free.length) return false;
   if (now - p.t > MOUSE_TAKE_MS) { p.x = p.y = p.d = 0; p.t = now; }
   p.x += x; p.y += y; p.d += Math.hypot(x, y); if (p.d < MOUSE_TAKE) return false;
-  const rest = free.map(w => [w, stickAt(w)]).filter(([, a]) => Math.hypot(...a) < STICK_REST); if (!rest.length) return false;
+  let rest = free.map(w => [w, stickAt(w)]).filter(([, a]) => Math.hypot(...a) < STICK_REST);
+  if (rest.filter(([w]) => !isFlight(w)).length < free.filter(w => !isFlight(w)).length) rest = rest.filter(([w]) => isFlight(w));   // one bar of the pair is being flown: both keep their controls
+  if (!rest.length) return false;
   for (const [w, a] of rest) { mouseSurface(w); mouse.leads.set(w.id, a); }
   mouse.dx = mouse.dy = 0; mouseMoved(p.x, p.y); p.x = p.y = p.d = p.t = 0;
   return true;
@@ -6837,6 +6976,7 @@ function stickTakes() {
   for (const [id, was] of mouse.leads) {
     const w = profile.widgets.find(o => o.id === id), a = w && mouseJoins(w) && stickAt(w);
     if (a && Math.hypot(a[0] - was[0], a[1] - was[1]) < STICK_TAKE) continue;
+    for (const o of w && !isFlight(w) ? flightPair() : []) { mouse.leads.delete(o.id); mouse.at.delete(o.id); }
     mouse.leads.delete(id); mouse.at.delete(id); ch = true;
   }
   return ch;
@@ -6856,12 +6996,12 @@ function mouseLanded(on) {
   mouse.landed = on;
   const under = on ? new Map(profile.widgets.filter(w => mouse.at.has(w.id) && mouseHolds(w)).map(w => [w.id, [...mouseOf(w).axes]])) : new Map(mouse.under);
   mouseCenter(); mouse.under = under;
-  if (!on) for (const w of profile.widgets) if (w.mouse) mouseSurface(w);
+  if (!on) for (const w of profile.widgets) if (mouseOwn(w)) mouseSurface(w);
 }
 function mouseSwitch() { mouse.relative = !mouse.relative; for (const w of profile.widgets) if (mouseModeOf(w) === "auto") { mouseOf(w).axes.fill(0); mouse.under.delete(w.id); } }
 // ownMouse: a box is on the mouse alone. hasMouse: the mouse moves something here, so it has to be read.
 let hasMouse = false, ownMouse = false;
-function mouseWidgets() { ownMouse = profile.widgets.some(w => w.mouse); hasMouse = ownMouse || profile.widgets.some(mouseJoins); }
+function mouseWidgets() { ownMouse = profile.widgets.some(mouseOwn); hasMouse = ownMouse || profile.widgets.some(mouseJoins); }
 function mouseAsk() { mouseWidgets(); if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); } }
 function mouseOf(w) { let p = mouse.at.get(w.id); if (!p) mouse.at.set(w.id, p = { axes: [0, 0], buttons: [], mouse: true }); return p; }
 function mouseMoved(x, y) {
@@ -6888,7 +7028,7 @@ function mouseTick(dt) {
   }
   const dx = held ? 0 : mouse.dx, dy = held ? 0 : mouse.dy; mouse.dx = mouse.dy = 0;
   for (const w of profile.widgets) {
-    if (!w.mouse && !mouse.leads.has(w.id)) continue;
+    if (!mouseOwn(w) && !mouse.leads.has(w.id)) continue;
     const a = mouseOf(w).axes, holds = mouseHolds(w), travel = mouseTravelOf(w, holds);
     let x, y;
     if (w.mouseKey && keysDown.has(w.mouseKey)) x = y = 0;
@@ -6904,7 +7044,7 @@ function mouseTick(dt) {
   return ch;
 }
 // Movement still to draw, or a Relative dot on its way back. A VJoy dot at rest costs nothing, wherever it is.
-const mouseBusy = () => hasMouse && (!!(mouse.dx || mouse.dy) || profile.widgets.some(w => { const a = (w.mouse || mouse.leads.has(w.id)) && !mouseHolds(w) && mouseOf(w).axes; return !!a && !!(a[0] || a[1]); }));
+const mouseBusy = () => hasMouse && (!!(mouse.dx || mouse.dy) || profile.widgets.some(w => { const a = (mouseOwn(w) || mouse.leads.has(w.id)) && !mouseHolds(w) && mouseOf(w).axes; return !!a && !!(a[0] || a[1]); }));
 window.addEventListener("gamepaddisconnected", () => wake());
 document.addEventListener("visibilitychange", () => wake());
 window.addEventListener("obsSourceVisibleChanged", e => { obsState.visible = !(e.detail && e.detail.visible === false); wake(); });
@@ -6938,7 +7078,7 @@ function frame(now, timed) {
     for (const w of profile.widgets) {
       const rt = runtime[w.id]; if (!rt || !rt.root || w.type === "label") continue;
       try {
-        const pad = w.key ? null : padOf(w, rt), off = !pad && !w.key;   // a keyboard key is never "not connected"
+        const pad = w.key ? null : padOf(w, rt), off = !pad && !w.key && !keysOnly(w);   // a keyboard key is never "not connected"
         if (rt._off !== off) {
           rt._off = off; rt.root.classList.toggle("offline", off); rt.root.classList.toggle("unbound", off && !w.match); queueLayers();
           warnBadge(w, rt);
@@ -7771,7 +7911,7 @@ function addLabel() {
 function addMouse() {
   const w = profile.widgets.find(o => o.mouse) || profile.widgets.find(mouseCanJoin);
   if (w) {
-    if (w.mouseToo === false) { delete w.mouseToo; save(); mouseAsk(); }
+    if (w.mouseToo === false) setMouseShow(w, "auto");
     setSelection([w.id]); return toast(w.mouse ? `${spokenName(w)} already follows your mouse` : `${spokenName(w)} already shows both: the stick, or the mouse when you fly with it`);
   }
   addAndPlace({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(PRESET_MOUSE.w)) });
@@ -10403,8 +10543,8 @@ function renderWiz() {
     actions(profile.widgets.length ? el("button", { onclick: closeWizard }, "Cancel") : el("button", { onclick: () => { closeWizard(); gameStop(); openWelcome(welcomeMode); } }, "Back"), el("button", { onclick: () => gameFinish(), title: "Move each control once instead" }, "Set Up by Hand"));
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
-    const anyKey = ws.some(w => w.key), anyPad = ws.some(w => !w.key && !w.mouse);
-    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", (ws.some(w => w.game) ? "Read from Star Citizen. " : "") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
+    const anyKey = ws.some(w => w.key || keysOnly(w)), anyPad = ws.some(w => !w.key && !w.mouse && !keysOnly(w));
+    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", (!ws.some(w => w.game) ? "" : gameSetupWords() ? `Read from Star Citizen: ${gameSetupWords()}. ` : "Read from Star Citizen. ") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
       + ": its line turns green when it is working. Rebind any that are wrong.");
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
       "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front. To see keys while you fly, turn on Settings \u203a Ship Detection with Stay On Target Link running: it reads just these keys. Sticks, throttles and pedals always show."));
@@ -10412,14 +10552,17 @@ function renderWiz() {
     for (const w of ws) {
       const t = w.match && twinFor(w, pads);
       const mouseBtn = w.key && /^Mouse/.test(w.key);
-      const what = w.key ? (mouseBtn ? ({ MouseLeft: "Left", MouseRight: "Right", MouseMiddle: "Middle" })[w.key] + " mouse button" : `${keyLabel(w.key)} key`) : w.mouse ? "The mouse" : !w.match ? "Not bound" : (t ? devNameFull(t) : deviceLabel(w.match, w.nth) + ", not connected")
+      const what = () => w.key ? (mouseBtn ? ({ MouseLeft: "Left", MouseRight: "Right", MouseMiddle: "Middle" })[w.key] + " mouse button" : `${keyLabel(w.key)} key`) : mouseOwn(w) ? "The mouse" : isUnbound(w) ? "Not bound" : (!w.match ? "" : t ? devNameFull(t) : deviceLabel(w.match, w.nth) + ", not connected")
         + (w.type === "button" ? (w.hat != null ? ", hat " + HAT_DIRS[w.hatDir].toLowerCase() : `, button ${(w.button || 0) + 1}`)
-          : ", " + Object.entries(w.axes || {}).map(([k, i]) => (readoutNames(w)[k] || k) + " on " + axisDesc(t, i).replace(/ \(.*\)$/, "").toLowerCase()).join(", "));
+          : (w.match ? ", " : "") + waysOf(w).map(k => (readoutNames(w)[k] || k) + " on " + (w.push && w.push[k] ? (w.push[k].some(s => PUSH_DEV.test(s)) ? "" : "keys ") + pushWords(w.push[k], goesUp(w, k)) : axisDesc(t, w.axes[k]).replace(/ \(.*\)$/, "").toLowerCase())).join(", "));
+      const from = w.game ? " \u00b7 from Star Citizen" : "", desc = el("small", {}, what() + from), pair = flightPair();
+      // The game has a stick and the mouse on it: which one shows. Two bars, pitch and yaw, are set together, under the second.
+      const show = gb.jobs && gb.mouse && mouseChoice(w) && (isFlight(w) || w === ws.filter(o => pair.includes(o)).at(-1)) ? mouseShowTiles(w, () => { desc.textContent = what() + from; }) : null;
       list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : toBind(w) ? "unbound" : "" },
-        el("b", {}, (w.key && w.job) || spokenName(w)), el("small", {}, what + (w.game ? " \u00b7 from Star Citizen" : "")), el("span", { class: "rv" }),
+        el("b", {}, (w.key && w.job) || spokenName(w)), desc, el("span", { class: "rv" }),
         el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : lacks(w) ? lackName(w) + " Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
-        w.mouse || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind")));
+        (w.mouse && !isFlight(w)) || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind"), show));
     }
     wiz.seen = reviewSeen(pads);
     b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
@@ -10441,6 +10584,20 @@ function renderWiz() {
     for (const [k, j] of Object.entries(PEDAL_NAMES)) g.append(el("button", { "data-job": k, onclick: () => wizSetJob(k) }, j.name || j.word));
     b.append(g);
     actions(queued && layoutFork && setupStart && !bindBack.length ? el("button", { onclick: setupToStart }, "Back") : wiz.remap ? el("button", { onclick: wizCancel }, "Cancel") : el("button", { onclick: startDeviceWizard }, "Back"), skip(), drop());
+  } else if (wiz.stage === "check" && wiz.found.push) {
+    const f = wiz.found, cur = wizSteps()[wiz.step], t = pushWords(f.push, goesUp(wizWidget() || { type: wiz.type }, f.key)), other = wiz.dev && f.dev && !sameDev(f.dev, wiz.dev), text = f.dev ? t[0].toUpperCase() + t.slice(1) : t;
+    head(...st(2, wiz.label || TYPES[wiz.type].name), "Is This the Right Control?", "Press it both ways: the state below should follow.");
+    b.append(el("dl", { class: "found", id: "wiz-card" }, el("dt", {}, "Move"), el("dd", {}, stepShort(cur)), ...(f.dev ? [el("dt", {}, "Device"), el("dd", {}, devNameFull(f.dev))] : []),
+      el("dt", {}, f.dev ? "Control" : "Keys"), el("dd", {}, text), el("dt", {}, "Now"), el("dd", { id: "wiz-bstate", "aria-live": "polite" }, "Released")));
+    if (other) b.append(el("p", { class: "tip" }, `This is on ${devName(f.dev)}, and the first move was on ${devName(wiz.dev)}. A stick widget reads one device, so this one will become two widgets, one for each.`));
+    say(`Is this the right control? ${stepShort(cur)}: ${text}.`);
+    actions(wiz.step > 0 || queued && bindBack.length ? el("button", { onclick: wizBackStep, title: "Go back and redo the control before this one" }, "Previous Step") : null,
+      el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again"), el("button", { class: "primary", id: "wiz-use", disabled: "", onclick: useFound }, "Use This"));
+  } else if (wiz.stage === "steps" && wiz.half) {
+    const cur = stepShort(wizSteps()[wiz.step]), h = wiz.half;
+    head(...st(2, wiz.label || TYPES[wiz.type].name), `Now Press ${otherWay(cur) === "The other way" ? "the Other Way" : "the One for " + otherWay(cur)}`, `${pushOne(h.s)[0].toUpperCase() + pushOne(h.s).slice(1)}${h.dev ? " on " + devName(h.dev) : ""} is ${cur.toLowerCase()}. Press the ${h.dev ? "button" : "key"} for the other way.`);
+    b.append(el("p", { class: "readout", id: "wiz-read", "aria-label": "What the widget reads now" }), el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }));
+    actions(el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again"), skip(), drop());
   } else if (wiz.stage === "check") {
     const f = wiz.found, cur = wizSteps()[wiz.step], users = axisUsers(f.dev, f.i);
     const other = wiz.dev && !sameDev(f.dev, wiz.dev);
@@ -10490,6 +10647,11 @@ function renderWiz() {
     if (queued && gameAsk && gameAsk.id === wiz.remap) b.append(el("p", { class: "tip", id: "wiz-from-game" }, gameAsk.text));
     b.append(wizDemo(stepDemo(cur)));
     if (stepIsFwd(cur)) b.append(el("p", { class: "tip", id: "wiz-fwd-any" }, "Forward and back is your throttle. It can be on anything: pedals, a throttle lever, a twist, a slider. Use whatever you fly forward with."));
+    if (pushOk()) b.append(el("p", { class: "tip", id: "wiz-push-tip" }, `On a hat, two buttons or two keys? Press the one for ${stepShort(cur).toLowerCase()}.`));
+    const picks = wiz.remap ? gameChoices() : [], w0 = wizWidget(), mice = wiz.step === 0 && !wiz.only && w0 && isFlight(w0) && !w0.mouse && !mouseChoice(w0) && !profile.widgets.some(o => o.mouse);
+    if (picks.length) b.append(el("p", { class: "tip", id: "wiz-picks" }, "Or pick one Star Citizen already has for it:"),
+      el("div", { class: "or-pick" }, ...picks.map(c => el("button", { onclick: () => pickChoice(c), title: c.o.game ? "Star Citizen's own default" : "Set in your Star Citizen controls" }, choiceName(c)))));
+    if (mice) b.append(el("div", { class: "or-pick" }, el("button", { id: "wiz-mouse", onclick: () => { wiz.mouse = true; finishRemap(); }, title: "The box shows the mouse instead of a stick" }, "I Aim With the Mouse")));
     b.append(el("div", { class: "live", role: "progressbar", "aria-label": "Movement detected", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": "0" }, el("i", { id: "wiz-live" })));
     if (wiz.remap) b.append(el("p", { class: "readout", id: "wiz-read", "aria-label": "What the widget reads now" }));
     if (steps.length > 1) b.append(el("div", { class: "step-row" }, ...steps.map(s => el("div", { class: had(s) ? "step done" : s === cur ? "step active" : "step" }, stepShort(s)))));
@@ -10503,7 +10665,7 @@ function renderWiz() {
       cur.optional ? el("button", { class: "primary", onclick: wizSkip }, "Skip, I Don't Have This") : null);
   } else {
     const devText = wiz.key ? `the ${keyLabel(wiz.key)} key on your keyboard`
-      : wiz.kind === "button" ? `${devName(wiz.dev)}, ${wiz.hat ? "hat " + HAT_DIRS[wiz.hat.dir].toLowerCase() : "button " + (wiz.button + 1)}` : devName(wiz.dev);
+      : wiz.kind === "button" ? `${devName(wiz.dev)}, ${wiz.hat ? "hat " + HAT_DIRS[wiz.hat.dir].toLowerCase() : "button " + (wiz.button + 1)}` : wiz.dev ? devName(wiz.dev) : "the keys " + Object.values(wiz.push).map(e => pushWords(e)).join(", ");
     head(...st(3), "Name It", `Detected ${devText}. The name shows on the widget, for example ${wiz.key ? '"W" or "Boost"' : '"Pitch / Yaw" or "Strafe"'}.`);
     const name = textIn(wiz, "name"); name.classList.add("name-in"); name.setAttribute("aria-label", "Widget name"); name.dataset.autofocus = "";
     name.addEventListener("keydown", e => { if (e.key === "Enter") wizFinish(); });
@@ -11147,6 +11309,10 @@ function renderWidgetPanel(p) {
     const d = section(p, "Input", { key: "device", fam: "input", icon: "device", summary: "Mouse" });
     mouseRows(d, w);
     d.append(el("div", { class: "actions" }, el("button", { onclick: () => startRemap(w), title: mouseAddTitle(w) }, mouseAddName(w))));
+  } else if (keysOnly(w)) {
+    const d = section(p, "Keys", { key: "device", fam: "input", icon: "device", summary: keysText(w) });
+    d.append(el("div", { class: "hint small" }, `Moves while ${keysText(w)} ${waysOf(w).length ? "are" : "is"} held.${IN_GAME ? "" : " In OBS, only while its Interact window has focus. Stay On Target Link lights it while you fly too."}`));
+    d.append(el("div", { class: "hint small" }, "To use other keys or a device, press Rebind under the name."));
   } else if (w.type !== "label") {
     const name = w.match ? deviceLabel(w.match, w.nth) : "";
     const d = section(p, "Device", { key: "device", fam: "input", icon: "device", summary: name ? name + (seen ? "" : " (not connected)") : "None yet" });
@@ -11154,6 +11320,7 @@ function renderWidgetPanel(p) {
     d.append(el("div", { class: "hint small" }, !name ? "No device yet." : seen ? "Connected." : "Not connected. Move it or press a button to wake it."));
     d.append(el("div", { class: "hint small" }, !name ? "To connect one, press Bind under the name." : w.type === "button" ? "To use another button or key, press Rebind under the name." : "To use another device, press Rebind under the name."));
     if (w.match && twinsOf(w, connectedPads()) > 1) d.append(el("div", { class: "actions" }, el("button", { onclick: () => swapTwins(w.match) }, "Swap with Identical Device")));
+    if (w.push) d.append(el("div", { class: "hint small" }, waysOf(w).filter(k => w.push[k]).map(k => (readoutNames(w)[k] || k) + ": " + pushWords(w.push[k], goesUp(w, k))).join(", ") + "."));
     if (w.match && w.type !== "button" && TYPES[w.type]) {
       for (const s of TYPES[w.type].steps) if (w.axes[s.key] != null) {
         const lbl = { x: "Invert X", y: "Invert Y", t: "Invert throttle", r: "Invert pedals", bl: "Invert left toe pedal", br: "Invert right toe pedal", a: "Invert axis" }[s.key];
@@ -11161,16 +11328,16 @@ function renderWidgetPanel(p) {
       }
     }
     if (mouseCanJoin(w) && !ownMouse) {
-      const m = section(p, "Mouse", { key: "mouse", fam: "input", icon: "device", summary: w.mouseToo === false ? "Off" : "Shown when you fly with it" });
-      toggleRow(m, "Follow the Mouse Too", { get v() { return w.mouseToo !== false; }, set v(x) { if (x) delete w.mouseToo; else w.mouseToo = false; } }, "v", () => { save(); mouseAsk(); renderPanel(); },
-        "Shows your stick, and switches to the mouse when you fly with that instead. Moving the stick switches back.");
-      if (gb.mouse && !gb.mouse.fly) m.append(el("div", { class: "hint small" }, "Your Star Citizen controls have no mouse on pitch or yaw, so this stays on the stick."));
-      else if (w.mouseToo !== false) mouseRows(m, w);
+      const m = section(p, "Mouse", { key: "mouse", fam: "input", icon: "device", summary: { auto: "Shown when you fly with it", stick: "Off", mouse: "Always shown" }[mouseShow(w)] });
+      if (mouseChoice(w)) choiceRow(m, "Show", mouseShowOf(w), "v", mouseShowOptions(w), renderPanel);
+      if (gb.mouse && !gb.mouse.fly) m.append(el("div", { class: "hint small" }, "Your Star Citizen controls have no mouse on pitch or yaw, so this stays on your own controls."));
+      else if (mouseShow(w) !== "stick") mouseRows(m, w);
     }
   }
   panelFoot(p, "Remove");
 }
 
+const keysText = w => waysOf(w).map(k => pushWords(w.push[k], goesUp(w, k))).join(", ");
 const mouseAddName = w => isFlight(w) ? "Add a Stick" : "Use a Device Instead";
 const mouseAddTitle = w => isFlight(w) ? "Move your stick: the widget then shows the stick or the mouse, whichever you fly with" : "Move a stick to show it here instead of the mouse";
 // How the mouse moves this box: the same rows whether it has the box alone or shares it with a stick.
@@ -11219,9 +11386,10 @@ function bindRow(w, seen) {
   let text, cls = "", btn = "Rebind", title = w.type === "button" ? "Press another button or key" : "Move the device again to bind it";
   if (w.key) text = `Key: ${keyLabel(w.key)}`;
   else if (w.mouse) { text = "The mouse"; btn = mouseAddName(w); title = mouseAddTitle(w); }
-  else if (!w.match) { text = "Not bound yet"; cls = " warn"; btn = "Bind"; }
+  else if (keysOnly(w) && !lacks(w)) text = "Keys: " + keysText(w);
+  else if (!w.match && !w.push) { text = "Not bound yet"; cls = " warn"; btn = "Bind"; }
   else if (lacks(w)) { text = `${lackName(w)} is not bound yet`; cls = " warn"; btn = "Bind"; title = `Move the control you use for ${lackName(w).toLowerCase()}`; }
-  else { text = deviceLabel(w.match, w.nth) + (seen ? "" : ", not connected") + (mouseJoins(w) && mouseLive() ? ", or the mouse" : ""); if (!seen) cls = " warn"; }
+  else { text = deviceLabel(w.match, w.nth) + (seen ? "" : ", not connected") + (mouseOwn(w) ? ", but shows the mouse" : mouseJoins(w) && mouseLive() ? ", or the mouse" : ""); if (!seen) cls = " warn"; }
   return el("div", { class: "bind-row" }, el("span", { class: "hint small" + cls }, text), el("button", { onclick: () => startRemap(w), title }, btn));
 }
 function renderMultiPanel(p) {
@@ -11272,8 +11440,8 @@ function deviceReport() {
   for (const w of profile.widgets) {
     if (w.type === "label") continue;
     const t = w.match && twinFor(w, pads), pad = w.mouse ? null : t && t.pad;
-    const how = w.key ? "key " + w.key : w.mouse ? "mouse" : !w.match ? "not bound" : `${deviceLabel(w.match, w.nth)} (${t ? "slot " + (t.pad.index + 1) : "not connected"})`;
-    const ax = Object.entries(w.axes || {}).map(([k, i]) => `${k}=A${i + 1}${w.inv && w.inv[k] ? " inverted" : ""}${w.center && w.center[k] != null ? " rests " + w.center[k].toFixed(2) : ""}${pad ? " now " + fmt(readAxis(pad, w, k)) : ""}`).join(", ");
+    const how = w.key ? "key " + w.key : w.mouse ? "mouse" : keysOnly(w) ? "keys" : !w.match ? "not bound" : `${deviceLabel(w.match, w.nth)} (${t ? "slot " + (t.pad.index + 1) : "not connected"})`;
+    const ax = Object.entries(w.axes || {}).map(([k, i]) => `${k}=A${i + 1}${w.inv && w.inv[k] ? " inverted" : ""}${w.center && w.center[k] != null ? " rests " + w.center[k].toFixed(2) : ""}${pad ? " now " + fmt(readAxis(pad, w, k)) : ""}`).concat(Object.entries(w.push || {}).map(([k, e]) => `${k}=${e.join("/")}`)).join(", ");
     lines.push(`  ${w.label || w.type} [${w.type}]: ${how}${ax ? " · " + ax : ""}${w.type === "button" && !w.key ? " · " + (w.hat != null ? "hat A" + (w.hat + 1) + " " + HAT_DIRS[w.hatDir] : "button " + ((w.button || 0) + 1)) : ""}`);
   }
   return lines.join("\n");
@@ -11465,7 +11633,7 @@ function inGameQuiet() {
 let inGameSent = "";
 let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
 function inGameKeys() {
-  const codes = [...new Set([...profile.widgets.flatMap(w => [w.key, w.mouseKey]), ...mouseCodes()].filter(Boolean).concat( Object.keys(inGameActions)))].sort(), k = codes.join(" ");
+  const codes = [...new Set([...profile.widgets.flatMap(w => [w.key, w.mouseKey, ...pushKeys(w)]), ...mouseCodes()].filter(Boolean).concat( Object.keys(inGameActions)))].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
 // The app reads the mouse's movement only while this layout has a Pitch / Yaw widget the mouse can move, and only over the game.
@@ -11752,7 +11920,7 @@ function linkSendKeys() {
 // show and sends their up / down changes ("kd"). Only with Ship Detection on (the one approved connection, already
 // disclosed) and Show Keys While You Fly on (linkCfg.keys, on by default). In-Game reads them itself (inGameKeys).
 const mouseCodes = () => { const k = mouseGameKeys(); return hasMouse ? [k.interact, k.look, k.mode] : []; };   // Interact, free look and Cycle Mouse Mode
-const linkCodes = () => [...new Set([...profile.widgets.flatMap(w => [linkCfg.keys && w.key, linkCfg.mouse && w.mouseKey]), ...(linkCfg.mouse ? mouseCodes() : [])].filter(Boolean))].sort().slice(0, 32);
+const linkCodes = () => [...new Set([...profile.widgets.flatMap(w => [linkCfg.keys && w.key, linkCfg.mouse && w.mouseKey, ...(linkCfg.keys ? pushKeys(w) : [])]), ...(linkCfg.mouse ? mouseCodes() : [])].filter(Boolean))].sort().slice(0, 32);
 function linkSendWatch() {
   const ws = link.ws; if (IN_GAME || !ws || ws.readyState !== 1) return;
   const codes = linkCodes();
@@ -11988,7 +12156,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat and whether the ship is landed, from the game to this overlay, the up and down of the keys your keycap widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat and whether the ship is landed, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -12065,7 +12233,7 @@ const GAME_BINDS_KEY = "joi.gameBinds";
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
 // Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
-const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only which stick or pedal flies what, which way, and the keys that change what your mouse does. `
+const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does) and the keys that change what your mouse does. `
   + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn it off any time in Settings \u203a Star Citizen Bindings. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // offered: the bar was answered, so it doesn't come back.
@@ -12088,11 +12256,39 @@ function normalizeGameJobs(raw) {
   }
   return out;
 }
+// What can fly each job, the likeliest first (sources_in in link/src/bindings.rs): an axis, two buttons or hat directions of
+// one controller (b), the mouse (m) or two keys (k). u: the pilot set something the overlay can't show, so it asks. game:
+// Star Citizen's own default. Null from a Link older than 3.1, which sends only axes.
+function normalizeGameSources(raw) {
+  if (!isObj(raw)) return null;
+  const pair = (v, re) => Array.isArray(v) && v.length === 2 && v.every(s => typeof s === "string" && re.test(s)), out = {};
+  for (const j in GAME_JOBS) out[j] = (Array.isArray(raw[j]) ? raw[j] : []).slice(0, 8).map(o => {
+    if (!isObj(o)) return null;
+    const own = o.g === true ? { game: true } : {};
+    if (o.u === true) return { u: true };
+    if (o.m === true) return j === "pitch" || j === "yaw" ? { m: true, ...own } : null;
+    if (pair(o.k, KEY_CODE_RE)) return { k: [...o.k], ...own };
+    const [b, n] = [pair(o.b, /^(?:b\d{1,2}|h[urdl])$/), typeof o.n === "string" ? o.n.replace(/[()]/g, "").trim().slice(0, 60) : ""];
+    if (b && typeof o.d === "string" && /^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100)
+      return { d: o.d, i: o.i, b: o.b.map(s => s[0] === "h" ? "h" + GAME_HAT + s[1] : s), n, ...own };
+    const a = normalizeGameJobs({ [j]: o })[j]; return a && { ...a, ...own };
+  }).filter(Boolean);
+  return out;
+}
+const GAME_HAT = 9;   // a browser lists a controller's first hat as its tenth axis (HID usage 0x39)
+// The one that flies each job, or null to ask. The mouse flies pitch and yaw together or not at all: one of the two on a
+// stick and nothing for the other is a question.
+function gamePick(from) {
+  const out = {}; for (const j in GAME_JOBS) { const o = from[j][0]; out[j] = !o || o.u ? null : o; }
+  if (!!(out.pitch && out.pitch.m) !== !!(out.yaw && out.yaw.m)) for (const j of ["pitch", "yaw"]) if (out[j] && out[j].m) out[j] = null;
+  return out;
+}
 let gameCfg = normalizeGameCfg(null);
 try { gameCfg = normalizeGameCfg(JSON.parse(localStorage.getItem(GAME_BINDS_KEY) || "null")); } catch (e) {}
 function saveGameCfg() { try { localStorage.setItem(GAME_BINDS_KEY, JSON.stringify(gameCfg)); } catch (e) {} }
 // want: the pilot pressed Use My Star Citizen Bindings and setup goes on by itself as soon as they arrive.
-const gb = { ws: null, status: "off", jobs: null, mouse: null, want: false, retry: 0, retryT: 0, slow: false, slowT: 0 };
+// jobs: what flies each job, or null. from: everything that could, for Rebind.
+const gb = { ws: null, status: "off", jobs: null, from: null, mouse: null, want: false, retry: 0, retryT: 0, slow: false, slowT: 0 };
 const GAME_STATUS_TEXT = {
   off: "Off. The bindings you have stay as they are.",
   looking: IN_GAME ? "Looking for Star Citizen's controls\u2026" : "Stay On Target Link isn't running. Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder: this goes on by itself.",
@@ -12101,7 +12297,7 @@ const GAME_STATUS_TEXT = {
   ok: "Following your controls in Star Citizen.",
   missing: "Star Citizen's controls file wasn't found. Start the game once with this open: it goes on by itself. Set Up by Hand works too.",
   unreadable: "Star Citizen's controls file couldn't be read. Use Set Up by Hand instead.",
-  none: "Star Citizen has no joystick axis set for flying. Use Set Up by Hand instead."
+  none: "Star Citizen has no control for flying that the overlay can show. Use Set Up by Hand instead."
 };
 // Still waiting after a few seconds: what to check, and the way on that needs neither the game nor Link.
 const GAME_SLOW_MS = 6000;
@@ -12120,7 +12316,7 @@ function gameStatus(s) {
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick or pedal flies what (actionmaps.xml, on this PC) and follows changes. `
+const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what (actionmaps.xml, on this PC) and follows changes. `
   + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
@@ -12154,12 +12350,12 @@ function gameRetry() {
 }
 function gameDisconnect() {
   clearTimeout(gb.retryT);
-  const ws = gb.ws; gb.ws = null; gb.jobs = null; gb.mouse = null; gb.want = false;
+  const ws = gb.ws; gb.ws = null; gb.jobs = gb.from = null; gb.mouse = null; gb.want = false;
   if (ws) { try { ws.close(); } catch (e) {} }
   gameStatus("off");
 }
 function gameMessage(text) {
-  if (typeof text !== "string" || text.length > 4096) return;
+  if (typeof text !== "string" || text.length > 16384) return;
   let m; try { m = JSON.parse(text); } catch (e) { return; }
   if (!isObj(m)) return;
   if (m.t === "hello") {
@@ -12168,7 +12364,7 @@ function gameMessage(text) {
     gb.retry = 0; gameStatus("reading");
   } else if (m.t === "binds" && gb.status !== "old") {
     if (m.s !== "ok") return gameStatus(m.s === "missing" ? "missing" : "unreadable");
-    gb.jobs = normalizeGameJobs(m.jobs);
+    gb.from = normalizeGameSources(m.from); gb.jobs = gb.from ? gamePick(gb.from) : normalizeGameJobs(m.jobs);
     gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;   // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
     mouseAsk();
     gameStatus("ok");
@@ -12204,7 +12400,7 @@ function gameBuild() {
 const gameNumbers = d => [...new Set(Object.values(gb.jobs).filter(o => o && o.d === d).map(o => o.i))].sort((a, b) => a - b);
 // Sticks of one model still to tell apart, one question at a time; the last one left needs no question.
 function gameAskTwin() {
-  for (const d of new Set(Object.values(gb.jobs).filter(Boolean).map(o => o.d))) {
+  for (const d of new Set(Object.values(gb.jobs).filter(o => o && o.d).map(o => o.d))) {
     const nums = gameNumbers(d), n = Math.max(nums.length, connectedPads().filter(p => p.key === d).length); if (n < 2) continue;
     const m = gameCfg.twins[d] = gameCfg.twins[d] || {}, left = nums.filter(i => m[i] == null); if (!left.length) continue;
     const free = Array.from({ length: n }, (_, k) => k).filter(k => !Object.values(m).includes(k));
@@ -12227,7 +12423,37 @@ function gameTwinTick(pads) {
 }
 function gameFinish() {
   saveGameCfg();
-  addPreset({ ...PRESETS.find(o => o.id === "hosas"), name: "Star Citizen Bindings" }, { game: true });
+  addPreset({ ...gamePreset(), name: "Star Citizen Bindings" }, { game: true });
+}
+// The widgets for what the game has. Every setup is Strafe, Throttle, Roll and Pitch / Yaw, in the same spots. When the
+// strafes are on keys, viewers know the keys themselves (W A S D): they show in Strafe's place, with every other job that is
+// on keys. One job alone on keys fills its usual bar. When the mouse aims, its two buttons come along.
+function gamePreset() {
+  const J = gb.jobs, base = PRESETS.find(o => o.id === "hosas"), keyed = j => !!(J[j] && J[j].k), caps = keyed("lr") && keyed("updown"), aims = !!(J.pitch && J.pitch.m); if (!caps && !aims) return base;
+  const spots = { lr: ["KeyA", "KeyD"], updown: ["ControlLeft", "Space"], fwd: ["KeyS", "KeyW"], roll: ["KeyQ", "KeyE"] }, groups = [];
+  if (caps) groups.push(KEY_GROUPS()[0].flatMap(c => {
+    const j = Object.keys(spots).find(j => spots[j].includes(c.w.key)); if (!keyed(j)) return [];
+    const n = spots[j].indexOf(c.w.key), key = J[j].k[n];
+    return [{ ...c, w: { ...c.w, key, label: key === c.w.key ? c.w.label : keyLabel(key), game: `key:${j}:${n}=${key}` } }];
+  })); else groups.push([PRESET_STICK("Strafe", "strafe")]);
+  if (!caps || !keyed("fwd")) groups.push(PRESET_FWD);
+  if (!caps || !keyed("roll")) groups.push(PRESET_ROLL);
+  const flight = [aims ? PRESET_MOUSE : PRESET_STICK("Pitch / Yaw", "flight")];
+  groups.push(...(aims ? caps ? [PRESET_CLICKS, flight] : [flight, PRESET_CLICKS] : [flight]));
+  return { id: "custom", groups };
+}
+// The setup's name, from what flies: a result, never a question. Which kind a controller is comes from its own name, and
+// one whose name doesn't say stays "a controller".
+function gameSetupWords() {
+  if (!gb.from || !gb.jobs || !profile.widgets.some(w => w.game)) return "";
+  const J = gb.jobs, devs = new Map(), aims = !!(J.pitch && J.pitch.m), keys = Object.values(J).some(o => o && o.k);
+  for (const [j, o] of Object.entries(J)) if (o && o.d) { const k = o.d + "#" + o.i, d = devs.get(k) || { n: o.n, jobs: [] }; d.jobs.push(j); devs.set(k, d); }
+  const kind = d => /pedal|rudder/i.test(d.n) ? "pedals" : /throttle/i.test(d.n) ? "throttle" : /stick|gladiator|gunfighter|warbrd|constellation|t\.?16000/i.test(d.n) || d.jobs.includes("pitch") ? "stick" : "other";
+  const n = { stick: 0, throttle: 0, pedals: 0, other: 0 }; for (const d of devs.values()) n[kind(d)]++;
+  const parts = [n.stick && (n.stick === 1 ? devs.size === 1 && !aims ? "one stick" : "a stick" : n.stick === 2 ? "two sticks" : n.stick + " sticks"), n.throttle && "a throttle", n.other && (n.other === 1 ? "a controller" : n.other + " controllers"),
+    aims && (devs.size ? "a mouse" : "mouse"), n.pedals && (n.pedals === 1 ? "pedals" : n.pedals + " sets of pedals"), keys && (devs.size ? "keys" : "keyboard")].filter(Boolean); if (!parts.length) return "";
+  const name = n.other ? "" : aims ? n.stick === 1 && !n.throttle ? "HOSAM" : "" : n.throttle ? n.stick === 1 ? "HOTAS" : "" : n.stick === 2 ? "HOSAS" : "", t = listWords(parts);
+  return t + (name ? ` (${name})` : "");
 }
 // The first question after Star Citizen's file filled in the rest: what came from it, and why this is still asked.
 let gameAsk = null;   // { id: the widget asked first, text }
@@ -12235,7 +12461,7 @@ function gameAskWords() {
   const open = profile.widgets.filter(toBind); if (!open.length) return null;
   const miss = open.flatMap(w => lacks(w) ? [lackName(w)] : gameKeys(w).map(g => GAME_JOBS[g[1]])), got = profile.widgets.filter(w => w.game).map(hasName);
   if (!miss.length) return null;
-  return { id: open[0].id, text: (got.length ? `${listWords(got)} came from Star Citizen. ` : "") + `${listWords(miss)} couldn't be read there (maybe on a button, a hat or a key), so show ${miss.length > 1 ? "them" : "it"} here.` };
+  return { id: open[0].id, text: (got.length ? `${listWords(got)} came from Star Citizen. ` : "") + `${listWords(miss)} couldn't be read there${gb.from ? "" : " (maybe on a button, a hat or a key)"}, so show ${miss.length > 1 ? "them" : "it"} here.` };
 }
 function gameSwapTwins(key, n) {
   const m = gameCfg.twins[key]; if (!m) return;
@@ -12249,7 +12475,7 @@ function gameDevice(o) {
   const pads = connectedPads().filter(p => p.key === o.d), twins = pads.length > 1 || gameNumbers(o.d).length > 1;
   const nth = twins ? (gameCfg.twins[o.d] || {})[o.i] : 0; if (nth == null) return null;
   const p = pads.find(q => q.nth === nth), [vid, pid] = o.d.split(":");
-  if (p && (p.pad.mapping === "standard" || o.a >= p.pad.axes.length)) return null;
+  if (p && (p.pad.mapping === "standard" || (o.b ? o.b.some(s => s[0] === "b" ? +s.slice(1) >= p.pad.buttons.length : GAME_HAT >= p.pad.axes.length) : o.a >= p.pad.axes.length))) return null;
   return { id: p ? p.id : `${o.n || "Controller"} (Vendor: ${vid} Product: ${pid})`, key: o.d, nth, pad: { index: p ? p.pad.index : undefined } };
 }
 // The flight jobs a widget shows, by axis key. Pedals are left out: they are asked what they do, toe brakes and all.
@@ -12264,26 +12490,52 @@ function gameKeys(w) {
 // direction for a stick axis, and its Invert setting turns it round.
 function gameFill(w, half = !!lacks(w)) {
   if (!gb.jobs || (wiz && wiz.remap === w.id)) return false;
-  const got = gameKeys(w).map(([k, j]) => { const o = gb.jobs[j], dev = o && gameDevice(o); return dev ? { k, o, dev, sig: `${j}=${o.d}#${dev.nth}/${o.a}${o.v ? "-" : "+"}` } : null; });
+  if (w.type === "button") return gameFillKey(w);
+  const js = gameKeys(w), o0 = js.map(([, j]) => gb.jobs[j]);
+  if (isFlight(w) && o0.every(o => o && o.m)) {   // the mouse aims
+    if (w.mouse && w.game === "mouse") return false;
+    toMouse(w); w.game = "mouse"; return true;
+  }
+  const got = js.map(([k, j]) => gameSource(k, j, gb.jobs[j]));
   // One of a stick's two jobs is known and the other is not: it takes the one, and only the other is asked (half: while
   // setting up). A widget that has both keeps both when the game's file loses one.
   if (half && w.type === "stick" && got.filter(Boolean).length === 1) got.splice(0, 2, got.find(Boolean));
   if (!got.length || got.some(g => !g)) return false;
   const sig = got.map(g => g.sig).join(";"); if (w.game === sig) return false;
-  const [first, second] = got, other = second && !sameDev(first.dev, second.dev) ? second : null, mine = other ? [first] : got;
-  const same = !other && w.match && devKey(w.match) === first.dev.key && (w.nth || 0) === first.dev.nth && mine.every(g => w.axes[g.k] === g.o.a);
-  Object.assign(w, { match: first.dev.id, nth: first.dev.nth, slot: first.dev.pad.index, axes: {}, inv: {}, game: sig });
+  fillFrom(w, got, sig); return true;
+}
+// One direction of a widget from one of the game's controls: { k: axis key, o, dev (null: keys), sig }, or null when it can't be told.
+function gameSource(k, j, o) {
+  if (!o || o.m || o.u) return null;
+  if (o.k) return { k, o, dev: null, sig: `${j}=${o.k.join("/")}` };
+  const dev = gameDevice(o); return dev ? { k, o, dev, sig: `${j}=${o.d}#${dev.nth}/${o.b ? o.b.join("/") : o.a + (o.v ? "-" : "+")}` } : null;
+}
+// A keycap from the game (gamePreset) follows its key there, and its label with it unless the pilot typed one.
+function gameFillKey(w) {
+  const m = /^key:(\w+):([01])=/.exec(w.game || ""), o = m && gb.jobs[m[1]], key = o && o.k && o.k[+m[2]]; if (!key || key === w.key) return false;
+  if (w.label === keyLabel(w.key) || /^(Ctrl|Space)$/.test(w.label || "")) w.label = keyLabel(key);
+  w.key = key; w.game = `key:${m[1]}:${m[2]}=${key}`; return true;
+}
+function toMouse(w) {
+  for (const k of ["match", "nth", "slot", "center", "push", "mouseToo", "game"]) delete w[k];
+  Object.assign(w, { mouse: true, mouseMode: w.mouseMode || "auto", axes: { x: 0, y: 1 }, inv: {} });
+}
+// Puts what was read (gameSource) on a widget. sig: what it is noted as, so the next reading knows whether it changed.
+function fillFrom(w, got, sig) {
+  const on = got.filter(g => g.dev), first = on[0] || got[0], other = on[1] && !sameDev(first.dev, on[1].dev) ? on[1] : null, mine = got.filter(g => g !== other);
+  const same = !other && w.match && first.dev && devKey(w.match) === first.dev.key && (w.nth || 0) === first.dev.nth && mine.every(g => g.o.a != null && w.axes[g.k] === g.o.a);
+  if (first.dev) Object.assign(w, { match: first.dev.id, nth: first.dev.nth, slot: first.dev.pad.index }); else for (const k of ["match", "nth", "slot"]) delete w[k];
+  Object.assign(w, { axes: {}, inv: {}, game: sig }); delete w.push;
   if (!same) delete w.center;   // measured on another control
   if (w.slot == null) delete w.slot;
   delete w.mouse;
-  for (const g of mine) { w.axes[g.k] = g.o.a; w.inv[g.k] = g.o.v; }
+  for (const g of mine) if (g.o.a != null) { w.axes[g.k] = g.o.a; w.inv[g.k] = g.o.v; } else w.push = { ...(w.push || {}), [g.k]: [...(g.o.b || g.o.k)] };
   if (other) {   // pitch on a stick and yaw on the pedals: two widgets, as when bound by hand
     const id = (w.id + "-2").slice(-32);   // the same in every page that reads this file, so they make one widget and not two versions
-    splitStick(w, { id: profile.widgets.some(o => o.id === id) ? "" : id, key: other.k, i: other.o.a, inv: other.o.v, dev: other.dev });
+    splitStick(w, { id: profile.widgets.some(o => o.id === id) ? "" : id, key: other.k, i: other.o.a, inv: other.o.v, push: other.o.b, dev: other.dev });
     const twin = profile.widgets[profile.widgets.indexOf(w) + 1];
     w.game = first.sig; twin.game = other.sig; if (twin.slot == null) delete twin.slot;
   }
-  return true;
 }
 // Brings the profile on screen up to date with the game. True when a widget changed.
 function gameSync() {
