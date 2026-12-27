@@ -277,7 +277,9 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 :is(.tp-above, .tp-flush) .vin.h.tight > .kn.on { color: #06121c; text-shadow: none; }
 /* A bar's value beside it (w.valueSide "right" or "left"): vertically centered on the bar, which keeps its place. */
 /* Boost Glow (boostDraw): laid over a widget's input, reaching past it for the halo, so the box never changes. */
-.boost-fx { position: absolute; pointer-events: none; }
+.boost-fx { position: absolute; pointer-events: none; margin: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }   /* the backdrop, face and corners a widget gives its own canvas are not for this one */
+.btn-widget.shape-keycap.boost-key { overflow: visible !important; }   /* the halo reaches past the key; its name is still cut by the key's own face (.cap) */
+.boost-fx[hidden] { display: none !important; }
 .boost-row { display: grid; grid-template-columns: max-content 1fr max-content; align-items: center; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; }
 .boost-row > canvas { border: 1px solid var(--vg-line-default); background: var(--vg-surface-ground); }
 .boost-row b, .boost-row small { display: block; }
@@ -6834,7 +6836,7 @@ function boostDraw(w, rt, now, on) {
   const W = a.box ? base.offsetWidth : base._w, H = a.box ? base.offsetHeight : base._h;
   if (!rt.fx) {
     rt.fx = makeCanvas(W + BOOST_PAD * 2, H + BOOST_PAD * 2); rt.fx.className = "boost-fx";
-    if (a.box) base.append(rt.fx); else base.after(rt.fx);
+    if (a.box) { base.append(rt.fx); base.classList.add("boost-key"); } else base.after(rt.fx);
   }
   const left = (a.box ? -base.clientLeft : base.offsetLeft) - BOOST_PAD + "px", top = (a.box ? -base.clientTop : base.offsetTop) - BOOST_PAD + "px", c = rt.fx, g = c._g;
   if (c.style.left !== left) c.style.left = left; if (c.style.top !== top) c.style.top = top;
@@ -6849,13 +6851,16 @@ const boostLength = a => a.box ? 99 : a.cx !== undefined ? Math.abs(a.a1 - a.a0)
 function boostPaint(g, a, accent, phase, level) {
   const hot = mixHex(accent, "#ffffff", 0.3), head = -0.25 + phase * 1.5, still = phase < 0, swell = still ? 0 : Math.exp(-(((head - 1) / 0.2) ** 2));
   const band = t => still ? 0.35 : Math.exp(-(((t - head) / 0.16) ** 2));   // the light at t along the way
-  const halo = (blur, alpha) => { g.shadowColor = accent; g.shadowBlur = blur * (g.getTransform().a || 1); g.globalAlpha = level * alpha; };
+  const m = g.getTransform(), scale = Math.hypot(m.a, m.b) || 1;   // a shadow is measured in the canvas's own pixels, whichever way the drawing is turned
+  const halo = (blur, alpha) => { g.shadowColor = accent; g.shadowBlur = blur * scale; g.globalAlpha = level * alpha; };
   g.lineCap = "butt";
   if (a.box) {   // a held keycap: its edge glows and the band crosses it the way it flies
     const [bw, bh] = a.box, [dx, dy] = a.dir, fill = dx ? g.createLinearGradient(dx > 0 ? 0 : bw, 0, dx > 0 ? bw : 0, 0) : g.createLinearGradient(0, dy > 0 ? 0 : bh, 0, dy > 0 ? bh : 0);
     for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA("#ffffff", 0.3 * band(i / 12)));
-    halo(12 + 4 * swell, 0.9); g.strokeStyle = hot; g.lineWidth = 1.5; roundRect(g, 0, 0, bw, bh, 5); g.stroke();
-    g.shadowBlur = 0; g.globalAlpha = level; g.fillStyle = fill; roundRect(g, 0, 0, bw, bh, 5); g.fill();
+    const out = 40; g.save(); roundRect(g, 0, 0, bw, bh, 8); g.rect(-out, -out, bw + out * 2, bh + out * 2); g.clip("evenodd");   // the halo only outside the key, so its name stays clear
+    g.fillStyle = hot; for (const blur of [16 + 4 * swell, 6]) { halo(blur, 0.8); roundRect(g, 0, 0, bw, bh, 8); g.fill(); }
+    g.restore();
+    g.shadowBlur = 0; g.globalAlpha = level; g.fillStyle = fill; roundRect(g, 0, 0, bw, bh, 8); g.fill();
     return;
   }
   if (a.tip) {   // a stick: a trail that widens from the center out to the dot

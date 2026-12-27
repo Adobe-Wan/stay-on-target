@@ -20,7 +20,7 @@ async function helper(page) {
   l.seat = (boost, state = "seated") => l.send({ t: "seat", state, role: state === "seated" ? "pilot" : "", cls: "", name: "", maker: "", vtype: "", landed: false, ...(boost === undefined ? {} : { boost }) });
   return l;
 }
-const glows = page => page.evaluate(() => profile.widgets.filter(w => runtime[w.id].fx && !runtime[w.id].fx.hidden).map(w => w.id));
+const glows = page => page.evaluate(() => profile.widgets.filter(w => runtime[w.id].fx && getComputedStyle(runtime[w.id].fx).display !== "none").map(w => w.id));
 const linked = page => expect.poll(() => page.evaluate(() => link.status)).toBe("connected");
 
 test("while the ship boosts, what is pushed glows on every kind of widget and what rests doesn't; nothing changes size", async ({ app, page }) => {
@@ -32,10 +32,25 @@ test("while the ship boosts, what is pushed glows on every kind of widget and wh
   await page.keyboard.down("KeyW"); await expect.poll(() => glows(page)).toEqual(ON);
   await page.keyboard.down("KeyA"); await expect.poll(() => glows(page)).toEqual(["stick", ...ON]);
   expect(await boxes()).toEqual(rest);
+  // The glow is light laid over the widget: it never brings a backdrop, which would hide the track under it.
+  expect(await page.evaluate(() => { profile.widgets.forEach(w => { w.bgFit = "input"; }); rebuildAll(); return new Promise(r => setTimeout(() => r([...new Set([...document.querySelectorAll("#stage .boost-fx")].flatMap(c => { const s = getComputedStyle(c); return [s.backgroundColor, s.backgroundImage]; }))]), 300)); })).toEqual(["rgba(0, 0, 0, 0)", "none"]);
   await page.keyboard.up("KeyA"); await expect.poll(() => glows(page)).toEqual(ON);
-  l.seat(false); await expect.poll(() => glows(page)).toEqual([]); expect(await page.evaluate(() => boost.timer)).toBe(0);
+  l.seat(false); await expect.poll(() => glows(page)).toEqual([]); await expect.poll(() => page.evaluate(() => boost.timer)).toBe(0);
   l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
-  await page.keyboard.up("KeyW"); await expect.poll(() => glows(page)).toEqual([]); expect(await page.evaluate(() => boost.timer)).toBe(0);
+  await page.keyboard.up("KeyW"); await expect.poll(() => glows(page)).toEqual([]); await expect.poll(() => page.evaluate(() => boost.timer)).toBe(0);
+});
+
+test("the halo shows outside every control, whichever way it is pushed", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  // Lit pixels outside the drawn part's own thickness, for each widget and each way.
+  const lit = await page.evaluate(() => { const out = {};
+    for (const key of ["KeyW", "KeyS"]) for (const w of profile.widgets) { keysDown.clear(); keysDown.add(key); const rt = runtime[w.id]; drawWidget(w, rt, null); const a = rt.act; if (!a || !a.box && boostLength(a) < 3) continue;
+      const c = makeCanvas(300, 300), g = c._g; g.translate(80, 80); boostPaint(g, a, "#3080ff", 0.4, 1);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let soft = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20 && d[i] < 200) soft++; out[w.id + key] = soft > 150; }
+    return out; });
+  expect(Object.keys(lit).length).toBe(9); expect(Object.entries(lit).filter(([, v]) => !v)).toEqual([]);
+  await page.evaluate(() => { keysDown.clear(); keysDown.add("KeyW"); wake(true); setBoost(true); }); await expect.poll(() => glows(page)).toContain("cap");
+  expect(await page.evaluate(() => getComputedStyle(runtime.cap.root).overflow), "a key doesn't cut its halo off").toBe("visible");
 });
 
 test("pedals: the rudder glows when it is pushed, toe brakes alone don't", async ({ app, page }) => {
