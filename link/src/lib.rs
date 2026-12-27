@@ -1,8 +1,9 @@
 //! Stay On Target Link: tells the Stay On Target overlay which Star Citizen ship and seat the pilot is in.
 //!
 //! - Reads the game's own telemetry (`TelemetryStream` only; it never triggers a game action) on 127.0.0.1:2942.
-//! - Keeps only the ship, the seat and whether the ship is landed or boosting ([`seat::Seat`]) and serves them on a WebSocket on this PC only
-//!   (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
+//! - Keeps only the ship, the seat and whether the ship is landed or boosting ([`seat::Seat`]), and for an overlay that
+//!   asks, its Quantum travel ([`quantum::Quantum`], never the destination's name). It serves them on a WebSocket on this
+//!   PC only (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
 //! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
 //!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.
 //! - Talks to the game only while an overlay is connected, and sends the overlay a message only when something
@@ -15,6 +16,7 @@ pub mod bindings;
 pub mod keys;
 pub mod mouse;
 pub mod passphrase;
+pub mod quantum;
 pub mod seat;
 pub mod server;
 
@@ -26,6 +28,7 @@ use sc_telemetry_client::{backoff_delay, connect, service_client, Passphrase};
 use sc_telemetry_proto::v1::TelemetryStreamRequest;
 use tokio::sync::{broadcast, watch, Notify};
 
+use crate::quantum::Quantum;
 use crate::seat::Seat;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -83,6 +86,8 @@ pub type WatchList = Vec<(String, u16)>;
 pub struct Hub {
     pub status: watch::Sender<Status>,
     pub seat: watch::Sender<Option<Seat>>,
+    /// Quantum travel, for the overlays that asked for it.
+    pub quantum: watch::Sender<Quantum>,
     /// How many overlays are connected. The game is read only while this is above zero.
     pub clients: watch::Sender<usize>,
     /// The bindings message for the overlays that asked for it (`/bindings`), once the controls file was looked for.
@@ -114,6 +119,7 @@ impl Hub {
         Arc::new(Hub {
             status: watch::channel(Status::Idle).0,
             seat: watch::channel(None).0,
+            quantum: watch::channel(Quantum::default()).0,
             clients: watch::channel(0).0,
             bindings: watch::channel(None).0,
             binding_clients: watch::channel(0).0,
@@ -159,7 +165,13 @@ impl Hub {
         self.status.send_if_modified(|old| std::mem::replace(old, s) != s);
     }
     fn set_seat(&self, s: Option<Seat>) {
+        if s.is_none() {
+            self.set_quantum(Quantum::default());   // no game to read: not traveling
+        }
         self.seat.send_if_modified(|old| if *old == s { false } else { *old = s; true });
+    }
+    fn set_quantum(&self, q: Quantum) {
+        self.quantum.send_if_modified(|old| if *old == q { false } else { *old = q; true });
     }
 }
 
@@ -244,8 +256,8 @@ async fn until_no_clients(clients: &mut watch::Receiver<usize>) {
     }
 }
 
-/// One stream: TelemetryStream only, never Actions. Each frame is boiled down to a [`Seat`] at once; the overlay
-/// hears about it only when it differs from the last one.
+/// One stream: TelemetryStream only, never Actions. Each frame is boiled down to a [`Seat`] and a [`Quantum`] at once;
+/// the overlay hears about either only when it differs from the last one.
 async fn session(hub: &Hub, pass: &Passphrase) -> Outcome {
     let Ok(link) = connect(&hub.game_addr, Some(pass)).await else { return Outcome::Unreachable };
     let mut client = service_client(&link);
@@ -256,10 +268,16 @@ async fn session(hub: &Hub, pass: &Passphrase) -> Outcome {
     hub.set_status(Status::Connected);
     loop {
         match tokio::time::timeout(QUIET_AFTER, stream.message()).await {
-            Ok(Ok(Some(frame))) => hub.set_seat(Some(Seat::from_frame(&frame))),
+            Ok(Ok(Some(frame))) => {
+                hub.set_seat(Some(Seat::from_frame(&frame)));
+                hub.set_quantum(Quantum::from_frame(&frame));
+            }
             Ok(Ok(None)) => return Outcome::Ended,
             Ok(Err(status)) => return classify(&status),
-            Err(_) => hub.set_seat(Some(Seat::quiet())),   // quiet game: main menu
+            Err(_) => {   // quiet game: main menu
+                hub.set_seat(Some(Seat::quiet()));
+                hub.set_quantum(Quantum::default());
+            }
         }
     }
 }

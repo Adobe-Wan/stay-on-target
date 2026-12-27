@@ -286,8 +286,15 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .boost-row b { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
 .boost-row small { color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 .boost-row .tiles { margin: 0; min-width: 96px; }
-#theme-win .boost-row { grid-template-columns: max-content 1fr; }
-#theme-win .boost-row .tiles { grid-column: 1 / -1; }
+/* Quantum Travel (quantumPaint): over the widgets, under every editor window. The stage's own fade is for Ship Detection. */
+#quantum { position: absolute; pointer-events: none; }
+body.quantum-moves #stage { transition: none; }
+/* In the narrow Theme window: the name beside its switch, what it does under them, no picture. */
+#theme-win .boost-row { grid-template-columns: 1fr max-content; gap: var(--vg-space-1) var(--vg-space-4); margin: 0; }
+#theme-win .boost-row > canvas { display: none; }
+#theme-win .boost-row > div:not(.tiles) { display: contents; }
+#theme-win .boost-row small, .boost-row .wide { grid-column: 1 / -1; grid-row: 2; }
+.boost-row .wide { grid-row: 3; margin-top: var(--vg-space-1); }
 .vrow { display: flex; align-items: center; gap: 8px; }
 .vrow.left { flex-direction: row-reverse; }
 .vrow > .readout { margin: 0; }
@@ -991,7 +998,7 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #theme-win .tw-head button:hover { color: var(--vg-text-1); background: var(--vg-surface-ink-2); }
 #theme-win .tw-move { cursor: grab; }
 #theme-win .tw-move i { width: 0.5rem; height: 1rem; background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 0.25rem 0.25rem; }
-#theme-win .tw-body { display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
+#theme-win .tw-body { max-height: calc(100vh - 3.5rem - 1px); overflow-y: auto; display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
 #theme-win .tiles, #theme-win .fam { margin: 0; }
 #theme-win .tw-sws { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-2); }
 .tw-sw { position: relative; display: flex; align-items: center; height: 2rem; min-height: 0; min-width: 0; padding: 0 0.25rem 0 1.25rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; line-height: 1rem; color: var(--p); border-radius: var(--vg-radius-xs); border: 1px solid var(--b); background: var(--g); }
@@ -2280,7 +2287,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "boostGlow"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "boostGlow", "quantumTravel"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2447,6 +2454,7 @@ const SETTINGS_CHECK = {
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
+  quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; off until the pilot turns it on
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -6376,6 +6384,7 @@ function rebuildAll() {
   hasInputs = profile.widgets.some(w => w.type !== "label");
   mouseWidgets();
   if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); }   // as mouseAsk
+  linkSendQuantum();
   queueCrisp(); wake(true); queueFab();
 }
 // ---------- moving a layout between screen shapes ----------
@@ -6465,6 +6474,7 @@ function applySettings() {
   const stage = $("#stage");
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
+  quantum.geo = null;   // measured again
   stage.style.transform = `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   $("#center-lines .v").style.left = Math.round(C.w / 2) + "px";
   $("#center-lines .h").style.top = Math.round(C.h / 2) + "px";
@@ -6632,6 +6642,7 @@ function drawStick(w, rt, pad) {
     const r = w.dot, ink = w.text || profile.settings.text, ticks = w.face === "ticks";
     const qx = R + x * reach("x", r), qy = R - y * reach("y", r);
     rt.act = { x0: R, y0: R, x1: qx, y1: qy, tip: r };
+    if (quantum.bare) { g.globalCompositeOperation = "source-over"; if (holo) tearStrip(c, rt); setText(rt.spans.x, x); setText(rt.spans.y, y); return; }   // its dot is on its way to the tunnel
     g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = ticks ? 2 : 0;
     if (ticks) { g.strokeStyle = hexA(ink, 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(R, R); g.lineTo(qx, qy); g.stroke(); }
     else { g.fillStyle = hexA(accent, holo ? 0.35 : 0.25); g.beginPath(); g.arc(qx, qy, r * 1.8, 0, Math.PI * 2); g.fill(); }
@@ -6644,6 +6655,7 @@ function drawStick(w, rt, pad) {
   }
   const depth = depthOf(w), px = R + x * reach("x", DOT_R), py = R - y * reach("y", DOT_R);
   rt.act = { x0: R, y0: R, x1: px, y1: py, tip: DOT_R };
+  if (quantum.bare) { g.globalCompositeOperation = "source-over"; if (holo) tearStrip(c, rt); setText(rt.spans.x, x); setText(rt.spans.y, y); return; }
   g.strokeStyle = hexA(accent, 0.5); g.setLineDash([3, 3]);
   g.beginPath(); g.moveTo(px, 0); g.lineTo(px, S); g.moveTo(0, py); g.lineTo(S, py); g.stroke(); g.setLineDash([]);
   if (depth > 0) {
@@ -6902,11 +6914,524 @@ function boostRow() {
     if (on) for (const a of [stick, bar]) { g.save(); boostPaint(g, a, accent, REDUCED_MOTION ? -1 : (now - t0) % BOOST_MS / BOOST_MS, 1); g.restore(); }
     return on && !REDUCED_MOTION;
   };
-  const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.isConnected && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
+  const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.offsetWidth && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
   const paint = () => { hint.textContent = "While your ship boosts, energy runs along whatever you are pushing." + (linkOn() ? "" : " Needs Ship Detection, in Settings."); draw(); run(); };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Boost Glow");
   c.setAttribute("aria-hidden", "true"); paint();
   return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Boost Glow"), hint), tiles);
+}
+// Quantum Travel (AdobeWan, 2026-12-27: "a kind of 'lightspeed' indicator that replaces the sticks while in Quantum ... look
+// like a HUD element for each manufacturer, with transparency"). While the drive calibrates, a glowing dot draws the maker's
+// portal around the widgets as far as the game says calibration has come. When the ship engages, the sticks' dots race to
+// the center and their spark sends the widgets past the viewer and opens the tunnel, with the time to arrival in its
+// lower edge. The destination grows out of the center on arrival and the dots land back in the sticks.
+// The drawing is quantumArt; the trip (what to draw when) is below it. Nothing runs outside a trip.
+const quantumArt = (() => {
+  const TAU = Math.PI * 2;
+  // One style per maker. line (the maker's border color) comes from Verseglass. ink: the second color. hot: the brightest part.
+  // fill: the glass. ring: the shape that rushes past, from the maker's border. rings: how many. n: star streaks. len: streak
+  // length. sp: speed. tw: how much rings turn with depth. w, sw: line weights. px: drawn in coarse pixels.
+  const M = {
+    aegis:        { ink: "#92C1DA", hot: "#E8F8FF", fill: ["#0A1B2E", .5],  ring: "rail",    rings: 5, n: 30, len: .30, sp: .42, tw: 0,   w: 1.4, sw: 1.0 },
+    anvil:        { ink: "#84E0C8", hot: "#DFFFF8", fill: ["#0C1A20", .6],  ring: "inset",   rings: 5, n: 26, len: .22, sp: .40, tw: 0,   w: 1.3, sw: 1.1 },
+    aopoa:        { ink: "#BCFF28", hot: "#EFFFD0", fill: ["#0B3A44", .4],  ring: "blade",   rings: 5, n: 26, len: .34, sp: .46, tw: 0,   w: 2.0, sw: 1.0 },
+    argo:         { ink: "#FE9988", hot: "#FFFCE0", fill: ["#1F1C16", .5],  ring: "tag",     rings: 4, n: 20, len: .20, sp: .34, tw: 0,   w: 2.0, sw: 1.6 },
+    banu:         { ink: "#FCFF4A", hot: "#FFFFE0", fill: ["#3A140A", .45], ring: "petal",   rings: 6, n: 28, len: .26, sp: .36, tw: 1.6, w: 1.8, sw: 1.1 },
+    consolidated: { ink: "#5EEBE8", hot: "#FFFFFF", fill: ["#3E4C52", .45], ring: "cap",     rings: 4, n: 24, len: .28, sp: .38, tw: 0,   w: 1.3, sw: 1.0 },
+    crusader:     { ink: "#20DCFE", hot: "#E6FBFF", fill: ["#0A2C44", .45], ring: "side",    rings: 5, n: 30, len: .36, sp: .40, tw: 0,   w: 2.0, sw: .9 },
+    drake:        { ink: "#FFD39A", hot: "#FFF0D8", fill: ["#C47412", .28], ring: "bracket", rings: 4, n: 20, len: .18, sp: .36, tw: 0,   w: 2.4, sw: 1.7 },
+    esperia:      { ink: "#F53137", hot: "#FFE9E0", fill: ["#14080A", .5],  ring: "claw",    rings: 5, n: 30, len: .32, sp: .48, tw: .7,  w: 2.2, sw: 1.0 },
+    gatac:        { ink: "#9E70F5", hot: "#EDE8FF", fill: ["#0C0E33", .5],  ring: "hex",     rings: 6, n: 24, len: .28, sp: .38, tw: .55, w: 1.4, sw: 1.0 },
+    greys:        { ink: "#2AA932", hot: "#E2FFD0", fill: ["#0F2A12", .7],  ring: "crt",     rings: 4, n: 18, len: .22, sp: .34, tw: 0,   w: 1.4, sw: 1.2, px: 1, line: "#7BE05A" },
+    kruger:       { ink: "#7FDBC3", hot: "#FFFDEB", fill: ["#0B1211", .5],  ring: "squircle",rings: 5, n: 26, len: .28, sp: .42, tw: 0,   w: 1.6, sw: .9 },
+    mirai:        { ink: "#369DF7", hot: "#E4F6FF", fill: ["#030321", .5],  ring: "chevron", rings: 6, n: 32, len: .40, sp: .52, tw: 0,   w: 1.4, sw: 1.0 },
+    misc:         { ink: "#55EDE3", hot: "#FFF8DC", fill: ["#141614", .5],  ring: "round",   rings: 4, n: 26, len: .24, sp: .36, tw: 0,   w: 2.4, sw: 1.1 },
+    origin:       { ink: "#A3D0FC", hot: "#FFFFFF", fill: ["#0C1A2A", .5],  ring: "orbit",   rings: 5, n: 22, len: .44, sp: .34, tw: 1.1, w: 1.0, sw: .7 },
+    rsi:          { ink: "#8799CC", hot: "#FFFFFF", fill: ["#1A1D2A", .55], ring: "slab",    rings: 5, n: 28, len: .30, sp: .40, tw: 0,   w: 1.4, sw: 1.0 }
+  };
+  // No ship and no maker theme: a plain circle in the pilot's own accent.
+  const plain = accent => ({ id: "plain", line: accent, ink: mixHex(accent, "#ffffff", 0.35), hot: mixHex(accent, "#ffffff", 0.85), fill: ["#0A1622", .5], ring: "inset", rings: 5, n: 26, len: .26, sp: .4, tw: 0, w: 1.3, sw: 1 });
+  const style = (id, accent) => M[id] ? { id, line: VGF.makers[id].color, ...M[id] } : plain(accent);
+  const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const sm = v => { v = cl(v); return v * v * (3 - 2 * v); };
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",");
+  const ra = (h, a) => `rgba(${rgb(h)},${cl(a).toFixed(3)})`;
+  const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+
+  // One ring of the tunnel, centered on 0,0. a: alpha, k: 0 far to 1 near.
+  const RING = {
+    circle(c, w, h, a0 = 0, a1 = TAU) { c.beginPath(); c.ellipse(0, 0, w, h, 0, a0, a1); c.stroke(); },
+    poly(c, pts, close = true) { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); c.stroke(); }
+  };
+  const P = RING.poly, O = RING.circle;
+  const DRAW = {
+    // the heavy bottom rail and the open top, bent round. Hooks turn up where the thick part ends.
+    rail(c, w, h, S) { const B = Math.PI / 2, T = -B; c.lineCap = "butt"; S.thin(.7); O(c, w, h, T + .5, B - .66); O(c, w, h, B + .66, T + TAU - .5); S.line(1, 2.4); O(c, w, h, B - .58, B + .58); S.line(.9, 1.1); for (const m of [-1, 1]) { const a = B + m * .58, x = Math.cos(a) * w, y = Math.sin(a) * h; P(c, [[x, y], [x * .86, y * .86]], false); } },
+    // one unbroken thin line, with the four ticks of its round radar
+    inset(c, w, h, S) { S.line(.95); O(c, w, h); S.line(.35, .6); O(c, w * .8, h * .8); S.ink(.95, 1.4); P(c, [[0, -h], [0, -h * .8]], false); P(c, [[0, h], [0, h * .8]], false); P(c, [[-w, 0], [-w * .8, 0]], false); P(c, [[w, 0], [w * .8, 0]], false); },
+    // two blades curved round the sides, their ends cut on the slant, with lime ticks between
+    blade(c, w, h, S) { c.fillStyle = S.lineCol(1); for (const m of [-1, 1]) { c.beginPath(); for (let j = 0; j <= 14; j++) { const t = -.92 + 1.84 * j / 14; c.lineTo(m * Math.cos(t) * w * 1.02, Math.sin(t) * h * 1.02); } for (let j = 14; j >= 0; j--) { const t = -.7 + 1.4 * j / 14; c.lineTo(m * Math.cos(t) * w * .89, Math.sin(t) * h * .89); } c.closePath(); c.fill(); } c.lineCap = "butt"; S.ink(.95, .8); for (const a of [-Math.PI / 2, Math.PI / 2]) O(c, w * .98, h * .98, a - .3, a + .3); },
+    tag(c, w, h, S) { const k = Math.min(w, h) * .16; S.line(1); P(c, [[-w + k, -h], [w - k, -h], [w, -h + k], [w, h - k], [w - k, h], [-w + k, h], [-w, h - k], [-w, -h + k]]); S.ink(.95, 1); P(c, [[-w * .6, h * 1.14], [w * .6, h * 1.14]], false); },
+    petal(c, w, h, S) { S.line(.95); for (let j = 0; j < 3; j++) { const a = j * TAU / 3; c.beginPath(); for (let q = 0; q <= 18; q++) { const t = a + q / 18 * 1.62, r = 1 + .16 * Math.sin(q / 18 * Math.PI); c.lineTo(Math.cos(t) * w * r, Math.sin(t) * h * r); } c.stroke(); } S.ink(.9, .8); for (let j = 0; j < 3; j++) { const a = j * TAU / 3 + 1.72; O(c, w * .94, h * .94, a, a + .26); } },
+    cap(c, w, h, S) { S.thin(.6); O(c, w, h); S.line(1, 2.4); O(c, w * 1.1, h * 1.1, -Math.PI / 2 - .42, -Math.PI / 2 + .42); S.ink(.8, 1); O(c, w, h, Math.PI / 2 - .16, Math.PI / 2 + .16); },
+    side(c, w, h, S) { S.thin(.35); O(c, w, h); S.line(1, 1.3); O(c, w, h, -.62, .62); O(c, w, h, Math.PI - .62, Math.PI + .62); S.ink(.7, .5); O(c, w * .88, h * .88, -.4, .4); O(c, w * .88, h * .88, Math.PI - .4, Math.PI + .4); },
+    bracket(c, w, h, S) { const t = Math.min(w, h) * .42; S.line(1); P(c, [[-w + t, -h], [-w, -h], [-w, h], [-w + t, h]], false); P(c, [[w - t, -h], [w, -h], [w, h], [w - t, h]], false); const d = Math.min(w, h) * .09; c.fillStyle = S.inkCol(.9); for (const x of [-1, 1]) for (const y of [-1, 1]) c.fillRect(x * (w - t * .5) - d, y * (h - t * .5) - d, 2 * d, 2 * d); },
+    claw(c, w, h, S, i) { c.fillStyle = i % 2 ? S.inkCol(1) : S.lineCol(1); for (const m of [-1, 1]) { c.beginPath(); c.moveTo(m * w * .34, -h); c.quadraticCurveTo(m * w * 1.34, -h * .5, m * w * .6, h * 1.04); c.quadraticCurveTo(m * w * 1.08, -h * .28, m * w * .34, -h); c.fill(); } },
+    // its radar is a circle held in a hexagon, so the rings take turns
+    hex(c, w, h, S, i) { if (i % 2) { S.line(.95, .9); O(c, w * .94, h * .94); S.ink(.6, .5); O(c, w * .84, h * .84); return; } const pt = j => [Math.cos(j * TAU / 6) * w, Math.sin(j * TAU / 6) * h * 1.02]; S.line(1); P(c, [0, 1, 2, 3, 4, 5].map(pt)); S.ink(1, 2.6); P(c, [pt(4), pt(5)].map(p => [p[0], p[1] * 1.16]), false); },
+    crt(c, w, h, S) { S.line(1); c.beginPath(); c.roundRect(-w, -h, 2 * w, 2 * h, Math.min(w, h) * .22); c.stroke(); S.ink(.8, .8); c.beginPath(); c.roundRect(-w * .86, -h * .86, 1.72 * w, 1.72 * h, Math.min(w, h) * .16); c.stroke(); },
+    squircle(c, w, h, S) { S.line(1); c.beginPath(); c.roundRect(-w, -h, 2 * w, 2 * h, Math.min(w, h) * .56); c.stroke(); S.ink(.75, .6); const u = Math.min(w, h) * .13; for (let j = -3; j <= 3; j++) { const x = j * w * .16; P(c, [[x, h - u * .6], [x, h - u * (j ? 1.5 : 2.4)]], false); P(c, [[x, -h + u * .6], [x, -h + u * (j ? 1.5 : 2.4)]], false); } },
+    // a circle drawn out to a point on each side, like the ends of its screens
+    chevron(c, w, h, S) { const half = (m, k, a) => { c.beginPath(); for (let j = -12; j <= 12; j++) { const t = j / 12 * a, u = Math.abs(t), r = k * (u < .5 ? 1 / Math.cos(.5 - u) : 1); c.lineTo(m * Math.cos(t) * w * r, Math.sin(t) * h * r); } c.stroke(); }; c.lineCap = "butt"; for (const m of [-1, 1]) { S.line(1); half(m, .96, 1.36); S.ink(.85, 1); half(m, 1.13, .48); } },
+    round(c, w, h, S) { S.line(1); O(c, w, h, -.95, .95); O(c, w, h, Math.PI - .95, Math.PI + .95); S.ink(.75, .45); O(c, w * .84, h * .84); },
+    orbit(c, w, h, S, i) { S.line(.6); O(c, w, h); S.hot(1, 1.8); const a = i * 2.4; O(c, w, h, a, a + .85); },
+    // RSI's bright top edge, bent into a circle: a broad top arc cut clean at the shoulders, over a finer ring
+    slab(c, w, h, S) { const T = -Math.PI / 2, a = .82, b = a + .1; c.lineCap = "butt"; S.ink(.9, 1); O(c, w, h, T + b, T + TAU - b); S.line(1, 2.4); O(c, w, h, T - a, T + a); S.ink(.6, .6); O(c, w * .87, h * .87, T - a, T + a); O(c, w * .87, h * .87, Math.PI / 2 - .42, Math.PI / 2 + .42); }
+  };
+
+  const stars = {};
+  const starsFor = m => stars[m.id] || (stars[m.id] = (() => { const r = rnd(77 + m.id.length * 991 + m.id.charCodeAt(1) * 7), n = m.n, out = []; for (let i = 0; i < n * 2; i++) out.push({ a: (i + r() * .9) / (n * 2) * TAU * 7.13, d: .16 + r() * .84, z: r(), v: .75 + r() * .6, c: r(), w: .6 + r() * .9 }); return out; })());
+
+  const pen = (c, m, a, lw) => ({ line: (k, q2 = 1) => { c.strokeStyle = ra(m.line, a * k); c.lineWidth = lw * q2; }, thin: k => { c.strokeStyle = ra(m.line, a * k); c.lineWidth = lw * .75; }, ink: (k, q2 = 1) => { c.strokeStyle = ra(m.ink, a * k); c.lineWidth = lw * q2; }, hot: (k, q2 = 1) => { c.strokeStyle = ra(m.hot, a * k); c.lineWidth = lw * q2; }, inkCol: k => ra(m.ink, a * k * .9), lineCol: k => ra(m.line, a * k * .9) });
+
+  // Destinations, centered on 0,0 with radius r. a: alpha.
+  const DEST = {
+    world(c, r, a, m, line, dark) {
+      c.save(); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = ra(dark, .52 * a); c.fill(); c.clip();
+      const pg = c.createRadialGradient(-r * .55, -r * .6, r * .1, -r * .2, -r * .25, r * 1.35);
+      pg.addColorStop(0, ra(line, .8 * a)); pg.addColorStop(.3, ra(line, .42 * a)); pg.addColorStop(.7, ra(line, .06 * a)); pg.addColorStop(1, ra(line, 0));
+      c.fillStyle = pg; c.fillRect(-r, -r, 2 * r, 2 * r);
+      c.strokeStyle = ra(line, .5 * a); c.lineWidth = Math.max(.5, r * .03); for (const y of [-.62, -.3, .02, .34]) { c.beginPath(); c.ellipse(0, y * r, r * 1.05, r * .16, -.28, 0, Math.PI); c.stroke(); }
+      c.restore();
+      c.strokeStyle = ra(m.hot, .9 * a); c.lineWidth = Math.max(.7, r * .055); c.beginPath(); c.arc(0, 0, r, Math.PI * .86, Math.PI * 1.72); c.stroke();
+      c.strokeStyle = ra(line, .55 * a); c.lineWidth = Math.max(.5, r * .03); c.beginPath(); c.arc(0, 0, r, -Math.PI * .28, Math.PI * .86); c.stroke();
+    },
+    // after Port Tressler: two broken ring halves around a hub, with a long twin-blade dock standing out along the axis
+    station(c, r, a, m, line, dark) {
+      const S = r * .86, lw = Math.max(.5, r * .026), fine = r > 16, ox = -r * .4, oy = r * .14;
+      // u runs along the ring's long side, v along the dock, both on screen; the ring is seen at an angle, so v is short for it
+      const P = (u, v) => [ox + (u * .6 + v * .8) * S, oy + (u * .8 - v * .6) * S];
+      const ring = (d, t, z) => P(Math.cos(t) * d, Math.sin(t) * d * .56 + z);
+      const arc = (d, t0, t1, z) => { const o = []; for (let i = 0; i <= 22; i++) o.push(ring(d, t0 + (t1 - t0) * i / 22, z)); return o; };
+      const path = (pt, open) => { c.beginPath(); pt.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (!open) c.closePath(); };
+      const slab = (pt, fill, k) => { path(pt); c.fillStyle = ra(dark, .92 * a); c.fill(); c.fillStyle = typeof fill === "number" ? ra(line, fill * a) : fill; c.fill(); if (k) { c.strokeStyle = ra(line, k * a); c.lineWidth = lw * .7; c.stroke(); } };
+      const edge = (pt, col, k, w) => { path(pt, true); c.strokeStyle = ra(col, k * a); c.lineWidth = lw * w; c.stroke(); };
+      c.save(); c.lineJoin = "round"; c.lineCap = "butt";
+      const half = (t0, t1, k0, k1) => {
+        const T = -.15, A = P(-1, 0), B = P(1, 0), g = c.createLinearGradient(A[0], A[1], B[0], B[1]);
+        g.addColorStop(0, ra(line, k0 * a)); g.addColorStop(1, ra(line, k1 * a));
+        slab([...arc(.6, t0, t1, 0), ...arc(.6, t1, t0, T)], .1, .35);
+        slab([...arc(1, t0, t1, 0), ...arc(1, t1, t0, T)], .16, .45);
+        slab([ring(.6, t0, 0), ring(1, t0, 0), ring(1, t0, T), ring(.6, t0, T)], .2, .4); slab([ring(.6, t1, 0), ring(1, t1, 0), ring(1, t1, T), ring(.6, t1, T)], .2, .4);
+        slab([...arc(1, t0, t1, 0), ...arc(.6, t1, t0, 0)], g, .5);
+        edge(arc(.72, t0, t1, 0), line, .6, .7);
+        if (fine) for (let i = 1; i < 7; i++) { const t = t0 + (t1 - t0) * i / 7; edge([ring(.74, t, 0), ring(1, t, 0)], line, .32, .55); }
+        edge(arc(1, t0, t1, 0), m.hot, .92, 1.1);
+        if (t0 > 3) for (let i = 1; i < 6; i++) { c.fillStyle = ra(m.ink, .95 * a); const p = ring(1, t0 + (t1 - t0) * i / 6, T * .55); c.beginPath(); c.arc(p[0], p[1], Math.max(.35, r * .018), 0, TAU); c.fill(); }
+      };
+      edge([P(.1, -.5), P(.1, -.98)], line, .6, .9);
+      half(Math.PI * .29, Math.PI * 1.24, .82, .34);          // far half, in the light
+      c.strokeStyle = ra(line, .7 * a); c.lineWidth = lw * 1.6; path(arc(.36, 0, TAU, -.05)); c.stroke();
+      for (const [t0, k] of [[.4, .6], [1.45, .35]]) slab([...arc(.36, Math.PI * t0, Math.PI * (t0 + .7), .03), ...arc(.22, Math.PI * (t0 + .7), Math.PI * t0, .03)], k, .7);
+      edge([ring(.62, Math.PI * .93, 0), P(0, 0), ring(.62, Math.PI * 1.93, 0)], line, .75, 1.3);
+      half(Math.PI * 1.38, Math.PI * 2.17, .3, .6);           // near half
+      slab([P(-.09, -.1), P(-.09, .36), P(.09, .36), P(.09, -.1)], .5, .7);
+      const blade = (s, k) => {
+        const q = (u, v) => P(u * s, v), G0 = P(0, .3), G1 = P(0, 2.08), g = c.createLinearGradient(G0[0], G0[1], G1[0], G1[1]);
+        g.addColorStop(0, ra(line, k * a)); g.addColorStop(1, ra(line, k * .55 * a));
+        slab([q(.05, .3), q(.18, .3), q(.25, .38), q(.25, 1.97), q(.18, 2.08), q(.05, 2.08)], g, .6);
+        edge([q(.18, .3), q(.25, .38), q(.25, 1.97), q(.18, 2.08)], m.hot, .9, 1);
+        if (fine) { edge([q(.15, .46), q(.15, 1.9)], line, .4, .55); edge([q(.05, .42), q(.25, .42)], line, .45, .55); edge([q(.05, 1.9), q(.25, 1.9)], line, .45, .55); }
+      };
+      blade(-1, .72); blade(1, .3);
+      edge([P(0, 1.95), P(0, 2.32)], m.hot, .8, .7);
+      c.restore();
+    },
+    // a horizon with a few buildings and a beacon
+    surface(c, r, a, m, line, dark) {
+      const R = r * 2.2, top = r * .34, cy = top + R, w = r * 1.12, fadeX = (col, k) => { const g = c.createLinearGradient(-w, 0, w, 0); g.addColorStop(0, ra(col, 0)); g.addColorStop(.3, ra(col, k * a)); g.addColorStop(.7, ra(col, k * a)); g.addColorStop(1, ra(col, 0)); return g; };
+      const lw = Math.max(.6, r * .045), h0 = x => cy - Math.sqrt(R * R - x * x);
+      const gl = c.createRadialGradient(0, top, 0, 0, top, r * .95); gl.addColorStop(0, ra(line, .42 * a)); gl.addColorStop(.5, ra(line, .12 * a)); gl.addColorStop(1, ra(line, 0)); c.fillStyle = gl; c.fillRect(-r, -r, 2 * r, 2 * r);
+      c.save(); c.beginPath(); c.arc(0, cy, R, 0, TAU); c.clip(); const gd = c.createRadialGradient(0, top, r * .1, 0, top, r * .95); gd.addColorStop(0, ra(dark, .95 * a)); gd.addColorStop(.6, ra(dark, .7 * a)); gd.addColorStop(1, ra(dark, 0)); c.fillStyle = gd; c.fillRect(-w, 0, 2 * w, r * 1.3);
+      c.lineWidth = lw * .6; for (const [d, k] of [[.2, .4], [.46, .22]]) { c.strokeStyle = fadeX(line, k); c.beginPath(); c.arc(0, cy + d * r, R, 0, TAU); c.stroke(); } c.restore();
+      for (const [x, bw, bh] of [[-.46, .2, .13], [-.2, .15, .3], [.1, .26, .18], [.42, .13, .24]]) { const y = h0((x + bw / 2) * r) + lw; c.fillStyle = ra(dark, a); c.fillRect(x * r, y - bh * r, bw * r, bh * r); c.fillStyle = ra(line, .4 * a); c.fillRect(x * r, y - bh * r, bw * r, bh * r); c.fillStyle = ra(m.hot, .85 * a); c.fillRect(x * r, y - bh * r, bw * r, Math.max(.5, r * .03)); }
+      c.strokeStyle = fadeX(m.hot, .95); c.lineWidth = lw; c.beginPath(); c.arc(0, cy, R, -Math.PI / 2 - .53, -Math.PI / 2 + .53); c.stroke();
+      const b = c.createLinearGradient(0, top, 0, -r * .62); b.addColorStop(0, ra(m.hot, .1 * a)); b.addColorStop(1, ra(m.hot, .8 * a)); c.strokeStyle = b; c.lineWidth = lw * .7; c.beginPath(); c.moveTo(0, top); c.lineTo(0, -r * .56); c.stroke();
+      const d = r * .15; c.fillStyle = ra(m.hot, .95 * a); c.beginPath(); c.moveTo(0, -r * .7 - d); c.lineTo(d, -r * .7); c.lineTo(0, -r * .7 + d); c.lineTo(-d, -r * .7); c.closePath(); c.fill();
+    },
+    rocks(c, r, a, m, line, dark) {
+      const rock = (x, y, s, seed) => {
+        const q = rnd(seed), n = 9, pt = []; for (let i = 0; i < n; i++) { const t = (i + q() * .5) / n * TAU, d = s * (.78 + q() * .34); pt.push([x + Math.cos(t) * d * 1.12, y + Math.sin(t) * d * .9]); }
+        c.beginPath(); pt.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath();
+        const g = c.createLinearGradient(x - s * .8, y - s * .9, x + s * .6, y + s * .8); g.addColorStop(0, ra(line, .78 * a)); g.addColorStop(.5, ra(line, .2 * a)); g.addColorStop(1, ra(line, .04 * a));
+        c.fillStyle = ra(dark, .9 * a); c.fill(); c.fillStyle = g; c.fill(); c.lineWidth = Math.max(.5, r * .032); c.strokeStyle = ra(line, .75 * a); c.stroke();
+        c.strokeStyle = ra(m.hot, .85 * a); c.beginPath(); [4, 5, 6, 7].forEach((i, j) => j ? c.lineTo(...pt[i]) : c.moveTo(...pt[i])); c.stroke();
+        c.strokeStyle = ra(line, .4 * a); c.beginPath(); c.moveTo(...pt[6]); c.lineTo(x + s * .1, y - s * .08); c.lineTo(...pt[1]); c.moveTo(x + s * .1, y - s * .08); c.lineTo(...pt[3]); c.stroke();
+      };
+      c.lineJoin = "round"; rock(r * .62, -r * .56, r * .2, 91); rock(-r * .74, -r * .4, r * .15, 17); rock(r * .8, r * .3, r * .14, 53); rock(-r * .6, r * .56, r * .24, 29); rock(r * .26, r * .74, r * .11, 71); rock(0, 0, r * .52, 7);
+    },
+    // no name from the game: a plain waypoint
+    marker(c, r, a, m, line, dark) {
+      const D = r * .74, k = .3, lw = Math.max(.7, r * .06), dia = d => { c.beginPath(); c.moveTo(0, -d); c.lineTo(d, 0); c.lineTo(0, d); c.lineTo(-d, 0); c.closePath(); };
+      dia(D); c.fillStyle = ra(dark, .6 * a); c.fill(); c.fillStyle = ra(line, .14 * a); c.fill();
+      c.lineJoin = "miter"; c.lineCap = "butt"; c.strokeStyle = ra(m.hot, .95 * a); c.lineWidth = lw;
+      for (let i = 0; i < 4; i++) { c.save(); c.rotate(i * Math.PI / 2); c.beginPath(); c.moveTo(-D * k, -D * (1 - k)); c.lineTo(0, -D); c.lineTo(D * k, -D * (1 - k)); c.stroke(); c.strokeStyle = ra(line, .7 * a); c.lineWidth = lw * .7; c.beginPath(); c.moveTo(0, -D * 1.16); c.lineTo(0, -D * 1.36); c.stroke(); c.restore(); }
+      dia(D * .24); c.fillStyle = ra(m.hot, .95 * a); c.fill();
+    }
+  };
+
+  // The tunnel, in a square of side s at 0,0. q: { jump 0-1, stop 0-1, near, flash, surge, pos, dest }.
+  function tunnel(c, m, s, q) {
+    const line = m.line, K = .2, R = Math.SQRT1_2 * s, st = sm(q.jump) * (1 - sm(q.stop)), blunt = m.ring === "bracket" || m.ring === "tag" || m.px;
+    c.save(); c.translate(s / 2, s / 2); c.globalCompositeOperation = "lighter";
+    // light at the far end
+    const g = s * .5 * (.75 + .5 * q.flash), ga = (.16 + .5 * st + .9 * q.flash) * q.near, gr = c.createRadialGradient(0, 0, 0, 0, 0, g);
+    gr.addColorStop(0, ra(m.hot, ga)); gr.addColorStop(.18, ra(line, ga * .62)); gr.addColorStop(.5, ra(line, ga * .18)); gr.addColorStop(1, ra(line, 0));
+    c.fillStyle = gr; c.fillRect(-g, -g, 2 * g, 2 * g);
+    // star streaks, in units of an 80 px square
+    const e = s / 80, SS = starsFor(m), count = Math.round(m.n * 1.5);
+    c.lineCap = blunt ? "butt" : "round";
+    for (let i = 0; i < count; i++) {
+      const o = SS[i], z = (((o.z - q.pos * m.sp * o.v) % 1) + 1) % 1, L = .004 + m.len * st * (1 + .9 * q.surge) * (.5 + .7 * o.c);
+      const p1 = K / (z + K), p2 = K / (z + L + K), lat = R * 1.25 * o.d, x = Math.cos(o.a), y = Math.sin(o.a), r1 = Math.max(lat * p1, 2.4 * e), r2 = Math.max(lat * p2, 2.2 * e);
+      const al = cl((1 - z) * 3) * cl(.2 + p1 * 1.5) * (.35 + .65 * st) * (1 - q.stop * .55), col = o.c > .78 ? m.hot : o.c > .42 ? m.ink : line, lw = m.sw * o.w * (.55 + 1.1 * p1) * e;
+      if (r1 - r2 < e) { c.fillStyle = ra(col, al); c.beginPath(); c.arc(x * r1, y * r1, lw * .6, 0, TAU); c.fill(); continue; }
+      const lg = c.createLinearGradient(x * r2, y * r2, x * r1, y * r1); lg.addColorStop(0, ra(col, 0)); lg.addColorStop(1, ra(col, al));
+      c.strokeStyle = lg; c.lineWidth = lw; c.beginPath(); c.moveTo(x * r2, y * r2); c.lineTo(x * r1, y * r1); c.stroke();
+    }
+    // the maker's rings
+    c.lineJoin = blunt || m.ring === "crt" ? "miter" : "round";
+    const on = sm(q.jump * 1.3) * (1 - sm(q.stop * 1.25));
+    for (let i = 0; i < m.rings; i++) {
+      const f = i / m.rings - q.pos * m.sp * .62, z = ((f % 1) + 1) % 1, n = i + (Math.floor(f) * m.rings % 60), p = K / (z - .022 + K), a = cl((1 - z) * 2.6) * cl(z * 14) * (.3 + .7 * cl(p * 1.5)) * on;
+      if (a < .02 || p < .17) continue;
+      c.save(); if (m.tw) c.rotate(m.tw * z * 3 + (m.tw > 1 ? q.pos * .35 : 0));
+      DRAW[m.ring](c, s * .51 * p, s * .51 * p, pen(c, m, a, m.w * (.45 + .75 * cl(p)) * e), ((n % 60) + 60) % 60); c.restore();
+    }
+    c.restore();
+    // where you are going: a speck in Quantum, then the destination itself
+    const pr = 1.7 + (26.4 - 1.7) * Math.pow(sm(q.stop), 1.6), dark = m.px ? "#0F2A12" : m.id === "drake" ? "#1E1A0D" : m.fill[0], big = cl((pr - 2.5) / 5);
+    c.save(); c.translate(s / 2, s / 2); c.scale(e, e);
+    if (big < 1) { const r = Math.min(pr, 3.4), k = q.near * (1 - big); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = ra(dark, .92 * k); c.fill(); c.strokeStyle = ra(m.hot, .9 * k); c.lineWidth = .7; c.beginPath(); c.arc(0, 0, r, Math.PI * .86, Math.PI * 1.72); c.stroke(); }
+    if (big > 0) (DEST[q.dest] || DEST.marker)(c, pr, q.near * big, m, m.line, dark);
+    c.restore();
+  }
+
+  // A short breath back, then everything passes you, faster and faster. MEET: when the dots meet, which lets go of it all.
+  const MEET = .44, rush = w => w < MEET ? 1 - .07 * sm(w / MEET) : .93 + 1.15 * cl((w - MEET) / .42) ** 1.8;
+  // A stick's dot on the move, with a tail back to tx, ty.
+  function dot(c, m, x, y, tx, ty, r, on) {
+    const lg = c.createLinearGradient(tx, ty, x, y); lg.addColorStop(0, ra(m.line, 0)); lg.addColorStop(1, ra(m.hot, .8 * on));
+    c.strokeStyle = lg; c.lineWidth = r * 1.1; c.lineCap = "round"; c.beginPath(); c.moveTo(tx, ty); c.lineTo(x, y); c.stroke();
+    const gr = c.createRadialGradient(x, y, 0, x, y, r * 3.4); gr.addColorStop(0, ra(m.hot, on)); gr.addColorStop(.28, ra(m.hot, .85 * on)); gr.addColorStop(.36, ra(m.line, .4 * on)); gr.addColorStop(1, ra(m.line, 0));
+    c.fillStyle = gr; c.fillRect(x - r * 4, y - r * 4, r * 8, r * 8);
+  }
+
+  const RIM = .36;   // the outline's half size, in squares: right where the tunnel fades out
+  // Each outline: closed, clockwise from the top center, in a box from -1 to 1. Corners are [x, y, weight of the edge that follows, ink?].
+  const arcs = (f, n = 72) => Array.from({ length: n }, (_, i) => { const t = i / n * TAU - Math.PI / 2, [k, wt, ink] = f(t, i / n); return [Math.cos(t) * k, Math.sin(t) * k, wt, ink]; });
+  const side = t => Math.min(Math.abs(Math.atan2(Math.sin(t), Math.cos(t))), Math.PI - Math.abs(Math.atan2(Math.sin(t), Math.cos(t))));   // angle from the nearer side
+  const top = t => Math.abs(Math.atan2(Math.sin(t + Math.PI / 2), Math.cos(t + Math.PI / 2)));
+  const round = (rad, wt) => { const p = [[0, -1, wt]], q = [[1 - rad, -1 + rad, -90], [1 - rad, 1 - rad, 0], [-1 + rad, 1 - rad, 90], [-1 + rad, -1 + rad, 180]]; for (const [x, y, a] of q) for (let i = 0; i <= 8; i++) { const t = (a + i * 11.25) * Math.PI / 180; p.push([x + Math.cos(t) * rad, y + Math.sin(t) * rad, wt]); } return p; };
+  const LO = .4;
+  const OUT = {
+    rail: arcs(t => { const d = top(t), b = Math.PI - d; return [1, b < .58 ? 2.4 : b < .68 ? .3 : d < .5 ? LO : 1]; }, 144),
+    inset: arcs(t => { const d = Math.abs(Math.sin(2 * t)) < .14; return [1, d ? 2 : 1.1, d]; }, 144),
+    blade: arcs(t => { const d = side(t); return d < .9 ? [1, 1 + .5 * Math.round(3 * Math.cos(d * 1.45))] : d < 1.24 ? [1, LO] : [1, 1.3, 1]; }, 144),
+    tag: [[0, -1, 1.5], [.84, -1, 1.5], [1, -.84, 1.5], [1, .84, 1.5], [.84, 1, 1.5], [.6, 1, 1.5, 1], [-.6, 1, 1.5], [-.84, 1, 1.5], [-1, .84, 1.5], [-1, -.84, 1.5], [-.84, -1, 1.5]],
+    petal: arcs(t => [.9 + .16 * Math.abs(Math.sin(1.5 * (t + Math.PI / 2))), 1.4, Math.abs(Math.sin(1.5 * (t + Math.PI / 2))) < .3]),
+    cap: arcs(t => [1, top(t) < .42 ? 2.6 : .8]),
+    side: arcs(t => [1, side(t) < .62 ? 1.8 : LO + .15]),
+    bracket: [[0, -1, LO], [.52, -1, 2], [1, -1, 2], [1, -.52, LO + .3], [1, .52, 2], [1, 1, 2], [.52, 1, LO], [-.52, 1, 2], [-1, 1, 2], [-1, .52, LO + .3], [-1, -.52, 2], [-1, -1, 2], [-.52, -1, LO]],
+    claw: (() => { const p = [], q = (m, a, b) => { for (let i = 0; i < 24; i++) { const t = a + (b - a) * i / 24, u = 1 - t; p.push([m * (2 * u * t * 1.7 + (u * u + t * t) * .04), u * u * -1.12 + 2 * u * t * -.1 + t * t * 1.12, .4 + .55 * Math.round(4 * Math.sin(Math.PI * t) ** 1.4)]); } }; q(1, 0, 1); q(-1, 1, 0); return p; })(),
+    hex: [[0, -.92, 2.4], [.53, -.92, 1.1], [1.06, 0, 1.1], [.53, .92, 1.1], [-.53, .92, 1.1], [-1.06, 0, 1.1], [-.53, -.92, 2.4]],
+    crt: round(.22, 1.4),
+    squircle: round(.56, 1.4),
+    chevron: arcs(t => { const d = side(t); return [d < .5 ? 1 / Math.cos(.5 - d) : 1, d < .5 ? 1.9 : d < 1.36 ? 1.2 : LO]; }, 144),
+    round: arcs(t => [1, side(t) < .95 ? 1.9 : .7, side(t) >= .95]),
+    orbit: arcs((t, k) => [1, k > .08 && k < .3 ? 1.9 : .8]),
+    slab: arcs(t => { const d = top(t); return [1, d < .82 ? 2.4 : d < .94 ? .3 : 1.1, d >= .82]; }, 144)
+  };
+  const paths = {};
+  const pathOf = ring => paths[ring] || (paths[ring] = (() => {
+    const c = OUT[ring], seg = c.map((p, i) => { const n = c[(i + 1) % c.length]; return Math.hypot(n[0] - p[0], n[1] - p[1]); }), len = seg.reduce((a, b) => a + b, 0), out = []; let d = 0;
+    c.forEach((p, i) => { const n = c[(i + 1) % c.length], k = Math.max(1, Math.round(seg[i] / len * 120)); for (let j = 0; j < k; j++) { const t = j / k; out.push({ x: p[0] + (n[0] - p[0]) * t, y: p[1] + (n[1] - p[1]) * t, w: p[2], ink: p[3], d: (d + seg[i] * t) / len, tx: (n[0] - p[0]) / seg[i], ty: (n[1] - p[1]) / seg[i] }); } d += seg[i]; });
+    out.push({ ...out[0], d: 1 }); return out;
+  })());
+  const spot = (P, d) => { d = cl(d); let a = 0, b = P.length - 1; while (b - a > 1) { const m = (a + b) >> 1; P[m].d <= d ? a = m : b = m; } const A = P[a], B = P[b], t = cl((d - A.d) / (B.d - A.d || 1)); return { x: A.x + (B.x - A.x) * t, y: A.y + (B.y - A.y) * t, tx: A.tx, ty: A.ty, i: a }; };
+  const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  // Lining up: a glowing dot draws the portal, around the maker's own shape, as far as calibration has come. What it drew cools
+  // from white to the maker's color. At 100% the outline closes and flares once; engaging lets it go past you.
+  // q: { cal, flare, head, time, calAt(seconds ago), sparks }.
+  function portal(c, m, size, q, grow, fade) {
+    if (fade < .01) return;
+    const line = m.line, P = pathOf(m.ring), R = size * RIM * grow, cal = q.cal, w0 = m.w * .62 * (size / 112), square = m.ring === "bracket" || m.ring === "tag" || m.px;
+    c.save(); c.globalCompositeOperation = "lighter"; c.lineCap = "butt"; c.lineJoin = square || m.ring === "rail" ? "miter" : "round";
+    const H = spot(P, cal), end = cal >= 1 ? P.length - 1 : H.i;
+    // Runs of the same look are one stroke.
+    const look = i => Math.round(Math.max(q.flare, Math.exp(-(cal >= 1 ? 1 : cal - P[i].d) / .09)) * 6) / 6;
+    if (cal > .002) for (let i = 0; i <= end;) {
+      const h = look(i), a = P[i]; let j = i; c.beginPath(); c.moveTo(a.x * R, a.y * R);
+      while (j < end && P[j].w === a.w && P[j].ink === a.ink && look(j) === h) { j++; c.lineTo(P[j].x * R, P[j].y * R); }
+      if (j === end && cal < 1) c.lineTo(H.x * R, H.y * R);
+      const col = a.ink ? m.ink : line, al = fade * (.62 + .38 * h);
+      for (const [g, k] of [[1.2, .13], [2.6, .08], [4.4, .05], [6.6, .03]]) { c.strokeStyle = ra(col, al * k * (.8 + 1.3 * h)); c.lineWidth = w0 * (.8 + a.w * .5 + g * (1 + .35 * h)); c.stroke(); }
+      c.strokeStyle = ra(col, al); c.lineWidth = w0 * a.w; c.stroke();
+      if (h > .15) { c.strokeStyle = ra(m.hot, fade * h); c.lineWidth = w0 * Math.max(.7, a.w * .8); c.stroke(); }
+      if (j === i) break;
+      i = j; if (i >= end) break;
+    }
+    // a loose strand that frays off the line behind the dot and burns out
+    if (q.sparks && cal > .01 && cal < 1) for (const [amp, sd] of [[.03, 0], [-.018, 40]]) {
+      const n = 26, L = Math.min(cal, .26); let px, py; c.lineWidth = w0 * .5;
+      for (let i = 0; i <= n; i++) { const f = i / n, p = spot(P, cal - L * f), nz = Math.sin(i * 1.9 + q.time * 9 + sd) * .5 + Math.sin(i * .8 - q.time * 6 + sd * 2) * .5, o = size * amp * f * (1.1 + .8 * nz), x = p.x * R + p.ty * o, y = p.y * R - p.tx * o; if (i) { c.strokeStyle = ra(f < .35 ? m.hot : sd ? m.ink : line, fade * .55 * (1 - f) ** 1.3); c.beginPath(); c.moveTo(px, py); c.lineTo(x, y); c.stroke(); } px = x; py = y; }
+    }
+    // Sparks. Each is worked out from the moment it was born, so none has to be stored. Fine spray fans off the dot and dies
+    // fast; a few embers drift and cool. Once the outline is closed, the whole rim sheds a little.
+    if (q.sparks) {
+      const step = .012, k1 = Math.floor(q.time / step);
+      for (let k = k1; k > Math.max(1, k1 - 1.5 / step); k--) {
+        const age = q.time - k * step, ember = hash(k + 9) > .86, life = ember ? .8 + .7 * hash(k + .3) : .16 + .34 * hash(k + .3); if (age > life) continue;
+        const cb = q.calAt(age), shut = cb >= 1, v = shut ? .3 : (q.calAt(age - .02) - q.calAt(age + .02)) / .04, go = cl(Math.abs(v) * 2.6); if (hash(k + 7) > (shut ? .3 : .2 + go * .8)) continue;
+        const p = spot(P, shut ? hash(k + 11) : cb), dir = shut || v < 0 ? 1 : -1, t = age / life, e = 1 - (1 - t) ** 2, sp = size * (ember ? .05 + .05 * hash(k + 1) : .06 + .17 * hash(k + 1) ** 1.5) * (.35 + .65 * go) * (shut ? .6 : 1);
+        const out = ember ? 2.4 * hash(k + 2) - 1.1 : .15 + 1.1 * hash(k + 2), along = ember ? .4 : .9, vx = (p.tx * dir * along + p.ty * out) * sp, vy = (p.ty * dir * along - p.tx * out) * sp;
+        const x = p.x * R + vx * e, y = p.y * R + vy * e + size * .02 * t * t, a = fade * (1 - t) ** (ember ? .8 : 1.1), sz = w0 * (ember ? .9 + .7 * hash(k + 4) : .4 + .5 * hash(k + 4)) * (ember ? 1 - .5 * t : 1);
+        c.fillStyle = ra(t < (ember ? .12 : .5) ? m.hot : hash(k + 5) > .55 ? m.ink : line, a);
+        if (square) { c.fillRect(x - sz * .7, y - sz * .7, sz * 1.4, sz * 1.4); continue; }
+        if (ember) { c.beginPath(); c.arc(x, y, sz * .8, 0, TAU); c.fill(); continue; }
+        c.strokeStyle = c.fillStyle; c.lineWidth = sz; const l = Math.hypot(vx, vy) || 1, tl = size * .03 * (1 - t); c.beginPath(); c.moveTo(x, y); c.lineTo(x - vx / l * tl, y - vy / l * tl); c.stroke();
+      }
+    }
+    // the dot itself, drawn out along its path like a comet. Small before calibration starts, gone once the outline is closed.
+    const on = q.head * fade; if (on > .01) {
+      const g = w0 * (6.6 + .7 * Math.sin(q.time * 31)), mv = cl(cal * 10) * .9, B = spot(P, cal - .035); c.translate(H.x * R, H.y * R);
+      c.rotate((q.calAt(0) < q.calAt(.03) ? Math.PI : 0) + (cal > .035 ? Math.atan2(H.y - B.y, H.x - B.x) : Math.atan2(H.ty, H.tx))); if (m.px) { c.fillStyle = ra(m.hot, on); c.fillRect(-w0 * 1.6, -w0 * 1.6, w0 * 3.2, w0 * 3.2); }
+      c.translate(-g * .3 * mv, 0); c.scale(1 + mv, 1); const gr = c.createRadialGradient(0, 0, 0, 0, 0, g); gr.addColorStop(0, ra(m.hot, on)); gr.addColorStop(.22, ra(m.hot, .9 * on)); gr.addColorStop(.4, ra(line, .5 * on)); gr.addColorStop(1, ra(line, 0)); c.fillStyle = gr; c.fillRect(-g, -g, 2 * g, 2 * g);
+    }
+    c.restore();
+  }
+  // Everything around the tunnel, centered on 0,0: the portal's outline, the spark where the dots meet and the ring that rolls
+  // out of it. q.w: seconds since the ship engaged, or -1 while it lines up.
+  function drop(c, m, size, q) {
+    c.save(); c.globalCompositeOperation = "lighter";
+    const w = q.w;
+    if (w > MEET - .03) {
+      const k = 1 - sm((w - MEET - .06) / .3), g = size * (.03 + .13 * .7 * Math.exp(-(((w - MEET - .02) / .07) ** 2)));
+      if (k > .003) { const gr = c.createRadialGradient(0, 0, 0, 0, 0, g); gr.addColorStop(0, ra(m.hot, .95 * k)); gr.addColorStop(.22, ra(m.hot, .5 * k)); gr.addColorStop(.5, ra(m.line, .22 * k)); gr.addColorStop(1, ra(m.line, 0)); c.fillStyle = gr; c.fillRect(-g, -g, 2 * g, 2 * g); }
+    }
+    portal(c, m, size, q, w > 0 ? rush(w) : 1, q.outline * (w > 0 ? 1 - sm((w - MEET - .12) / .26) : 1));
+    const r = cl((w - .46) / .6), a = w < .46 ? 0 : .5 * (1 - r) ** 2, rad = size * .46 * (1 - (1 - r) ** 2);
+    if (a > .01 && rad > .5) { c.lineCap = "round"; DRAW[m.ring](c, rad, rad, pen(c, m, a, m.w * .7 * size / 112), 0); }
+    c.restore();
+  }
+
+  // Time to arrival, in the lower edge where the tunnel has already faded: m:ss, or h:mm:ss past an hour. Every digit has the
+  // same width, so the text never jitters.
+  const clock = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), n = Math.floor(s / 60) % 60, p = v => String(v).padStart(2, "0"); return h ? h + ":" + p(n) + ":" + p(s % 60) : n + ":" + p(s % 60); };
+  function countdown(c, m, x, y, fs, eta, alpha) {
+    const t = clock(eta), D = fs * .58, C = fs * .3, w = [...t].reduce((n, ch) => n + (ch === ":" ? C : D), 0);
+    c.save(); c.translate(x, y); c.globalAlpha = alpha;
+    c.save(); c.scale((w * .5 + fs * .9) / fs, .95); const g = c.createRadialGradient(0, 0, 0, 0, 0, fs); g.addColorStop(0, ra(m.fill[0], .82)); g.addColorStop(.5, ra(m.fill[0], .62)); g.addColorStop(1, ra(m.fill[0], 0)); c.fillStyle = g; c.fillRect(-fs, -fs, 2 * fs, 2 * fs); c.restore();
+    c.font = `600 ${fs}px Barlow, "Segoe UI", sans-serif`; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = m.hot; c.shadowColor = ra(m.line, .8); c.shadowBlur = fs * .35 * c.getTransform().a;
+    let u = -w / 2; for (const ch of t) { const v = ch === ":" ? C : D; c.fillText(ch, u + v / 2, fs * .35); u += v; }
+    c.restore();
+  }
+  // The indicator, centered on 0,0: a square with no border. The tunnel and its glass are drawn apart, then all four edges fade
+  // to nothing. It opens from a point (q.open), always drawn at its full size so it stays sharp.
+  const FADE = [[0, 0], [.06, .03], [.14, .2], [.24, .62], [.36, 1], [.64, 1], [.76, .62], [.86, .2], [.94, .03], [1, 0]];
+  function indicator(c, m, size, q, fs = 0) {
+    if (q.a <= .003) return;
+    const n = Math.max(1, Math.round(size * (m.px ? .5 : c.getTransform().a))), b = c.canvas._tunnel ||= document.createElement("canvas"), g = b.getContext("2d");
+    if (b.width !== n) b.width = b.height = n;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, n, n); g.setTransform(n / size, 0, 0, n / size, 0, 0);
+    g.fillStyle = ra(m.fill[0], m.fill[1] * 1.15); g.fillRect(0, 0, size, size);
+    tunnel(g, m, size, q);
+    if (m.px) { g.fillStyle = "rgba(0,0,0,.28)"; for (let l = 0; l < size; l += 6) g.fillRect(0, l, size, 2); }
+    g.globalCompositeOperation = "destination-in";
+    for (const f of [g.createLinearGradient(0, 0, size, 0), g.createLinearGradient(0, 0, 0, size)]) { for (const [at, a] of FADE) f.addColorStop(at, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(0, 0, size, size); }
+    const z = size * q.open;
+    c.save(); c.globalAlpha = q.a; c.imageSmoothingEnabled = !m.px; c.drawImage(b, -z / 2, -z / 2, z, z); c.restore();
+    if (fs && q.etaA > .003) countdown(c, m, 0, size * .34, fs, q.eta, q.a * q.etaA);
+  }
+  return { M, style, indicator, drop, dot, rush, clock, cl, sm, MEET, DEST };
+})();
+
+// ---- the trip ----
+// quantum.src is what the game last said (Link's "quantum" message): { s: "align" | "travel" | "", cal: 0-1, kind }. The trip runs its
+// own clock from it, so a jump always plays through: rest, align (the outline), travel (jump, tunnel, arrival), rest.
+const QT = { OPEN: .46, DUR: .75, JUMP: 1.5, SLOW: 1.5, HOLD: .18, BACK: .72, MAX_PX: 640, BASE: [72, 120], SIZE: 3 };   // seconds; the largest drawing in pixels; stick heights it is sized from
+const quantumRest = () => ({ s: "", cal: 0, eta: null, kind: "marker" });
+const quantum = { src: quantumRest(), real: quantumRest(), told: false, fresh: true, phase: "rest", t0: 0, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, end: null, early: false, kind: "marker",
+  stopAt: null, exitAt: null, done: false, cold: false, pos: 3.7, raf: 0, timer: 0, last: 0, el: null, geo: null, away: false, bare: false, demo: null };
+const quantumShows = () => (quantum.demo ? editing : profile.settings.quantumTravel === true && !editing) && !loopPaused();
+// One message from Link, read with care. told: this Link answers, so it can.
+function quantumMessage(m) {
+  const num = (v, max) => typeof v === "number" && v >= 0 ? Math.min(v, max) : null, cold = quantum.fresh;
+  quantum.told = true; quantum.fresh = false;
+  quantum.real = { s: ["align", "travel"].includes(m.s) ? m.s : "", cal: num(m.cal, 1) ?? 0, eta: num(m.eta, 86400), kind: Object.hasOwn(quantumArt.DEST, m.kind) ? m.kind : "marker" };
+  if (!quantum.demo) quantumFeed(quantum.real, cold);
+}
+// No game, no Link: the widgets are back at once.
+function quantumLost(told = false) { quantum.told &&= told; quantum.fresh = true; quantum.real = quantumRest(); if (!quantum.demo) { quantum.src = quantum.real; quantumReset(); } }
+function quantumFeed(m, cold) {
+  const now = performance.now() / 1000;
+  if (m.s === "travel") {
+    if (m.eta != null) { quantum.end = now + m.eta; quantum.early = false; } else if (quantum.src.s === "travel" && quantum.src.eta != null) quantum.early = true;   // the game clears it when the travel ends early
+    if (quantum.src.s !== "travel" && m.eta == null) { quantum.end = null; quantum.early = false; }
+    quantum.kind = m.kind;
+  } else quantum.done = false;
+  quantum.src = m; if (cold) quantum.cold = m.s === "travel";   // already under way: no jump to show
+  quantumRun();
+}
+function quantumRun() { if (!quantum.raf && !quantum.timer && (quantum.src.s || quantum.phase !== "rest") && !quantum.done && quantumShows()) { quantum.last = 0; quantum.raf = requestAnimationFrame(quantumTick); } }
+// Everything as it was before the trip, at once.
+function quantumReset() {
+  cancelAnimationFrame(quantum.raf); clearTimeout(quantum.timer); quantum.raf = quantum.timer = 0;
+  if (quantum.demo) { clearInterval(quantum.demo); quantum.demo = null; quantum.src = quantum.real; }
+  if (quantum.phase !== "rest" && quantum.src.s === "travel") quantum.cold = true;   // shown again mid-trip: straight to the tunnel
+  quantum.phase = "rest"; quantum.stopAt = quantum.exitAt = quantum.shutAt = null; quantum.cal = quantum.head = quantum.outline = 0; quantum.hist = []; quantum.geo = null;
+  if (quantum.el) { quantum.el.remove(); quantum.el = null; }
+  quantumStage(1, 1); quantumDots(false); quantumAway(false);
+}
+// The widgets fly as one: the whole stage grows and fades around the portal's center.
+function quantumStage(grow, alpha) {
+  const st = $("#stage").style, base = `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
+  document.body.classList.toggle("quantum-moves", !still);
+  st.transform = still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`;
+  st.opacity = still ? "" : alpha.toFixed(3); st.visibility = alpha <= 0.003 ? "hidden" : "";
+}
+// While the sticks' dots are on the move, the sticks are drawn without theirs. While the widgets are gone they aren't drawn at all.
+function quantumDots(bare) { if (quantum.bare !== bare) { quantum.bare = bare; wake(true); } }
+function quantumAway(away) { if (quantum.away !== away) { quantum.away = away; if (!away) wake(true); } }
+// Where the portal goes, in screen pixels: on the middle of the ship's widgets, sized by its sticks, on the screen and off the crosshair.
+function quantumGeo() {
+  const C = canvasSize(), k = overlayScale(), all = profile.widgets.filter(w => w.type !== "label" && runtime[w.id] && runtime[w.id].root), sticks = all.filter(w => w.type === "stick");
+  const roles = Object.values(lookRoles(all)).filter(Boolean), ws = sticks.length || roles.length ? [...new Set([...sticks, ...roles])] : all;
+  const boxes = ws.map(inputBox), u = ws.length ? unionBox(ws, boxes) : { x: C.w / 2 - 40, y: C.h - 104, w: 80, h: 80 };
+  const base = clamp(sticks.length ? Math.max(...sticks.map(w => inputBox(w).h)) : u.h, ...QT.BASE), x0 = u.x + u.w / 2, y0 = u.y + u.h / 2;
+  // The outer part has faded to nothing, so it may hang over the screen's edge a little, and only the middle has to clear the crosshair.
+  const place = z => { let x = clamp(x0, z * .44, C.w - z * .44), y = clamp(y0, z * .44, C.h - z * .44); const was = y, near = Math.abs(x - C.w / 2) < 64 + z * .4, gap = 52 + z * .4, d = y - C.h / 2; if (near && Math.abs(d) < gap) y = C.h / 2 + (d < 0 ? -gap : gap); return { x, y, moved: Math.abs(y - was), fits: y >= z * .44 - 1 && y <= C.h - z * .44 + 1 }; };
+  let z = base * QT.SIZE, p = place(z); while (p.moved && z > base * QT.SIZE * .85 || !p.fits && z > base * 1.4) { z -= 4; p = place(z); }   // near the crosshair: a little smaller, then a little lower
+  const ship = shipOf(activeLayout()), seat = link.seat && LINK_MAKERS[String(link.seat.cls).split("_")[0].toUpperCase()], theme = all.length && all.every(w => w.theme === all[0].theme) ? all[0].theme : "";
+  const id = [ship && ship.theme, seat === "co" ? "consolidated" : seat, theme].find(t => Object.hasOwn(quantumArt.M, t || "")) || "";
+  const fs = Math.max(16, Math.round(z * .108 / 4) * 4);
+  return { x: p.x * k, y: p.y * k, z: z * k, fs: fs * k, m: quantumArt.style(id, profile.settings.accent), id, wide: [u.x * k - 40, u.y * k - 40, (u.x + u.w) * k + 40, (u.y + u.h) * k + 40],
+    sticks: sticks.map(w => { const b = inputBox(w); return { w, x: b.x * k, y: b.y * k, k: b.w * k }; }) };
+}
+// The canvas: reach is how much of the square's size it needs around the center, wide whether the sticks' dots are on it too.
+// Never sharper than MAX_PX, so a 4K screen costs no more.
+function quantumCanvas(reach, wide) {
+  const g = quantum.geo, el0 = quantum.el, r = g.z * reach, [a, b, c, d] = wide ? g.wide : [g.x, g.y, g.x, g.y];
+  const x0 = Math.floor(clamp(Math.min(a, g.x - r), 0, innerWidth)), y0 = Math.floor(clamp(Math.min(b, g.y - r), 0, innerHeight)), w = Math.max(1, Math.ceil(clamp(Math.max(c, g.x + r), 0, innerWidth)) - x0), h = Math.max(1, Math.ceil(clamp(Math.max(d, g.y + r), 0, innerHeight)) - y0);
+  const dpr = Math.min(devicePixelRatio || 1, QT.MAX_PX / g.z), key = [x0, y0, w, h, dpr].join();
+  const cv = el0 || Object.assign(el("canvas", { id: "quantum", "aria-hidden": "true" })); if (!el0) { quantum.el = cv; $("#stage").after(cv); }
+  if (cv._key !== key) { cv._key = key; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); Object.assign(cv.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" }); }
+  const ctx = cv.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, (g.x - x0) * dpr, (g.y - y0) * dpr);
+  return ctx;
+}
+function quantumTick(ms) {
+  quantum.raf = quantum.timer = 0;
+  if (!quantumShows()) return quantumReset();
+  const cap = profile.settings.fps === 30 ? 30 : 60, gap = quantum.last ? ms - quantum.last : 16;
+  const again = () => { if (REDUCED_MOTION) quantum.timer = setTimeout(() => quantumTick(performance.now()), 250); else quantum.raf = requestAnimationFrame(quantumTick); };
+  if (quantum.last && gap < 1000 / cap - 2) return again();
+  quantum.last = ms;
+  const q = quantumStep(performance.now() / 1000, Math.min(.05, gap / 1000));
+  if (!q) { const demo = quantum.demo; quantumReset(); if (demo) quantumFeed(quantum.real, true); return; }
+  quantum.geo ||= quantumGeo();
+  quantumPaint(q);
+  again();
+}
+// Where the trip is, as what to draw: null when it is over.
+function quantumStep(now, dt) {
+  const Q = quantum, { cl, sm } = quantumArt, { OPEN, DUR, JUMP, SLOW } = QT, s = Q.src.s;
+  if (Q.phase === "rest") {
+    if (!s || Q.done) return null;
+    Object.assign(Q, { phase: s, t0: now - (s === "travel" && Q.cold ? 3 : 0), cold: false, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, stopAt: null, exitAt: null });
+  }
+  if (Q.phase === "align") {
+    if (s === "travel") Object.assign(Q, { phase: "travel", t0: now, cal: 1 });
+    else {
+      // The dot glides to the game's number; steps under a hundredth are left out, so it never trembles.
+      const to = s === "align" ? Q.src.cal : Q.cal, d = to - Q.cal;
+      Q.cal = REDUCED_MOTION || Math.abs(d) < .002 ? to : Q.cal + d * (1 - Math.exp(-dt * 9)); if (to >= 1 && Q.cal > .997) Q.cal = 1;
+      Q.shutAt = Q.cal >= 1 ? Q.shutAt ?? now : null;
+      Q.head = cl(Q.head + (Q.shutAt == null ? dt : -dt) * 4); Q.outline = REDUCED_MOTION ? +(s === "align") : cl(Q.outline + (s === "align" ? dt * 2 : -dt * 2.5));
+      if (!s && Q.outline <= 0) return null;
+    }
+  }
+  Q.hist.push([now, Q.cal]); while (Q.hist.length > 2 && now - Q.hist[0][0] > 1.7) Q.hist.shift();
+  const w = Q.phase === "travel" ? now - Q.t0 : -1, x = Q.shutAt == null ? -1 : now - Q.shutAt;
+  const q = { w, cal: Q.cal, head: sm(Q.head) * (.75 + .25 * cl(Q.cal * 12)) * (w > 0 ? 0 : 1), outline: sm(Q.outline), time: now % 3600, sparks: !REDUCED_MOTION, calAt: ago => quantumCal(now - ago), dest: Q.kind, a: 0, back: 0, etaA: 0, eta: 0,
+    flare: w >= 0 ? .75 * Math.exp(-(((w - .46) / .1) ** 2)) : x < 0 ? 0 : Math.exp(-(((x - .05) / (x < .05 ? .06 : .3)) ** 2)) };
+  if (w < 0) return q;
+  const left = Q.end == null ? 0 : Q.end - now, over = s !== "travel" || Q.early;
+  if (Q.stopAt == null && Q.exitAt == null && w >= JUMP) {
+    if (over ? left <= 2.5 : Q.end != null && left <= SLOW) Q.stopAt = now;   // there: the destination grows
+    else if (over) Q.exitAt = now;                                            // ended early: straight back to the sticks
+  }
+  if (Q.stopAt != null) Q.exitAt = Q.stopAt + (REDUCED_MOTION ? 1 : SLOW) + QT.HOLD;
+  const gone = Q.exitAt == null ? -1 : now - Q.exitAt;
+  if (gone >= (REDUCED_MOTION ? 0 : QT.BACK)) { Q.done = s === "travel"; return null; }
+  const u = REDUCED_MOTION ? 3 : w, stop = Q.stopAt == null ? 0 : REDUCED_MOTION ? 1 : cl((now - Q.stopAt) / SLOW), o = cl((u - OPEN) / DUR), surge = u < OPEN || REDUCED_MOTION ? 0 : Math.exp(-(((u - OPEN - .3) / .42) ** 2));
+  if (!REDUCED_MOTION) Q.pos += dt * ((u < OPEN ? 0 : 1) + 1.1 * surge) * (1 - .97 * sm(stop * 1.1));
+  return Object.assign(q, { w: u, a: u < OPEN ? 0 : (1 - sm(gone / .4)) * sm((u - OPEN) / .06), near: 1, open: .02 + .98 * (1 - (1 - o) ** 3.2), jump: cl((u - OPEN) / .45), stop, surge, flash: .22 * surge, pos: Q.pos,
+    back: gone < 0 ? 0 : cl((gone - .02) / .7), eta: Math.max(0, left), etaA: Q.end == null || Q.early ? 0 : sm((u - OPEN - .56 * DUR) / .3) * (1 - sm((stop - .85) / .15)) });
+}
+// Calibration as it was drawn at a moment in the last second or two, for the sparks born then.
+function quantumCal(t) {
+  const h = quantum.hist; let i = h.length - 1; if (i < 0 || t >= h[i][0]) return quantum.cal; if (t <= h[0][0]) return h[0][1];
+  while (h[i][0] > t) i--; const [a, b] = [h[i], h[i + 1]]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0] || 1);
+}
+function quantumPaint(q) {
+  const { cl, sm, MEET, rush, drop, dot, indicator } = quantumArt, g = quantum.geo, m = g.m, w = q.w, home = q.back > 0, away = w > 1.4 && !home;
+  const c = quantumCanvas(w < 0 ? .64 : away ? .5 : .85, w >= 0 && !away); quantumAway(away);
+  if (w < 0) { quantumDots(false); quantumStage(1, 1); return drop(c, m, g.z, q); }
+  indicator(c, m, g.z, q, g.fs); if (w < 2) drop(c, m, g.z, q);
+  if (away) return quantumStage(1, 0);
+  const b = q.back, inout = v => { v = cl(v); return v * v * v * (v * (v * 6 - 15) + 10); };
+  const grow = home ? 1 + .4 * (1 - b) ** 2.4 : rush(w), alpha = home ? sm((b - .15) / .6) : (1 - .45 * sm(w / MEET)) * (1 - sm((w - MEET - .1) / .26)), p = home ? 1 - inout(b * 1.15) : cl((w - .04) / (MEET - .04)) ** 2.4;
+  const on = home ? sm(b * 6) * (1 - sm((b - .88) / .12)) : sm(w / .1) * (1 - sm((w - MEET) / .05));
+  quantumStage(grow, alpha); quantumDots(home ? b < .9 : w > .05);
+  if (on > .01) { c.save(); c.globalCompositeOperation = "lighter"; for (const s of g.sticks) {
+    const rt = runtime[s.w.id], a = rt && rt.act; if (!a || lacks(s.w)) continue;
+    const k = s.k / rt.canvas._w, x = (s.x + a.x1 * k - g.x) * grow, y = (s.y + a.y1 * k - g.y) * grow, tail = home ? Math.min(1, p + .22 * p * (1 - b)) : Math.max(0, p - .5 * p * (1 - p) - .12 * p);
+    dot(c, m, x * (1 - p), y * (1 - p), x * (1 - tail), y * (1 - tail), Math.max(2.4, s.k * .055), on);
+  } c.restore(); }
+}
+// Preview, in the Theme window: a whole trip over the layout on screen, to another kind of place each time.
+let quantumDemos = 0;
+function quantumPreview() {
+  quantumReset();
+  const t0 = performance.now(), kind = ["station", "world", "surface", "rocks", "marker"][quantumDemos++ % 5], { sm } = quantumArt; let eta = 9;
+  const step = () => {
+    const t = (performance.now() - t0) / 1000;
+    if (t < 4.4) quantumFeed({ s: "align", cal: .55 * sm(t / 1.8) + .45 * sm((t - 2) / 1.4), eta: null, kind });
+    else if (t < 13.4) { const n = Math.ceil(13.4 - t); if (n < eta || eta === 9 && quantum.src.s !== "travel") quantumFeed({ s: "travel", cal: 1, eta: 13.4 - t, kind }); eta = n; }
+    else if (quantum.src.s) quantumFeed(quantumRest());
+  };
+  quantum.demo = setInterval(step, 50); step();
+}
+// The switch, beside Boost Glow's, with a small picture of it. preview: where the layout can be seen behind it.
+function quantumRow(preview) {
+  const W = 136, H = 48, c = makeCanvas(W, H), g = c._g, hint = el("small", {});
+  const obj = { get v() { return profile.settings.quantumTravel === true ? "on" : "off"; }, set v(x) { profile.settings.quantumTravel = x === "on"; linkSendQuantum(); quantumRun(); } };
+  const ship = shipOf(activeLayout()), art = quantumArt.style(ship ? ship.theme : (profile.widgets.find(w => w.theme) || {}).theme, profile.settings.accent), t0 = performance.now();
+  const draw = () => {
+    const accent = profile.settings.accent, ink = profile.settings.text, on = obj.v === "on"; g.clearRect(0, 0, W, H);
+    if (on) { g.save(); g.translate(W / 2, H / 2); quantumArt.indicator(g, art, 72, { a: 1, near: 1, open: 1, jump: 1, stop: 0, flash: 0, surge: 0, pos: 3.7 + (REDUCED_MOTION ? 0 : (performance.now() - t0) / 1000), etaA: 0 }); g.restore(); }
+    else for (const x of [44, 92]) { g.fillStyle = hexA(ink, 0.2); g.fillRect(x - 18, 23.5, 36, 1); g.fillRect(x - 0.5, 6, 1, 36); g.fillStyle = accent; g.beginPath(); g.arc(x, 24, 4, 0, Math.PI * 2); g.fill(); }
+    return on && !REDUCED_MOTION;
+  };
+  const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.offsetWidth && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
+  const paint = () => {
+    hint.textContent = "In Quantum, a tunnel in your ship maker's style takes your widgets' place, with the time to arrival."
+      + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && obj.v === "on" && !quantum.told ? " Needs the newest Stay On Target Link." : "");
+    draw(); run();
+  };
+  const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Quantum Travel");
+  c.setAttribute("aria-hidden", "true"); paint();
+  return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Quantum Travel"), hint), tiles, preview ? el("button", { type: "button", class: "wide", "data-k": "quantum-preview", onclick: quantumPreview }, "Preview a Jump") : null);
 }
 // Called only when the widget's input (or the visible heatmap) changed.
 function drawWidget(w, rt, pad) {
@@ -7014,6 +7539,7 @@ const loopNeeded = () => passDue || (hasInputs && padList.length > 0) || mouseBu
 // all: repaint every widget on the next pass, not only those whose input changed.
 function wake(all) {
   passDue = true; if (all) redrawAll = true;
+  quantumRun();   // shown again mid-trip
   if (napping) { napping = false; clearTimeout(tickT); tickT = 0; }   // a key shows at once
   else if (rafId || tickT) return;
   else lastFrame = 0;
@@ -7252,7 +7778,7 @@ function frame(now, timed) {
         if (changed) movedAt = now;
         if (changed || heatDue) heatCredit(w, rt, pad);
         rt.dirty = changed || heatDue || all;
-        if (rt.dirty) drawWidget(w, rt, pad);
+        if (rt.dirty && !quantum.away) drawWidget(w, rt, pad);   // in Quantum the tunnel stands in for them
         if (rt.dirty && rt.dropOn && rt.fringe) holoFringe(rt, rt.dropDx);   // a dropout's color split follows the new frame
       } catch (err) { drawFailed(rt, w, err); }   // one broken widget leaves the others drawing
     }
@@ -10332,7 +10858,7 @@ function renderThemeWin() {
   const body = $(".tw-body", box), held = box.contains(document.activeElement) ? document.activeElement.dataset.k : null;
   const sel = selectedWidgets(), inputs = profile.widgets.filter(w => w.type !== "label");
   const all = themeWin.scope === "all" || !sel.length, ws = all ? inputs : sel, cur = commonTheme(ws);
-  body.innerHTML = "";
+  const at = body.scrollTop; body.innerHTML = "";
   const setScope = sc => { themeWin.scope = sc; saveThemeWin(); renderThemeWin(); };
   // The look left the Theme window (design spec, 2026-12-18) and is Display Style on the left: Theme is colors only.
   body.append(el("div", { class: "tiles", role: "group", "aria-label": "Apply to" },
@@ -10351,11 +10877,12 @@ function renderThemeWin() {
   grid("Featured", FEATURED_THEMES);
   grid("Ship Manufacturer", MFG_THEMES);
   body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"), keyStyleRow());
-  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "Boost"), boostRow());
+  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "In Flight"), boostRow(), quantumRow(true));
   body.append(el("div", { class: "tw-name", role: "status" }, el("b", {}, !ws.length ? "No widgets yet" : cur ? cur.title || cur.name : "Custom colors"),
     el("small", {}, all ? "on every widget" : sel.length === 1 ? "on " + (sel[0].label || sel[0].type) : `on ${sel.length} widgets`)));
   body.append(el("div", { class: "tw-foot" }, el("button", { type: "button", "data-k": "edit", title: "Open the Style tab's Colors for these widgets", onclick: editThemeColors }, "Edit Colors")));
   placeThemeWin();
+  body.scrollTop = at;
   if (held) body.querySelector(`[data-k="${held}"]:not(:disabled)`)?.focus();
 }
 const LOOK_TIPS = {
@@ -10742,7 +11269,7 @@ function renderWiz() {
       pic.querySelector("svg").setAttribute("viewBox", [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "));
       b.append(pic);
     }
-    b.append(boostRow());
+    b.append(boostRow(), quantumRow());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
@@ -12092,7 +12619,7 @@ function shipForSeat(seat) {
 
 // ---- runtime ----
 const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
-  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false };   // mouseOk: this Link answered that it reads the mouse
+  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false };   // mouseOk: this Link answered that it reads the mouse
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
 function linkConnect() {
@@ -12102,9 +12629,9 @@ function linkConnect() {
   let ws;
   try { ws = new WebSocket(`ws://localhost:${LINK_PORT}`); } catch (e) { linkRetry(); return; }
   link.ws = ws;
-  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); };
+  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -12116,7 +12643,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -12159,6 +12686,12 @@ function linkSendMouse() {
   link.mouseSent = on; if (!on) link.mouseOk = false;
   ws.send(JSON.stringify({ t: "mouse", on }));
 }
+// Quantum Travel: asked for only with its switch on. An older Link never answers.
+function linkSendQuantum() {
+  const ws = link.ws, on = profile.settings.quantumTravel === true; if (!ws || ws.readyState !== 1 || on === link.quantumSent) return;
+  link.quantumSent = on; if (!on) quantumLost();
+  ws.send(JSON.stringify({ t: "quantum", on }));
+}
 const LINK_STATUS = new Set(["waiting", "passphrase", "connected", "changed", "locked"]);
 function linkMessage(text) {
   if (typeof text !== "string" || text.length > 4096) return;
@@ -12170,11 +12703,12 @@ function linkMessage(text) {
     if (link.status === "looking") setLinkStatus("waiting");
   } else if (m.t === "status" && LINK_STATUS.has(m.s)) {
     setLinkStatus(m.s);
-    if (m.s !== "connected") { setBoost(false); linkSeat(null, true); }
+    if (m.s !== "connected") { setBoost(false); quantumLost(true); linkSeat(null, true); }
   } else if (m.t === "seat") { setBoost(m.boost === true && m.state === "seated"); if (m.state !== "menu") mouseLanded(m.landed === true); linkSeat(cleanSeat(m)); }
   else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
   else if (m.t === "kd") linkKey(m.c, m.d === true);
   else if (m.t === "mouse") { link.mouseOk = m.on === true && link.mouseSent; syncFollow(); }
+  else if (m.t === "quantum" && link.quantumSent) quantumMessage(m);
   else if (m.t === "mm" && link.mouseSent) gameMouse(m.x, m.y);
 }
 const seatText = (v, n = 80) => typeof v === "string" ? [...v].filter(c => c >= " ").join("").slice(0, n) : "";
@@ -12373,7 +12907,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat and whether the ship is landed or boosting, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -12381,7 +12915,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat and whether the ship is landed or boosting to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name) to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -12393,7 +12927,7 @@ async function linkSetSource(x) {
 // Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
 const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
   : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat and whether the ship is landed or boosting from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name) from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
   + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
