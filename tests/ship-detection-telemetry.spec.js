@@ -55,7 +55,7 @@ test.describe("ship detection from telemetry", () => {
     await page.click("#panel .sec-t:has-text('Ship Detection')");
     await page.click('#sec-s-link [data-v="telemetry"]');
     await expect(page.locator("#confirm")).toHaveClass(/open/);
-    await expect(page.locator("#confirm-body")).toContainText("only the ship's name, your seat and whether the ship is landed");
+    await expect(page.locator("#confirm-body")).toContainText("only the ship's name, your seat, whether the ship is landed or boosting");
     await expect(page.locator("#confirm-body")).toContainText("GitHub Issues");
     await page.click("#confirm [data-confirm=no]");
     expect(await page.evaluate(() => linkCfg.on)).toBe(false);
