@@ -9,6 +9,7 @@ const detect = { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode
 async function link(page) {
   const l = { asked: [] };
   await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, ws => {
+    l.asked.length = 0;   // each connection starts over: a page that connects twice asks twice
     l.raw = m => ws.send(JSON.stringify(m)); l.close = () => ws.close();
     l.say = (v, g, more) => l.raw({ t: "motion", fly: true, v, g, boost: false, ...more });
     ws.onMessage(t => { const m = JSON.parse(t); if (m.t === "motion") l.asked.push(m.on); });

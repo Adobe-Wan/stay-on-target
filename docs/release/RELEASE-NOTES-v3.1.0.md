@@ -18,7 +18,7 @@ These read the game's telemetry, so they need [Ship Detection](https://github.co
 
 **Speed Wall (first version, off until you turn it on).** The edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, then orange, then red and **WALL**. **Red Below** sets how soon it turns red. From an idea by Yie.
 
-**Hull and Shield (first version, off until you turn it on).** Your ship's hull in green and shield in blue, with percentages, on every ship.
+**Hull and Shield (first version, off until you turn it on).** Your ship's hull in green and shield in blue, with percentages, in the same colors on every ship. Below half, each turns yellow, orange, then red. **Position** puts it in one bar under the crosshair, beside the ship diagram, or by the crosshair.
 
 **Quantum Travel.** A circle in your ship maker's style draws itself while you calibrate, then a tunnel takes your sticks' place, with the time to arrival. It is on, in saved layouts too: turn it off in the Theme window.
 
@@ -42,7 +42,7 @@ Your profiles, layouts and settings carry over.
 
 - Speed Wall was checked against one flight video and a simulated game. When it turns red may need tuning, so tell us your ship and which direction was early or late.
 - Speed Wall stays quiet in an atmosphere, and covers only the strafes and throttle your layout shows.
-- Hull and Shield show what the game reports. The game reports no armor.
+- Hull and Shield is new and was tested with a simulated game only. It shows what the game reports, which has no armor. Its places are measured on a 16:9 screen, so tell us if it covers something on yours.
 - ShadowPlay, or a Discord stream of the game window, will likely leave In-Game out. Use the OBS version to stream.
 - OBS shows at most four game controllers.
 
