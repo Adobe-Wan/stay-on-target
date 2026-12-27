@@ -334,13 +334,13 @@ test.describe("keys over the game", () => {
     await expect.poll(() => !!link).toBe(true);
     link.send(JSON.stringify({ t: "hello", v: 1, ver: "0.2.0" }));
     await expect(note).not.toContainText("Your keys");
-    await expect(lead).toContainText("Your keys follow your hands");
+    await expect(lead).toContainText("Roll, Strafe and Throttle follow your hands");
   });
   test("In-Game reads the keys itself, so there they do follow and no note shows", async ({ app, page }) => {
     await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
     await app.open({ ...two, query: "?ingame&edit" });
     await page.evaluate(() => { closeWelcome(); addPreset("wasd-mouse"); }); await toSet(page);
-    await expect(page.locator("#wiz-body .lead")).toContainText("Pitch / Yaw and your keys follow your hands");
+    await expect(page.locator("#wiz-body .lead")).toContainText("Strafe, Throttle, Roll and Pitch / Yaw follow your hands");
     await expect(page.locator("#wiz-keys-live")).toHaveCount(0);
   });
 });

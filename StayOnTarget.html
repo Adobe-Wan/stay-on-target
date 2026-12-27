@@ -247,7 +247,38 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
    own under the bar, inside the plate, which has the room. */
 .tp-above .vin.h > .vb { position: static; display: block; transform: none; margin: 0 auto; line-height: 8px; }
 .tp-above .vin.h.tight > .vb { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); margin: 0; }
+/* Flown with keys: each key's name sits at the end it pushes toward and lights while held, in place of a percent that
+   could only say 0 or 100. In the values' own rows and size (AdobeWan, 2026-12-27: "The key labels aren't aligned with the
+   axis values"): left and right on the center line where a stick's up / down value sits, up and down centered like its
+   left / right value, a bar's and the arc's in their value's row. Laid over the gauge, so the box never grows. */
+.vin > .kn { position: absolute; font: 600 8px/12px var(--mono); color: var(--wtext, #e8f4ff); white-space: nowrap; pointer-events: none; opacity: 0.55;
+  text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7); }
+.vin.vin-l > .kn { font-size: 12px; line-height: 16px; }
+.vin > .kn.on { opacity: 1; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 6px var(--accent); }
+.vin > .kn-l { left: 4px; top: 50%; transform: translateY(-100%); }
+.vin > .kn-r { right: 4px; top: 50%; transform: translateY(-100%); }
+.vin > .kn-u { left: 50%; top: 2px; transform: translateX(-50%); }
+.vin > .kn-d { left: 50%; bottom: 2px; transform: translateX(-50%); }
+/* Beside the arc, --kn from its middle: on a ship's plate that is the Throttle bar's end, so Q / E and S / W share their columns. */
+.dial.vin > .kn-l { left: calc(50% - var(--kn)); top: auto; bottom: 0; transform: none; }
+.dial.vin > .kn-r { right: calc(50% - var(--kn)); top: auto; bottom: 0; transform: none; }
+/* A full dial has no row beside it: both names share the value's row, in the dial's opening. */
+.dial.vin.vin-low > .kn-l { left: auto; right: calc(50% + 4px); }
+.dial.vin.vin-low > .kn-r { right: auto; left: calc(50% + 4px); }
+.vin.vin-xs > .kn-u { top: 0; }
+.vin.v > .kn-u { left: 100%; top: 0; margin-left: 4px; transform: none; }
+.vin.v > .kn-d { left: 100%; bottom: 0; margin-left: 4px; transform: none; }
+.vin.h > .kn-l, .vin.h > .kn-r { top: 100%; transform: none; }
+.tp-above .vin.h.keyed { padding-bottom: 8px; }
+.tp-above .vin.h > .kn { top: auto; bottom: 0; line-height: 8px; }
+.tp-above .vin.h.tight.keyed { padding-bottom: 0; }
+:is(.tp-above, .tp-flush) .vin.h.tight > .kn { bottom: auto; top: 50%; line-height: 8px; transform: translateY(-50%); }
+/* A held name on the track lies on the lit fill, white while boosting: dark, so it reads. */
+:is(.tp-above, .tp-flush) .vin.h.tight > .kn.on { color: #06121c; text-shadow: none; }
 /* A bar's value beside it (w.valueSide "right" or "left"): vertically centered on the bar, which keeps its place. */
+/* Glow on Boost: the whole track lights, so it shows with the throttle at rest too. Still, and outside the bar, so nothing moves. */
+canvas.boosting { border-radius: 5px; box-shadow: 0 0 0 1px var(--accent), 0 0 8px 2px var(--accent), 0 0 24px 4px var(--accent); }
+canvas.boosting.round { box-shadow: none; filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 8px var(--accent)); }
 .vrow { display: flex; align-items: center; gap: 8px; }
 .vrow.left { flex-direction: row-reverse; }
 .vrow > .readout { margin: 0; }
@@ -2336,6 +2367,7 @@ const BOOL_MAP = v => { const o = {}; if (isObj(v)) for (const k in v) if (/^[a-
 const PUSH_DEV = /^(?:b\d{1,2}|h\d{1,2}[urdl])$/, PUSH_ENDS = v => Array.isArray(v) && v.length === 2 && v.every(s => typeof s === "string" && (PUSH_DEV.test(s) || KEY_CODE_RE.test(s)));
 const PUSH_MAP = v => { const o = {}; if (isObj(v)) for (const k of ["x", "y", "t", "a"]) if (PUSH_ENDS(v[k])) o[k] = [...v[k]]; return Object.keys(o).length ? o : undefined; };
 const pushKeys = w => w.push ? Object.values(w.push).flat().filter(s => !PUSH_DEV.test(s)) : [];   // the keys and mouse buttons a widget listens to beside its device
+const keyWay = (w, k) => { const e = w.push && w.push[k]; return e && !e.some(s => PUSH_DEV.test(s)) ? e : null; };   // the two keys that fly a direction, or null
 const keysOnly = w => !!w.push && !w.match;   // nothing but keys: never "not connected"
 // "hat left and right", "buttons 9 and 10", "A and D". upDown: the job goes up or forward, and that end is said first.
 function pushWords(ends, upDown) {
@@ -2381,6 +2413,7 @@ const WIDGET_CHECK = {
   fonts: v => isObj(v) ? pickFields(v, { title: FONT_CHECK, values: FONT_CHECK, labels: FONT_CHECK }) : undefined,
   accent: optHex, text: optHex, bg: optHex, border: optHex, bgAlpha: numRange(0, 100), theme: idText,
   axes: AXIS_MAP, inv: BOOL_MAP, center: CENTER_MAP, push: PUSH_MAP,
+  boost: optBool,   // Glow on Boost (boostShows): a Throttle lights while the ship boosts. New widgets have it on, saved ones stay as they were
   game: textMax(200),   // bound from Star Citizen's controls file (gameFill): what was read. A widget bound by hand has none and is never changed by it
   persp: v => isObj(v) ? pickFields(v, PERSP_CHECK) : undefined, proj: v => isObj(v) ? pickFields(v, PROJ_CHECK) : undefined, holo: v => isObj(v) ? pickFields(v, HOLO_CHECK) : undefined,
   fx: v => isObj(v) ? pickFields(v, FX_CHECK) : undefined,
@@ -2404,6 +2437,7 @@ const SETTINGS_CHECK = {
   gridSnap: v => boolOr(v, DEF.gridSnap), gridSize: v => intRange(4, 128)(v) ?? DEF.gridSize, smartGuides: v => boolOr(v, DEF.smartGuides),
   centerLines: v => boolOr(v, DEF.centerLines), margin: v => inRange(v, 0, 200) ?? DEF.margin, fps: v => oneOf(+v, [30, 60]) ?? DEF.fps,
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
+  keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -3001,8 +3035,11 @@ const PRESET_ROLL = [{ w: { type: "axis", label: "Roll", orient: "c", axes: {}, 
 // Forward and back is the throttle: its own axis, on whatever the pilot flies it with (pedals, a throttle, a twist,
 // a slider). It is never part of the strafe stick, which strafes left / right and up / down (AdobeWan, 2026-12-15).
 const PRESET_FWD = [{ w: { type: "axis", label: "Throttle", axes: {}, inv: {} } }];
+// Flown with keys, a job keeps the widget it has on a stick, so viewers see what the ship does, not which letter is down
+// (AdobeWan, 2026-12-27: "Think critically about what Twitch viewers would be interested in seeing"). Star Citizen's own keys.
+const PRESET_ON_KEYS = { strafe: { w: { ...PRESET_STICK("Strafe", "strafe").w, push: { x: ["KeyA", "KeyD"], y: ["ControlLeft", "Space"] } } },
+  fwd: { w: { ...PRESET_FWD[0].w, push: { a: ["KeyS", "KeyW"] } } }, roll: { w: { ...PRESET_ROLL[0].w, push: { a: ["KeyQ", "KeyE"] } } } };
 const PRESET_PEDALS = [{ w: { type: "pedals", label: "Pedals", axisNames: "rudder", axes: {}, inv: {} } }];   // neutral words until Bind asks what they do
-const PRESET_CLICKS = [PRESET_KEY("MouseLeft", "LMB", 0, 0, "Fire Weapon Group 1"), PRESET_KEY("MouseRight", "RMB", 1, 0, "Fire Weapon Group 2")];
 // A template (template: true) is a finished screen instead of a row: its widgets carry every field a saved profile
 // would, at x / y on the 1920 x 1080 baseline, measured from AdobeWan's stream and rounded to the 4 px grid.
 // addPreset keeps each widget's center at the same place on another canvas (placeTemplate). The looks are the
@@ -3019,15 +3056,13 @@ const TEMPLATE_W = (w, look, holo) => ({ showTitle: true, showValues: true, show
   ...JSON.parse(JSON.stringify(look)), ...(holo ? { holo } : {}) });
 const PRESETS = [
   { id: "wasd-mouse", name: "WASD + Mouse", hint: "W and S throttle, A and D strafe, Space and Ctrl strafe up and down, Q and E roll, the mouse pitches and yaws. Rebind any key.",
-    groups: [[PRESET_KEY("KeyQ", "Q", 0, 0, "Roll Left"), PRESET_KEY("KeyW", "W", 1, 0, "Throttle Forward"), PRESET_KEY("KeyE", "E", 2, 0, "Roll Right"),
-      PRESET_KEY("KeyA", "A", 0, 1, "Strafe Left"), PRESET_KEY("KeyS", "S", 1, 1, "Throttle Back"), PRESET_KEY("KeyD", "D", 2, 1, "Strafe Right"),
-      PRESET_KEY("ControlLeft", "Ctrl", 0, 2, "Strafe Down"), PRESET_KEY("Space", "Space", 1, 2, "Strafe Up")], PRESET_CLICKS, [PRESET_MOUSE]] },
+    groups: [[PRESET_ON_KEYS.strafe], [PRESET_ON_KEYS.fwd], [PRESET_ON_KEYS.roll], [PRESET_MOUSE]] },
   { id: "hosas", name: "HOSAS", full: "Hands On Stick And Stick", hint: "Strafe (left / right, up / down), Throttle, Roll and Pitch / Yaw. You show which control does each.",
     groups: [[PRESET_STICK("Strafe", "strafe")], PRESET_FWD, PRESET_ROLL, [PRESET_STICK("Pitch / Yaw", "flight")]] },
   { id: "hotas", name: "HOTAS", full: "Hands On Throttle And Stick", hint: "Throttle, Strafe (left / right, up / down), Roll and Pitch / Yaw. You show which control does each.",
     groups: [[{ w: { type: "throttle", label: "Throttle", axes: {}, inv: {} } }], [PRESET_STICK("Strafe", "strafe")], PRESET_ROLL, [PRESET_STICK("Pitch / Yaw", "flight")]] },
   { id: "hosam", name: "HOSAM", full: "Hands On Stick And Mouse", hint: "The stick strafes, with Throttle and Roll; the mouse pitches and yaws.",
-    groups: [[PRESET_STICK("Strafe", "strafe")], PRESET_FWD, PRESET_ROLL, [PRESET_MOUSE], PRESET_CLICKS] },
+    groups: [[PRESET_STICK("Strafe", "strafe")], PRESET_FWD, PRESET_ROLL, [PRESET_MOUSE]] },
   { id: "directional", name: "Directional Inputs", hint: "Up, down, left and right, for a hat, D-pad or arrow keys.",
     groups: [[PRESET_HAT("↑", 1, 0), PRESET_HAT("←", 0, 1), PRESET_HAT("→", 2, 1), PRESET_HAT("↓", 1, 2)]] },
   // Templates: AdobeWan's own screens, every widget where it sits in AdobeWan's stream (see TEMPLATE_W below).
@@ -3109,7 +3144,7 @@ function inheritBindings(from) {
   for (const w of profile.widgets) {
     if (!isUnbound(w) || !["stick", "axis", "throttle", "pedals"].includes(w.type)) continue;
     const fwd = isFwdControl;
-    const usable = o => !isUnbound(o) && !o.mouse && !o.key;
+    const usable = o => !isUnbound(o) && !o.mouse && !o.key && !keysOnly(o);   // a pilot who now picks sticks means the sticks
     const src = from.find(o => usable(o) && job(o) === job(w)) || (fwd(w) ? from.find(o => usable(o) && fwd(o)) : null); if (!src) continue;
     got.push([w, boxOf(w)]);
     copyBinding(src, w);
@@ -3147,7 +3182,6 @@ const INPUT_KINDS = [
 ];
 const newInputSel = () => ({ joystick: 0, throttle: false, pedals: false, keyboard: false, mouse: false, controller: false });
 let inputSel = newInputSel();
-const KEY_GROUPS = () => PRESETS.find(o => o.id === "wasd-mouse").groups.slice(0, 1);
 function buildSetup(sel) {
   const n = sel.joystick | 0, any = n || sel.throttle || sel.pedals || sel.keyboard || sel.mouse || sel.controller; if (!any) return null;
   const only = (...ks) => INPUT_KINDS.every(k => k.id === "pedals" || !!sel[k.id] === ks.includes(k.id));
@@ -3157,22 +3191,19 @@ function buildSetup(sel) {
   const sticks = n || sel.controller, twoSticks = n >= 2 || sel.controller;
   const mouseFlies = sel.mouse && !twoSticks, flyStick = sticks && !mouseFlies, strafeStick = twoSticks || (n === 1 && (sel.mouse || sel.throttle));
   const groups = [];
-  if (sel.keyboard) groups.push(...KEY_GROUPS());
   if (sel.throttle) groups.push([{ w: { type: "throttle", label: "Throttle", axes: {}, inv: {} } }]);
-  if (strafeStick) groups.push([PRESET_STICK("Strafe", "strafe")]);
-  if (sticks && !sel.throttle && !sel.keyboard) groups.push(PRESET_FWD);
-  const mid = [...(sticks ? PRESET_ROLL : []), ...(sel.pedals ? PRESET_PEDALS : [])]; if (mid.length) groups.push(mid);
+  // The keyboard takes the jobs no other control has: strafes without a second stick, throttle, and roll without a stick.
+  if (strafeStick) groups.push([PRESET_STICK("Strafe", "strafe")]); else if (sel.keyboard) groups.push([PRESET_ON_KEYS.strafe]);
+  if (!sel.throttle && sel.keyboard) groups.push([PRESET_ON_KEYS.fwd]); else if (sticks && !sel.throttle) groups.push(PRESET_FWD);
+  const mid = [...(sticks ? PRESET_ROLL : sel.keyboard ? [PRESET_ON_KEYS.roll] : []), ...(sel.pedals ? PRESET_PEDALS : [])]; if (mid.length) groups.push(mid);
   if (flyStick) groups.push([PRESET_STICK("Pitch / Yaw", "flight")]);
   if (mouseFlies) groups.push([PRESET_MOUSE]);
-  if (sel.mouse) groups.push(PRESET_CLICKS);
   const parts = INPUT_KINDS.filter(k => sel[k.id]).map(k => k.id === "joystick" && n === 2 ? "2 Joysticks" : k.name);
   return { id: "custom", name: parts.join(" + "), groups };
 }
 // What a setup puts on screen, in words: "Strafe, Throttle, Roll and Pitch / Yaw".
 function setupWords(pr) {
-  const ws = pr.groups.flat().map(c => c.w), names = [...new Set(ws.filter(w => !w.key).map(w => w.label))];
-  if (ws.some(w => w.key && !/^Mouse/.test(w.key))) names.unshift("your flight keys");
-  if (ws.some(w => /^Mouse/.test(w.key || ""))) names.push("mouse buttons");
+  const ws = pr.groups.flat().map(c => c.w), names = [...new Set(ws.map(w => w.label))];
   return names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0] || "";
 }
 // Is this profile still just what setup made? Setup notes how its widgets look (layouts entry .made); bindings don't
@@ -3231,6 +3262,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   if (layoutFork) { setupOf = activeLayout().id; setupStart = { json: before, stored, hist: histBefore, hand: !game, sel: game ? null : setupSel }; bindHeard.clear(); }
   if (game) { profile.widgets.slice().forEach(w => gameFill(w, true)); if (dressFormation(profile.widgets)) { rebuildAll(); placePresetRow(pr); } else rebuildAll(); }
   const kept = empty ? 0 : inheritBindings(from);
+  if (!pr.template && profile.settings.keyCaps) { const o = swapKeyWidgets(true); if (o) { rebuildAll(); placePresetRow({ groups: o.groups }); } }
   if (!pr.template) stampSetup();
   gameAsk = game ? gameAskWords() : null;
   saveStep(); renderPanel();
@@ -3239,7 +3271,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   if (profile.widgets.some(toBind)) startBinding();
   else if (game) queueDone();   // nothing left to ask: Check Your Controls
   // Nothing to move, but the keys are Star Citizen's defaults: show what each one does, with Rebind for any the pilot changed.
-  else if (editing && profile.widgets.some(w => w.key && w.job)) openReview();
+  else if (editing && profile.widgets.some(w => w.key && w.job || pushKeys(w).length)) openReview();
   else { layoutFork = false; setupStart = null; }   // every binding came along from the profile before: no dialog, so no steps to finish
 }
 // A template on a canvas other than 1920 x 1080: each widget's center moves with the canvas (a stick beside the
@@ -3323,14 +3355,14 @@ const FORM_W = FORM_STICK * 2 + FORM_GAP;   // the formation's width on the 1920
 // has a measured glass (Verseglass Maker Borders), that glass's color and opacity are used instead (shipColors).
 const FORM_GLASS = { ...LOOK_VISOR, bgAlpha: 80 };
 // Which widget does which job in the formation, or null when the profile isn't that set (keys, a third stick...).
-// The mouse has the Pitch / Yaw spot like a stick, with its two buttons beside it (clicks), and pitch and yaw on two controls share that spot as two
+// The mouse has the Pitch / Yaw spot like a stick, and pitch and yaw on two controls share that spot as two
 // bars (AdobeWan, 2026-12-26: "the placement guidelines of the existing layouts for HOSAS").
 function formationRoles(ws) {
   const sticks = ws.filter(w => w.type === "stick"), strafe = sticks.find(w => w.axisNames === "strafe" && !w.mouse), flight = sticks.find(w => w.axisNames === "flight");
-  const bar = j => ws.find(w => w.type === "axis" && w.orient !== "c" && jobOf(w, "a") === j), yaw = flight ? null : bar("yaw"), pitch = flight ? null : bar("pitch"), clicks = ws.filter(w => w.type === "button" && /^Mouse/.test(w.key || ""));
+  const bar = j => ws.find(w => w.type === "axis" && w.orient !== "c" && jobOf(w, "a") === j), yaw = flight ? null : bar("yaw"), pitch = flight ? null : bar("pitch");
   const roll = ws.find(w => w.type === "axis" && w.orient === "c"), thr = ws.find(w => w.type === "throttle" || (w.type === "axis" && w.orient !== "c" && w !== yaw && w !== pitch)), pedals = ws.find(w => w.type === "pedals");
-  const used = [strafe, flight, yaw, pitch, roll, thr, pedals, ...clicks].filter(Boolean);
-  return (flight || yaw && pitch) && sticks.length === (strafe ? 1 : 0) + (flight ? 1 : 0) && used.length === ws.length ? { strafe, flight, yaw, pitch, roll, thr, pedals, clicks } : null;
+  const used = [strafe, flight, yaw, pitch, roll, thr, pedals].filter(Boolean);
+  return (flight || yaw && pitch) && sticks.length === (strafe ? 1 : 0) + (flight ? 1 : 0) && used.length === ws.length ? { strafe, flight, yaw, pitch, roll, thr, pedals } : null;
 }
 // Puts the widgets in the formation, centered on cx with the group's lowest edge at bottom. Pedals, when they are
 // their own widget, go under the Throttle. False (and nothing moved) when the widgets aren't the formation's set.
@@ -3344,7 +3376,6 @@ function placeFormation(ws, cx, bottom) {
   const fx = r.strafe ? cx + FORM_GAP / 2 : cx - f.w / 2;
   if (r.strafe) put(r.strafe, cx - FORM_GAP / 2 - s.w, y + h - s.h);
   if (r.flight) put(r.flight, fx, y + h - f.h); else { put(r.pitch, fx + (f.w - bp.w) / 2, y + h - f.h); put(r.yaw, fx, y + h - by.h); }
-  let bx = fx + f.w + FORM_GAP; for (const w of r.clicks) { const b = inputBox(w); put(w, bx, y + h - b.h); bx += b.w + FORM_GAP; }
   if (r.roll) { const b = inputBox(r.roll); put(r.roll, cx - b.w / 2, y - FORM_GAP - b.h); }
   // Anything a box adds below or beside its input (a frame, a projector base) still has to stay inside the safe margin.
   const C = canvasSize(), m = profile.settings.margin, fs = ws.map(footprintOf);
@@ -3355,7 +3386,7 @@ function placeFormation(ws, cx, bottom) {
 // A hardware setup's widgets take the formation's sizes and quiet look before they are placed.
 function dressFormation(ws) {
   const r = formationRoles(ws); if (!r) return false;
-  for (const w of ws) if (!r.clicks.includes(w)) Object.assign(w, formQuiet());
+  for (const w of ws) Object.assign(w, formQuiet());
   for (const w of [r.strafe, r.flight]) if (w) { w.dims = { ...(w.dims || {}), box: FORM_STICK }; w.grid = 4; if (!(w.bgAlpha > 0)) w.bgAlpha = FORM_GLASS.bgAlpha; }
   if (r.strafe) r.strafe.valueSide = "left";
   if (r.roll) r.roll.dims = { ...(r.roll.dims || {}), cd: FORM_ARC };
@@ -5283,7 +5314,7 @@ document.addEventListener("keydown", e => {
 }, true);
 // Widget settings every new widget starts from: the overlay's theme and colors.
 function newWidgetBase(s = profile.settings) {
-  return { id: uid(), x: 0, y: 0, accent: s.accent, text: s.text, bg: s.panel, bgAlpha: s.panelAlpha, border: s.border || undefined, theme: s.theme || undefined, size: 1, bgFit: "input" };
+  return { id: uid(), x: 0, y: 0, accent: s.accent, text: s.text, bg: s.panel, bgAlpha: s.panelAlpha, border: s.border || undefined, theme: s.theme || undefined, size: 1, bgFit: "input", boost: true };
 }
 function wizFinish() {
   if (wiz.remap) return finishRemap();
@@ -5797,7 +5828,7 @@ function measureRoot(root) {
 // widget's size never depends on the reading.
 // Values inside the input area (w.valueIn): each span is laid over the canvas, holds room for "+100%" and never moves
 // the gauge. Text is 8 px on a small gauge and 12 px from 120 px up (Base 4).
-const vinSize = px => px >= 120 ? " vin-l" : "";
+const vinSize = px => px >= 120 ? " vin-l" : px < 72 ? " vin-xs" : "";
 function vinSpan(s, cls) { s.classList.add(cls); return s; }
 function dial(canvas, val) {
   const d = el("div", { class: "dial" }, canvas);
@@ -5853,9 +5884,14 @@ function buildWidget(w, grow) {
   const beside = g => title && w.titlePos === "left" ? el("div", { class: "trow" }, title, g) : null;   // a small name sits close to its bar
   let span = key => (rt.spans[key] = styled(el("span", { class: "val" }, "0%"), "values"));
   if (lacks(w)) { const s = span; span = key => { const e = s(key); if (key === lacks(w)) e.textContent = "\u2013"; return e; }; }
+  // The value of one direction laid over its gauge: its percent, or the names of its two keys at the ends they push toward.
+  rt.ends = [];
+  const vals = (key, cls, [neg, pos]) => { const ks = keyWay(w, key); if (!ks) return [vinSpan(span(key === "x" || key === "y" ? key : "v"), cls)];
+    return ks.map((c, i) => { const e = styled(el("span", { class: "kn kn-" + (i ? pos : neg) }, keyLabel(c)), "values"); rt.ends.push([e, ks[i]]); return e; }); };
   const lab = t => showAx ? styled(el("b", {}, t), "labels") : null;
   const readout = (...xs) => showVals ? el("div", { class: "readout" }, ...xs) : null;
   if (!showVals) rt.spans = new Proxy({}, { get: () => DUMMY_SPAN });   // values still computed, never shown
+  const bk = w.type === "throttle" ? "t" : "a";
   if (w.type === "stick") {
     rt.canvas = makeCanvas(D.box * k, D.box * k);
     // A projected radar's faint face fill is CSS on the canvas element, painted once and kept out of the canvas
@@ -5867,7 +5903,7 @@ function buildWidget(w, grow) {
       // for a stick on the left, w.valueSide), the left / right value at the bottom center. Laid over the canvas, so
       // the box is the gate's and never grows, and no axis letters.
       rt.canvas.classList.add("vin-c");
-      root.append(...[title, el("div", { class: "vin" + (w.valueSide === "left" ? " left" : "") + vinSize(D.box * k) }, rt.canvas, vinSpan(span("y"), "vy"), vinSpan(span("x"), "vx"))].filter(Boolean));
+      root.append(...[title, el("div", { class: "vin" + (w.valueSide === "left" ? " left" : "") + vinSize(D.box * k) }, rt.canvas, ...vals("y", "vy", "du"), ...vals("x", "vx", "lr"))].filter(Boolean));
     } else if (showVals && w.valueLayout === "axes") {
       // Along the axes: the Y value in a column beside the gate (label above value), the X value under it (see .axes).
       const ycol = el("div", { class: "readout ycol" }, lab(sn.y), span("y"));
@@ -5886,13 +5922,14 @@ function buildWidget(w, grow) {
     const d = el("div", { class: "dial half" }, rt.canvas);
     if (title && !w.titlePos) { title.classList.add("dial-title"); d.append(title); }
     // Inside: the value in small text under the arc's crown, inside its bowl (AdobeWan, 2026-12-21).
-    if (showVals && w.valueIn) { d.classList.add("vin", "vin-s"); d.append(vinSpan(span("v"), "va")); }
+    if (showVals && w.valueIn) { d.classList.add("vin", "vin-s"); d.append(...vals(bk, "va", "lr")); if (rt.ends.length) d.style.setProperty("--kn", (w.boxW && w.titlePos === "above" ? Math.max(w.boxW / 2 - 14, D.cd * k / 2 + 8) : D.cd * k / 2 + 16) + "px"); }
     const ro = showVals && w.valueIn ? null : readout(span("v"));
     const row = beside(d);
     root.append(...(row ? [row, ro] : [w.titlePos ? title : null, d, ro]).filter(Boolean));
   } else if (isBar(w) && isDial(w)) {
     rt.canvas = makeCanvas(D.cd * k, D.cd * k);
-    const dv = dial(rt.canvas, showVals ? span("v") : null);
+    const keyed = showVals && w.valueIn && keyWay(w, bk), dv = dial(rt.canvas, showVals && !keyed ? span("v") : null);
+    if (keyed) { dv.classList.add("vin", "vin-s"); dv.append(...vals(bk, "va", "lr")); }
     if (showVals && w.valueIn) dv.classList.add("vin-low");   // inside: small, low in the dial's opening, under the arc
     root.append(...[title, dv].filter(Boolean));
   } else if (isBar(w)) {
@@ -5904,8 +5941,10 @@ function buildWidget(w, grow) {
       // is centered (AdobeWan, 2026-12-21: "it will go minus or plus based on the input"). A standing bar has it
       // beside its middle, just under the center line.
       // A ship layout's plate too short for a line under the bar (the 325a's 32 px Row) has the value on the track.
-      const tight = title && w.titlePos === "above" && w.boxH && w.boxH - 4 - 14 - (w.orient === "h" ? D.bw : D.bh) * k < 8;
-      const g = el("div", { class: "vin vin-s" + (w.orient === "h" ? " h" : " v") + (tight ? " tight" : "") }, rt.canvas, vinSpan(span("v"), "vb"));
+      // Key names go on the track of a short plate without a name too (the Cutlass's 24 px): under it they would cross the frame.
+      const thick = (w.orient === "h" ? D.bw : D.bh) * k, tight = w.titlePos === "above" && w.boxH && (title ? w.boxH - 4 - 14 - thick < 8 : keyWay(w, bk) && w.orient === "h" && (w.boxH - thick) / 2 < 12);
+      const g = el("div", { class: "vin vin-s" + (w.orient === "h" ? " h" : " v") + (tight ? " tight" : "") }, rt.canvas, ...vals(bk, "vb", w.orient === "h" ? "lr" : "du"));
+      if (rt.ends.length) g.classList.add("keyed");
       root.append(...(w.titlePos === "left" && title ? [beside(g)] : [title, g]).filter(Boolean));
     } else {
     const ro = readout(span("v")), side = ro && w.valueSide;
@@ -5971,6 +6010,8 @@ function buildWidget(w, grow) {
   }
   // The input area (grid, bar, dial) carries the hover and selection frame, so what the editor outlines is what
   // snaps and lines up (AdobeWan, 2026-12-16). A key, button or label has no separate input: its box is framed.
+  if (boostShows(w)) rt.canvas.classList.add("boosting");
+  if (rt.canvas) rt.canvas.classList.toggle("round", isDial(w));
   if (rt.canvas) { root.classList.add("has-input"); rt.canvas.classList.add("inp-area"); }
   if (!grow && w.fill && (w.boxW || w.boxH) && FILL_TYPES.has(w.type)) {
     const n = measureRoot(root);
@@ -6574,11 +6615,13 @@ function drawStick(w, rt, pad) {
     if (half === "x") setText(rt.spans.y, y); else setText(rt.spans.x, x);
     return;
   }
+  // A key is fully on or off: its dot goes halfway, onto the grid's line, so it never covers the names at the ends.
+  const reach = (key, d) => rt.ends.length && keyWay(w, key) ? R / 2 : R - d - 1;
   if (w.dot) {
     // A small mark (the ship looks): a soft ring round a dot in the text color, no lines across the gate. Marks
     // (face "ticks") tie the dot to the center with a faint line instead of the ring.
     const r = w.dot, ink = w.text || profile.settings.text, ticks = w.face === "ticks";
-    const qx = R + x * (R - r - 1), qy = R - y * (R - r - 1);
+    const qx = R + x * reach("x", r), qy = R - y * reach("y", r);
     g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = ticks ? 2 : 0;
     if (ticks) { g.strokeStyle = hexA(ink, 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(R, R); g.lineTo(qx, qy); g.stroke(); }
     else { g.fillStyle = hexA(accent, holo ? 0.35 : 0.25); g.beginPath(); g.arc(qx, qy, r * 1.8, 0, Math.PI * 2); g.fill(); }
@@ -6589,7 +6632,7 @@ function drawStick(w, rt, pad) {
     setText(rt.spans.x, x); setText(rt.spans.y, y);
     return;
   }
-  const depth = depthOf(w), px = R + x * (R - DOT_R - 1), py = R - y * (R - DOT_R - 1);
+  const depth = depthOf(w), px = R + x * reach("x", DOT_R), py = R - y * reach("y", DOT_R);
   g.strokeStyle = hexA(accent, 0.5); g.setLineDash([3, 3]);
   g.beginPath(); g.moveTo(px, 0); g.lineTo(px, S); g.moveTo(0, py); g.lineTo(S, py); g.stroke(); g.setLineDash([]);
   if (depth > 0) {
@@ -6755,10 +6798,25 @@ function heatCells(w, rt, pad) {
     if (w.axes.br != null && rt.brakeR) rt.hc1.br = cell1("br");
   }
 }
+// Boost (AdobeWan, 2026-12-27: "make bars that represent 'throttle' 'Glow' or have an activated effect when boost is being
+// pressed"): the game's telemetry says when the ship really boosts, whatever flies it, so there is nothing to bind and an
+// empty tank shows as no glow. The bar fills in white with a halo in the Highlight; its box never changes.
+const boost = { on: false, demo: 0 };
+const flysThrottle = w => (isBar(w) || w.type === "pedals") && jobOf(w, w.type === "throttle" ? "t" : w.type === "pedals" ? "r" : "a") === "fwd";
+const boostShows = w => (boost.on || !!boost.demo) && w.boost === true && flysThrottle(w);
+function boostPaint() {
+  let any = false;
+  for (const w of profile.widgets) { const rt = runtime[w.id], on = boostShows(w); if (rt && rt.canvas && rt.canvas.classList.contains("boosting") !== on) { rt.canvas.classList.toggle("boosting", on); rt.inNew = any = true; } }
+  if (any) wake();
+}
+function setBoost(on) { if (boost.on !== on) { boost.on = on; boostPaint(); } }
+// Turning the switch on shows the glow for a moment, since no ship boosts in the editor.
+function boostDemo() { clearTimeout(boost.demo); boost.demo = setTimeout(() => { boost.demo = 0; boostPaint(); }, 1500); boostPaint(); }
 // Called only when the widget's input (or the visible heatmap) changed.
 function drawWidget(w, rt, pad) {
+  for (const [e, code] of rt.ends) e.classList.toggle("on", keysDown.has(code));
   if (w.type === "stick") return drawStick(w, rt, pad);
-  const accent = w.accent || profile.settings.accent, ink = w.text || profile.settings.text;
+  const ink = w.text || profile.settings.text, accent = boostShows(w) ? "#ffffff" : w.accent || profile.settings.accent;
   const holo = rt.holo, glow = holo ? rt.holoColors.glow : null;
   if (isBar(w)) {
     const zero = w.type === "throttle", key = w.type === "throttle" ? "t" : "a", v = readAxis(pad, w, key);
@@ -8638,7 +8696,7 @@ function renderWelcomeInputs() {
   }
   const pr = buildSetup(inputSel);
   $("#welcome-go").disabled = !pr;
-  $("#welcome-sum").textContent = pr ? `${SETUP_WORDS[pr.id] ? SETUP_WORDS[pr.id] + " " : ""}${pr.name}: adds ${setupWords(pr)}. ${pr.groups.flat().some(c => !c.w.key && !c.w.mouse) ? "You show which control does each." : "Rebind any key afterwards."}`
+  $("#welcome-sum").textContent = pr ? `${SETUP_WORDS[pr.id] ? SETUP_WORDS[pr.id] + " " : ""}${pr.name}: adds ${setupWords(pr)}. ${pr.groups.flat().some(c => !c.w.push && !c.w.mouse) ? "You show which control does each." : "Rebind any key afterwards."}`
     : "Pick everything you fly with, then press Set Up These Inputs.";
   if (had) { const b = box.querySelector(had[0] === "n" && had.length === 2 ? `[data-sticks="${had[1]}"]` : `[data-input="${had}"]`); if (b) b.focus(); }
 }
@@ -9581,6 +9639,57 @@ function setValuesAll(on, { quiet = false } = {}) {
   syncSelectionClasses(); if (editing) renderPanel(); if (themeWin.open) renderThemeWin();
   for (const c of document.querySelectorAll("input[data-values-all]")) c.checked = !!on;
 }
+// Show Keys As (AdobeWan, 2026-12-27: "offer both as options. Make the new layout the default"): Flight Widgets, where the
+// keys move Strafe, Throttle and Roll like a stick would, or Keycaps, one per key as on a keyboard. For a layout whose
+// strafes are on keys. The choice is saved and new setups follow it. The keys themselves never change.
+const KEY_JOBS = [["roll", 0, 0, 0, "Roll Left"], ["fwd", 1, 1, 0, "Throttle Forward"], ["roll", 1, 2, 0, "Roll Right"], ["lr", 0, 0, 1, "Strafe Left"], ["fwd", 0, 1, 1, "Throttle Back"], ["lr", 1, 2, 1, "Strafe Right"],
+  ["updown", 0, 0, 2, "Strafe Down"], ["updown", 1, 1, 2, "Strafe Up"]];   // job, which end, column, row, name
+const keyRoles = ws => { const s = ws.find(w => w.type === "stick" && w.axisNames === "strafe" && keyWay(w, "x") && keyWay(w, "y")), bar = j => ws.find(w => w.type === "axis" && jobOf(w, "a") === j && keyWay(w, "a"));
+  return s ? { s, fwd: bar("fwd"), roll: bar("roll") } : null; };
+const capRoles = ws => { const c = KEY_JOBS.map(([j, n, , , name]) => [j, n, ws.find(w => w.key && w.job === name)]); return c.filter(x => x[0] === "lr" || x[0] === "updown").every(x => x[2]) ? c : null; };
+const keyStyleOf = ws => keyRoles(ws) ? "flight" : capRoles(ws) ? "caps" : "";
+// Swaps the widgets themselves, and returns the row they make when the layout is no ship's.
+function swapKeyWidgets(caps) {
+  const ws = profile.widgets; let made, gone;
+  if (caps) {
+    const r = keyRoles(ws); if (!r) return null;
+    const ends = { lr: r.s.push.x, updown: r.s.push.y, fwd: r.fwd && r.fwd.push.a, roll: r.roll && r.roll.push.a };
+    gone = [r.s, r.fwd, r.roll].filter(Boolean);
+    made = KEY_JOBS.filter(([j]) => ends[j]).map(([j, n, col, row, name]) => { const key = ends[j][n], c = PRESET_KEY(key, keyLabel(key), col, row, name);
+      return { ...c, w: { ...newWidgetBase(), ...c.w, ...(r.s.game ? { game: `key:${j}:${n}=${key}` } : {}) } }; });
+  } else {
+    const c = capRoles(ws); if (!c) return null;
+    const pair = j => { const p = c.filter(x => x[0] === j).sort((a, b) => a[1] - b[1]).map(x => x[2]); return p.every(Boolean) ? p : null; }, keys = j => pair(j).map(w => w.key), sig = j => `${j}=${keys(j).join("/")}`;
+    const game = pair("lr").every(w => w.game), mk = (name, push, ...jobs) => ({ w: { ...newWidgetBase(), ...JSON.parse(JSON.stringify(PRESET_ON_KEYS[name].w)), dims: { ...PRESET_SUBTLE[PRESET_ON_KEYS[name].w.type] }, ...formQuiet(), push, ...(game ? { game: jobs.map(sig).join(";") } : {}) } });
+    gone = ["lr", "updown", "fwd", "roll"].flatMap(j => pair(j) || []);
+    made = [mk("strafe", { x: keys("lr"), y: keys("updown") }, "lr", "updown"), ...["fwd", "roll"].filter(pair).map(j => mk(j, { a: keys(j) }, j))];
+  }
+  const rest = ws.filter(w => !gone.includes(w));
+  profile.widgets = [...made.map(c => c.w), ...rest];
+  return { made, gone, groups: [...(caps ? [made] : made.map(c => [c])), ...rest.map(w => [{ w }])] };
+}
+function setKeyCaps(caps) {
+  if (caps) profile.settings.keyCaps = true; else delete profile.settings.keyCaps;
+  const plain = setupUntouched(), ship = shipOf(activeLayout()), b0 = profile.widgets.map(w => [w, boxOf(w)]), out = swapKeyWidgets(caps); if (!out) return;
+  pruneGroups(profile.widgets); selected.clear(); dressFormation(profile.widgets); rebuildAll();
+  if (plain && !ship) placePresetRow({ groups: out.groups });
+  else {   // the new ones take the old ones' spot and the rest stays put; a ship layout then sets its own spots
+    const old = unionBox([], b0.filter(([w]) => out.gone.includes(w)).map(x => x[1])), all = profile.widgets, made = out.made.map(c => c.w);
+    profile.widgets = made; placePresetRow({ groups: caps ? [out.made] : out.made.map(c => [c]) }); profile.widgets = all;
+    const nb = unionBox(made); moveWidgets(made, old.x + old.w - nb.x - nb.w, old.y + old.h - nb.y - nb.h);
+    if (ship) placeShip(ship, activeLayout().look || SHIP_LOOK_DEFAULT, "here");
+  }
+  if (plain) stampSetup();
+  saveStep(); renderPanel(); syncSelectionClasses(); if (themeWin.open) renderThemeWin(); if (wiz && wiz.kind === "review") renderWiz();
+  toast(caps ? "Your keys show as keycaps." : "Your keys show on the flight widgets.");
+}
+function keyStyleRow() {
+  const now = keyStyleOf(profile.widgets); if (!now) return "";
+  const d = el("div", { class: "values-all-keys" });
+  choiceRow(d, "Show Keys As", { get v() { return now; }, set v(x) { if (x !== now) setTimeout(() => setKeyCaps(x === "caps")); } }, "v",
+    [["flight", "Flight Widgets", "Viewers see what the ship does. Each key's name lights at the end it pushes toward."], ["caps", "Keycaps", "One key each, laid out as on a keyboard."]], null, { aria: "Show keys as" });
+  return d;
+}
 function valuesSwitch(where) {
   const id = "values-all-" + where, box = el("input", { type: "checkbox", id, "data-values-all": where });
   box.checked = where === "ships" ? valuesPref() : valuesAllOn();
@@ -9774,6 +9883,8 @@ function showSection(p, more, ws) {
   names.hidden = !labels.v;
   toggleRow(p, "Axis labels", labels, "v", () => { names.hidden = !labels.v; upd(); });
   p.append(names);
+  if (live.every(flysThrottle)) toggleRow(p, "Glow on Boost", new Proxy({}, { get: () => live[0].boost === true, set: (_, k, v) => { for (const w of live) w.boost = v; return true; } }), "v", () => { upd(); if (live[0].boost) boostDemo(); },
+    "Lights the bar while the ship boosts. Needs Ship Detection on (Settings).");
   p = text;
   // Text: one font and size for everything on the widget, or each piece of text on its own.
   p.append(el("h5", {}, "Text"));
@@ -10140,7 +10251,7 @@ function renderThemeWin() {
   };
   grid("Featured", FEATURED_THEMES);
   grid("Ship Manufacturer", MFG_THEMES);
-  body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"));
+  body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"), keyStyleRow());
   body.append(el("div", { class: "tw-name", role: "status" }, el("b", {}, !ws.length ? "No widgets yet" : cur ? cur.title || cur.name : "Custom colors"),
     el("small", {}, all ? "on every widget" : sel.length === 1 ? "on " + (sel[0].label || sel[0].type) : `on ${sel.length} widgets`)));
   body.append(el("div", { class: "tw-foot" }, el("button", { type: "button", "data-k": "edit", title: "Open the Style tab's Colors for these widgets", onclick: editThemeColors }, "Edit Colors")));
@@ -10518,7 +10629,7 @@ function renderWiz() {
   } else if (wiz.kind === "set") {
     // The finish line: what works, the one next thing to do in this version, and the tour for whoever wants it.
     const pr = shipOf(activeLayout()), ws = profile.widgets.filter(w => w.type !== "label" && !isUnbound(w)), keys = ws.some(w => w.key), left = unboundNames();
-    const names = [...new Set(ws.filter(w => !w.key && (!w.mouse || mouseLive())).map(hasName))], notLive = keysNotLive(); if (keys && keysLive()) names.push("your keys");
+    const names = [...new Set(ws.filter(w => !w.key && (!w.mouse || mouseLive()) && (!keysOnly(w) || keysLive())).map(hasName))], notLive = keysNotLive(); if (keys && keysLive()) names.push("your keys");
     const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], one = names.length === 1 && names[0] !== "your keys";
     head(0, "", wiz.followed && pr ? `You're Set in Your ${shipLabel(pr)}` : "You're Set",
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
@@ -10572,6 +10683,7 @@ function renderWiz() {
     b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
     if (layoutFork) {
       if (anyPad) b.append(valuesSwitch("setup"));
+      b.append(keyStyleRow());
       actions(setupStart || bindBack.length ? el("button", { onclick: bindBack.length ? bindGoBack : setupToStart }, "Back") : null,
         el("button", { class: "primary", "data-fork": "next", onclick: () => setupToShip() }, "Next"));
     } else actions(el("button", { class: "primary", onclick: closeWizard }, "Done"));
@@ -11957,8 +12069,8 @@ function linkMessage(text) {
     if (link.status === "looking") setLinkStatus("waiting");
   } else if (m.t === "status" && LINK_STATUS.has(m.s)) {
     setLinkStatus(m.s);
-    if (m.s !== "connected") linkSeat(null, true);
-  } else if (m.t === "seat") { if (m.state !== "menu") mouseLanded(m.landed === true); linkSeat(cleanSeat(m)); }
+    if (m.s !== "connected") { setBoost(false); linkSeat(null, true); }
+  } else if (m.t === "seat") { setBoost(m.boost === true && m.state === "seated"); if (m.state !== "menu") mouseLanded(m.landed === true); linkSeat(cleanSeat(m)); }
   else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
   else if (m.t === "kd") linkKey(m.c, m.d === true);
   else if (m.t === "mouse") { link.mouseOk = m.on === true && link.mouseSent; syncFollow(); }
@@ -12160,7 +12272,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat and whether the ship is landed, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat and whether the ship is landed or boosting, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -12168,7 +12280,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat and whether the ship is landed to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat and whether the ship is landed or boosting to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -12180,7 +12292,7 @@ async function linkSetSource(x) {
 // Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
 const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
   : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat and whether the ship is landed from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat and whether the ship is landed or boosting from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
   + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
@@ -12429,22 +12541,10 @@ function gameFinish() {
   saveGameCfg();
   addPreset({ ...gamePreset(), name: "Star Citizen Bindings" }, { game: true });
 }
-// The widgets for what the game has. Every setup is Strafe, Throttle, Roll and Pitch / Yaw, in the same spots. When the
-// strafes are on keys, viewers know the keys themselves (W A S D): they show in Strafe's place, with every other job that is
-// on keys. One job alone on keys fills its usual bar. When the mouse aims, its two buttons come along.
+// The widgets for what the game has. Every setup is Strafe, Throttle, Roll and Pitch / Yaw, in the same spots, whatever
+// flies them. Mouse buttons are never added: viewers see the guns fire (AdobeWan, 2026-12-27).
 function gamePreset() {
-  const J = gb.jobs, base = PRESETS.find(o => o.id === "hosas"), keyed = j => !!(J[j] && J[j].k), caps = keyed("lr") && keyed("updown"), aims = !!(J.pitch && J.pitch.m); if (!caps && !aims) return base;
-  const spots = { lr: ["KeyA", "KeyD"], updown: ["ControlLeft", "Space"], fwd: ["KeyS", "KeyW"], roll: ["KeyQ", "KeyE"] }, groups = [];
-  if (caps) groups.push(KEY_GROUPS()[0].flatMap(c => {
-    const j = Object.keys(spots).find(j => spots[j].includes(c.w.key)); if (!keyed(j)) return [];
-    const n = spots[j].indexOf(c.w.key), key = J[j].k[n];
-    return [{ ...c, w: { ...c.w, key, label: key === c.w.key ? c.w.label : keyLabel(key), game: `key:${j}:${n}=${key}` } }];
-  })); else groups.push([PRESET_STICK("Strafe", "strafe")]);
-  if (!caps || !keyed("fwd")) groups.push(PRESET_FWD);
-  if (!caps || !keyed("roll")) groups.push(PRESET_ROLL);
-  const flight = [aims ? PRESET_MOUSE : PRESET_STICK("Pitch / Yaw", "flight")];
-  groups.push(...(aims ? caps ? [PRESET_CLICKS, flight] : [flight, PRESET_CLICKS] : [flight]));
-  return { id: "custom", groups };
+  const J = gb.jobs; return PRESETS.find(o => o.id === (J.pitch && J.pitch.m ? "hosam" : "hosas"));
 }
 // The setup's name, from what flies: a result, never a question. Which kind a controller is comes from its own name, and
 // one whose name doesn't say stays "a controller".

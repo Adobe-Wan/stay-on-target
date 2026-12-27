@@ -197,7 +197,7 @@ test.describe("presets", () => {
     await h.play(page, h.throwAxis(0, 5, h.AX.twist, 0, 1));
     // The end of Bind Inputs lists every binding to check.
     await expect.poll(() => page.evaluate(() => wiz && wiz.kind)).toBe("review");
-    await expect(page.locator("#wiz-review li")).toHaveCount(6);
+    await expect(page.locator("#wiz-review li")).toHaveCount(4);
     await h.finishReview(page);
     await expect.poll(() => page.evaluate(() => !!wiz)).toBe(false);
     const ws = await h.widgets(page);
@@ -217,19 +217,18 @@ test.describe("presets", () => {
     expect(await page.evaluate(() => wiz && wiz.kind)).toBe("review");
     await page.evaluate(() => closeWizard());
     const labels = (await h.widgets(page)).map(w => w.label);
-    expect(labels).toEqual(["Q", "W", "E", "A", "S", "D", "Ctrl", "Space", "LMB", "RMB", "Pitch / Yaw"]);
+    expect(labels).toEqual(["Strafe", "Throttle", "Roll", "Pitch / Yaw"]);
     await page.evaluate(() => setEditing(false));
     // Mouse movement swings the Mouse widget right, and it stays there, as the game's own VJoy cursor does.
     await page.mouse.move(200, 200);
     const mx = () => page.evaluate(() => mouseOf(profile.widgets.find(w => w.mouse)).axes[0]);
     await page.mouse.move(650, 200, { steps: 5 });   // 450 of the 900 from center to edge
     await expect.poll(mx).toBeCloseTo(0.5, 5);
-    // A held mouse button lights its key
-    const lmb = await page.evaluate(() => profile.widgets.find(w => w.label === "LMB").id);
-    await page.mouse.down();
-    await expect(page.locator(`#stage .widget[data-id="${lmb}"]`)).toHaveClass(/\bon\b/);
-    await page.mouse.up();
-    await expect(page.locator(`#stage .widget[data-id="${lmb}"]`)).not.toHaveClass(/\bon\b/);
+    // A held key moves its flight widget and lights its name
+    await page.keyboard.down("KeyW");
+    await expect(page.locator("#stage .kn.on")).toHaveText(["W"]);
+    await page.keyboard.up("KeyW");
+    await expect(page.locator("#stage .kn.on")).toHaveCount(0);
   });
 
   test("a mouse widget survives a reload and never asks for a device", async ({ app, page }) => {

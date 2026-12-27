@@ -18,7 +18,7 @@ Cloud Imperium Games. Free, with no ads, accounts or paid features.
 
 What it shares
 - Only the ship's name, its maker and type, your seat (pilot, gunner, crew, on foot, in a menu) and
-  whether the ship is landed.
+  whether the ship is landed or boosting.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
   buttons or keys fly pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on

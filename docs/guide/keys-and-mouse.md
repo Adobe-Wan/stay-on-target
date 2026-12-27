@@ -7,7 +7,9 @@
 1. Press **+ Add** and choose **Button/Key**.
 2. Press the key. It becomes a keycap, bound and named.
 
-**Add W, A, S and D Keys** in the same step adds all four, laid out like a keyboard. Mouse buttons come with the keyboard and mouse setup.
+**Add W, A, S and D Keys** in the same step adds all four, laid out like a keyboard.
+
+The keyboard and mouse setup shows your flight keys on the Strafe, Throttle and Roll widgets. **Show Keys As** in the Theme window (**T**) switches them to keycaps and back.
 
 ![Dials, W A S D keycaps with W held, and the Circle, Pill and Rounded Square shapes](../keys-and-dials.png)
 

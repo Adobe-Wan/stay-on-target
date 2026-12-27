@@ -42,12 +42,12 @@ Optional, and off until you press the button.
 |---|---|
 | 2 joysticks (HOSAS) | Strafe, Throttle, Roll, Pitch / Yaw |
 | Joystick and throttle (HOTAS) | Throttle, Strafe, Roll, Pitch / Yaw |
-| Joystick and mouse (HOSAM) | Strafe, Throttle, Roll, a mouse Pitch / Yaw, LMB and RMB |
-| Keyboard and mouse | Q W E, A S D, Ctrl and Space, a mouse Pitch / Yaw, LMB and RMB |
+| Joystick and mouse (HOSAM) | Strafe, Throttle, Roll, a mouse Pitch / Yaw |
+| Keyboard and mouse | Strafe, Throttle and Roll moved by your keys, a mouse Pitch / Yaw |
 | Controller | Strafe, Throttle, Roll, Pitch / Yaw |
 | Pedals, with anything | A Pedals widget |
 
-Any other mix works too. Keys come with Star Citizen's defaults: W and S throttle, A and D strafe, Space and Ctrl strafe up and down, Q and E roll.
+Any other mix works too. Keys come with Star Citizen's defaults: W and S throttle, A and D strafe, Space and Ctrl strafe up and down, Q and E roll. They move the same widgets a stick would, with each key's name at the end it pushes toward. To show them as keycaps instead, pick **Keycaps** under **Show Keys As**, in Check Your Controls or later in the Theme window (**T**).
 
 ## Change one binding
 

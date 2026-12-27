@@ -33,15 +33,17 @@ const widget = (page, label) => page.evaluate(label => JSON.parse(JSON.stringify
 const set = async (app, slot, axes = {}, buttons = {}) => { await app.page.evaluate(([s, axes, buttons]) => window.__fakeGP.set(s, { axes, buttons }), [slot, axes, buttons]); await app.frames(5); };
 const tap = async (app, slot, axes, buttons, off = { axes: { 9: IDLE }, buttons: Object.fromEntries(Object.keys(buttons || {}).map(k => [k, false])) }) => { await set(app, slot, axes, buttons); await set(app, slot, off.axes, off.buttons); await app.page.waitForTimeout(450); };
 
+const keysAs = (page, name) => page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name }).click();
+
 test.describe("Star Citizen's file sets up every kind of controls with nothing left to ask", () => {
   for (const [name, devices, words, labels] of [
     ["hosas-pedals", [R, L, P], "two sticks and pedals (HOSAS)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
     ["hotas-ministick", [R, T], "a stick and a throttle (HOTAS)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
     ["hotas-hat", [R, T], "a stick and a throttle (HOTAS)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
-    ["hosam-pedals", [L, P], "a stick, a mouse and pedals (HOSAM)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw", "LMB", "RMB"]],
-    ["hosam-cleared", [L, P], "a stick, a mouse and pedals (HOSAM)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw", "LMB", "RMB"]],
-    ["hosam-throttle-y-hat", [L], "a stick and a mouse (HOSAM)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw", "LMB", "RMB"]],
-    ["mouse-keyboard", [], "mouse and keyboard", ["Q", "W", "E", "A", "S", "D", "Ctrl", "Space", "LMB", "RMB", "Pitch / Yaw"]],
+    ["hosam-pedals", [L, P], "a stick, a mouse and pedals (HOSAM)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
+    ["hosam-cleared", [L, P], "a stick, a mouse and pedals (HOSAM)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
+    ["hosam-throttle-y-hat", [L], "a stick and a mouse (HOSAM)", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
+    ["mouse-keyboard", [], "mouse and keyboard", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
     ["one-stick-untouched", [R], "one stick and keys", ["Strafe", "Throttle", "Roll", "Pitch / Yaw"]],
     ["stick-yaw-pedals", [R, T, P], "a stick, a throttle and pedals (HOTAS)", ["Strafe", "Throttle", "Roll", "Yaw", "Pitch"]]
   ]) test(name, async ({ app, page }) => {
@@ -59,10 +61,11 @@ test.describe("Star Citizen's file sets up every kind of controls with nothing l
     await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".btn-widget { letter-spacing: 6px !important; }"; document.head.append(s); }));
     await start(app, page, "mouse-keyboard", []);
     await expect(title(page)).toHaveText("Check Your Controls");
-    const [ctrl, space, a, lmb] = await page.evaluate(() => ["Ctrl", "Space", "A", "LMB"].map(l => boxOf(profile.widgets.find(w => w.label === l))));
+    await keysAs(page, "Keycaps");
+    const [ctrl, space, a, aim] = await page.evaluate(() => ["Ctrl", "Space", "A", "Pitch / Yaw"].map(l => boxOf(profile.widgets.find(w => w.label === l))));
     expect(ctrl.w, "Ctrl is wider than one key").toBeGreaterThan(a.w + 4);
     expect([space.x - ctrl.x - ctrl.w, ctrl.x - a.x]).toEqual([4, 0]);
-    expect(lmb.x).toBeGreaterThan(space.x + space.w);
+    expect(aim.x).toBeGreaterThan(space.x + space.w);
   });
 
   test("two sticks of one model: one move tells them apart, and then nothing is asked", async ({ app, page }) => {
@@ -79,11 +82,10 @@ test("a stick with the mouse, HOSAM and split pitch and yaw keep the HOSAS spots
   await start(app, page, "hosam-pedals", [L, P]);
   await expect(title(page)).toHaveText("Check Your Controls");
   const box = label => page.evaluate(label => { const b = inputBox(profile.widgets.find(w => w.label === label)); return { x: b.x, y: b.y, r: b.x + b.w, b: b.y + b.h }; }, label);
-  const [s, r, t, f, c] = [await box("Strafe"), await box("Roll"), await box("Throttle"), await box("Pitch / Yaw"), await box("LMB")];
+  const [s, r, t, f] = [await box("Strafe"), await box("Roll"), await box("Throttle"), await box("Pitch / Yaw")];
   expect(960 - s.r).toBeCloseTo(f.x - 960, 0);   // either side of the middle
   expect((r.x + r.r) / 2).toBeCloseTo(960, 0); expect(r.b).toBeLessThan(f.y);
   expect((t.x + t.r) / 2).toBeCloseTo(960, 0); expect(t.y).toBeGreaterThan(f.b);
-  expect(c.x).toBeGreaterThan(f.r);
 });
 
 test.describe("Show: Auto, the stick or the mouse", () => {
@@ -159,6 +161,7 @@ test.describe("hats, buttons and keys as controls", () => {
   test("a keycap from the game follows its key; the layout survives a reload", async ({ app, page }) => {
     const l = await start(app, page, "mouse-keyboard", []);
     await expect(title(page)).toHaveText("Check Your Controls");
+    await keysAs(page, "Keycaps"); await expect.poll(() => widget(page, "A")).not.toBeNull();
     const m = JSON.parse(JSON.stringify(SETUPS["mouse-keyboard"])); m.from.lr[0].k = ["KeyA", "KeyL"];
     l.send(m);
     await expect.poll(async () => (await widget(page, "L") || {}).key).toBe("KeyL");
@@ -271,5 +274,66 @@ test.describe("Set Up by Hand and Rebind take hats, buttons and keys", () => {
     await page.getByRole("button", { name: "It's on Another Device" }).click();
     await app.frames(6); await tap(app, 1, { 9: HAT.u }); await use(app, page);
     expect(await page.evaluate(() => profile.widgets.map(w => [w.label, w.match, w.push]))).toEqual([["Strafe", T.id, { a: ["h9l", "h9r"] }], ["Up / Down", L.id, { a: ["h9d", "h9u"] }]]);
+  });
+});
+
+// AdobeWan, 2026-12-27: "offer both as options. Make the new layout the default ... The key labels aren't aligned with the axis values."
+test.describe("Show Keys As", () => {
+  const ways = page => page.evaluate(() => profile.widgets.map(w => [w.label, w.key || w.push || w.mouse, w.game]));
+  const FLIGHT = [["Strafe", { x: ["KeyA", "KeyD"], y: ["ControlLeft", "Space"] }, "lr=KeyA/KeyD;updown=ControlLeft/Space"], ["Throttle", { a: ["KeyS", "KeyW"] }, "fwd=KeyS/KeyW"], ["Roll", { a: ["KeyQ", "KeyE"] }, "roll=KeyQ/KeyE"], ["Pitch / Yaw", true, "mouse"]];
+
+  test("Flight Widgets first: held keys move them and light their names, and no mouse button is shown", async ({ app, page }) => {
+    await start(app, page, "mouse-keyboard", []);
+    await expect(page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Flight Widgets" })).toHaveAttribute("aria-pressed", "true");
+    expect(await ways(page)).toEqual(FLIGHT);
+    await page.evaluate(() => closeWizard());
+    const boxes = () => page.evaluate(() => profile.widgets.map(boxOf)), rest = await boxes(), lit = () => page.locator("#stage .kn.on").allTextContents();
+    expect((await page.locator("#stage .kn").allTextContents()).sort()).toEqual(["A", "Ctrl", "D", "E", "Q", "S", "Space", "W"]);
+    expect(await lit()).toEqual([]);
+    for (const k of ["KeyA", "Space", "KeyW"]) await page.keyboard.down(k);
+    await expect.poll(async () => (await lit()).sort()).toEqual(["A", "Space", "W"]);
+    expect([await reads(page, "Strafe"), await reads(page, "Throttle"), await reads(page, "Roll")]).toEqual([[-100, 100], [100], [0]]);
+    expect(await boxes()).toEqual(rest);
+    for (const k of ["KeyA", "Space", "KeyW"]) await page.keyboard.up(k);
+    await expect.poll(lit).toEqual([]);
+  });
+
+  test("on a ship the names sit in the rows of the values beside them, inside their widget", async ({ app, page }) => {
+    await start(app, page, "mouse-keyboard", []);
+    for (const ship of ["ship-aegis-gladius", "ship-drake-buccaneer", "ship-drake-cutlass-black", "ship-origin-325a"]) {
+      const o = await page.evaluate(id => {
+        closeWizard(); placeShip(SHIP_TEMPLATES.find(t => t.id === id), "panel", "here");
+        const q = e => { const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, l: r.left, r: r.right, t: r.top, b: r.bottom }; };
+        const root = w => runtime[w.id].root, by = j => profile.widgets.find(j), S = by(w => w.type === "stick" && !w.mouse), M = by(w => w.mouse), out = {};
+        for (const e of document.querySelectorAll("#stage .kn")) { const w = e.closest(".widget").getBoundingClientRect(), r = e.getBoundingClientRect(); out[e.textContent] = { ...q(e), inside: r.left >= w.left && r.right <= w.right && r.top >= w.top - 1 && r.bottom <= w.bottom + 1 }; }
+        return { k: out, vy: q(root(M).querySelector(".vy")), vx: q(root(M).querySelector(".vx")), sx: q(runtime[S.id].canvas).x };
+      }, ship), { k } = o, near = (a, b, what) => expect(Math.abs(a - b), `${ship}: ${what}`).toBeLessThanOrEqual(1);
+      near(k.A.y, o.vy.y, "A with the up / down value"); near(k.D.y, o.vy.y, "D with the up / down value"); near(k.Ctrl.y, o.vx.y, "Ctrl with the left / right value");
+      near(k.Ctrl.x, o.sx, "Ctrl centered"); near(k.Space.x, o.sx, "Space centered");
+      near(k.Q.y, k.E.y, "Q and E"); near(k.S.y, k.W.y, "S and W"); near(k.Q.l, k.S.l, "Q over S"); near(k.E.r, k.W.r, "E over W");
+      expect(Object.entries(k).filter(([, v]) => !v.inside).map(([n]) => n), ship).toEqual([]);
+    }
+  });
+
+  test("Keycaps and back: the same keys, in setup and on a ship, and the next setup keeps the choice", async ({ app, page }) => {
+    await start(app, page, "mouse-keyboard", []);
+    await keysAs(page, "Keycaps");
+    const caps = ["Q", "W", "E", "A", "S", "D", "Ctrl", "Space", "Pitch / Yaw"], names = () => page.evaluate(() => profile.widgets.map(w => w.label));
+    await expect.poll(names).toEqual(caps);
+    await expect(page.locator("#wiz-review li.unbound")).toHaveCount(0);
+    await keysAs(page, "Flight Widgets"); await expect.poll(() => ways(page)).toEqual(FLIGHT);
+    await page.evaluate(() => { closeWizard(); placeShip(SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"), "panel", "here"); });
+    const at = () => page.evaluate(() => profile.widgets.map(w => [w.label, w.x, w.y])), before = await at();
+    await page.evaluate(() => setKeyCaps(true));
+    expect((await names()).sort()).toEqual([...caps].sort());
+    expect(await page.evaluate(() => { const bs = profile.widgets.map(boxOf); return [offscreenWidgets().length, bs.some((a, i) => bs.some((b, j) => j > i && boxesHit(a, b))), unionBox(profile.widgets).w < 320]; })).toEqual([0, false, true]);
+    await page.evaluate(() => setKeyCaps(false)); expect(await at()).toEqual(before);
+    await page.evaluate(() => { setKeyCaps(true); addPreset("wasd-mouse"); }); expect(await names()).toEqual(caps);
+  });
+
+  test("offered only when the strafes are on keys", async ({ app, page }) => {
+    await start(app, page, "hosam-pedals", [L, P]);
+    await expect(title(page)).toHaveText("Check Your Controls");
+    await expect(page.getByRole("group", { name: "Show keys as" })).toHaveCount(0);
   });
 });

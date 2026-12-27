@@ -33,11 +33,17 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 While you are in the editor, nothing switches or hides. It offers the ship's layout instead.
 
+## Glow on Boost
+
+Your Throttle lights up while your ship is boosting. The game says when, so it works for sticks, pedals and keys, and there is nothing to bind. It needs Ship Detection on.
+
+It is on for new Throttle widgets. For one you already have, select it and turn on **Glow on Boost** under **Show**.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:
 
-- the ship's name, maker and type, your seat, and whether the ship is landed
+- the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

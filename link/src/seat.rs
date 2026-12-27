@@ -1,4 +1,4 @@
-//! What the overlay is told: the ship, the seat and whether the ship is landed, and nothing else.
+//! What the overlay is told: the ship, the seat and whether the ship is landed or boosting, and nothing else.
 //!
 //! A telemetry frame carries much more (the pilot's handle, credits, location, contracts, vitals). Those are dropped
 //! here, before anything else sees the frame: only the fields below ever leave this module.
@@ -25,6 +25,8 @@ pub struct Seat {
     pub vtype: &'static str,
     /// Resting on a surface, as the game says it. The mouse flies nothing then. False when the game doesn't say.
     pub landed: bool,
+    /// The afterburner is engaged, as the game says it. A Throttle widget glows then. False when the game doesn't say.
+    pub boost: bool,
 }
 
 const MAX_TEXT: usize = 80;
@@ -73,6 +75,7 @@ impl Seat {
                 VehicleType::Unspecified => "",
             };
             seat.landed = v.flight.as_ref().and_then(|f| f.state.as_ref()).is_some_and(|s| s.is_landed);
+            seat.boost = v.flight.as_ref().and_then(|f| f.instruments.as_ref()).and_then(|i| i.boost.as_ref()).is_some_and(|b| b.engaged);
         }
         seat
     }
@@ -80,7 +83,7 @@ impl Seat {
     /// The message the overlay reads (protocol version 1).
     pub fn message(&self) -> Value {
         json!({ "t": "seat", "state": self.state, "role": self.role, "cls": self.cls, "name": self.name,
-                "maker": self.maker, "vtype": self.vtype, "landed": self.landed })
+                "maker": self.maker, "vtype": self.vtype, "landed": self.landed, "boost": self.boost })
     }
 
     /// The seat sent when the game has gone quiet for a while (a game on the main menu may send no frames).
@@ -92,7 +95,7 @@ impl Seat {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_telemetry_proto::v1::{ActorFrame, ActorState, GameFrame, VehicleFlight, VehicleFlightState, VehicleFrame, VehicleState};
+    use sc_telemetry_proto::v1::{ActorFrame, ActorState, GameFrame, VehicleFlight, VehicleFlightInstruments, VehicleFlightState, VehicleFrame, VehicleState, VehicleThrusterBoost};
 
     fn frame(loco: ActorLocomotionState, role: ActorCrewRole, vehicle: Option<(&str, &str)>) -> TelemetryStreamResponse {
         let mut state = ActorState { player_name: "SomePilot".into(), uec_balance: 123_456, ..ActorState::default() };
@@ -115,7 +118,7 @@ mod tests {
     #[test]
     fn a_pilot_in_a_ship_is_seated_with_the_ship() {
         let s = Seat::from_frame(&frame(ActorLocomotionState::Seated, ActorCrewRole::Pilot, Some(("AEGS_Gladius", "Aegis Gladius"))));
-        assert_eq!(s, Seat { state: "seated", role: "pilot", cls: "AEGS_Gladius".into(), name: "Aegis Gladius".into(), maker: "Aegis Dynamics".into(), vtype: "spaceship", landed: false });
+        assert_eq!(s, Seat { state: "seated", role: "pilot", cls: "AEGS_Gladius".into(), name: "Aegis Gladius".into(), maker: "Aegis Dynamics".into(), vtype: "spaceship", landed: false, boost: false });
     }
 
     #[test]
@@ -123,7 +126,22 @@ mod tests {
         let m = Seat::from_frame(&frame(ActorLocomotionState::Seated, ActorCrewRole::Pilot, Some(("AEGS_Gladius", "Aegis Gladius")))).message().to_string();
         assert!(!m.contains("SomePilot") && !m.contains("123456"), "{m}");
         let keys: Vec<String> = Seat::default().message().as_object().unwrap().keys().cloned().collect();
-        assert_eq!(keys, ["cls", "landed", "maker", "name", "role", "state", "t", "vtype"]);
+        assert_eq!(keys, ["boost", "cls", "landed", "maker", "name", "role", "state", "t", "vtype"]);
+    }
+
+    #[test]
+    fn boost_is_said_only_while_the_afterburner_is_engaged() {
+        let mut f = frame(ActorLocomotionState::Seated, ActorCrewRole::Pilot, Some(("AEGS_Gladius", "Aegis Gladius")));
+        assert!(!Seat::from_frame(&f).boost, "the game doesn't say");
+        let mut at = |engaged, output| {
+            let boost = VehicleThrusterBoost { engaged, output, reserves: 0.5, critical: false };
+            let instruments = VehicleFlightInstruments { boost: Some(boost), ..VehicleFlightInstruments::default() };
+            f.vehicle.as_mut().unwrap().state.as_mut().unwrap().flight = Some(VehicleFlight { instruments: Some(instruments), ..VehicleFlight::default() });
+            Seat::from_frame(&f)
+        };
+        assert_eq!([at(true, 0.2), at(true, 0.9)].map(|s| s.message()["boost"] == true), [true, true]);
+        assert_eq!(at(true, 0.2), at(true, 0.9), "one message per press, not one per change of thrust");
+        assert!(!at(false, 0.4).boost, "thrust still dying down is not boosting");
     }
 
     #[test]
