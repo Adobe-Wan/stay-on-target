@@ -271,9 +271,9 @@ test("Reset All turns off Ship Detection and Star Citizen Bindings, and disconne
   await expect.poll(open).toBe(0);
   expect(await page.evaluate(() => [linkCfg.on, linkCfg.agreed, gameCfg.on, gameCfg.agreed, link.status, gb.status])).toEqual([false, false, false, false, "off", "off"]);
   await app.flushSave(); await app.reload("?edit"); await page.waitForTimeout(200);
-  // By what is open, not by how often: the fixture may load a page twice, and the one thrown away has the test's first storage back.
-  await expect.poll(open, "nothing reconnects after a reload").toBe(0);
-  expect(await page.evaluate(() => [linkOn(), link.status, gb.status])).toEqual([false, "off", "off"]);
+  // Counted on the page that stays: a load on a throwaway storage (fixtures/storage.js) starts from the switched-on seed.
+  await expect.poll(open, "nothing is connected after a reload").toBe(0);
+  expect(await page.evaluate(() => [linkCfg.on, gameCfg.on, link.status, gb.status])).toEqual([false, false, "off", "off"]);
 });
 
 for (const [name, text] of [["cut off", '{"ver":3,"widgets":[{"id":"a"'], ["not a layout", '["x"]'], ["no readable widget", '{"ver":3,"widgets":[1,2]}']])
