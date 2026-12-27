@@ -12,7 +12,8 @@ Optional, and off until you press the button.
 
 1. **In OBS,** open `StayOnTarget-Link.exe`, beside `StayOnTarget.html` in your folder. **In-Game** has it built in.
 2. Press **Use My Star Citizen Bindings** on the Start screen. Already have a layout? The button is in a bar at the top of the editor. After **Not Now**, find it under **Profiles → + New From Template**. Your other profiles stay as they are.
-3. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong.
+3. If the game has both a controller and the mouse set up for flying, **What Do You Want to Show?** asks which one your viewers see. **Other / Custom** goes through your controls one at a time instead.
+4. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong.
 
 **What it reads:** which stick, pedal, hat, buttons or keys fly each of the six moves, and which way. For the mouse, also whether it is on pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode. It comes from the game's `actionmaps.xml` on your PC. The file is never changed, and nothing leaves your PC.
 
