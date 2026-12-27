@@ -1223,8 +1223,8 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #welcome-back[hidden] + .btns { margin-left: calc(-1 * var(--vg-space-4)); }   /* the first words line up with the cards */
 .easy small, .telemetry small { display: block; margin-top: var(--vg-space-1); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #wizard .follow-list { list-style: none; padding: 0; margin: var(--vg-space-4) 0 var(--vg-space-2); display: grid; gap: var(--vg-space-2); }
-#wizard .follow-list li { display: grid; grid-template-columns: 24px 1fr; gap: var(--vg-space-2); align-items: start; }
-#wizard .follow-list .fl-m { width: 24px; height: 24px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--vg-line-default); color: var(--vg-text-2); }
+#wizard .follow-list li { display: grid; grid-template-columns: var(--vg-space-6) 1fr; gap: var(--vg-space-2); align-items: start; }
+#wizard .follow-list .fl-m { width: var(--vg-space-6); height: var(--vg-space-6); border-radius: 50%; line-height: 1; display: grid; place-items: center; border: 1px solid var(--vg-line-default); color: var(--vg-text-2); }
 #wizard .follow-list li.ok .fl-m { border-color: var(--vg-status-ok); color: var(--vg-status-ok); }
 #wizard .follow-list li.warn .fl-m { border-color: var(--vg-status-warn); color: var(--vg-status-warn); }
 /* The offer after a capture: a bar under the toolbar that blocks nothing */
@@ -4573,7 +4573,7 @@ function syncShipsSetup() {
   setupSteps(3, $("#ships-steps")); $("#ships-auto").hidden = true;
   $("#ships-follow-needs").textContent = LINK_NEEDS; $("#ships-follow-reads").textContent = LINK_READS;
   $("#ships [data-setup=follow]").setAttribute("aria-pressed", !!shipsWiz.follow); $("#ships-setup").classList.toggle("on", !!shipsWiz.follow);
-  setShipsNext(next, shipsWiz.follow ? "Next" : "Place Layout"); if (shipsWiz.follow) next.disabled = false;
+  setShipsNext(next, shipsWiz.follow ? shipsWiz.connecting ? "Connecting\u2026" : "Next" : "Place Layout"); if (shipsWiz.follow) next.disabled = false;
 }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
 // start with; Display Style changes it in the editor.
@@ -4584,10 +4584,11 @@ function setupPlace(pr, followed = false) {
   $("#toast").classList.remove("show");   // You're Set says it
   setupDone(followed);
 }
-function setupDone(followed = false) {
+// waiting: telemetry picks the ship and hasn't yet. You're Set says so, and turns into that ship's when the pilot sits down.
+function setupDone(followed = false, waiting = false) {
   layoutFork = false; setupOf = setupStart = null; bindQueue = []; bindBack = [];
   setSelection([]);
-  wiz = { kind: "set", followed }; renderWiz();
+  wiz = { kind: "set", followed, waiting }; renderWiz();
 }
 // You're Set's main button: the overlay as viewers (or the pilot) will see it. In-Game this gives the game its mouse back.
 function setupFinish() { closeWizard(); setEditing(false); }
@@ -4602,12 +4603,22 @@ $("#ships").addEventListener("click", e => {
   else { layoutFork = true; setupOf = activeLayout().id; openReview(); }
 });
 // Let Telemetry Pick My Ship turns Ship Detection on (Auto mode). What it reads is said beside the button, so there is no
-// second dialog; the next screen ticks itself as Link and the game answer.
+// second dialog. With Link and the game already connected there is nothing to do, so it goes straight to You're Set (AdobeWan,
+// 2026-12-27: "this step seems redundant. You already chose to use Stay On Target Link and utilize telemetry"). Otherwise the
+// next screen says what is missing, ticks itself as Link and the game answer, and goes on by itself.
+const FOLLOW_WAIT = 1500, FOLLOW_TICKED = 900;   // ms: for a running Link to answer; for the last tick to be seen
 async function setupFollow() {
-  closeShips(false);
+  if (shipsWiz.connecting) return;
   linkCfg.agreed = linkCfg.mouse = true; saveLink();   // LINK_READS, beside the button, names both
   if (!linkOn()) await linkSetSource("telemetry"); else linkSendMouse();
   linkCfg.mode = "auto"; saveLink();
+  shipsWiz.connecting = true; syncShipsSetup();
+  for (const end = performance.now() + FOLLOW_WAIT; !["connected", "passphrase", "version"].includes(link.status) && performance.now() < end;) await new Promise(go => setTimeout(go, 50));
+  shipsWiz.connecting = false;
+  if (!$("#ships").classList.contains("open") || !shipsWiz.setup) return;   // closed meanwhile
+  if (!shipsWiz.follow) return syncShipsSetup();   // or a ship was picked
+  closeShips(false);
+  if (link.status === "connected") { setupDone(false, true); return syncFollow(); }
   layoutFork = true; wiz = { kind: "follow" }; renderWiz();
 }
 // OBS passes no keys or mouse to the overlay while the game is in front. Keys (mouse buttons too) come from Link, with Ship
@@ -4624,7 +4635,9 @@ function keysNotLive() {
   return [k ? `Your keys don't show ${says}${k}` : "", m ? `${spokenName(onMouse)} is on the mouse, which doesn't move here while you fly yet. To see it, ${m}` : ""].filter(Boolean).join(" ");
 }
 function syncFollow() {
-  if (wiz && wiz.kind === "set" && ($("#wiz-keys-live")?.textContent || "") !== keysNotLive()) return renderWiz();   // Link came or went
+  if (wiz && wiz.kind === "set" && ($("#wiz-keys-live")?.textContent || "") !== keysNotLive()) renderWiz();   // Link came or went
+  const line = $("#wiz-waiting"); if (line && line.textContent !== followLine()) line.textContent = followLine();
+  if (wiz && wiz.kind === "set" && wiz.waiting) followSeat();
   const list = $("#wiz-follow"); if (!list || !wiz || wiz.kind !== "follow") return;
   const running = LINK_STATUS.has(link.status) || link.status === "version", live = link.status === "connected";
   const row = (done, warn, text) => el("li", { class: done ? "ok" : warn ? "warn" : "" }, el("span", { class: "fl-m", "aria-hidden": "true" }, done ? "\u2713" : warn ? "!" : "\u2022"),
@@ -4634,14 +4647,24 @@ function syncFollow() {
     row(live, false, "In Star Citizen, open Options \u203a Comms, FOIP, VR & Head Tracking and set Game Telemetry to Yes."),
     row(live, link.status === "passphrase", `Link reads the passphrase from the game. If it asks, copy it from that same options page, then right-click the tray icon \u203a ${IN_GAME ? "Paste Telemetry Passphrase" : "Paste Passphrase"}.`));
   const st = $("#wiz-follow-status"); if (st) { st.textContent = running ? linkStatusLine() : ""; st.hidden = !running; }   // not running: the first row already says it
+  followSeat();
+  const at = wiz;
+  if (live && !at.going) at.going = setTimeout(() => { at.going = 0; if (wiz === at && link.status === "connected") { setupDone(false, true); syncFollow(); } }, FOLLOW_TICKED);
+}
+// You're Set, before telemetry has a ship: what happens next.
+function followLine() {
+  const s = link.status === "connected" && link.seat, go = "Take a pilot seat and your layout sets itself up for that ship.";
+  return s && linkSituation(s) === "nolayout" ? `The ${s.name || s.cls} has no ship layout yet, so this one stays on. Ship Layouts (S), in the toolbar, has others to start from.` : go;
+}
+function followSeat() {
   // AdobeWan, 2026-12-21: "despite it detecting my M80, the journey breaks ... This should be a cool moment for the user
   // that it just automatically set itself up." Once Link has settled on a pilot seat in a ship with a layout, that
   // ship's layout takes the pilot's bound widgets by itself (the same "mine" placement as Choose My Ship).
   const d = link.decided;
-  if (live && !link.paused && d && d.situation === "pilot" && d.ship) setTimeout(() => followDetected(d.ship), 0);   // never inside renderWiz
+  if (link.status === "connected" && !link.paused && d && d.situation === "pilot" && d.ship) setTimeout(() => followDetected(d.ship), 0);   // never inside renderWiz
 }
 function followDetected(ship) {
-  if (!wiz || wiz.kind !== "follow" || !ship) return;
+  if (!wiz || !(wiz.kind === "follow" || wiz.waiting) || !ship) return;
   link.offer = null; hideShipOffer();   // it is this profile's ship now: no "Load this layout?" bar after setup
   setupPlace(ship, true);
 }
@@ -10735,9 +10758,9 @@ function renderWiz() {
     actions(el("button", { onclick: () => { closeWizard(); $("#file-in").click(); } }, "Import a Profile Instead"));
   } else if (wiz.kind === "follow") {
     head(0, "", IN_GAME ? "Connect to Star Citizen" : "Connect Stay On Target Link",
-      "Take a pilot seat and your layout sets itself up for that ship. Not in the game yet? Go on, and it happens when you sit down.");
+      "Finish what isn't checked yet, and setup goes on by itself. Not in the game yet? Press Next, and your layout sets itself up when you take a pilot seat.");
     b.append(el("ol", { class: "follow-list", id: "wiz-follow", "aria-label": "Ship Detection setup" }), el("p", { class: "hint small", id: "wiz-follow-status", role: "status" }));
-    actions(el("button", { onclick: () => setupToShip(false) }, "Pick a Starting Ship"), el("button", { class: "primary", onclick: () => setupDone() }, "Next"));
+    actions(el("button", { onclick: () => setupToShip(false) }, "Pick a Starting Ship"), el("button", { class: "primary", onclick: () => { setupDone(false, true); syncFollow(); } }, "Next"));
     syncFollow();
   } else if (wiz.kind === "set") {
     // The finish line: what works, the one next thing to do in this version, and the tour for whoever wants it.
@@ -10746,7 +10769,8 @@ function renderWiz() {
     const list = names.length > 1 ? names.slice(0, -1).join(", ") + " and " + names[names.length - 1] : names[0], one = names.length === 1 && names[0] !== "your keys";
     head(0, "", wiz.followed && pr ? `You're Set in Your ${shipLabel(pr)}` : "You're Set",
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
-      + (wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
+      + (wiz.waiting ? "" : wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
+    if (wiz.waiting) b.append(el("p", { class: "lead", id: "wiz-waiting", role: "status" }, followLine()));
     if (pr && !(notLive && innerHeight < 720)) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out. In a small window the words come first
       const look = activeLayout().look || SHIP_LOOK_DEFAULT, have = lookHave(), all = shipLookWidgets(pr, look, have), at = lookRoles(all), mine = all.filter(w => LOOK_SPOTS.some(k => have[k] && at[k] === w)), show = mine.length ? mine : all;   // the pilot's own set
       const pic = el("div", { class: "set-pic" }, lookPreview(pr, look, show)), bs = show.map(w => w._b);
