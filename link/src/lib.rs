@@ -28,7 +28,7 @@ use sc_telemetry_client::{backoff_delay, connect, service_client, Passphrase};
 use sc_telemetry_proto::v1::TelemetryStreamRequest;
 use tokio::sync::{broadcast, watch, Notify};
 
-use crate::quantum::Quantum;
+use crate::quantum::{Quantum, Tracker};
 use crate::seat::Seat;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -266,11 +266,12 @@ async fn session(hub: &Hub, pass: &Passphrase) -> Outcome {
         Err(status) => return classify(&status),
     };
     hub.set_status(Status::Connected);
+    let mut travel = Tracker::default();
     loop {
         match tokio::time::timeout(QUIET_AFTER, stream.message()).await {
             Ok(Ok(Some(frame))) => {
                 hub.set_seat(Some(Seat::from_frame(&frame)));
-                hub.set_quantum(Quantum::from_frame(&frame));
+                hub.set_quantum(travel.read(&frame));
             }
             Ok(Ok(None)) => return Outcome::Ended,
             Ok(Err(status)) => return classify(&status),

@@ -105,7 +105,7 @@ async fn quantum_travel_goes_to_the_overlay_that_asked() {
         f
     };
     use QuantumTravelState as Q;
-    let frames = [vec![at(Q::Idle, 0.0, None); 10], vec![at(Q::Aligning, 0.5, None); 10], vec![at(Q::Traveling, 1.0, Some(8.6)); 10]].concat();
+    let frames = [vec![at(Q::Idle, 0.0, None); 10], vec![at(Q::Idle, 0.25, None); 10], vec![at(Q::Aligning, 0.5, None); 10], vec![at(Q::Traveling, 1.0, Some(8.6)); 10]].concat();
     let game = MockServer::builder().frames(frames).interval(Duration::from_millis(50)).passphrase("mock").start().await;
     let (_hub, port) = start(&game, "mock").await;
     let (mut asked, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
@@ -119,7 +119,8 @@ async fn quantum_travel_goes_to_the_overlay_that_asked() {
     }
     let told: Vec<_> = got.iter().map(|m| (m["s"].as_str().unwrap(), m["cal"].as_f64().unwrap(), m["eta"].as_u64(), m["kind"].as_str().unwrap())).collect();
     assert_eq!(told[told.len() - 2..], [("align", 0.5, None, "world"), ("travel", 1.0, Some(9), "world")], "one message per change: {told:?}");
-    assert!(told.len() <= 3, "{told:?}");
+    assert!(told.contains(&("align", 0.25, None, "world")), "calibrating counts before the pilot commits: {told:?}");
+    assert!(told.len() <= 4, "{told:?}");
     while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_millis(300), silent.next()).await {
         assert!(!m.to_string().contains("quantum"), "this overlay never asked: {m}");
     }

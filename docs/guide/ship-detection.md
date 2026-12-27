@@ -43,7 +43,7 @@ A new setup turns it on. The switch is on **You're Set**, the last step of setup
 
 In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place.
 
-- **Lining up:** a glowing dot draws a portal around your widgets as you calibrate. If your calibration drops, the dot backs up.
+- **Lining up:** a glowing dot draws a portal around your widgets as you calibrate, before you commit to the jump. If your calibration drops, the dot backs up.
 - **Jumping:** the dots in your sticks race to the center, everything flies past and the tunnel opens, with the time to arrival under it.
 - **Arriving:** your destination grows out of the center: a planet or moon, a station, a place on the surface, asteroids, or a plain marker when the game gives no name. Then your widgets come back.
 
