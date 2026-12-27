@@ -34,7 +34,7 @@
      Hex sRGB on purpose: OBS 30 still runs Chromium 103, which has no oklch(). Lengths are the design system's
      px ÷ 16, because the editor scales with the root font-size (16px × Editor text size) so 4K stays readable. */
   /* primitives: a cold blue-teal night, steel text, one cyan accent. blue-* is the 1.x accent, kept for anyone who pinned it. */
-  --vg-navy-950: #04080D; --vg-navy-900: #08111A; --vg-navy-800: #0C1822; --vg-navy-700: #13232F; --vg-navy-600: #1B3040; --vg-navy-500: #2A3A46;
+  --vg-white: #FFFFFF; --vg-navy-950: #04080D; --vg-navy-900: #08111A; --vg-navy-800: #0C1822; --vg-navy-700: #13232F; --vg-navy-600: #1B3040; --vg-navy-500: #2A3A46;
   --vg-steel-50: #EAF6FB; --vg-steel-100: #D3E5EE; --vg-steel-200: #B9CDD8; --vg-steel-300: #8FA8B6; --vg-steel-400: #6C8898; --vg-steel-500: #4C6474;
   --vg-cyan-200: #BDF3FF; --vg-cyan-300: #8EEAFF; --vg-cyan-400: #5FD8F5; --vg-cyan-500: #47C3E6; --vg-cyan-600: #3CB4D7; --vg-cyan-700: #2878A0; --vg-cyan-800: #195A73;
   --vg-blue-200: #C4E3FF; --vg-blue-300: #93CBFF; --vg-blue-400: #5EAEFA; --vg-blue-500: #2F8FE6; --vg-blue-600: #1D6FBF; --vg-blue-900: #06111C;
@@ -74,6 +74,12 @@
   --vg-shadow-raised: 0px 8px 24px -8px rgba(0, 0, 0, 0.5);
   --vg-shadow-overlay: 0px 14px 44px 0px rgba(0, 0, 0, 0.65);
   --vg-shadow-glow: 0px 0px 8px 0px rgba(95, 216, 245, 0.6);
+  /* energy (Verseglass 2.2, AdobeWan 2026-12-27): a halo in any maker's accent, and a pulse that is a blending mode, so
+     one neutral light works on every accent. Repeats only while a pilot pushes something; never ambient. */
+  --vg-glow-sm: 8px; --vg-glow-md: 12px; --vg-glow-lg: 16px;
+  --vg-pulse-blend: color-dodge; --vg-pulse-light: #999999; --vg-duration-pulse: 1200ms;
+  /* text on an overlay widget, over live video: in px, since the overlay doesn't scale with the editor's text size */
+  --vg-text-overlay: 8px; --vg-leading-overlay: 12px; --vg-shadow-legible: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7);
 
   /* Stay On Target's older editor variables, mapped onto the tokens (design-system/joi-adapter.css). */
   --ui-accent: var(--vg-accent-default);
@@ -97,9 +103,9 @@
 :root[data-vg-contrast="more"] { --vg-line-control: var(--vg-steel-300); --vg-line-default: var(--vg-steel-400); --vg-text-3: var(--vg-steel-200); }
 /* Reduced motion: durations collapse to zero. The editor reads the tokens, so nothing else changes. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; }
+  :root { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; }
 }
-:root[data-vg-motion="reduced"] { --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; }
+:root[data-vg-motion="reduced"] { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; }
 /* Manufacturer accents (design-system/themes/mfd-themes.css). When every widget wears one ship maker's Color Theme the
    editor sets data-vg-theme on <html> and its accent follows; only these six tokens change. Under the warm makers
    (accent hue about 20 to 75 degrees: ARGO, Banu, Drake, Greycat) the amber focus ring would match the selected tile
@@ -232,9 +238,8 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
    8 px, 12 px on a gate of 120 px and up (Base 4). Stick: up / down on the center line at the outer edge, left / right
    at the bottom center. Roll arc: under its crown. Bar and rudder: under the center mark (beside it when standing). */
 .vin { position: relative; width: max-content; margin: 0 auto; line-height: 0; }
-.vin > .val { position: absolute; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: 8px; line-height: 12px;
-  min-width: 5ch; text-align: center; white-space: nowrap; color: var(--wtext, #e8f4ff); pointer-events: none;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7); }
+.vin > .val { position: absolute; font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; font-size: var(--vg-text-overlay); line-height: var(--vg-leading-overlay);
+  min-width: 5ch; text-align: center; white-space: nowrap; color: var(--wtext); pointer-events: none; text-shadow: var(--vg-shadow-legible); }
 .vin.vin-l > .val { font-size: 12px; line-height: 16px; }
 .vin > .val.full { color: var(--accent); }
 .vin > .vy { top: 50%; right: 2px; transform: translateY(-100%); text-align: right; }
@@ -251,10 +256,10 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
    could only say 0 or 100. In the values' own rows and size (AdobeWan, 2026-12-27: "The key labels aren't aligned with the
    axis values"): left and right on the center line where a stick's up / down value sits, up and down centered like its
    left / right value, a bar's and the arc's in their value's row. Laid over the gauge, so the box never grows. */
-.vin > .kn { position: absolute; font: 600 8px/12px var(--mono); color: var(--wtext, #e8f4ff); white-space: nowrap; pointer-events: none; opacity: 0.55;
-  text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7); }
+.vin > .kn { position: absolute; font: 600 var(--vg-text-overlay)/var(--vg-leading-overlay) var(--mono); color: var(--wtext); white-space: nowrap; pointer-events: none; opacity: 0.55;
+  text-shadow: var(--vg-shadow-legible); }
 .vin.vin-l > .kn { font-size: 12px; line-height: 16px; }
-.vin > .kn.on { opacity: 1; color: #fff; text-shadow: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 6px var(--accent); }
+.vin > .kn.on { opacity: 1; color: var(--vg-white); text-shadow: var(--vg-shadow-legible), 0 0 var(--vg-glow-sm) var(--accent); }
 .vin > .kn-l { left: 4px; top: 50%; transform: translateY(-100%); }
 .vin > .kn-r { right: 4px; top: 50%; transform: translateY(-100%); }
 .vin > .kn-u { left: 50%; top: 2px; transform: translateX(-50%); }
@@ -274,11 +279,13 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .tp-above .vin.h.tight.keyed { padding-bottom: 0; }
 :is(.tp-above, .tp-flush) .vin.h.tight > .kn { bottom: auto; top: 50%; line-height: 8px; transform: translateY(-50%); }
 /* A held name on the track lies on the lit fill, white while boosting: dark, so it reads. */
-:is(.tp-above, .tp-flush) .vin.h.tight > .kn.on { color: #06121c; text-shadow: none; }
+:is(.tp-above, .tp-flush) .vin.h.tight > .kn.on { color: var(--vg-text-on-accent); text-shadow: none; }
 /* A bar's value beside it (w.valueSide "right" or "left"): vertically centered on the bar, which keeps its place. */
 /* Boost Glow (boostDraw): laid over a widget's input, reaching past it for the halo, so the box never changes. */
 .boost-fx { position: absolute; pointer-events: none; margin: 0 !important; background: none !important; border-radius: 0 !important; box-shadow: none !important; }   /* the backdrop, face and corners a widget gives its own canvas are not for this one */
 .btn-widget.shape-keycap.boost-key { overflow: visible !important; }   /* the halo reaches past the key; its name is still cut by the key's own face (.cap) */
+.boost-key { isolation: isolate; }   /* the pulse blends with the key alone, not with what is behind the widget */
+.boost-pulse { mix-blend-mode: var(--vg-pulse-blend); }
 .boost-fx[hidden] { display: none !important; }
 .boost-row { display: grid; grid-template-columns: max-content 1fr max-content; align-items: center; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; }
 .boost-row > canvas { border: 1px solid var(--vg-line-default); background: var(--vg-surface-ground); }
@@ -6832,8 +6839,13 @@ function heatCells(w, rt, pad) {
 // but not distracting"). The game's telemetry says when the ship really boosts, so there is nothing to bind and an empty
 // tank shows no glow. Each draw leaves its active part in rt.act (from rest to the input: a line, an arc, or a held key's
 // box) and a canvas over the widget lights it: a halo, and one soft band of light that travels from rest to the tip,
-// where it swells. The widget's own drawing and box stay as they are. A widget at rest has no active part and no glow.
-const BOOST_MS = 1200, BOOST_IN = 150, BOOST_OUT = 300, BOOST_FRAME = 33, BOOST_PAD = 20;   // under one pulse a second; 30 draws a second, only while something glows
+// where it swells. The pulse is a blending mode (AdobeWan: "make the pulse a blending mode effect so it works on all
+// manufacturer colors"): color dodge lifts whatever accent it crosses toward its own hot version. The widget's own drawing and box stay as they are. A widget at rest has no active part and no glow.
+// Every color, fade, halo and the pulse come from Verseglass (a canvas can't use a CSS variable, so they are read here).
+const vgToken = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const vgNum = name => parseFloat(vgToken(name)) || 1;   // 0ms under reduced motion: at once
+const VG_WHITE = vgToken("--vg-white"), GLOW_SM = vgNum("--vg-glow-sm"), GLOW_MD = vgNum("--vg-glow-md"), GLOW_LG = vgNum("--vg-glow-lg"), PULSE_LIGHT = vgToken("--vg-pulse-light"), PULSE_BLEND = vgToken("--vg-pulse-blend");
+const BOOST_MS = vgNum("--vg-duration-pulse"), BOOST_IN = vgNum("--vg-duration-base"), BOOST_OUT = vgNum("--vg-duration-slow"), BOOST_FRAME = 33, BOOST_PAD = 20;   // under one pulse a second; 30 draws a second, only while something glows
 const boost = { on: false, at: -1e9, from: 0, timer: 0 };   // at: the last change, for the fades. from: where the pulse counts from
 const boostLevel = now => boost.on ? Math.min(1, (now - boost.at) / BOOST_IN) : Math.max(0, 1 - (now - boost.at) / BOOST_OUT);
 const boostOn = now => profile.settings.boostGlow === true && !showHeat && !loopPaused() && (boost.on || boostLevel(now) > 0);
@@ -6851,70 +6863,71 @@ function boostDraw(w, rt, now, on) {
   const W = a.box ? base.offsetWidth : base._w, H = a.box ? base.offsetHeight : base._h;
   if (!rt.fx) {
     rt.fx = makeCanvas(W + BOOST_PAD * 2, H + BOOST_PAD * 2); rt.fx.className = "boost-fx";
-    if (a.box) { base.append(rt.fx); base.classList.add("boost-key"); } else base.after(rt.fx);
+    if (a.box) { base.append(rt.fx); base.classList.add("boost-key"); rt.fx.classList.add("boost-pulse"); } else base.after(rt.fx);
   }
   const left = (a.box ? -base.clientLeft : base.offsetLeft) - BOOST_PAD + "px", top = (a.box ? -base.clientTop : base.offsetTop) - BOOST_PAD + "px", c = rt.fx, g = c._g;
   if (c.style.left !== left) c.style.left = left; if (c.style.top !== top) c.style.top = top;
   c.hidden = false; rt.fxAt = now; g.clearRect(0, 0, c._w, c._h);
   g.save(); g.translate(BOOST_PAD, BOOST_PAD);
-  boostPaint(g, a, w.accent || profile.settings.accent, REDUCED_MOTION ? -1 : (now - boost.from) % BOOST_MS / BOOST_MS, boostLevel(now) * Math.min(1, len / 10));
-  g.restore();
+  boostPaint(g, a, w.accent || profile.settings.accent, REDUCED_MOTION ? -1 : (now - boost.from) % BOOST_MS / BOOST_MS);
+  g.restore(); c.style.opacity = boostLevel(now) * Math.min(1, len / 10);
   return true;
 }
 const boostLength = a => a.box ? 99 : a.cx !== undefined ? Math.abs(a.a1 - a.a0) * a.r : Math.hypot(a.x1 - a.x0, a.y1 - a.y0);
-// phase: how far the pulse is along its way, 0 to 1; -1 holds the glow still (reduced motion). level: how lit it is.
-function boostPaint(g, a, accent, phase, level) {
-  const hot = mixHex(accent, "#ffffff", 0.3), head = -0.25 + phase * 1.5, still = phase < 0, swell = still ? 0 : Math.exp(-(((head - 1) / 0.2) ** 2));
+// phase: how far the pulse is along its way, 0 to 1; -1 holds the glow still (reduced motion).
+function boostPaint(g, a, accent, phase) {
+  const head = -0.25 + phase * 1.5, still = phase < 0, swell = still ? 0 : Math.exp(-(((head - 1) / 0.2) ** 2));
   const band = t => still ? 0.35 : Math.exp(-(((t - head) / 0.16) ** 2));   // the light at t along the way
   const m = g.getTransform(), scale = Math.hypot(m.a, m.b) || 1;   // a shadow is measured in the canvas's own pixels, whichever way the drawing is turned
-  const halo = (blur, alpha) => { g.shadowColor = accent; g.shadowBlur = blur * scale; g.globalAlpha = level * alpha; };
+  const halo = blur => { g.shadowColor = accent; g.shadowBlur = blur * scale; };
+  const light = (fill, most = 1) => { for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA(PULSE_LIGHT, most * band(i / 12))); return fill; };
+  const dodge = draw => { g.shadowBlur = 0; g.globalCompositeOperation = PULSE_BLEND; draw(); g.globalCompositeOperation = "source-over"; };
   g.lineCap = "butt";
-  if (a.box) {   // a held keycap: its edge glows and the band crosses it the way it flies
-    const [bw, bh] = a.box, [dx, dy] = a.dir, fill = dx ? g.createLinearGradient(dx > 0 ? 0 : bw, 0, dx > 0 ? bw : 0, 0) : g.createLinearGradient(0, dy > 0 ? 0 : bh, 0, dy > 0 ? bh : 0);
-    for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA("#ffffff", 0.3 * band(i / 12)));
-    const out = 40; g.save(); roundRect(g, 0, 0, bw, bh, 8); g.rect(-out, -out, bw + out * 2, bh + out * 2); g.clip("evenodd");   // the halo only outside the key, so its name stays clear
-    g.fillStyle = hot; for (const blur of [16 + 4 * swell, 6]) { halo(blur, 0.8); roundRect(g, 0, 0, bw, bh, 8); g.fill(); }
-    g.restore();
-    g.shadowBlur = 0; g.globalAlpha = level; g.fillStyle = fill; roundRect(g, 0, 0, bw, bh, 8); g.fill();
+  if (a.box) {   // a held keycap: its edge glows and the band crosses it the way it flies. The canvas itself is blended with the key (.boost-pulse)
+    const [bw, bh] = a.box, [dx, dy] = a.dir, fill = light(dx ? g.createLinearGradient(dx > 0 ? 0 : bw, 0, dx > 0 ? bw : 0, 0) : g.createLinearGradient(0, dy > 0 ? 0 : bh, 0, dy > 0 ? bh : 0), 0.6);
+    const out = 40; g.save(); roundRect(g, 0, 0, bw, bh, a.r ?? 8); g.rect(-out, -out, bw + out * 2, bh + out * 2); g.clip("evenodd");   // the halo only outside the key, so its name stays clear
+    g.fillStyle = accent; for (const blur of [GLOW_LG + 4 * swell, GLOW_SM]) { halo(blur); roundRect(g, 0, 0, bw, bh, a.r ?? 8); g.fill(); }
+    g.restore(); g.fillStyle = fill; roundRect(g, 0, 0, bw, bh, a.r ?? 8); g.fill();
     return;
   }
   if (a.tip) {   // a stick: a trail that widens from the center out to the dot
-    const len = boostLength(a), nx = -(a.y1 - a.y0) / len, ny = (a.x1 - a.x0) / len, fill = g.createLinearGradient(a.x0, a.y0, a.x1, a.y1), wide = Math.min(a.tip, 5) * 0.8;
-    for (let i = 0; i <= 12; i++) { const t = i / 12; fill.addColorStop(t, hexA(hot, Math.min(1, 0.45 * t + 0.6 * band(t)))); }
-    halo(10, 1); g.fillStyle = fill; g.beginPath(); g.moveTo(a.x0 + nx * 0.5, a.y0 + ny * 0.5); g.lineTo(a.x1 + nx * wide, a.y1 + ny * wide); g.lineTo(a.x1 - nx * wide, a.y1 - ny * wide); g.lineTo(a.x0 - nx * 0.5, a.y0 - ny * 0.5); g.fill();
-    halo(12 + 8 * swell, 1); g.fillStyle = mixHex(accent, "#ffffff", 0.7 + 0.3 * swell); g.beginPath(); g.arc(a.x1, a.y1, a.tip, 0, Math.PI * 2); g.fill();
+    const len = boostLength(a), nx = -(a.y1 - a.y0) / len, ny = (a.x1 - a.x0) / len, wide = Math.min(a.tip, 5) * 0.8, along = () => g.createLinearGradient(a.x0, a.y0, a.x1, a.y1);
+    const trail = () => { g.beginPath(); g.moveTo(a.x0 + nx * 0.5, a.y0 + ny * 0.5); g.lineTo(a.x1 + nx * wide, a.y1 + ny * wide); g.lineTo(a.x1 - nx * wide, a.y1 - ny * wide); g.lineTo(a.x0 - nx * 0.5, a.y0 - ny * 0.5); g.fill(); };
+    const dot = () => { g.beginPath(); g.arc(a.x1, a.y1, a.tip, 0, Math.PI * 2); g.fill(); };
+    halo(GLOW_SM); g.fillStyle = accent; trail(); dodge(() => { g.fillStyle = light(along()); trail(); });
+    const fade = along(); for (let i = 0; i <= 12; i++) { const t = i / 12; fade.addColorStop(t, hexA(VG_WHITE, Math.min(1, 0.45 * t + 0.6 * band(t)))); }
+    g.save(); g.globalCompositeOperation = "destination-in"; g.fillStyle = fade; g.fillRect(a.x0 - 400, a.y0 - 400, 800, 800); g.restore();   // blended at full strength, then faded toward the center
+    halo(GLOW_MD + 8 * swell); g.fillStyle = mixHex(accent, VG_WHITE, 0.5); dot(); dodge(() => { g.fillStyle = hexA(PULSE_LIGHT, still ? 0.35 : swell); dot(); });
     return;
   }
   g.lineWidth = a.w;
   if (a.cx !== undefined) {
     const arc = (p, q) => { g.beginPath(); g.arc(a.cx, a.cy, a.r, Math.min(p, q), Math.max(p, q)); g.stroke(); }, n = 20, step = (a.a1 - a.a0) / n;
-    g.strokeStyle = hot; for (const blur of [16, 6]) { halo(blur, 0.9); arc(a.a0, a.a1); }
-    g.shadowBlur = 0; g.globalAlpha = level;
-    for (let i = 0; i < n; i++) { g.strokeStyle = hexA("#ffffff", 0.9 * band((i + 0.5) / n)); arc(a.a0 + i * step, a.a0 + (i + 1) * step); }
-    g.strokeStyle = hexA("#ffffff", swell); halo(12, 1); arc(a.a1 - step, a.a1);
+    g.strokeStyle = accent; for (const blur of [GLOW_LG + 4 * swell, GLOW_SM]) { halo(blur); arc(a.a0, a.a1); }
+    dodge(() => { for (let i = 0; i < n; i++) { g.strokeStyle = hexA(PULSE_LIGHT, band((i + 0.5) / n)); arc(a.a0 + i * step, a.a0 + (i + 1) * step); } });
     return;
   }
   // A bar: drawn along x from where it starts to its tip, rounded only where it reaches the track's own rounded end.
-  const len = boostLength(a), h = a.w / 2, [r0, r1] = (a.ends || [0, 0]).map(q => Math.min(q, h, len / 2)), fill = g.createLinearGradient(0, 0, len, 0);
-  const bar = from => { g.beginPath(); g.moveTo(from + (from ? 0 : r0), -h); g.arcTo(len, -h, len, h, r1); g.arcTo(len, h, from, h, r1); g.arcTo(from, h, from, -h, from ? 0 : r0); g.arcTo(from, -h, len, -h, from ? 0 : r0); g.closePath(); g.fill(); };
-  for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA("#ffffff", 0.9 * band(i / 12)));
+  const len = boostLength(a), h = a.w / 2, [r0, r1] = (a.ends || [0, 0]).map(q => Math.min(q, h, len / 2));
+  const bar = () => { g.beginPath(); g.moveTo(r0, -h); g.arcTo(len, -h, len, h, r1); g.arcTo(len, h, 0, h, r1); g.arcTo(0, h, 0, -h, r0); g.arcTo(0, -h, len, -h, r0); g.closePath(); g.fill(); };
   g.translate(a.x0, a.y0); g.rotate(Math.atan2(a.y1 - a.y0, a.x1 - a.x0));
-  g.fillStyle = hot; for (const blur of [16, 6]) { halo(blur, 0.9); bar(0); }
-  g.shadowBlur = 0; g.globalAlpha = level; g.fillStyle = fill; bar(0);
-  g.fillStyle = hexA("#ffffff", swell); halo(12, 1); bar(Math.max(0, len - 4));
+  g.fillStyle = accent; for (const blur of [GLOW_LG + 4 * swell, GLOW_SM]) { halo(blur); bar(); }
+  dodge(() => { g.fillStyle = light(g.createLinearGradient(0, 0, len, 0)); bar(); });
 }
 // A held keycap's way: the direction its flight job pushes. A key without a flight job never glows.
 const boostKeyWay = w => { const m = w.key && w.job && /(Left|Right|Up|Down|Forward|Back)$/.exec(w.job); return m ? { Left: [-1, 0], Right: [1, 0], Up: [0, -1], Forward: [0, -1], Down: [0, 1], Back: [0, 1] }[m[1]] : null; };
 // The switch, on You're Set and in the Theme window, with a small picture of what it does: a stick and a throttle pushed.
 function boostRow() {
-  const S = 48, c = makeCanvas(136, S), g = c._g, t0 = performance.now(), hint = el("small", {});
+  const S = 48, c = makeCanvas(136, S), f = makeCanvas(136, S), g = c._g, t0 = performance.now(), hint = el("small", {});
   const obj = { get v() { return profile.settings.boostGlow === true ? "on" : "off"; }, set v(x) { profile.settings.boostGlow = x === "on"; boostTick(); } };
   const draw = () => {
     const accent = profile.settings.accent, ink = profile.settings.text, now = performance.now(), on = obj.v === "on";
     const stick = { x0: 24, y0: 24, x1: 35, y1: 13, tip: 4 }, bar = { x0: 92, y0: 24, x1: 120, y1: 24, w: 8, ends: [0, 0] };
     g.clearRect(0, 0, 136, S); g.fillStyle = hexA(ink, 0.2); g.fillRect(6, 23.5, 36, 1); g.fillRect(23.5, 6, 1, 36); g.fillRect(56, 20, 72, 8);
     g.fillStyle = accent; g.fillRect(92, 20, 28, 8); g.fillStyle = ink; g.beginPath(); g.arc(stick.x1, stick.y1, 4, 0, Math.PI * 2); g.fill();
-    if (on) for (const a of [stick, bar]) { g.save(); boostPaint(g, a, accent, REDUCED_MOTION ? -1 : (now - t0) % BOOST_MS / BOOST_MS, 1); g.restore(); }
+    if (on) for (const a of [stick, bar]) {   // on a layer of its own, as over a widget
+      f._g.clearRect(0, 0, 136, S); f._g.save(); boostPaint(f._g, a, accent, REDUCED_MOTION ? -1 : (now - t0) % BOOST_MS / BOOST_MS); f._g.restore(); g.drawImage(f, 0, 0, 136, S);
+    }
     return on && !REDUCED_MOTION;
   };
   const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.offsetWidth && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
@@ -7472,7 +7485,7 @@ function paintWidget(w, rt, pad) {
   }
   if (w.type === "button") {
     const on = w.key ? keysDown.has(w.key) : !!pad && buttonOn(w, pad), dir = on && boostKeyWay(w);
-    if (dir) rt.act = { box: [rt.root.offsetWidth, rt.root.offsetHeight], dir };
+    if (dir) rt.act = { box: [rt.root.offsetWidth, rt.root.offsetHeight], dir, r: rt.radius ?? 8 };
     if (rt._on !== on) {
       rt._on = on; rt.root.classList.toggle("on", on);
       if (on && rt.rig) { rt.rig.classList.add("pulse"); clearTimeout(rt.pulseT); rt.pulseT = setTimeout(() => rt.rig.classList.remove("pulse"), 120); }   // the projector's core flashes with the press
