@@ -295,6 +295,8 @@ body.quantum-moves #stage { transition: none; }
 #theme-win .boost-row > div:not(.tiles) { display: contents; }
 #theme-win .boost-row small, .boost-row .wide { grid-column: 1 / -1; grid-row: 2; }
 .boost-row .wide { grid-row: 3; margin-top: var(--vg-space-1); }
+/* A small window (OBS's Interact): the switches give up their pictures and the cockpit is a strip, so Next is read without scrolling. */
+@media (max-height: 719px) { #wizard .set-pic svg { max-height: 80px; } #wizard .boost-row { grid-template-columns: 1fr max-content; margin-top: var(--vg-space-2); } #wizard .boost-row > canvas { display: none; } }
 .vrow { display: flex; align-items: center; gap: 8px; }
 .vrow.left { flex-direction: row-reverse; }
 .vrow > .readout { margin: 0; }
@@ -11265,7 +11267,7 @@ function renderWiz() {
       const look = activeLayout().look || SHIP_LOOK_DEFAULT, have = lookHave(), all = shipLookWidgets(pr, look, have), at = lookRoles(all), mine = all.filter(w => LOOK_SPOTS.some(k => have[k] && at[k] === w)), show = mine.length ? mine : all;   // the pilot's own set
       const pic = el("div", { class: "set-pic" }, lookPreview(pr, look, show)), bs = show.map(w => w._b);
       const x = Math.min(...bs.map(o => o.x)), r = Math.max(...bs.map(o => o.x + o.w)), y = Math.min(...bs.map(o => o.y)), bot = Math.max(...bs.map(o => o.y + o.h));
-      const w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * 8 / 3)), h = w * 3 / 8;
+      const shape = innerHeight < 720 ? 27 / 4 : 8 / 3, w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * shape)), h = w / shape;   // a strip in a small window
       pic.querySelector("svg").setAttribute("viewBox", [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "));
       b.append(pic);
     }
