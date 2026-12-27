@@ -49,12 +49,25 @@ In Quantum your sticks have nothing to show, so a tunnel in your ship maker's st
 
 It is on until you turn it off, also in layouts you made before it came. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
 
+## Hull and Shield
+
+Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in white for a moment.
+
+It is off until you turn it on, in the **Theme** window under **In Flight**. **Position** says where it goes:
+
+- **Bar:** one bar under the crosshair, Hull on the left and Shield on the right.
+- **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
+- **Crosshair:** two numbers to the right of the crosshair.
+
+It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. The places are measured on a 16:9 screen.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
+- with **Hull and Shield** on: your ship's hull, its shield, each shield face and its master mode (SCM, NAV or stealth)
 - the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
