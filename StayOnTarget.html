@@ -13425,6 +13425,12 @@ if (IN_GAME) inGameSay({ t: "ready" });
 $("#preview-edit").addEventListener("click", () => setEditing(true));
 showPreviewChip();
 try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }
+// The typefaces are in this file, but the browser still unpacks them after the first draw. A border is drawn to its
+// widget's size, so once the text has its real width the borders are drawn again.
+Promise.all(["600 12px Barlow", "500 12px Barlow", '600 12px "JetBrains Mono"'].map(f => document.fonts.load(f))).then(() => {
+  for (const w of profile.widgets) drawFrame(w, runtime[w.id]);
+  drawBeams(); queueCrisp(); queueFab();
+}).catch(() => {});
 resetHistory();
 remember({ ...bootSave, revs: revsOf(bootSave.base), apart: false });
 if (new URLSearchParams(location.search).has("edit")) setEditing(true);
