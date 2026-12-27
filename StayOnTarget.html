@@ -68,7 +68,7 @@
   /* control and label case: Stay On Target keeps buttons, tabs and titles in Title Case (its copy rule), so control case is none */
   --vg-case-control: none; --vg-case-label: uppercase;
   /* motion */
-  --vg-duration-fast: 120ms; --vg-duration-base: 180ms; --vg-duration-slow: 260ms; --vg-duration-enter: 220ms; --vg-duration-exit: 140ms;
+  --vg-duration-fast: 120ms; --vg-duration-base: 180ms; --vg-duration-slow: 260ms; --vg-duration-enter: 220ms; --vg-duration-exit: 140ms; --vg-duration-long: 460ms; --vg-duration-longer: 750ms; --vg-duration-longest: 1500ms;
   --vg-ease-out: cubic-bezier(0.22, 1, 0.36, 1); --vg-ease-in: cubic-bezier(0.55, 0, 1, 0.45); --vg-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   /* elevation */
   --vg-shadow-raised: 0px 8px 24px -8px rgba(0, 0, 0, 0.5);
@@ -103,9 +103,9 @@
 :root[data-vg-contrast="more"] { --vg-line-control: var(--vg-steel-300); --vg-line-default: var(--vg-steel-400); --vg-text-3: var(--vg-steel-200); }
 /* Reduced motion: durations collapse to zero. The editor reads the tokens, so nothing else changes. */
 @media (prefers-reduced-motion: reduce) {
-  :root { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; }
+  :root { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; --vg-duration-long: 0ms; --vg-duration-longer: 0ms; --vg-duration-longest: 0ms; }
 }
-:root[data-vg-motion="reduced"] { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; }
+:root[data-vg-motion="reduced"] { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; --vg-duration-long: 0ms; --vg-duration-longer: 0ms; --vg-duration-longest: 0ms; }
 /* Manufacturer accents (design-system/themes/mfd-themes.css). When every widget wears one ship maker's Color Theme the
    editor sets data-vg-theme on <html> and its accent follows; only these six tokens change. Under the warm makers
    (accent hue about 20 to 75 degrees: ARGO, Banu, Drake, Greycat) the amber focus ring would match the selected tile
@@ -2083,6 +2083,26 @@ const MFG_THEMES = [
   { id: "origin", name: "Origin Jumpworks", colors: { primary: "#EBFDFF", accent: "#68B1FA", background: "#06111F" }, border: "#3F7FD0" },
   { id: "rsi", name: "Roberts Space Industries", colors: { primary: "#E6EAF2", accent: "#8799CC", background: "#151921" }, border: "#D3D9E6" }
 ];
+// Quantum Travel's own maker tokens in Verseglass (approved by AdobeWan 2026-12-27): hot = vg-light-<maker>-hot, the near-white
+// core of a glow; glass = vg-tunnel-<maker>-glass-alpha, how solid the tunnel's glass is. Greycat has neither a border nor a portal.
+const MFG_GLOW = {
+  aegis: { hot: "#E8F8FF", glass: 0.5 },
+  anvil: { hot: "#DFFFF8", glass: 0.6 },
+  aopoa: { hot: "#EFFFD0", glass: 0.4 },
+  argo: { hot: "#FFFCE0", glass: 0.5 },
+  banu: { hot: "#FFFFE0", glass: 0.45 },
+  consolidated: { hot: "#FFFFFF", glass: 0.45 },
+  crusader: { hot: "#E6FBFF", glass: 0.45 },
+  drake: { hot: "#FFF0D8", glass: 0.28 },
+  esperia: { hot: "#FFE9E0", glass: 0.5 },
+  gatac: { hot: "#EDE8FF", glass: 0.5 },
+  greys: { hot: "#E2FFD0", glass: 0.7 },
+  kruger: { hot: "#FFFDEB", glass: 0.5 },
+  mirai: { hot: "#E4F6FF", glass: 0.5 },
+  misc: { hot: "#FFF8DC", glass: 0.5 },
+  origin: { hot: "#FFFFFF", glass: 0.5 },
+  rsi: { hot: "#FFFFFF", glass: 0.55 }
+};
 // Maker borders come from Verseglass (the Maker Borders package, inlined above as Verseglass.frame): each maker's style,
 // line color, ink and glass, and the older cockpit generations ("legacy", "classic", "stinger") a ship layout can name.
 // When a maker contradicts itself its newest flight-ready ship sets the style (AdobeWan 2026-12-17).
@@ -6948,30 +6968,29 @@ const quantumArt = (() => {
   // fill: the glass. ring: the shape that rushes past, from the maker's border. rings: how many. n: star streaks. len: streak
   // length. sp: speed. tw: how much rings turn with depth. w, sw: line weights. px: drawn in coarse pixels.
   const M = {
-    aegis:        { ink: "accent", hot: "#E8F8FF", fill: "panel", glass: .5,  ring: "rail",    rings: 5, n: 30, len: .30, sp: .42, tw: 0,   w: 1.4, sw: 1.0 },
-    anvil:        { ink: "accent", hot: "#DFFFF8", fill: "glass", glass: .6,  ring: "inset",   rings: 5, n: 26, len: .22, sp: .40, tw: 0,   w: 1.3, sw: 1.1 },
-    aopoa:        { ink: "ink", hot: "#EFFFD0", fill: "glass", glass: .4,  ring: "blade",   rings: 5, n: 26, len: .34, sp: .46, tw: 0,   w: 2.0, sw: 1.0 },
-    argo:         { ink: "accent2", hot: "#FFFCE0", fill: "panel", glass: .5,  ring: "tag",     rings: 4, n: 20, len: .20, sp: .34, tw: 0,   w: 2.0, sw: 1.6 },
-    banu:         { ink: "ink", hot: "#FFFFE0", fill: "glass", glass: .45, ring: "petal",   rings: 6, n: 28, len: .26, sp: .36, tw: 1.6, w: 1.8, sw: 1.1 },
-    consolidated: { ink: "accent", hot: "#FFFFFF", fill: "glass", glass: .45, ring: "cap",     rings: 4, n: 24, len: .28, sp: .38, tw: 0,   w: 1.3, sw: 1.0 },
-    crusader:     { ink: "ink", hot: "#E6FBFF", fill: "glass", glass: .45, ring: "side",    rings: 5, n: 30, len: .36, sp: .40, tw: 0,   w: 2.0, sw: .9 },
-    drake:        { ink: "text", hot: "#FFF0D8", fill: "glass", glass: .28, ring: "bracket", rings: 4, n: 20, len: .18, sp: .36, tw: 0,   w: 2.4, sw: 1.7 },
-    esperia:      { ink: "accent", hot: "#FFE9E0", fill: "panel", glass: .5,  ring: "claw",    rings: 5, n: 30, len: .32, sp: .48, tw: .7,  w: 2.2, sw: 1.0 },
-    gatac:        { ink: "accent", hot: "#EDE8FF", fill: "panel", glass: .5,  ring: "hex",     rings: 6, n: 24, len: .28, sp: .38, tw: .55, w: 1.4, sw: 1.0 },
-    greys:        { ink: "accent2", hot: "#E2FFD0", fill: "glass", glass: .7,  ring: "crt",     rings: 4, n: 18, len: .22, sp: .34, tw: 0,   w: 1.4, sw: 1.2, px: 1, line: "accent" },
-    kruger:       { ink: "accent", hot: "#FFFDEB", fill: "panel", glass: .5,  ring: "squircle",rings: 5, n: 26, len: .28, sp: .42, tw: 0,   w: 1.6, sw: .9 },
-    mirai:        { ink: "accent", hot: "#E4F6FF", fill: "panel", glass: .5,  ring: "chevron", rings: 6, n: 32, len: .40, sp: .52, tw: 0,   w: 1.4, sw: 1.0 },
-    misc:         { ink: "accent", hot: "#FFF8DC", fill: "panel", glass: .5,  ring: "round",   rings: 4, n: 26, len: .24, sp: .36, tw: 0,   w: 2.4, sw: 1.1 },
-    origin:       { ink: "border", hot: "#FFFFFF", fill: "glass", glass: .5,  ring: "orbit",   rings: 5, n: 22, len: .44, sp: .34, tw: 1.1, w: 1.0, sw: .7 },
-    rsi:          { ink: "accent", hot: "#FFFFFF", fill: "glass", glass: .55, ring: "slab",    rings: 5, n: 28, len: .30, sp: .40, tw: 0,   w: 1.4, sw: 1.0 }
+    aegis:        { ink: "accent", fill: "panel",  ring: "rail",    rings: 5, n: 30, len: .30, sp: .42, tw: 0,   w: 1.4, sw: 1.0 },
+    anvil:        { ink: "accent", fill: "glass",  ring: "inset",   rings: 5, n: 26, len: .22, sp: .40, tw: 0,   w: 1.3, sw: 1.1 },
+    aopoa:        { ink: "ink", fill: "glass",  ring: "blade",   rings: 5, n: 26, len: .34, sp: .46, tw: 0,   w: 2.0, sw: 1.0 },
+    argo:         { ink: "accent2", fill: "panel",  ring: "tag",     rings: 4, n: 20, len: .20, sp: .34, tw: 0,   w: 2.0, sw: 1.6 },
+    banu:         { ink: "ink", fill: "glass", ring: "petal",   rings: 6, n: 28, len: .26, sp: .36, tw: 1.6, w: 1.8, sw: 1.1 },
+    consolidated: { ink: "accent", fill: "glass", ring: "cap",     rings: 4, n: 24, len: .28, sp: .38, tw: 0,   w: 1.3, sw: 1.0 },
+    crusader:     { ink: "ink", fill: "glass", ring: "side",    rings: 5, n: 30, len: .36, sp: .40, tw: 0,   w: 2.0, sw: .9 },
+    drake:        { ink: "text", fill: "glass", ring: "bracket", rings: 4, n: 20, len: .18, sp: .36, tw: 0,   w: 2.4, sw: 1.7 },
+    esperia:      { ink: "accent", fill: "panel",  ring: "claw",    rings: 5, n: 30, len: .32, sp: .48, tw: .7,  w: 2.2, sw: 1.0 },
+    gatac:        { ink: "accent", fill: "panel",  ring: "hex",     rings: 6, n: 24, len: .28, sp: .38, tw: .55, w: 1.4, sw: 1.0 },
+    greys:        { ink: "accent2", fill: "glass",  ring: "crt",     rings: 4, n: 18, len: .22, sp: .34, tw: 0,   w: 1.4, sw: 1.2, px: 1, line: "accent" },
+    kruger:       { ink: "accent", fill: "panel",  ring: "squircle",rings: 5, n: 26, len: .28, sp: .42, tw: 0,   w: 1.6, sw: .9 },
+    mirai:        { ink: "accent", fill: "panel",  ring: "chevron", rings: 6, n: 32, len: .40, sp: .52, tw: 0,   w: 1.4, sw: 1.0 },
+    misc:         { ink: "accent", fill: "panel",  ring: "round",   rings: 4, n: 26, len: .24, sp: .36, tw: 0,   w: 2.4, sw: 1.1 },
+    origin:       { ink: "border", fill: "glass",  ring: "orbit",   rings: 5, n: 22, len: .44, sp: .34, tw: 1.1, w: 1.0, sw: .7 },
+    rsi:          { ink: "accent", fill: "glass", ring: "slab",    rings: 5, n: 28, len: .30, sp: .40, tw: 0,   w: 1.4, sw: 1.0 }
   };
   // Every color is a Verseglass token, by name: text, accent and panel are the maker's vg-mfd-* set (MFG_THEMES); border, ink,
-  // accent2 and glass are its vg-border-* set (VGF). A color changed there changes here.
-  // hot (the white-hot core of each glow) and glass (how clear the tunnel is) have no token yet: AdobeWan decides whether Verseglass gets them.
+  // accent2 and glass are its vg-border-* set (VGF); hot and glass are MFG_GLOW. A color changed there changes here.
   const vg = name => getComputedStyle(document.documentElement).getPropertyValue("--vg-" + name).trim();
   const tokens = id => { const t = MFG_THEMES.find(o => o.id === id), b = VGF.makers[id]; return { text: t.colors.primary, accent: t.colors.accent, panel: t.colors.background, border: b.color, ink: b.ink, accent2: b.accent2, glass: b.glass && b.glass.color }; };
   const made = {};
-  const maker = id => { const m = M[id], t = tokens(id); return { ...m, id, line: t[m.line || "border"], ink: t[m.ink], fill: [t[m.fill], m.glass], dark: id === "drake" ? t.panel : t[m.fill] }; };   // Drake's glass is amber: solid things take its dark panel
+  const maker = id => { const m = M[id], t = tokens(id); return { ...m, id, hot: MFG_GLOW[id].hot, line: t[m.line || "border"], ink: t[m.ink], fill: [t[m.fill], MFG_GLOW[id].glass], dark: id === "drake" ? t.panel : t[m.fill] }; };   // Drake's glass is amber: solid things take its dark panel
   // No ship and no maker theme: a plain circle in the pilot's own accent and text colors.
   const plain = accent => ({ id: "plain", line: accent, ink: accent, hot: profile.settings.text, fill: [vg("surface-panel"), .5], dark: vg("surface-panel"), ring: "inset", rings: 5, n: 26, len: .26, sp: .4, tw: 0, w: 1.3, sw: 1 });
   const style = (id, accent) => M[id] ? made[id] ||= maker(id) : plain(accent);
@@ -7283,7 +7302,8 @@ const quantumArt = (() => {
 // ---- the trip ----
 // quantum.src is what the game last said (Link's "quantum" message): { s: "align" | "travel" | "", cal: 0-1, kind }. The trip runs its
 // own clock from it, so a jump always plays through: rest, align (the outline), travel (jump, tunnel, arrival), rest.
-const QT = { OPEN: .46, DUR: .75, JUMP: 1.5, SLOW: 1.5, HOLD: .18, BACK: .72, MAX_PX: 640, BASE: [72, 120], SIZE: 3 };   // seconds; the largest drawing in pixels; stick heights it is sized from
+const vgSeconds = name => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--vg-duration-" + name)) / 1000 || 0;   // 0 under reduced motion, where the trip cuts instead
+const QT = { OPEN: vgSeconds("long"), DUR: vgSeconds("longer"), JUMP: vgSeconds("longest"), SLOW: vgSeconds("longest"), HOLD: vgSeconds("base"), BACK: vgSeconds("longer"), MAX_PX: 640, BASE: [72, 120], SIZE: 3 };   // seconds; the largest drawing in pixels; stick heights it is sized from
 const quantumRest = () => ({ s: "", cal: 0, eta: null, kind: "marker" });
 const quantum = { src: quantumRest(), real: quantumRest(), told: false, fresh: true, phase: "rest", t0: 0, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, end: null, early: false, kind: "marker",
   stopAt: null, exitAt: null, done: false, cold: false, pos: 3.7, raf: 0, timer: 0, last: 0, el: null, geo: null, away: false, bare: false, demo: null };
