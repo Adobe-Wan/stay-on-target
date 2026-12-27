@@ -32,7 +32,7 @@ Each shipmaker frames its projected readouts its own way. Verseglass keeps those
 | Kruger Intergalactic | `kruger` | Rounded (`rounded`) | 2 px | `#95FDDC` |  |  | no |
 | Mirai | `mirai` | Slanted (`slanted`) | 1 px | `#3AC2EE` |  |  | yes |
 | MISC | `misc` | Round Brackets (`round-brackets`) | 3 px | `#F1D256` |  |  | no |
-| Origin Jumpworks | `origin` | Round Brackets (`round-brackets`) | 1 px | `#92C7FB` |  | `#0C1A2A` at 60% | no |
+| Origin Jumpworks | `origin` | Round Brackets (`round-brackets`) | 1 px | `#68B1FA` |  | `#0C1A2A` at 60% | no |
 | Roberts Space Industries | `rsi` | Angled Slab (`slab`) | 1 px | `#E6E8F5` | `#E6E8F5` | `#1A1D2A` at 80% | no |
 | Roberts Space Industries · `legacy` | `rsi` | Notched (`notched`) | 2 px | `#C3E4FF` |  |  | no |
 | Roberts Space Industries · `classic` | `rsi` | Round Brackets (`round-brackets`) | 2 px | `#A2ACE9` |  |  | no |

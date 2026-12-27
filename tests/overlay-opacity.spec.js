@@ -37,7 +37,7 @@ test("Edit Mode marks it with a \"!\" badge, amber when not bound and red when n
   const badges = () => page.evaluate(() => profile.widgets.map(w => { const b = runtime[w.id].root.querySelector(":scope > .wbadge"); return b ? [getComputedStyle(b).display, b.textContent, b.title, getComputedStyle(b).backgroundColor] : null; }));
   const b = await badges();
   expect(b.map(x => x && x.slice(0, 3))).toEqual([["flex", "!", "Not connected"], ["flex", "!", "Not bound yet"], ["flex", "!", "Not bound yet"], ["flex", "!", "Not bound yet"]]);
-  expect(b[0][3]).toBe("rgb(255, 93, 115)"); expect(b[1][3]).toBe("rgb(255, 181, 71)");
+  expect(b[0][3]).toBe("rgb(255, 76, 95)"); expect(b[1][3]).toBe("rgb(255, 182, 63)");   // --vg-status-danger, --vg-status-warn
   await page.evaluate(() => setEditing(false));
   expect((await badges()).map(x => x[0])).toEqual(["none", "none", "none", "none"]);
   await page.evaluate(() => { setEditing(true); openShips(); });

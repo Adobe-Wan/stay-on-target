@@ -13,7 +13,7 @@ const TEMPLATES = [
   { id: "adobewan-projections", name: "AdobeWan Projections (Advanced HUD Off)",
     hint: "Small sticks low by the center console with Roll and Rev / Fwd, projected from the dash like the radar.",
     widgets: [["stick", "Strafe", "strafe"], ["stick", "Pitch / Yaw", "flight"], ["axis", "Roll", undefined], ["axis", "Rev / Fwd", undefined]],
-    at: [[800, 904], [1020, 904], [932, 864], [904, 948]],
+    at: [[800, 904], [1020, 904], [932, 864], [904, 944]],   // 944 as on Windows; 948 was this test machine's stand-in font
     looks: ["Dash Projector", "Dash Projector", "Hologram", "Dash Projector"] }
 ];
 const TEMPLATE_NAMES = TEMPLATES.map(t => t.name);

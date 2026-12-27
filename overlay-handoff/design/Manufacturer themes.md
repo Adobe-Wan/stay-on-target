@@ -23,10 +23,12 @@ Seventeen Star Citizen shipmaker theme sets, each measured from in-game MFD scre
 | Kruger Intergalactic | `kruger` | `#F2F0DA` | `#7FDBC3` | `#0B1211` | `#466B61` | `#7FDBC3` | `#F2F0DA` | `#4BCCAB` | measured, high | Kruger L-22 Alpha Wolf, L-21 Wolf, S-65 Stingray, L-22 Alpha Wolf |
 | Mirai | `mirai` | `#85C4FF` | `#369DF7` | `#030321` | `#1A3066` | `#369DF7` | `#85C4FF` | `#097DE2` | measured, high | Mirai Guardian, Guardian, Guardian MX, Fury |
 | MISC | `misc` | `#FCDD92` | `#55EDE3` | `#141614` | `#AD9057` | `#55EDE3` | `#FCDD92` | `#19E7D9` | measured, high | MISC Prospector, MISC cockpit, Starlancer MAX, Starlancer TAC |
-| Origin Jumpworks | `origin` | `#EBFDFF` | `#77A2D4` | `#22222A` | `#5B90B2` | `#77A2D4` | `#EBFDFF` | `#4580C4` | measured, high | Origin M80, Origin cockpit, M80, 325a |
+| Origin Jumpworks | `origin` | `#EBFDFF` | `#68B1FA` | `#06111F` | `#3F7FD0` | `#68B1FA` | `#EBFDFF` | `#2890F8` | measured, high | Origin 125a, 325a, 85X, 600i, 890 Jump, M50 |
 | Roberts Space Industries | `rsi` | `#E6EAF2` | `#8799CC` | `#151921` | `#D3D9E6` | `#8799CC` | `#E6EAF2` | `#627BBD` | measured, high | RSI Constellation Mk IV Taurus, RSI Mantis, RSI Scorpius, RSI cockpit |
 
 Last re-measure: 2026-12-15, from AdobeWan's in-game screenshots of 20 cockpits. Eight values changed: Aegis text and screen fill, Anvil screen fill, Drake text, Mirai text, accent and screen fill, and RSI screen fill. Esperia, GATAC, Kruger, MISC and Origin were confirmed as they were.
+
+Origin, 2026-12-26: accent, screen fill, outline and border re-measured from AdobeWan's in-game screenshots of six cockpits. The earlier values leaned on the M80, whose red-tinted glass washes out its blue. The M80 is left out of the new values.
 
 **Esperia** is red, so its accent sits next to `vg-status-danger`. Color is never the only cue for a destructive action (labels, hover-only red, shape-based selection), so it stays usable. If a destructive control is mistaken for a primary one under Esperia, override `vg-status-danger` and `vg-status-danger-soft` inside the Esperia block toward a paler coral. Never change the shared status tokens for one theme.
 

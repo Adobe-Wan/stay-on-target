@@ -57,15 +57,15 @@ test.describe("editor look", () => {
     expect(await page.evaluate(() => document.documentElement.dataset.vgTheme)).toBeUndefined();
   });
 
-  test("the widgets keep their own fonts: the design system only dresses the editor", async ({ app, page }) => {
+  test("the widgets and the editor share the design system's typefaces", async ({ app, page }) => {
     await app.open({ profile: VALID, query: "?edit" });
-    expect(await rootVar(page, "--font")).toMatch(/^"Segoe UI"/);
-    expect(await rootVar(page, "--mono")).toMatch(/^"Cascadia Mono"/);
+    expect(await rootVar(page, "--font")).toMatch(/^Barlow\b/);
+    expect(await rootVar(page, "--mono")).toMatch(/^"JetBrains Mono"/);
     expect(await rootVar(page, "--vg-font-ui")).toMatch(/^Barlow, .*"Segoe UI"/);
     const [panelFont, readoutFont] = await page.evaluate(() => [getComputedStyle(document.querySelector("#panel")).fontFamily,
       getComputedStyle(document.querySelector(".widget .readout")).fontFamily]);
     expect(panelFont).toMatch(/^Barlow\b/);
-    expect(readoutFont).toMatch(/^"Cascadia Mono"/);
+    expect(readoutFont).toMatch(/^"JetBrains Mono"/);
     // The editor's rem is 16px at Editor text size 100%, so every token lands on the 4px grid.
     await page.evaluate(() => { profile.settings.uiScale = 1; applySettings(); });
     expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe("16px");
