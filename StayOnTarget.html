@@ -4262,9 +4262,13 @@ function placePresetRow(pr) {
       const w = Math.max(...bs.map(b => b.w)), hs = g.map((c, i) => { const o = overhang(c.w), side = (w - bs[i].w) / 2; return { l: o.l - side, r: o.r - side }; });
       return { g, bs, w, h: bs.reduce((a, b) => a + b.h, 0) + (bs.length - 1) * STACK_GAP, pl: Math.max(0, ...hs.map(o => o.l)), pr: Math.max(0, ...hs.map(o => o.r)) };
     }
-    const b = boxOf(g[0].w), cols = Math.max(...g.map(c => c.at ? c.at[0] : 0)) + 1, rows = Math.max(...g.map(c => c.at ? c.at[1] : 0)) + 1;
+    // Keys sit in columns one key wide. A key with a longer name (Ctrl) is wider in some fonts, so the next one in its row
+    // starts after it ends.
+    const b = boxOf(g[0].w), ends = {}, xs = new Map();
+    for (const c of g.filter(c => c.at).sort((p, q) => p.at[0] - q.at[0])) { const [col, row] = c.at, x = Math.max(col * (b.w + PRESET_GAP), ends[row] || 0); xs.set(c, x); ends[row] = x + Math.ceil(boxOf(c.w).w) + PRESET_GAP; }
+    const cols = Math.max(...g.map(c => c.at ? c.at[0] : 0)) + 1, rows = Math.max(...g.map(c => c.at ? c.at[1] : 0)) + 1;
     const hang = g.length === 1 ? overhang(g[0].w) : { l: 0, r: 0 };
-    return { g, b, w: cols * b.w + (cols - 1) * PRESET_GAP, h: rows * b.h + (rows - 1) * PRESET_GAP, pl: hang.l, pr: hang.r };
+    return { g, b, xs, w: Math.max(cols * b.w + (cols - 1) * PRESET_GAP, ...Object.values(ends).map(e => e - PRESET_GAP)), h: rows * b.h + (rows - 1) * PRESET_GAP, pl: hang.l, pr: hang.r };
   });
   const total = sized.reduce((a, o) => a + o.pl + o.w + o.pr, 0) + PLACE_GAP * (sized.length - 1);
   let x = Math.round((C.w - total) / 2);
@@ -4273,7 +4277,7 @@ function placePresetRow(pr) {
     let y = Math.round(floor - o.h);
     o.g.forEach((c, i) => {
       if (o.bs) { const b = o.bs[i]; c.w.x = x + Math.round((o.w - b.w) / 2); c.w.y = y; y += Math.round(b.h) + STACK_GAP; }
-      else if (c.at) { const [col, row] = c.at; c.w.x = x + col * (o.b.w + PRESET_GAP); c.w.y = y + row * (o.b.h + PRESET_GAP); }
+      else if (c.at) { c.w.x = x + o.xs.get(c); c.w.y = y + c.at[1] * (o.b.h + PRESET_GAP); }
       else { c.w.x = x; c.w.y = Math.round(floor - boxOf(c.w).h); }
       positionWidget(c.w);
     });

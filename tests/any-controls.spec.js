@@ -54,6 +54,17 @@ test.describe("Star Citizen's file sets up every kind of controls with nothing l
     expect(await page.evaluate(() => profile.widgets.flatMap((w, i) => profile.widgets.slice(i + 1).filter(o => { const a = inputBox(w), b = inputBox(o); return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }).map(o => w.label + " / " + o.label)))).toEqual([]);
   });
 
+  // A keycap is as wide as its name in the PC's own font: Ctrl ran into Space on GitHub's machine, not on the one it was built on.
+  test("mouse and keyboard in a wide font: Space starts after Ctrl ends, however wide Ctrl is", async ({ app, page }) => {
+    await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".btn-widget { letter-spacing: 6px !important; }"; document.head.append(s); }));
+    await start(app, page, "mouse-keyboard", []);
+    await expect(title(page)).toHaveText("Check Your Controls");
+    const [ctrl, space, a, lmb] = await page.evaluate(() => ["Ctrl", "Space", "A", "LMB"].map(l => boxOf(profile.widgets.find(w => w.label === l))));
+    expect(ctrl.w, "Ctrl is wider than one key").toBeGreaterThan(a.w + 4);
+    expect([space.x - ctrl.x - ctrl.w, ctrl.x - a.x]).toEqual([4, 0]);
+    expect(lmb.x).toBeGreaterThan(space.x + space.w);
+  });
+
   test("two sticks of one model: one move tells them apart, and then nothing is asked", async ({ app, page }) => {
     await start(app, page, "hosas-twins", [G, G]);
     await expect(title(page)).toContainText("Move the Stick You Use for");
