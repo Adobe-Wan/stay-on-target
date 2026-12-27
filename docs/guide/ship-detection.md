@@ -49,12 +49,32 @@ In Quantum your sticks have nothing to show, so a tunnel in your ship maker's st
 
 It is on until you turn it off, also in layouts you made before it came. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
 
+## Speed Wall
+
+Every ship runs out of acceleration at some speed, and it differs by direction. Speed Wall shows that at the edge of the screen for the way you are pushing.
+
+- **Getting close:** a thin line fills, first yellow, then orange. Right, left, up and down each have their own edge. Forward is the four corners, and back is four broken corners.
+- **At the wall:** the line turns red and thick, throws a few sparks, and **WALL** blinks beside it.
+
+It is off until you turn it on in the **Theme** window, under **In Flight**. It counts for all your profiles and needs Ship Detection on. **Red Below** sets how few Gs count as the wall: 1.25 G is close to a full stop in acceleration, and 2.5 G or 3.5 G turn red sooner. **Preview the Speed Wall** plays all six without the game.
+
+Good to know:
+
+- It works in space only. In an atmosphere, landed or in Quantum it stays quiet.
+- It knows which way you push from your layout, so it covers only the strafes and throttle your layout shows. Push nearly all the way for it to count.
+- It learns each ship's strength as you fly: push a direction for a second and it knows. Without boost a ship stops gaining speed all at once, so red can come with no yellow first.
+- Pushing two directions at once shows only the red.
+- With your system's reduced motion setting on, nothing blinks or sparks.
+
+The idea is Yie's.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
+- with **Speed Wall** on: your speed and Gs, while you fly in space
 - the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

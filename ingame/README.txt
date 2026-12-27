@@ -65,7 +65,7 @@ What it reads
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Ship, seat and whether the ship is landed or boosting, and with Quantum Travel on, your calibration, the time to arrival
-  and the kind of place ahead (never its name): from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
+  and the kind of place ahead (never its name), and with Speed Wall on, your speed and Gs: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
 
 Checks you can run
 (In the docs folder.)

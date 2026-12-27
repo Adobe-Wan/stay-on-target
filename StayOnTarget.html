@@ -38,6 +38,10 @@
   --vg-cyan-200: #BDF3FF; --vg-cyan-300: #8EEAFF; --vg-cyan-400: #5FD8F5; --vg-cyan-500: #47C3E6; --vg-cyan-600: #3CB4D7; --vg-cyan-700: #2878A0; --vg-cyan-800: #195A73;
   --vg-blue-200: #C4E3FF; --vg-blue-300: #93CBFF; --vg-blue-400: #5EAEFA; --vg-blue-500: #2F8FE6; --vg-blue-600: #1D6FBF; --vg-blue-900: #06111C;
   --vg-teal-400: #33D1B9; --vg-green-300: #45E29B; --vg-amber-300: #FFB63F; --vg-red-300: #FF4C5F; --vg-gold-300: #FFD84D; --vg-focus: #FFD84D;
+  --vg-alert-near: #FFE04A;   /* Alert over the game, first step: a limit is getting close. Marks only. */
+  --vg-alert-close: #FF9326;   /* Alert over the game, second step: the limit is close. */
+  --vg-alert-wall: #FF2F43;   /* Alert over the game, last step: at the limit. Marks, and a word of 24px or more with a dark edge. */
+  --vg-alert-hot: #FFF4E6;   /* Near-white hot core of an alert: the dot, the flare and the sparks. */
   /* semantic color: lines are the accent at an alpha, never white */
   --vg-surface-ground: #04080D; --vg-surface-panel: #08111A; --vg-surface-raised: #0C1822; --vg-surface-plate: #13232F; --vg-surface-glass: rgba(8, 17, 26, 0.92);
   --vg-surface-glass-hud: rgba(8, 17, 26, 0.9); --vg-surface-glass-menu: rgba(8, 17, 26, 0.96); --vg-surface-ink-1: rgba(95, 216, 245, 0.04); --vg-surface-ink-2: rgba(95, 216, 245, 0.08);
@@ -303,10 +307,16 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 /* Quantum Travel (quantumPaint): over the widgets, under every editor window. The stage's own fade is for Ship Detection. */
 #quantum { position: absolute; pointer-events: none; }
 body.quantum-moves #stage { transition: none; }
+/* Speed Wall (wallDraw): at the edges, over the widgets, under every editor window. */
+.speed-wall { position: absolute; pointer-events: none; }
+.wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+.wall-at[hidden] { display: none; }
+#theme-win .wall-at { grid-column: 1 / -1; grid-row: 3; margin-top: var(--vg-space-1); }
+#theme-win .wall-at ~ .wide { grid-row: 4; }
 /* In the narrow Theme window: the name beside its switch, what it does under them, no picture. */
 #theme-win .boost-row { grid-template-columns: 1fr max-content; gap: var(--vg-space-1) var(--vg-space-4); margin: 0; }
 #theme-win .boost-row > canvas { display: none; }
-#theme-win .boost-row > div:not(.tiles) { display: contents; }
+#theme-win .boost-row > div:not(.tiles):not(.wall-at) { display: contents; }
 #theme-win .boost-row small, .boost-row .wide { grid-column: 1 / -1; grid-row: 2; }
 .boost-row .wide { grid-row: 3; margin-top: var(--vg-space-1); }
 /* A small window (OBS's Interact): the switches give up their pictures and the cockpit is a strip, so Next is read without scrolling. */
@@ -2375,7 +2385,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "boostGlow", "quantumTravel"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "boostGlow", "quantumTravel", "speedWall", "speedWallG"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2544,6 +2554,7 @@ const SETTINGS_CHECK = {
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
+  speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, and 1.25
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -6506,7 +6517,7 @@ function rebuildAll() {
   hasInputs = profile.widgets.some(w => w.type !== "label");
   mouseWidgets();
   if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); }   // as mouseAsk
-  linkSendQuantum();
+  linkSendQuantum(); linkSendMotion(); wall.src = null;
   queueCrisp(); wake(true); queueFab();
 }
 // ---------- moving a layout between screen shapes ----------
@@ -7571,6 +7582,239 @@ function quantumRow(preview) {
   c.setAttribute("aria-hidden", "true"); paint();
   return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Quantum Travel"), hint), tiles, preview ? el("button", { type: "button", class: "wide", "data-k": "quantum-preview", onclick: quantumPreview }, "Preview a Jump") : null);
 }
+// Speed Wall (AdobeWan, 2026-12-27, from an idea by Yie: "We want a visual indicator on the edge of the screen ... when you are
+// 'slamming' the wall we want an indicator that says 'Wall' and blinks"). A ship stops gaining speed in a direction at some
+// point: its Gs fall away though the pilot still pushes. While that comes closer a line at that edge of the screen fills
+// from yellow to orange, traced by a glowing dot; at the wall it turns red, says WALL and throws a few sparks. Right, left,
+// up and down have their own edge, forward the four corners, back four broken corners drawn the other way round.
+// The rule: "Do it when your Gs are <1.25 and dropping. This may need to be dialed later or configured by the user."
+// The game tells speed and Gs without a direction (Link's "motion" message), so the direction is what the pilot pushes on
+// this layout's own widgets. Three parts: the detector, the drawing, and the loop, which runs only while a direction is
+// held all the way in space or something is still fading.
+const WALL = {
+  LIMITS: [1.25, 2.5, 3.5],   // Gs: the pilot's choice of where red starts. The first is the default
+  PUSH: 0.85,     // an input counts as held all the way from here
+  NEAR: 0.92,     // the warning starts below this share of the direction's full push
+  WINDOW: 0.25,   // s: a push has to last this long to count, and changes are measured over it
+  SETTLE: 0.3,    // s after a new direction before its Gs count: the first readings may still be the last push
+  LATE: 0.6,      // s: a push that starts close to the wall never reaches full strength; from here it counts anyway
+  BRAKING: -6,    // m/s per second: slowing down more than this is braking, which also makes the Gs fall
+  SLOW: 25,       // m/s: slower than this nothing is a wall (engines off, just undocked)
+  STRONG: 5,      // Gs: a direction with less push than this has its limit scaled down, or a freighter would always be at its wall
+  LEAVE: 1.4      // red lets go above this many times the limit
+};
+function wallDetector() {
+  let heard = [], key = "", dirs = [], since = 0, peak = 0, ready = false, wall = false, wallAt = -1, w = 0, shown = 0, last = 0, fading = [];
+  const full = new Map();   // each held direction's full push, learned in flight, with and without boost
+  const at = t => { let i = heard.length - 1; while (i > 0 && heard[i].t > t) i--; return heard[i]; };   // Link speaks only when a number changes, so the last one still holds
+  const fade = t => { if (shown > .02) fading.push({ dirs, w: shown, wall, wallAt, off: t, at: wall ? Math.max(t, wallAt + WALL_T.HOLD) : t }); };   // the word stays long enough to be read
+  return {
+    full,
+    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = 0; wall = ready = false; fading = []; },
+    hear(t, v, g, boost) { heard.push({ t, v, g, boost }); while (heard.length > 2 && heard[1].t < t - 1) heard.shift(); },
+    // held: the directions pushed all the way. Returns what to draw: { dir, w: 0-1, wall, wallAt, a: how visible }.
+    step(t, held, limit) {
+      const s = heard[heard.length - 1], dt = Math.min(.1, Math.max(0, t - last)); last = t;
+      const now = s && held.length ? held.join() + (s.boost ? "+boost" : "") : "";
+      if (now !== key) { fade(t); key = now; dirs = held; since = t; peak = w = shown = 0; ready = wall = false; }
+      if (key) {
+        const was = at(t - WALL.WINDOW), k = 1 / WALL.WINDOW, acc = (s.v - was.v) * k, fall = (s.g - was.g) * k, age = t - since;
+        if (age >= WALL.SETTLE + WALL.WINDOW) peak = Math.max(peak, Math.min(was.g, ...heard.filter(h => h.t > t - WALL.WINDOW).map(h => h.g)));
+        let most = Math.max(full.get(key) || 0, peak);
+        // Learned too high once, while turning: a steady push that still gains speed is full strength, so it comes down again.
+        if (acc > 3 && Math.abs(fall) < most * .05 && s.g < most * WALL.NEAR) most += (s.g - most) * Math.min(1, dt);
+        if (most) full.set(key, most);
+        ready ||= peak > 0 && peak >= most * WALL.NEAR || age >= WALL.LATE && fall <= most * .05;
+        const lim = limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
+        if (!ready || most < .5 || acc < WALL.BRAKING || s.v < WALL.SLOW) { if (wall) { fade(t); shown = 0; } w = 0; wall = false; }
+        else {
+          if (!wall && s.g < lim && fall <= most * .05) { wall = true; wallAt = t; } else if (wall && s.g > lim * WALL.LEAVE) wall = false;
+          w = wall ? 1 : clamp((start - s.g) / Math.max(.01, start - lim), 0, .999);
+          if (dirs.length > 1 && !wall) w = 0;   // two at once share one G reading: only the wall itself is sure
+          if (had && !wall) { fade(t); shown = 0; }
+        }
+        shown = wall ? 1 : REDUCED_MOTION ? w : shown + (w - shown) * (1 - Math.exp(-dt * 9));   // glides, so it never trembles
+      }
+      const live = [];
+      fading = fading.filter(f => { const a = WALL_T.EXIT ? 1 - (t - f.at) / WALL_T.EXIT : +(t < f.at); if (a <= 0) return false; for (const dir of f.dirs) if (!(wall && dirs.includes(dir))) live.push({ dir, w: f.w, wall: f.wall, wallAt: f.wallAt, off: f.off, a: Math.min(1, a) }); return true; });
+      if (key && shown > .02) for (const dir of dirs) live.push({ dir, w: shown, wall, wallAt, off: null, a: 1 });
+      return live;
+    }
+  };
+}
+const WALL_T = { HOLD: .46, EXIT: vgSeconds("exit"), BLINK: vgSeconds("long"), EMBER: vgSeconds("longest") };   // s. HOLD is vg-duration-long, and stays under reduced motion: it is reading time
+// The drawing: see-through light (AdobeWan, 2026-12-27: "drop the opacity a bit so it's a little more subtle and
+// 'hologram-ey'"), only the hit itself at full strength. Colors, strengths and sizes are Verseglass's.
+const wallArt = (() => {
+  const px = n => { const v = vgToken("--vg-" + n); return parseFloat(v) * (/rem$/.test(v) ? 16 : 1); }, num = n => +vgToken("--vg-gauge-" + n + "-alpha"), rgb = n => { const h = vgToken("--vg-alert-" + n); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
+  const C = { near: rgb("near"), close: rgb("close"), wall: rgb("wall"), hot: rgb("hot") }, HALO = vgToken("--vg-gauge-halo");
+  const S = { rail: px("size-rail"), keel: px("size-keel"), bar: px("size-meter-h"), inset: px("space-2"), gap: px("space-3"), spill: px("space-12"), text: px("text-xl") };
+  const A = { track: num("ring"), tick: num("tick"), soft: num("arc"), lit: num("tick-lit") };
+  const TRACK = parseFloat(vgToken("--vg-tracking-caps")) * S.text, FONT = `${vgToken("--vg-weight-bold")} ${S.text}px ${vgToken("--vg-font-label")}`;
+  const ARM = 160, OPEN = 80, DASH = 24, SPACE = 8, WORD = 80;   // half a side line or one arm of a corner; the gap the top and bottom lines leave in the middle, for the game's compass; the rear's dashes; room for the word
+  const mix = (a, b, k) => a + (b - a) * k, blend = (a, b, k) => a.map((x, i) => mix(x, b[i], k)), ra = (c, a) => `rgba(${c.map(Math.round).join()},${a})`;
+  const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
+  const color = (w, wall) => wall ? C.wall : w < .5 ? blend(C.near, C.close, w * 2) : blend(C.close, C.wall, w - .5);
+  // Each sign as one or more panes, so only its own corner of the screen is painted. Everything is drawn from the pane's
+  // own origin. arm: from its start, d is the way the dot runs and n points into the screen.
+  function panes(dir, W, H) {
+    const i = S.inset, cx = Math.round(W / 2), cy = Math.round(H / 2), deep = i + S.spill + S.gap, long = ARM + S.gap + S.text + S.gap;
+    if (dir === "right" || dir === "left") {
+      const r = dir === "right", wide = Math.max(deep, WORD + i), x = r ? wide - i : i;
+      return [{ x: r ? W - wide : 0, y: cy - ARM - S.gap, w: wide, h: ARM + S.gap + long, arms: [-1, 1].map(s => ({ x, y: ARM + S.gap, dx: 0, dy: s, nx: r ? -1 : 1, ny: 0 })), word: [x, ARM + S.gap + ARM + S.gap + S.text / 2, r ? "right" : "left"] }];
+    }
+    if (dir === "up" || dir === "down") {
+      const u = dir === "up", y = u ? i : deep - i, half = OPEN + ARM + S.gap;
+      return [-1, 1].map(s => ({ x: s < 0 ? cx - half : cx + OPEN - S.gap, y: u ? 0 : H - deep, w: ARM + S.gap * 2 + (s > 0 ? WORD : 0), h: deep,
+        arms: [{ x: s < 0 ? ARM + S.gap : S.gap, y, dx: s, dy: 0, nx: 0, ny: u ? 1 : -1 }], word: s > 0 ? [S.gap + ARM + S.gap, y + (u ? 1 : -1) * S.text / 2, "left"] : null }));
+    }
+    const back = dir === "back", side = i + long, out = [];
+    for (const sx of [1, -1]) for (const sy of [1, -1]) {
+      const x = sx > 0 ? i : side - i, y = sy > 0 ? i : side - i, turn = a => back ? { ...a, x: a.x + a.dx * ARM, y: a.y + a.dy * ARM, dx: -a.dx, dy: -a.dy, dash: true } : a;
+      out.push({ x: sx > 0 ? 0 : W - side, y: sy > 0 ? 0 : H - side, w: side, h: side, arms: [{ x, y, dx: sx, dy: 0, nx: 0, ny: sy }, { x, y, dx: 0, dy: sy, nx: sx, ny: 0 }].map(turn), word: sy < 0 ? [x, y - ARM - S.gap - S.text / 2, sx > 0 ? "left" : "right"] : null });
+    }
+    return out;
+  }
+  // From the start of the arm to p along it, set in from the edge by its own thickness.
+  function line(c, a, p, thick, k = 0) {
+    const o = thick / 2 + k, seg = (u, v) => { c.moveTo(a.x + a.dx * u + a.nx * o, a.y + a.dy * u + a.ny * o); c.lineTo(a.x + a.dx * v + a.nx * o, a.y + a.dy * v + a.ny * o); };
+    c.beginPath(); if (!a.dash) seg(0, p); else for (let u = 0; u < Math.min(p, ARM - 4); u += DASH + SPACE) seg(u, Math.min(u + DASH, p));
+    c.lineWidth = thick; c.stroke();
+  }
+  // Like the Quantum ring's: worked out from the moment each was born, so nothing is stored. A burst as the ship hits, then a
+  // few while it stays pressed against the wall.
+  function sparks(c, arms, s, t, seed) {
+    const step = .006, now = t - s.wallAt, end = s.off == null ? now : Math.min(now, s.off - s.wallAt);
+    c.lineCap = "round";
+    for (let k = Math.max(0, Math.floor((now - WALL_T.EMBER) / step)); k * step <= end; k++) {
+      const born = k * step, h = n => hash(seed + k * 7 + n * .37), ember = h(1) > .84, life = ember ? WALL_T.EMBER * (.45 + .55 * h(2)) : WALL_T.BLINK * (.35 + .65 * h(2)), u = (now - born) / life;
+      if (u > 1 || h(3) > (.3 + .6 * Math.exp(-born / .09)) * arms.length / 2) continue;
+      const a = arms[Math.floor(h(4) * arms.length)]; let p = h(5) * ARM; if (a.dash && p % (DASH + SPACE) > DASH) p -= SPACE;
+      const e = 1 - (1 - u) ** 2, far = S.spill * (ember ? .25 + .35 * h(6) : .3 + .9 * h(6) ** 1.5), side = (h(7) - .5) * (ember ? .8 : 1.5), l = Math.hypot(1, side);
+      const vx = (a.nx + a.dx * side) / l, vy = (a.ny + a.dy * side) / l, x = a.x + a.dx * p + a.nx * S.bar + vx * far * e, y = a.y + a.dy * p + a.ny * S.bar + vy * far * e, col = blend(C.hot, u > .5 ? C.wall : C.close, clamp(u * 2 - .5, 0, 1)), al = (1 - u) ** (ember ? .8 : 1.1);
+      if (ember) { c.fillStyle = ra(col, al * .9); c.beginPath(); c.arc(x, y, S.rail * (.8 - .35 * u), 0, Math.PI * 2); c.fill(); continue; }
+      const tail = Math.min(12 * (1 - u) + 1, far * e); c.strokeStyle = ra(col, al); c.lineWidth = S.rail * (.55 + .35 * h(8)); c.beginPath(); c.moveTo(x, y); c.lineTo(x - vx * tail, y - vy * tail); c.stroke();
+    }
+    c.lineCap = "butt";
+  }
+  // zoom: screen pixels per unit. A canvas measures shadows in its own pixels, whatever it is scaled by.
+  function paint(c, pane, s, t, zoom, still) {
+    const wall = s.wall, age = t - s.wallAt, col = color(s.w, wall), flare = wall && !still ? Math.exp(-Math.max(0, age) / .23) : 0, beat = wall && !still ? .5 + .5 * Math.cos(age / WALL_T.BLINK * 2 * Math.PI) : 0;
+    const vis = s.a * (wall ? mix(A.lit, 1, flare) : clamp(s.w / .12, 0, 1) * mix(A.soft, A.lit, s.w)), p = wall ? ARM : ARM * mix(.12, .94, s.w), th = wall ? S.bar : s.w < .5 ? S.rail : mix(S.rail, S.keel, s.w * 2 - 1);
+    const glow = (color, blur) => { c.shadowColor = color; c.shadowBlur = blur * zoom; }, dull = () => { c.shadowBlur = 0; c.shadowColor = "transparent"; };
+    c.save(); c.globalAlpha = vis; c.lineCap = "butt";
+    if (wall) for (const a of pane.arms) {   // light spills in from the edge, thinning out toward the end of the line
+      const D = S.spill, g = c.createLinearGradient(a.x, a.y, a.x + a.nx * D, a.y + a.ny * D), N = 20, q = ARM / N;
+      g.addColorStop(0, ra(C.wall, .2 + .14 * beat + .25 * flare)); g.addColorStop(.4, ra(C.wall, .07 + .05 * beat + .1 * flare)); g.addColorStop(1, ra(C.wall, 0)); c.fillStyle = g;
+      for (let k = 0; k < N; k++) { const u = k * q, far = (u + q / 2) / ARM; c.globalAlpha = vis * Math.cos((a.dash ? 1 - far : far) * Math.PI / 2);
+        c.fillRect(Math.min(a.x + a.dx * u, a.x + a.dx * (u + q) + a.nx * D), Math.min(a.y + a.dy * u, a.y + a.dy * (u + q) + a.ny * D), a.dx ? q : D, a.dy ? q : D); }
+      c.globalAlpha = vis;
+    }
+    for (const a of pane.arms) {
+      const ex = a.x + a.dx * (ARM - 1), ey = a.y + a.dy * (ARM - 1);
+      if (!wall) { c.strokeStyle = ra(col, A.track); line(c, a, ARM, 1); }   // the way still to go
+      if (!a.dash || !wall) { c.strokeStyle = ra(col, wall ? 1 : A.tick); c.lineWidth = S.rail; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + a.nx * S.gap, ey + a.ny * S.gap); c.stroke(); }   // and the mark it ends at
+      c.globalAlpha = vis * A.track; c.strokeStyle = HALO; line(c, a, p, th + 2, -1); c.globalAlpha = vis;   // a dark edge, for a bright planet behind it
+      glow(ra(col, wall ? .95 : .8), wall ? GLOW_LG * (1 + .5 * beat + flare) : mix(GLOW_SM, GLOW_MD, s.w)); c.strokeStyle = ra(col, wall ? A.lit : 1); line(c, a, p, th); dull();
+      if (wall) { c.strokeStyle = ra(C.hot, A.track + .2 * beat + .5 * flare); line(c, a, p, 1, S.bar - 1); continue; }
+      const L = Math.min(p, 72), hx = a.x + a.dx * p, hy = a.y + a.dy * p, g = c.createLinearGradient(hx - a.dx * L, hy - a.dy * L, hx, hy);   // hot behind the dot, cooling back to the line's color
+      g.addColorStop(0, ra(C.hot, 0)); g.addColorStop(1, ra(C.hot, .9)); c.strokeStyle = g; line(c, a, p, th);
+      const X = hx + a.nx * th / 2, Y = hy + a.ny * th / 2, R = GLOW_LG, q = c.createRadialGradient(X, Y, 0, X, Y, R);
+      for (const [o, k, v] of [[0, C.hot, 1], [.14, C.hot, .95], [.3, col, .5], [1, col, 0]]) q.addColorStop(o, ra(k, v));
+      c.fillStyle = q; c.fillRect(X - R, Y - R, 2 * R, 2 * R);
+    }
+    if (wall && !still) sparks(c, pane.arms, s, t, Math.round(s.wallAt * 1000) + pane.x + pane.y);
+    if (wall && pane.word && (still || age % WALL_T.BLINK < WALL_T.BLINK * .6)) {   // past the end of the line, never toward the crosshair
+      const [x, y, side] = pane.word; c.font = FONT; c.letterSpacing = TRACK + "px"; c.textBaseline = "middle";
+      const X = Math.round(side === "right" ? x - c.measureText("WALL").width + TRACK : x), Y = Math.round(y), say = (fill, sh, blur) => { glow(sh, blur); c.fillStyle = fill; c.fillText("WALL", X, Y); };
+      say(ra(C.wall, 1), HALO, S.keel); say(ra(C.wall, 1), ra(C.wall, .8), GLOW_MD); dull(); if (flare > .01) say(ra(C.hot, .5 * flare), "transparent", 0);
+    }
+    c.restore();
+  }
+  return { panes, paint, C };
+})();
+
+// ---- the loop ----
+const wall = { det: wallDetector(), heard: false, fly: false, told: false, cls: "", held: [], src: null, timer: 0, els: [], demo: null };
+const wallOn = () => profile.settings.speedWall === true;
+const wallLimit = () => WALL.LIMITS.includes(profile.settings.speedWallG) ? profile.settings.speedWallG : WALL.LIMITS[0];
+const wallShows = () => (wall.demo ? editing : wallOn() && !editing && wall.fly) && !loopPaused();
+// One message from Link, read with care. told: this Link answers, so it can.
+function wallMessage(m) {
+  const num = (v, max) => typeof v === "number" && v >= 0 && v <= max ? v : null, v = num(m.v, 1e5), g = num(m.g, 1e3), cls = link.seat ? link.seat.cls : "";
+  wall.told = true;
+  if (cls !== wall.cls) { wall.cls = cls; wall.det.forget(); }   // another ship pushes differently
+  wall.fly = m.fly === true && v != null && g != null;
+  if (!wall.fly) { const known = new Map(wall.det.full); wall.det.forget(); for (const e of known) wall.det.full.set(...e); return; }
+  wall.det.hear(performance.now() / 1000, v, g, m.boost === true);
+  if (wallOn()) wallInputs(); wallRun();
+}
+function wallLost(told = false) { wall.told &&= told; wall.fly = false; wall.cls = ""; wall.det.forget(); if (!wall.demo) wallReset(); }
+// Which way the pilot pushes all the way, by the jobs the layout's own widgets have. frame() calls it when an input was drawn.
+const WALL_WAYS = { lr: ["left", "right"], updown: ["down", "up"], fwd: ["back", "forward"] }, WALL_KEYS = { "Strafe Left": "left", "Strafe Right": "right", "Strafe Up": "up", "Strafe Down": "down", "Throttle Forward": "forward", "Throttle Back": "back" };
+const wallSources = () => wall.src ||= profile.widgets.flatMap(w => w.key ? (WALL_KEYS[w.job] ? [{ w, way: WALL_KEYS[w.job] }] : []) : ({ stick: ["x", "y"], throttle: ["t"], axis: ["a"], pedals: ["r"] }[w.type] || []).filter(k => WALL_WAYS[jobOf(w, k)]).map(k => ({ w, k, ways: WALL_WAYS[jobOf(w, k)] })));
+function wallInputs() {
+  const held = new Set();
+  for (const { w, k, way, ways } of wallSources()) {
+    if (way) { if (keysDown.has(w.key)) held.add(way); continue; }
+    const rt = runtime[w.id], pad = rt && deviceOf(w, rt); if (!pad && !keysOnly(w)) continue;
+    const v = readAxis(pad, w, k); if (Math.abs(v) >= WALL.PUSH && !(w.type === "throttle" && v < 0)) held.add(ways[v > 0 ? 1 : 0]);   // a throttle's low end is no thrust, not back
+  }
+  for (const [a, b] of Object.values(WALL_WAYS)) if (held.has(a) && held.has(b)) { held.delete(a); held.delete(b); }   // both at once cancel out
+  const now = [...held].sort(), same = now.join() === wall.held.join(); wall.held = now; if (!same) wallRun();
+}
+function wallRun() { if (!wall.timer && wallShows() && (wall.demo || wall.held.length || wall.els.length)) wall.timer = setTimeout(wallTick); }
+function wallReset() {
+  clearTimeout(wall.timer); wall.timer = 0; if (wall.demo) { wall.demo = null; }
+  wallDraw([], 0);
+}
+// Thirty draws a second, as Boost Glow, and only while there is something to show; else it only watches the held direction.
+function wallTick() {
+  wall.timer = 0; if (!wallShows()) return wallReset();
+  const t = performance.now() / 1000, live = wall.demo ? wallDemo(t - wall.demo.at) : wall.det.step(t, wall.held, wallLimit());
+  if (!live) return wallReset();
+  wallDraw(live, t);
+  if (wall.demo || wall.held.length || live.length) wall.timer = setTimeout(wallTick, live.length || wall.demo ? BOOST_FRAME : 50);
+}
+// The part of the screen it runs along: all of it, or in the editor's preview what the editor's panels leave free.
+function wallArea() {
+  if (!wall.demo) return { x: 0, y: 0, w: innerWidth, h: innerHeight };
+  const box = s => { const e = $(s), r = e && !e.hidden && e.getBoundingClientRect(); return r && r.width ? r : null; }, l = box("#layers"), p = box("#panel"), b = box("#toolbar");
+  const x = l && l.right < innerWidth / 2 ? l.right : 0, right = p && p.left > innerWidth / 2 ? p.left : innerWidth, y = b && b.bottom < innerHeight / 2 ? b.bottom : 0;
+  return { x, y, w: right - x, h: innerHeight - y };
+}
+function wallDraw(live, t) {
+  const k = overlayScale(), area = live.length ? wallArea() : null, dpr = devicePixelRatio || 1; let n = 0;
+  for (const s of live) for (const p of wallArt.panes(s.dir, area.w / k, area.h / k)) {
+    let cv = wall.els[n]; if (!cv) { cv = wall.els[n] = el("canvas", { class: "speed-wall", "aria-hidden": "true" }); $("#stage").after(cv); } n++;
+    const key = [p.x, p.y, p.w, p.h, area.x, area.y, k, dpr].join(), z = k * dpr;
+    if (cv._key !== key) { cv._key = key; const snap = v => Math.round(v * dpr) / dpr; cv.width = Math.floor(p.w * z); cv.height = Math.floor(p.h * z); Object.assign(cv.style, { left: snap(area.x + p.x * k) + "px", top: snap(area.y + p.y * k) + "px", width: cv.width / dpr + "px", height: cv.height / dpr + "px" }); }
+    const c = cv.getContext("2d"); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.setTransform(z, 0, 0, z, 0, 0);
+    wallArt.paint(c, p, s, t, z, REDUCED_MOTION);
+  }
+  for (const cv of wall.els.splice(n)) cv.remove();
+}
+// Preview, in the Theme window: each direction comes up to its wall and hits it, one after the other.
+const WALL_TURNS = ["forward", "right", "up", "back", "left", "down"];
+function wallPreview() { wallReset(); wall.demo = { at: performance.now() / 1000 }; wallRun(); }
+function wallDemo(t) {
+  const EACH = 2.4, UP = 1.2, i = Math.floor(t / EACH), u = t - i * EACH, dir = WALL_TURNS[i]; if (!dir) return null;
+  const hit = wall.demo.at + i * EACH + UP, off = u > EACH - .3;
+  return [{ dir, w: u < UP ? Math.max(.02, u / UP * .98) : 1, wall: u >= UP, wallAt: hit, off: off ? hit + EACH - UP - .3 : null, a: off ? clamp((EACH - u) / .3, 0, 1) : 1 }];
+}
+// The switch, in the Theme window under Quantum Travel's.
+function wallRow() {
+  const hint = el("small", {}), obj = { get v() { return wallOn() ? "on" : "off"; }, set v(x) { profile.settings.speedWall = x === "on"; linkSendMotion(); if (!wallOn() && !wall.demo) wallReset(); } };
+  const lim = { get v() { return String(wallLimit()); }, set v(x) { profile.settings.speedWallG = +x; } };
+  const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
+  const paint = () => {
+    limits.hidden = !wallOn();
+    hint.textContent = "In space, the edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL."
+      + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && !wall.told ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
+  };
+  const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall"); paint();
+  return el("div", { class: "boost-row" }, el("div", {}, el("b", {}, "Speed Wall"), hint), tiles, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
+}
 // Called only when the widget's input (or the visible heatmap) changed.
 function drawWidget(w, rt, pad) {
   rt.act = null; paintWidget(w, rt, pad);
@@ -7678,6 +7922,7 @@ const loopNeeded = () => passDue || (hasInputs && padList.length > 0) || mouseBu
 function wake(all) {
   passDue = true; if (all) redrawAll = true;
   quantumRun();   // shown again mid-trip
+  wallRun();
   if (napping) { napping = false; clearTimeout(tickT); tickT = 0; }   // a key shows at once
   else if (rafId || tickT) return;
   else lastFrame = 0;
@@ -7902,6 +8147,7 @@ function frame(now, timed) {
     const all = redrawAll; passDue = redrawAll = false;
     if (check) checkAt = now;
     if (heatDue) heatShown = heatTick;
+    if (wall.fly && wallOn()) wallInputs();
     for (const w of profile.widgets) {
       const rt = runtime[w.id]; if (!rt || !rt.root || w.type === "label") continue;
       try {
@@ -11015,7 +11261,7 @@ function renderThemeWin() {
   grid("Featured", FEATURED_THEMES);
   grid("Ship Manufacturer", MFG_THEMES);
   body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"), keyStyleRow());
-  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "In Flight"), boostRow(), quantumRow(true));
+  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "In Flight"), boostRow(), quantumRow(true), wallRow());
   body.append(el("div", { class: "tw-name", role: "status" }, el("b", {}, !ws.length ? "No widgets yet" : cur ? cur.title || cur.name : "Custom colors"),
     el("small", {}, all ? "on every widget" : sel.length === 1 ? "on " + (sel[0].label || sel[0].type) : `on ${sel.length} widgets`)));
   body.append(el("div", { class: "tw-foot" }, el("button", { type: "button", "data-k": "edit", title: "Open the Style tab's Colors for these widgets", onclick: editThemeColors }, "Edit Colors")));
@@ -12769,7 +13015,7 @@ function shipForSeat(seat) {
 
 // ---- runtime ----
 const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
-  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false };   // mouseOk: this Link answered that it reads the mouse
+  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false, motionSent: false };   // mouseOk: this Link answered that it reads the mouse
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
 function linkConnect() {
@@ -12779,9 +13025,9 @@ function linkConnect() {
   let ws;
   try { ws = new WebSocket(`ws://localhost:${LINK_PORT}`); } catch (e) { linkRetry(); return; }
   link.ws = ws;
-  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); };
+  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -12793,7 +13039,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -12842,6 +13088,12 @@ function linkSendQuantum() {
   link.quantumSent = on; if (!on) quantumLost();
   ws.send(JSON.stringify({ t: "quantum", on }));
 }
+// Speed Wall: the ship's speed and Gs, asked for only with its switch on. An older Link never answers.
+function linkSendMotion() {
+  const ws = link.ws, on = wallOn(); if (!ws || ws.readyState !== 1 || on === link.motionSent) return;
+  link.motionSent = on; if (!on) wallLost();
+  ws.send(JSON.stringify({ t: "motion", on }));
+}
 const LINK_STATUS = new Set(["waiting", "passphrase", "connected", "changed", "locked"]);
 function linkMessage(text) {
   if (typeof text !== "string" || text.length > 4096) return;
@@ -12853,12 +13105,13 @@ function linkMessage(text) {
     if (link.status === "looking") setLinkStatus("waiting");
   } else if (m.t === "status" && LINK_STATUS.has(m.s)) {
     setLinkStatus(m.s);
-    if (m.s !== "connected") { setBoost(false); quantumLost(true); linkSeat(null, true); }
+    if (m.s !== "connected") { setBoost(false); quantumLost(true); wallLost(true); linkSeat(null, true); }
   } else if (m.t === "seat") { setBoost(m.boost === true && m.state === "seated"); if (m.state !== "menu") mouseLanded(m.landed === true); linkSeat(cleanSeat(m)); }
   else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
   else if (m.t === "kd") linkKey(m.c, m.d === true);
   else if (m.t === "mouse") { link.mouseOk = m.on === true && link.mouseSent; syncFollow(); }
   else if (m.t === "quantum" && link.quantumSent) quantumMessage(m);
+  else if (m.t === "motion" && link.motionSent) wallMessage(m);
   else if (m.t === "mm" && link.mouseSent) gameMouse(m.x, m.y);
 }
 const seatText = (v, n = 80) => typeof v === "string" ? [...v].filter(c => c >= " ").join("").slice(0, n) : "";
@@ -13057,7 +13310,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), and with Speed Wall on, your speed and Gs, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -13065,7 +13318,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name) to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), and with Speed Wall on, your speed and Gs, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -13077,7 +13330,7 @@ async function linkSetSource(x) {
 // Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
 const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
   : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name) from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), and with Speed Wall on, your speed and Gs, from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
   + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
