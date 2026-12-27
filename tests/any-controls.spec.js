@@ -464,5 +464,21 @@ test.describe("What Do You Want to Show?", () => {
     await set(app, 2, { 0: 0 }); await expect.poll(() => pedals.innerHTML()).toBe(rest);
     await page.keyboard.down("KeyW"); await expect(key).toHaveCount(1); await page.keyboard.up("KeyW"); await expect(key).toHaveCount(0);
     expect(await boxes()).toEqual(size);
+    // A joystick leans with the pilot's own, the left one of a pair drawn mirrored; with less motion it never sways by itself.
+    const lean = page.locator("[data-show=pads] [data-ic=joystick] svg > g").nth(1), turn = () => lean.getAttribute("transform");
+    expect(await turn()).toBe("rotate(13 24 38)");
+    expect(await page.evaluate(() => swayAt(1800))).toBe(0);
+  });
+
+  // AdobeWan, 2026-12-27: "have them idly do it at a frequency and pace that isn't distracting."
+  test("the joysticks sway slowly and rest longer than they move", async ({ app, page }) => {
+    await start(app, page, "hosas-pedals", [R, L, P], null);
+    await expect(title(page)).toHaveText("What Do You Want to Show?");
+    const [far, move, rest, steps] = await page.evaluate(() => { const at = Array.from({ length: 961 }, (_, i) => swayAt(i * 10)); return [Math.min(...at), at.filter(v => v).length, at.filter(v => !v).length, Math.max(...at.slice(1).map((v, i) => Math.abs(v - at[i])))]; });
+    expect(far).toBeCloseTo(-2 / 3, 2); expect(rest).toBeGreaterThan(move); expect(steps).toBeLessThan(0.01);
+    const turns = () => page.locator("#wiz-shows [data-ic=joystick] svg > g").evaluateAll(gs => gs.map(g => parseFloat(g.getAttribute("transform").slice(7)))), at = t => page.evaluate(t => { const p = performance.now(); Object.assign(wiz, { t0: p, play: null }); gameShowTick([], p + t); }, t);
+    await page.evaluate(() => { window._tick = gameShowTick; wizardTick = () => {}; });
+    await at(1800); expect(await turns()).toEqual([-13, -13, -13].map(v => expect.closeTo(v, 0)));
+    await at(5000); expect(await turns()).toEqual([13, 13, 13]);
   });
 });

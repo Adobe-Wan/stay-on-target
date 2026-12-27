@@ -10813,7 +10813,7 @@ function renderWiz() {
     for (const o of opts) g.append(el("button", { "data-show": o.id, onclick: () => gameShowPick(o.id) }, el("span", { class: "ics", "aria-hidden": "true" }, ...o.icons.map(inputIcon)), el("b", {}, o.name), el("small", {}, o.text)));
     g.append(el("button", { "data-show": "custom", onclick: () => gameShowPick("custom") }, el("span", { class: "ics", "aria-hidden": "true" }, inputIcon(["custom"])), el("b", {}, "Other / Custom"), el("small", {}, "Go through your controls one at a time and show the one you want for each move.")));
     b.append(g); wiz.t0 = performance.now(); wiz.play = null;
-    for (const c of g.children) for (const ev of ["pointerenter", "focus"]) c.addEventListener(ev, () => { wiz.t0 = performance.now(); wiz.play = c.dataset.show; });
+    for (const c of g.children) for (const [ev, at, play] of [["pointerenter", 0, c.dataset.show], ["focus", 0, c.dataset.show], ["pointerleave", SWAY_MS, null], ["blur", SWAY_MS, null]]) c.addEventListener(ev, () => { if (wiz) Object.assign(wiz, { t0: performance.now() - at, play }); });   // left: a rest first
     actions(profile.widgets.length ? el("button", { onclick: closeWizard }, "Cancel") : el("button", { onclick: () => { closeWizard(); gameStop(); openWelcome(welcomeMode); } }, "Back"));
   } else if (wiz.kind === "twin") {
     // Two sticks of one model: the game's file gives both the same id, so one question tells them apart.
@@ -12724,7 +12724,10 @@ function gameOption(id, J) {
   const by = new Map(), put = (n, j) => by.set(n, [...(by.get(n) || []), j]), asked = Object.keys(J).filter(j => !J[j]);
   for (const j in GAME_JOBS) if (J[j]) put(J[j].m ? "Mouse" : J[j].k ? "Keys" : (J[j].n || "Controller") + (g.devs.filter(d => d.n === J[j].n).length > 1 ? " (both)" : ""), j);
   const icons = []; let sticks = 0;
-  for (const d of g.devs) icons.push([d.kind === "stick" || d.kind === "other" ? "joystick" : d.kind, d.kind === "stick" && g.stick > 1 && !sticks++, d.jobs[0]]);
+  for (const d of g.devs) {
+    const stick = d.kind === "stick" || d.kind === "other", side = ["yaw", "roll", "lr"].find(j => d.jobs.includes(j));   // what moves a stick left and right
+    icons.push([stick ? "joystick" : d.kind, d.kind === "stick" && g.stick > 1 && !sticks++, stick ? side : d.jobs[0]]);
+  }
   if (g.aims) icons.push(["mouse"]);
   if (g.keys) icons.push(["key"]);
   return { id, jobs: J, name: listWords(parts) + (kind ? ` (${kind})` : ""), icons: icons.slice(0, 5),
@@ -12733,12 +12736,14 @@ function gameOption(id, J) {
 // Jobs in the widgets' own names: both strafes are Strafe, pitch and yaw are Pitch / Yaw.
 const jobNames = js => { const has = (...k) => k.every(j => js.includes(j)); return [has("lr", "updown") ? "Strafe" : "", ...Object.keys(GAME_JOBS).filter(j => js.includes(j) && !(has("lr", "updown") && /^(lr|updown)$/.test(j)) && !(has("pitch", "yaw") && /^(pitch|yaw)$/.test(j))).map(j => j === "fwd" ? "Throttle" : GAME_JOBS[j]), has("pitch", "yaw") ? "Pitch / Yaw" : ""].filter(Boolean); };
 // The input icons (round 3, AdobeWan, 2026-12-27), drawn on a 48 px square. Forward is up for the right pedal and right for
-// the lever. The stick and the mouse keep still. Each moves once as the screen opens or its card is pointed at, and after
-// that with the pilot's own control.
+// the lever. The mouse keeps still. The others move once as the screen opens or their card is pointed at, and after that
+// with the pilot's own control. The joysticks also sway left and back while nothing happens (AdobeWan, 2026-12-27: "have them
+// idly do it at a frequency and pace that isn't distracting"): slowly, all at once, with a longer rest than the move. While a
+// card is pointed at only its own sway, and with less motion asked for none do.
 const INPUT_ICONS = {
   custom: () => '<path d="M12 6V42M24 6V42M36 6V42"/><rect class="b" x="7" y="25" width="10" height="7" rx="3"/><rect class="b a" x="19" y="12" width="10" height="7" rx="3"/><rect class="b" x="31" y="29" width="10" height="7" rx="3"/>',
   mouse: () => '<path class="b" d="M24 5C31.5 5 36 10.5 36 18.5V29C36 37.5 31 43 24 43S12 37.5 12 29V18.5C12 10.5 16.5 5 24 5Z"/><path d="M12.1 21.8C19 24.2 29 24.2 35.9 21.8M24 5V10.5M24 19.5V23.5"/><rect class="a" x="22" y="10.5" width="4" height="9" rx="2"/>',
-  joystick: () => '<g transform="rotate(13 24 38)"><path class="b" d="M19 36L19.5 19L17.7 15.6C17.3 14.9 17.2 14.3 17.2 13.5V8.5C17.2 6.3 18.8 4.8 21 4.8H27C29.2 4.8 30.8 6.3 30.8 8.5V13.5C30.8 14.3 30.7 14.9 30.3 15.6L28.5 19L29 36"/><path class="a" d="M24 7.8V13.4M21.2 10.6H26.8"/><path d="M19.5 19H28.5M19.2 29.5H28.8"/></g><path class="b" d="M15 38C15 35.8 16.5 34.5 18.5 34.5H29.5C31.5 34.5 33 35.8 33 38M12.5 38H35.5L39 43H9Z"/>',
+  joystick: v => `<g transform="rotate(${+(13 + v * (v < 0 ? 39 : 13)).toFixed(2)} 24 38)"><path class="b" d="M19 36L19.5 19L17.7 15.6C17.3 14.9 17.2 14.3 17.2 13.5V8.5C17.2 6.3 18.8 4.8 21 4.8H27C29.2 4.8 30.8 6.3 30.8 8.5V13.5C30.8 14.3 30.7 14.9 30.3 15.6L28.5 19L29 36"/><path class="a" d="M24 7.8V13.4M21.2 10.6H26.8"/><path d="M19.5 19H28.5M19.2 29.5H28.8"/></g><path class="b" d="M15 38C15 35.8 16.5 34.5 18.5 34.5H29.5C31.5 34.5 33 35.8 33 38M12.5 38H35.5L39 43H9Z"/>`,
   key: v => `<rect class="b" x="6" y="6" width="36" height="36" rx="7"/><g transform="translate(0 ${v > 0.3 ? 2 : 0})"><rect class="${v > 0.3 ? "on" : ""}" x="12" y="9" width="24" height="24" rx="4.5"/><path class="a" d="M19.5 26L24 15.5L28.5 26M21 22.5H27"/></g><path d="M13.3 ${v > 0.3 ? 33.7 : 31.7}L8.1 39.9M34.7 ${v > 0.3 ? 33.7 : 31.7}L39.9 39.9"/>`,
   throttle: v => `<path class="b" d="M7 43C7 33.6 14.6 26 24 26S41 33.6 41 43"/><path d="M4.5 43H43.5M13.5 43C13.5 37.2 18.2 32.5 24 32.5S34.5 37.2 34.5 43"/><g transform="rotate(${v * 26} 24 43)"><path class="b" d="M22 32.6V17H26V32.6"/><rect class="b" x="16" y="7" width="16" height="10" rx="4.5"/><path class="a" d="M21 12H27"/></g>`,
   pedals: v => { const plate = (x, y, c) => `<g transform="translate(${x} ${y})"><rect class="b" x="-6.5" y="-10" width="13" height="20" rx="4"/><path class="${c}" d="M-2.5 -4.5H2.5M-2.5 0H2.5M-2.5 4.5H2.5"/></g>`;
@@ -12749,13 +12754,15 @@ function inputIcon([kind, mirror, job]) {
   s._job = job; s._v = 0; return s;
 }
 const SHOW_SWEEP_MS = 1200;   // --vg-duration-pulse: once, there and back both ways
+const SWAY_MS = 3 * SHOW_SWEEP_MS, SWAY_EVERY_MS = 8 * SHOW_SWEEP_MS;   // 3.6 s to lean left and back, then 6 s of rest
+const swayAt = t => { const at = t % SWAY_EVERY_MS; return REDUCED_MOTION || at >= SWAY_MS ? 0 : (Math.cos(at / SWAY_MS * 2 * Math.PI) - 1) / 3; };   // 0 to -2/3 (as far left as it rests right) and back
 function gameShowTick(pads, now) {
   const t = (now - wiz.t0) / SHOW_SWEEP_MS, sweep = REDUCED_MOTION || t >= 1 ? 0 : Math.sin(t * 2 * Math.PI);
   wiz.opts = wiz.opts || Object.fromEntries(gameOptions().map(o => [o.id, o.jobs]));
   for (const ic of document.querySelectorAll("#wiz-shows [data-ic]")) {
-    const id = ic.closest("button").dataset.show, J = wiz.opts[id], kind = ic.dataset.ic; if (kind === "mouse" || kind === "joystick" || !J) continue;
-    const live = kind === "key" ? Object.values(J).some(o => o && o.k && o.k.some(k => keysDown.has(k))) ? 1 : 0 : gameLive(J[ic._job], pads);
-    const v = +(Math.abs(live) > 0.05 ? live : !wiz.play || wiz.play === id ? sweep : 0).toFixed(2); if (v === ic._v) continue;
+    const id = ic.closest("button").dataset.show, J = wiz.opts[id], kind = ic.dataset.ic, stick = kind === "joystick"; if (kind === "mouse" || !J) continue;
+    const live = kind === "key" ? Object.values(J).some(o => o && o.k && o.k.some(k => keysDown.has(k))) ? 1 : 0 : gameLive(J[ic._job], pads) * (stick && ic.className === "flip" ? -1 : 1);
+    const v = +(Math.abs(live) > 0.05 ? live : wiz.play && wiz.play !== id ? 0 : stick ? swayAt(now - wiz.t0) : sweep).toFixed(3); if (v === ic._v) continue;
     ic._v = v; ic.firstChild.innerHTML = INPUT_ICONS[kind](v);
   }
 }
