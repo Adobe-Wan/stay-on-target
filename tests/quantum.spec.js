@@ -61,7 +61,8 @@ test("a whole trip: the tunnel takes the widgets' place, counts down and gives t
   l.say({ s: "travel", cal: 1, eta: 9, kind: "station" }); await go(page, 1100); expect(await said()).toBe("0:08");
   expect(await page.evaluate(() => quantum.stopAt)).toBe(null);
   await go(page, 7000); expect(await page.evaluate(() => quantum.stopAt && quantum.kind), "the destination grows as the clock runs out").toBe("station");
-  l.say({ s: "" }); await go(page, 2500); expect(await clean(page)).toEqual(CLEAN); expect((await now(page)).widgets).toBe(true); expect(await boxes()).toBe(was);
+  l.say({ s: "" }); await go(page, 2500); expect(await clean(page)).toEqual(CLEAN);
+  await expect.poll(async () => (await now(page)).widgets).toBe(true); expect(await boxes()).toBe(was);   // the 200 ms fade back runs on the real clock, not the one go() steps
 });
 
 test("the game still says traveling after the arrival: the sticks stay", async ({ app, page }) => {
