@@ -109,24 +109,53 @@ test("Let Telemetry Pick: it is the same setting as Settings; the checklist tick
   await expect.poll(() => !!l.ws).toBe(true);
   l.status("waiting");
   await expect.poll(() => rows(page)).toEqual(["ok", "todo", "todo"]);
+  // On a large monitor the text grows with the window: the circles grow with it, so the marks stay inside.
+  await page.setViewportSize({ width: 2560, height: 1440 });
+  await expect.poll(() => page.locator("#wiz-follow .fl-m").evaluateAll(ms => ms.map(m => parseFloat(getComputedStyle(m).fontSize) > 16 && m.offsetHeight >= 1.4 * parseFloat(getComputedStyle(m).fontSize) && m.scrollHeight <= m.offsetHeight))).toEqual([true, true, true]);
   l.status("passphrase");
   await expect.poll(() => rows(page)).toEqual(["ok", "todo", "warn"]);
   await expect(page.locator("#wiz-follow-status")).toContainText("Paste Passphrase");
   l.status("connected");
   await expect.poll(() => rows(page)).toEqual(["ok", "ok", "ok"]);
-  // Until Link sees a pilot seat, a ship to start with; the Ships window takes the bound widgets.
+  // Nothing left to do here, so it goes on by itself, and says what happens next.
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  await expect(page.locator("#wiz-waiting")).toHaveText("Take a pilot seat and your layout sets itself up for that ship.");
+  await page.click('#wiz-body .actions button:has-text("Edit My Layout")');
+  await page.click('#toolbar [data-act="settings"]');   // Settings shows the same setting, first in Settings
+  expect(await page.evaluate(() => document.querySelector("#panel .fam").textContent)).toBe("Star Citizen");
+  await page.click("#panel .sec-t:has-text('Ship Detection')");
+  await expect(page.locator('#sec-s-link [aria-label="Pick Layouts"] [data-v="telemetry"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+test("Let Telemetry Pick: until the game answers, Pick a Starting Ship takes the bound widgets", async ({ app, page }) => {
+  await link(page);   // running, with no game
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  await pickTelemetry(page);
   await page.click('#wiz-body .actions button:has-text("Pick a Starting Ship")');
   await expect(page.locator("#ships")).toHaveClass(/open/);
   await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await page.click("#ships [data-ships=next]");
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
   expect(await page.evaluate(() => [activeLayout().preset, profile.widgets.filter(isUnbound).length, linkOn()])).toEqual(["ship-aegis-gladius", 0, true]);
-  await page.click('#wiz-body .actions button:has-text("Edit My Layout")');
-  // Settings shows the same setting, first in Settings.
-  await page.click('#toolbar [data-act="settings"]');
-  expect(await page.evaluate(() => document.querySelector("#panel .fam").textContent)).toBe("Star Citizen");
-  await page.click("#panel .sec-t:has-text('Ship Detection')");
-  await expect(page.locator('#sec-s-link [aria-label="Pick Layouts"] [data-v="telemetry"]')).toHaveAttribute("aria-pressed", "true");
+});
+
+// AdobeWan, 2026-12-27: "this step seems redundant. You already chose to use Stay On Target Link and utilize telemetry".
+test("Let Telemetry Pick with Link and the game already connected: straight to You're Set, which becomes the ship's on sitting down", async ({ app, page }) => {
+  const l = { ws: null };
+  await page.routeWebSocket(LINK, ws => { l.ws = ws; ws.onMessage(() => {}); for (const m of [{ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0" }, { t: "status", s: "connected" }, { t: "seat", state: "menu" }]) ws.send(JSON.stringify(m)); });
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  await page.evaluate(() => { window.__titles = []; new MutationObserver(() => { const t = document.querySelector("#wiz-title"); if (t) __titles.push(t.textContent); }).observe(document.querySelector("#wiz-body"), { childList: true, subtree: true }); });
+  await pickTelemetry(page);
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  await expect(page.locator("#wiz-waiting")).toBeVisible();
+  l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set in Your Origin M80");
+  await expect(page.locator("#wiz-waiting")).toHaveCount(0);
+  await expect(page.locator("#ship-offer")).not.toHaveClass(/open/);
+  expect(await page.evaluate(() => __titles.filter(t => t.startsWith("Connect"))), "the Connect screen never showed").toEqual([]);
+  expect(await page.evaluate(() => [activeLayout().preset, profile.widgets.filter(isUnbound).length])).toEqual(["ship-origin-m80", 0]);
 });
 
 test("Let Telemetry Pick with Link not running: nothing ticks, and the pilot can still pick a ship or go on", async ({ app, page }) => {
@@ -143,7 +172,7 @@ test("Let Telemetry Pick with Link not running: nothing ticks, and the pilot can
   await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
   await page.click('#wiz-body .actions button:has-text("Next")');
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
-  await expect(page.locator("#wiz-body")).toContainText("Each ship you sit in loads its own layout by itself");
+  await expect(page.locator("#wiz-waiting")).toHaveText("Take a pilot seat and your layout sets itself up for that ship.");
 });
 
 // AdobeWan, 2026-12-21: "despite it detecting my M80, the journey breaks ... This should be a cool moment for the user
@@ -155,7 +184,6 @@ test("Let Telemetry Pick: a detected pilot seat sets up that ship's layout by it
   await pickTelemetry(page);
   await expect.poll(() => !!l.ws).toBe(true);
   l.status("connected");
-  await expect.poll(() => rows(page)).toEqual(["ok", "ok", "ok"]);
   l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" }));
   await expect(page.locator("#wiz-title")).toHaveText("You're Set in Your Origin M80");
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
@@ -168,7 +196,7 @@ test("Let Telemetry Pick: a detected pilot seat sets up that ship's layout by it
   await expect(page.locator("#ship-offer")).not.toHaveClass(/open/);
 });
 
-test("Let Telemetry Pick: a seat with no ship layout stays on Connect, with Pick a Starting Ship", async ({ app, page }) => {
+test("Let Telemetry Pick: a seat with no ship layout is said on You're Set, and the layout stays", async ({ app, page }) => {
   const l = await link(page);
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
@@ -176,8 +204,6 @@ test("Let Telemetry Pick: a seat with no ship layout stays on Connect, with Pick
   await expect.poll(() => !!l.ws).toBe(true);
   l.status("connected");
   l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "XXXX_Made_Up", name: "Made Up", maker: "Nobody", vtype: "spaceship" }));
-  await page.waitForTimeout(1500);
-  await expect(page.locator("#wiz-title")).toHaveText("Connect Stay On Target Link");
-  await expect(page.locator("#wiz-follow-status")).toContainText("no ship layout yet");
-  await expect(page.locator('#wiz-body .actions button:has-text("Pick a Starting Ship")')).toBeVisible();
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  await expect(page.locator("#wiz-waiting")).toContainText("The Made Up has no ship layout yet, so this one stays on. Ship Layouts (S)");
 });
