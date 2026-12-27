@@ -126,6 +126,33 @@ async fn quantum_travel_goes_to_the_overlay_that_asked() {
     }
 }
 
+// Speed and Gs are told only to an overlay that asks (the Speed Wall switch is on), and only while the pilot flies.
+#[tokio::test]
+async fn speed_and_gs_go_to_the_overlay_that_asked() {
+    let at = |speed: f32, g: f32| {
+        let mut f = seated("AEGS_Gladius", "Aegis Gladius");
+        let instruments = VehicleFlightInstruments { speed, g_meter: Some(Gauge { current: g, ..Gauge::default() }), ..VehicleFlightInstruments::default() };
+        f.vehicle.as_mut().unwrap().state.as_mut().unwrap().flight = Some(VehicleFlight { instruments: Some(instruments), ..VehicleFlight::default() });
+        f
+    };
+    let frames = [vec![at(100.0, 14.0); 10], vec![at(400.0, 3.0); 10], vec![at(410.0, 0.8); 10]].concat();
+    let game = MockServer::builder().frames(frames).interval(Duration::from_millis(50)).passphrase("mock").start().await;
+    let (_hub, port) = start(&game, "mock").await;
+    let (mut asked, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let (mut silent, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    asked.send(Message::Text(r#"{"t":"motion","on":true}"#.into())).await.unwrap();
+    let mut got = Vec::new();
+    while got.last().is_none_or(|m: &Value| m["g"] != 0.8) {
+        let m = next(&mut asked).await;
+        if m["t"] == "motion" { got.push(m); }
+    }
+    assert!(got.contains(&serde_json::json!({ "t": "motion", "fly": true, "v": 400.0, "g": 3.0, "boost": false })), "{got:?}");
+    assert!(got.len() <= 4, "one message per change: {got:?}");
+    while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_millis(300), silent.next()).await {
+        assert!(!m.to_string().contains("motion"), "this overlay never asked: {m}");
+    }
+}
+
 #[tokio::test]
 async fn a_website_is_refused() {
     let game = MockServer::builder().passphrase("mock").start().await;
