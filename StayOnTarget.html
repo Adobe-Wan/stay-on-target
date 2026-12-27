@@ -276,9 +276,16 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 /* A held name on the track lies on the lit fill, white while boosting: dark, so it reads. */
 :is(.tp-above, .tp-flush) .vin.h.tight > .kn.on { color: #06121c; text-shadow: none; }
 /* A bar's value beside it (w.valueSide "right" or "left"): vertically centered on the bar, which keeps its place. */
-/* Glow on Boost: the whole track lights, so it shows with the throttle at rest too. Still, and outside the bar, so nothing moves. */
-canvas.boosting { border-radius: 5px; box-shadow: 0 0 0 1px var(--accent), 0 0 8px 2px var(--accent), 0 0 24px 4px var(--accent); }
-canvas.boosting.round { box-shadow: none; filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 8px var(--accent)); }
+/* Boost Glow (boostDraw): laid over a widget's input, reaching past it for the halo, so the box never changes. */
+.boost-fx { position: absolute; pointer-events: none; }
+.boost-row { display: grid; grid-template-columns: max-content 1fr max-content; align-items: center; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; }
+.boost-row > canvas { border: 1px solid var(--vg-line-default); background: var(--vg-surface-ground); }
+.boost-row b, .boost-row small { display: block; }
+.boost-row b { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
+.boost-row small { color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+.boost-row .tiles { margin: 0; min-width: 96px; }
+#theme-win .boost-row { grid-template-columns: max-content 1fr; }
+#theme-win .boost-row .tiles { grid-column: 1 / -1; }
 .vrow { display: flex; align-items: center; gap: 8px; }
 .vrow.left { flex-direction: row-reverse; }
 .vrow > .readout { margin: 0; }
@@ -1288,7 +1295,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 .wiz-auto .tip { margin: var(--vg-space-1) 0 0; }
 .step-row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
 .step-row .step { margin: 0; padding: var(--vg-space-2) var(--vg-space-3); }
-.set-pic svg { display: block; width: 100%; height: auto; max-height: clamp(8rem, calc(100vh - 28rem), 40vh); background: var(--vg-surface-ground); border: 1px solid var(--vg-line-default); }
+.set-pic svg { display: block; width: 100%; height: auto; max-height: clamp(8rem, calc(100vh - 34rem), 40vh); background: var(--vg-surface-ground); border: 1px solid var(--vg-line-default); }
 .set-next { display: grid; grid-template-columns: max-content 1fr; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; padding: var(--vg-space-3) var(--vg-space-4); border: 1px solid var(--vg-line-accent); box-shadow: inset 4px 0 0 var(--vg-accent-default); background: var(--vg-surface-ink-2); }
 .set-next b { color: var(--vg-text-accent); }
 #ships .telemetry { margin-bottom: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4); background: var(--vg-surface-ink-1); border: 1px solid var(--vg-line-default); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
@@ -2271,7 +2278,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "boostGlow"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2413,7 +2420,6 @@ const WIDGET_CHECK = {
   fonts: v => isObj(v) ? pickFields(v, { title: FONT_CHECK, values: FONT_CHECK, labels: FONT_CHECK }) : undefined,
   accent: optHex, text: optHex, bg: optHex, border: optHex, bgAlpha: numRange(0, 100), theme: idText,
   axes: AXIS_MAP, inv: BOOL_MAP, center: CENTER_MAP, push: PUSH_MAP,
-  boost: optBool,   // Glow on Boost (boostShows): a Throttle lights while the ship boosts. New widgets have it on, saved ones stay as they were
   game: textMax(200),   // bound from Star Citizen's controls file (gameFill): what was read. A widget bound by hand has none and is never changed by it
   persp: v => isObj(v) ? pickFields(v, PERSP_CHECK) : undefined, proj: v => isObj(v) ? pickFields(v, PROJ_CHECK) : undefined, holo: v => isObj(v) ? pickFields(v, HOLO_CHECK) : undefined,
   fx: v => isObj(v) ? pickFields(v, FX_CHECK) : undefined,
@@ -2438,6 +2444,7 @@ const SETTINGS_CHECK = {
   centerLines: v => boolOr(v, DEF.centerLines), margin: v => inRange(v, 0, 200) ?? DEF.margin, fps: v => oneOf(+v, [30, 60]) ?? DEF.fps,
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
+  boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -3248,6 +3255,7 @@ function addPreset(id, { look = nextLook(), game = false } = {}) {
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
+  if (!pr.template) profile.settings.boostGlow ??= true;   // on for a new setup, with its switch on You're Set
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -5314,7 +5322,7 @@ document.addEventListener("keydown", e => {
 }, true);
 // Widget settings every new widget starts from: the overlay's theme and colors.
 function newWidgetBase(s = profile.settings) {
-  return { id: uid(), x: 0, y: 0, accent: s.accent, text: s.text, bg: s.panel, bgAlpha: s.panelAlpha, border: s.border || undefined, theme: s.theme || undefined, size: 1, bgFit: "input", boost: true };
+  return { id: uid(), x: 0, y: 0, accent: s.accent, text: s.text, bg: s.panel, bgAlpha: s.panelAlpha, border: s.border || undefined, theme: s.theme || undefined, size: 1, bgFit: "input" };
 }
 function wizFinish() {
   if (wiz.remap) return finishRemap();
@@ -5843,7 +5851,7 @@ function buildWidget(w, grow) {
   applyEffects(root, w);
   const holo = holoOf(w);
   applyPerspective(root, w);
-  const rt = getRt(w); rt.root = root; rt.spans = {};
+  const rt = getRt(w); rt.root = root; rt.spans = {}; rt.act = rt.fx = null;
   // A new canvas is blank: inNew draws it on the next pass, and the cached input and pad lookup start over.
   rt.axIdx = w.axes ? Object.values(w.axes) : [];
   rt.pushes = w.push ? Object.values(w.push) : [];
@@ -6010,8 +6018,6 @@ function buildWidget(w, grow) {
   }
   // The input area (grid, bar, dial) carries the hover and selection frame, so what the editor outlines is what
   // snaps and lines up (AdobeWan, 2026-12-16). A key, button or label has no separate input: its box is framed.
-  if (boostShows(w)) rt.canvas.classList.add("boosting");
-  if (rt.canvas) rt.canvas.classList.toggle("round", isDial(w));
   if (rt.canvas) { root.classList.add("has-input"); rt.canvas.classList.add("inp-area"); }
   if (!grow && w.fill && (w.boxW || w.boxH) && FILL_TYPES.has(w.type)) {
     const n = measureRoot(root);
@@ -6610,6 +6616,7 @@ function drawStick(w, rt, pad) {
   if (holo) g.globalCompositeOperation = "lighter";
   if (half) {   // one direction isn't set up yet: a line across the gate at the one that is, never a dot that claims both
     const p = R + (half === "x" ? -y : x) * (R - 2);
+    rt.act = half === "x" ? { x0: R, y0: R, x1: R, y1: p, tip: 2 } : { x0: R, y0: R, x1: p, y1: R, tip: 2 };
     g.fillStyle = w.dot ? w.text || profile.settings.text : accent; if (half === "x") g.fillRect(2, p - 1, S - 4, 2); else g.fillRect(p - 1, 2, 2, S - 4);
     g.globalCompositeOperation = "source-over"; if (holo) tearStrip(c, rt);
     if (half === "x") setText(rt.spans.y, y); else setText(rt.spans.x, x);
@@ -6622,6 +6629,7 @@ function drawStick(w, rt, pad) {
     // (face "ticks") tie the dot to the center with a faint line instead of the ring.
     const r = w.dot, ink = w.text || profile.settings.text, ticks = w.face === "ticks";
     const qx = R + x * reach("x", r), qy = R - y * reach("y", r);
+    rt.act = { x0: R, y0: R, x1: qx, y1: qy, tip: r };
     g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = ticks ? 2 : 0;
     if (ticks) { g.strokeStyle = hexA(ink, 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(R, R); g.lineTo(qx, qy); g.stroke(); }
     else { g.fillStyle = hexA(accent, holo ? 0.35 : 0.25); g.beginPath(); g.arc(qx, qy, r * 1.8, 0, Math.PI * 2); g.fill(); }
@@ -6633,6 +6641,7 @@ function drawStick(w, rt, pad) {
     return;
   }
   const depth = depthOf(w), px = R + x * reach("x", DOT_R), py = R - y * reach("y", DOT_R);
+  rt.act = { x0: R, y0: R, x1: px, y1: py, tip: DOT_R };
   g.strokeStyle = hexA(accent, 0.5); g.setLineDash([3, 3]);
   g.beginPath(); g.moveTo(px, 0); g.lineTo(px, S); g.moveTo(0, py); g.lineTo(S, py); g.stroke(); g.setLineDash([]);
   if (depth > 0) {
@@ -6664,6 +6673,7 @@ function roundRect(g, x, y, w, h, r) {
 function drawBar(c, v, accent, vertical, zero, rt, key, ink, holo, glow) {
   const g = c._g, W = c._w, H = c._h, L = vertical ? H : W, T = vertical ? W : H;
   const t = (v + 1) / 2;
+  if (c === rt.canvas) { const a = zero ? 0 : L / 2, b = t * L; rt.act = { ...(vertical ? { x0: T / 2, y0: H - a, x1: T / 2, y1: H - b } : { x0: a, y0: T / 2, x1: b, y1: T / 2 }), w: T, ends: [a, b].map(q => q < 1 || q > L - 1 ? 5 : 0) }; }   // not a toe brake
   g.clearRect(0, 0, W, H);
   g.save();
   if (vertical) { g.translate(0, H); g.rotate(-Math.PI / 2); }
@@ -6703,6 +6713,7 @@ const dialAngle = v => DIAL_TOP - DIAL_SWEEP + (v + 1) * DIAL_SWEEP;
 function drawDial(c, v, accent, zero, rt, key, ink, holo, glow) {
   const g = c._g, W = c._w, H = c._h, cx = W / 2, cy = H / 2, th = Math.max(4, Math.round(W * 0.12)), r = Math.min(W, H) / 2 - th / 2 - 1;
   const a0 = dialAngle(-1), a1 = dialAngle(1), at = dialAngle(clamp(v, -1, 1)), from = zero ? a0 : DIAL_TOP;
+  rt.act = { cx, cy, r, a0: from, a1: at, w: th };
   const ray = (a, r0, r1) => { g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); };
   g.clearRect(0, 0, W, H);
   g.save();
@@ -6741,6 +6752,7 @@ function drawHalfDial(c, v, accent, zero, rt, key, ink, holo, glow) {
   const flush = !!(rt && rt.root && rt.root.matches(".tp-left, .tp-top, .tp-above, .tp-flush"));
   const g = c._g, W = c._w, H = c._h, k = clamp(W / 40, 0.5, 1.5), tr = 2 * k, sw = 4 * k, r = Math.max(2, Math.min(W / 2, H - 2) - sw / 2 - (flush ? 0 : 2)), cx = W / 2, cy = H - 2;
   const a0 = Math.PI, a1 = 2 * Math.PI, at = halfAngle(v), from = zero ? a0 : 1.5 * Math.PI;
+  rt.act = { cx, cy, r, a0: from, a1: at, w: sw };
   const ray = (a, r0, r1) => { g.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); g.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); };
   g.clearRect(0, 0, W, H);
   g.save();
@@ -6798,25 +6810,108 @@ function heatCells(w, rt, pad) {
     if (w.axes.br != null && rt.brakeR) rt.hc1.br = cell1("br");
   }
 }
-// Boost (AdobeWan, 2026-12-27: "make bars that represent 'throttle' 'Glow' or have an activated effect when boost is being
-// pressed"): the game's telemetry says when the ship really boosts, whatever flies it, so there is nothing to bind and an
-// empty tank shows as no glow. The bar fills in white with a halo in the Highlight; its box never changes.
-const boost = { on: false, demo: 0 };
-const flysThrottle = w => (isBar(w) || w.type === "pedals") && jobOf(w, w.type === "throttle" ? "t" : w.type === "pedals" ? "r" : "a") === "fwd";
-const boostShows = w => (boost.on || !!boost.demo) && w.boost === true && flysThrottle(w);
-function boostPaint() {
-  let any = false;
-  for (const w of profile.widgets) { const rt = runtime[w.id], on = boostShows(w); if (rt && rt.canvas && rt.canvas.classList.contains("boosting") !== on) { rt.canvas.classList.toggle("boosting", on); rt.inNew = any = true; } }
-  if (any) wake();
+// Boost Glow (AdobeWan, 2026-12-27: "Since Boost can apply to any thruster direction, make it work on the 'active' part of
+// all widgets and glow . Have a subtle 'pulse' effect in the direction of the input so it looks like energy ... noticeable
+// but not distracting"). The game's telemetry says when the ship really boosts, so there is nothing to bind and an empty
+// tank shows no glow. Each draw leaves its active part in rt.act (from rest to the input: a line, an arc, or a held key's
+// box) and a canvas over the widget lights it: a halo, and one soft band of light that travels from rest to the tip,
+// where it swells. The widget's own drawing and box stay as they are. A widget at rest has no active part and no glow.
+const BOOST_MS = 1200, BOOST_IN = 150, BOOST_OUT = 300, BOOST_FRAME = 33, BOOST_PAD = 20;   // under one pulse a second; 30 draws a second, only while something glows
+const boost = { on: false, at: -1e9, from: 0, timer: 0 };   // at: the last change, for the fades. from: where the pulse counts from
+const boostLevel = now => boost.on ? Math.min(1, (now - boost.at) / BOOST_IN) : Math.max(0, 1 - (now - boost.at) / BOOST_OUT);
+const boostOn = now => profile.settings.boostGlow === true && !showHeat && !loopPaused() && (boost.on || boostLevel(now) > 0);
+function setBoost(on) { if (boost.on !== on) { boost.on = on; boost.at = performance.now(); if (on) boost.from = boost.at; boostTick(); } }
+// Runs only while the ship boosts and some input is held; drawWidget starts it again when one moves.
+function boostTick() {
+  clearTimeout(boost.timer); boost.timer = 0;
+  const now = performance.now(), on = boostOn(now); let any = false;
+  for (const w of profile.widgets) { const rt = runtime[w.id]; if (rt && (on && rt.fx && !rt.fx.hidden && now - rt.fxAt < BOOST_FRAME / 2 || boostDraw(w, rt, now, on))) any = true; }   // one that just moved is lit already
+  if (any) boost.timer = setTimeout(boostTick, BOOST_FRAME);
 }
-function setBoost(on) { if (boost.on !== on) { boost.on = on; boostPaint(); } }
-// Turning the switch on shows the glow for a moment, since no ship boosts in the editor.
-function boostDemo() { clearTimeout(boost.demo); boost.demo = setTimeout(() => { boost.demo = 0; boostPaint(); }, 1500); boostPaint(); }
+function boostDraw(w, rt, now, on) {
+  const a = rt.act, base = a && (a.box ? rt.root : rt.canvas), len = a ? boostLength(a) : 0;
+  if (!on || !base || len < 3) { if (rt.fx) rt.fx.hidden = true; return false; }
+  const W = a.box ? base.offsetWidth : base._w, H = a.box ? base.offsetHeight : base._h;
+  if (!rt.fx) {
+    rt.fx = makeCanvas(W + BOOST_PAD * 2, H + BOOST_PAD * 2); rt.fx.className = "boost-fx";
+    if (a.box) base.append(rt.fx); else base.after(rt.fx);
+  }
+  const left = (a.box ? -base.clientLeft : base.offsetLeft) - BOOST_PAD + "px", top = (a.box ? -base.clientTop : base.offsetTop) - BOOST_PAD + "px", c = rt.fx, g = c._g;
+  if (c.style.left !== left) c.style.left = left; if (c.style.top !== top) c.style.top = top;
+  c.hidden = false; rt.fxAt = now; g.clearRect(0, 0, c._w, c._h);
+  g.save(); g.translate(BOOST_PAD, BOOST_PAD);
+  boostPaint(g, a, w.accent || profile.settings.accent, REDUCED_MOTION ? -1 : (now - boost.from) % BOOST_MS / BOOST_MS, boostLevel(now) * Math.min(1, len / 10));
+  g.restore();
+  return true;
+}
+const boostLength = a => a.box ? 99 : a.cx !== undefined ? Math.abs(a.a1 - a.a0) * a.r : Math.hypot(a.x1 - a.x0, a.y1 - a.y0);
+// phase: how far the pulse is along its way, 0 to 1; -1 holds the glow still (reduced motion). level: how lit it is.
+function boostPaint(g, a, accent, phase, level) {
+  const hot = mixHex(accent, "#ffffff", 0.3), head = -0.25 + phase * 1.5, still = phase < 0, swell = still ? 0 : Math.exp(-(((head - 1) / 0.2) ** 2));
+  const band = t => still ? 0.35 : Math.exp(-(((t - head) / 0.16) ** 2));   // the light at t along the way
+  const halo = (blur, alpha) => { g.shadowColor = accent; g.shadowBlur = blur * (g.getTransform().a || 1); g.globalAlpha = level * alpha; };
+  g.lineCap = "butt";
+  if (a.box) {   // a held keycap: its edge glows and the band crosses it the way it flies
+    const [bw, bh] = a.box, [dx, dy] = a.dir, fill = dx ? g.createLinearGradient(dx > 0 ? 0 : bw, 0, dx > 0 ? bw : 0, 0) : g.createLinearGradient(0, dy > 0 ? 0 : bh, 0, dy > 0 ? bh : 0);
+    for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA("#ffffff", 0.3 * band(i / 12)));
+    halo(12 + 4 * swell, 0.9); g.strokeStyle = hot; g.lineWidth = 1.5; roundRect(g, 0, 0, bw, bh, 5); g.stroke();
+    g.shadowBlur = 0; g.globalAlpha = level; g.fillStyle = fill; roundRect(g, 0, 0, bw, bh, 5); g.fill();
+    return;
+  }
+  if (a.tip) {   // a stick: a trail that widens from the center out to the dot
+    const len = boostLength(a), nx = -(a.y1 - a.y0) / len, ny = (a.x1 - a.x0) / len, fill = g.createLinearGradient(a.x0, a.y0, a.x1, a.y1), wide = Math.min(a.tip, 5) * 0.8;
+    for (let i = 0; i <= 12; i++) { const t = i / 12; fill.addColorStop(t, hexA(hot, Math.min(1, 0.45 * t + 0.6 * band(t)))); }
+    halo(10, 1); g.fillStyle = fill; g.beginPath(); g.moveTo(a.x0 + nx * 0.5, a.y0 + ny * 0.5); g.lineTo(a.x1 + nx * wide, a.y1 + ny * wide); g.lineTo(a.x1 - nx * wide, a.y1 - ny * wide); g.lineTo(a.x0 - nx * 0.5, a.y0 - ny * 0.5); g.fill();
+    halo(12 + 8 * swell, 1); g.fillStyle = mixHex(accent, "#ffffff", 0.7 + 0.3 * swell); g.beginPath(); g.arc(a.x1, a.y1, a.tip, 0, Math.PI * 2); g.fill();
+    return;
+  }
+  g.lineWidth = a.w;
+  if (a.cx !== undefined) {
+    const arc = (p, q) => { g.beginPath(); g.arc(a.cx, a.cy, a.r, Math.min(p, q), Math.max(p, q)); g.stroke(); }, n = 20, step = (a.a1 - a.a0) / n;
+    g.strokeStyle = hot; for (const blur of [16, 6]) { halo(blur, 0.9); arc(a.a0, a.a1); }
+    g.shadowBlur = 0; g.globalAlpha = level;
+    for (let i = 0; i < n; i++) { g.strokeStyle = hexA("#ffffff", 0.9 * band((i + 0.5) / n)); arc(a.a0 + i * step, a.a0 + (i + 1) * step); }
+    g.strokeStyle = hexA("#ffffff", swell); halo(12, 1); arc(a.a1 - step, a.a1);
+    return;
+  }
+  // A bar: drawn along x from where it starts to its tip, rounded only where it reaches the track's own rounded end.
+  const len = boostLength(a), h = a.w / 2, [r0, r1] = (a.ends || [0, 0]).map(q => Math.min(q, h, len / 2)), fill = g.createLinearGradient(0, 0, len, 0);
+  const bar = from => { g.beginPath(); g.moveTo(from + (from ? 0 : r0), -h); g.arcTo(len, -h, len, h, r1); g.arcTo(len, h, from, h, r1); g.arcTo(from, h, from, -h, from ? 0 : r0); g.arcTo(from, -h, len, -h, from ? 0 : r0); g.closePath(); g.fill(); };
+  for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA("#ffffff", 0.9 * band(i / 12)));
+  g.translate(a.x0, a.y0); g.rotate(Math.atan2(a.y1 - a.y0, a.x1 - a.x0));
+  g.fillStyle = hot; for (const blur of [16, 6]) { halo(blur, 0.9); bar(0); }
+  g.shadowBlur = 0; g.globalAlpha = level; g.fillStyle = fill; bar(0);
+  g.fillStyle = hexA("#ffffff", swell); halo(12, 1); bar(Math.max(0, len - 4));
+}
+// A held keycap's way: the direction its flight job pushes. A key without a flight job never glows.
+const boostKeyWay = w => { const m = w.key && w.job && /(Left|Right|Up|Down|Forward|Back)$/.exec(w.job); return m ? { Left: [-1, 0], Right: [1, 0], Up: [0, -1], Forward: [0, -1], Down: [0, 1], Back: [0, 1] }[m[1]] : null; };
+// The switch, on You're Set and in the Theme window, with a small picture of what it does: a stick and a throttle pushed.
+function boostRow() {
+  const S = 48, c = makeCanvas(136, S), g = c._g, t0 = performance.now(), hint = el("small", {});
+  const obj = { get v() { return profile.settings.boostGlow === true ? "on" : "off"; }, set v(x) { profile.settings.boostGlow = x === "on"; boostTick(); } };
+  const draw = () => {
+    const accent = profile.settings.accent, ink = profile.settings.text, now = performance.now(), on = obj.v === "on";
+    const stick = { x0: 24, y0: 24, x1: 35, y1: 13, tip: 4 }, bar = { x0: 92, y0: 24, x1: 120, y1: 24, w: 8, ends: [0, 0] };
+    g.clearRect(0, 0, 136, S); g.fillStyle = hexA(ink, 0.2); g.fillRect(6, 23.5, 36, 1); g.fillRect(23.5, 6, 1, 36); g.fillRect(56, 20, 72, 8);
+    g.fillStyle = accent; g.fillRect(92, 20, 28, 8); g.fillStyle = ink; g.beginPath(); g.arc(stick.x1, stick.y1, 4, 0, Math.PI * 2); g.fill();
+    if (on) for (const a of [stick, bar]) { g.save(); boostPaint(g, a, accent, REDUCED_MOTION ? -1 : (now - t0) % BOOST_MS / BOOST_MS, 1); g.restore(); }
+    return on && !REDUCED_MOTION;
+  };
+  const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.isConnected && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
+  const paint = () => { hint.textContent = "While your ship boosts, energy runs along whatever you are pushing." + (linkOn() ? "" : " Needs Ship Detection, in Settings."); draw(); run(); };
+  const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Boost Glow");
+  c.setAttribute("aria-hidden", "true"); paint();
+  return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Boost Glow"), hint), tiles);
+}
 // Called only when the widget's input (or the visible heatmap) changed.
 function drawWidget(w, rt, pad) {
+  rt.act = null; paintWidget(w, rt, pad);
+  if (boost.timer || boost.on) { const now = performance.now(); if (boostDraw(w, rt, now, boostOn(now)) && !boost.timer) boost.timer = setTimeout(boostTick, BOOST_FRAME); }
+}
+function paintWidget(w, rt, pad) {
   for (const [e, code] of rt.ends) e.classList.toggle("on", keysDown.has(code));
   if (w.type === "stick") return drawStick(w, rt, pad);
-  const ink = w.text || profile.settings.text, accent = boostShows(w) ? "#ffffff" : w.accent || profile.settings.accent;
+  const ink = w.text || profile.settings.text, accent = w.accent || profile.settings.accent;
   const holo = rt.holo, glow = holo ? rt.holoColors.glow : null;
   if (isBar(w)) {
     const zero = w.type === "throttle", key = w.type === "throttle" ? "t" : "a", v = readAxis(pad, w, key);
@@ -6835,7 +6930,8 @@ function drawWidget(w, rt, pad) {
     return;
   }
   if (w.type === "button") {
-    const on = w.key ? keysDown.has(w.key) : !!pad && buttonOn(w, pad);
+    const on = w.key ? keysDown.has(w.key) : !!pad && buttonOn(w, pad), dir = on && boostKeyWay(w);
+    if (dir) rt.act = { box: [rt.root.offsetWidth, rt.root.offsetHeight], dir };
     if (rt._on !== on) {
       rt._on = on; rt.root.classList.toggle("on", on);
       if (on && rt.rig) { rt.rig.classList.add("pulse"); clearTimeout(rt.pulseT); rt.pulseT = setTimeout(() => rt.rig.classList.remove("pulse"), 120); }   // the projector's core flashes with the press
@@ -9883,8 +9979,6 @@ function showSection(p, more, ws) {
   names.hidden = !labels.v;
   toggleRow(p, "Axis labels", labels, "v", () => { names.hidden = !labels.v; upd(); });
   p.append(names);
-  if (live.every(flysThrottle)) toggleRow(p, "Glow on Boost", new Proxy({}, { get: () => live[0].boost === true, set: (_, k, v) => { for (const w of live) w.boost = v; return true; } }), "v", () => { upd(); if (live[0].boost) boostDemo(); },
-    "Lights the bar while the ship boosts. Needs Ship Detection on (Settings).");
   p = text;
   // Text: one font and size for everything on the widget, or each piece of text on its own.
   p.append(el("h5", {}, "Text"));
@@ -10252,6 +10346,7 @@ function renderThemeWin() {
   grid("Featured", FEATURED_THEMES);
   grid("Ship Manufacturer", MFG_THEMES);
   body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"), keyStyleRow());
+  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "Boost"), boostRow());
   body.append(el("div", { class: "tw-name", role: "status" }, el("b", {}, !ws.length ? "No widgets yet" : cur ? cur.title || cur.name : "Custom colors"),
     el("small", {}, all ? "on every widget" : sel.length === 1 ? "on " + (sel[0].label || sel[0].type) : `on ${sel.length} widgets`)));
   body.append(el("div", { class: "tw-foot" }, el("button", { type: "button", "data-k": "edit", title: "Open the Style tab's Colors for these widgets", onclick: editThemeColors }, "Edit Colors")));
@@ -10642,6 +10737,7 @@ function renderWiz() {
       pic.querySelector("svg").setAttribute("viewBox", [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "));
       b.append(pic);
     }
+    b.append(boostRow());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"

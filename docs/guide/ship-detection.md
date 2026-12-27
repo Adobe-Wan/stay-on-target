@@ -33,11 +33,11 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 While you are in the editor, nothing switches or hides. It offers the ship's layout instead.
 
-## Glow on Boost
+## Boost Glow
 
-Your Throttle lights up while your ship is boosting. The game says when, so it works for sticks, pedals and keys, and there is nothing to bind. It needs Ship Detection on.
+While your ship boosts, whatever you are pushing glows, and a soft pulse of light runs in the direction you push. The game says when you boost, so it works for sticks, pedals, throttles, keys and the mouse, and there is nothing to bind. It needs Ship Detection on.
 
-It is on for new Throttle widgets. For one you already have, select it and turn on **Glow on Boost** under **Show**.
+A new setup turns it on. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. It counts for all your profiles.
 
 ## What it shares
 

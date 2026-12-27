@@ -1,11 +1,15 @@
-// Glow on Boost (AdobeWan, 2026-12-27: "make bars that represent 'throttle' 'Glow' or have an activated effect when boost is being
-// pressed"). The boost state comes from the game's telemetry; Link is simulated here: not verified on hardware.
+// Boost Glow (AdobeWan, 2026-12-27: "make it work on the 'active' part of all widgets and glow . Have a subtle 'pulse' effect
+// in the direction of the input so it looks like energy ... give them the option to toggle this ... active by default").
+// The boost state comes from the game's telemetry; Link is simulated here: not verified on hardware.
 const { test, expect } = require("./fixtures/app");
 
-const W = (id, o, i) => ({ id, x: 100 + i * 150, y: 400, axes: {}, inv: {}, boost: true, ...o });
-const V = () => ({ ver: 3, savedAt: 1, settings: { background: "solid" }, widgets: [W("bar", { type: "axis", label: "Throttle", push: { a: ["KeyS", "KeyW"] } }, 0), W("thr", { type: "throttle", label: "Main", push: { t: ["KeyS", "KeyW"] } }, 1),
-  W("dial", { type: "axis", label: "THR", orient: "c", push: { a: ["KeyS", "KeyW"] } }, 2), W("ped", { type: "pedals", label: "Pedals", axisNames: "fwd" }, 3), W("roll", { type: "axis", label: "Roll", push: { a: ["KeyQ", "KeyE"] } }, 4), W("yaw", { type: "pedals", label: "Pedals", axisNames: "yaw" }, 5),
-  { ...W("old", { type: "axis", label: "Throttle", push: { a: ["KeyS", "KeyW"] } }, 6), boost: undefined }] });
+const PED = { id: "Pedals (Vendor: 231d Product: 011f)", axes: [0, -1, -1], buttons: 0 };
+const W = (id, o, i) => ({ id, x: 100 + i * 150, y: 400, axes: {}, inv: {}, ...o }), FB = { a: ["KeyS", "KeyW"] };
+const V = (glow = true) => ({ ver: 3, savedAt: 1, settings: { background: "solid", ...(glow === undefined ? {} : { boostGlow: glow }) }, widgets: [
+  W("stick", { type: "stick", label: "Strafe", push: { x: ["KeyA", "KeyD"], y: ["ControlLeft", "Space"] } }, 0), W("bar", { type: "axis", label: "Throttle", orient: "h", push: FB }, 1), W("up", { type: "axis", label: "Up", push: FB }, 2),
+  W("ped", { type: "pedals", label: "Pedals", match: PED.id, axes: { r: 0, bl: 1, br: 2 } }, 3), W("dial", { type: "axis", label: "Dial", orient: "c", push: FB }, 4), W("arc", { type: "axis", label: "Arc", orient: "c", arc: "half", push: FB }, 5),
+  W("cap", { type: "button", label: "W", key: "KeyW", shape: "keycap", job: "Throttle Forward" }, 6), W("fire", { type: "button", label: "F", key: "KeyW", shape: "keycap" }, 7), W("roll", { type: "axis", label: "Roll", push: { a: ["KeyQ", "KeyE"] } }, 8)] });
+const ON = ["bar", "up", "dial", "arc", "cap"];   // what W pushes; F has no flight job
 const on = { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode: "custom", custom: { pilot: "show", foot: "show", gunner: "show", menu: "show" } }) };
 async function helper(page) {
   const l = {};
@@ -16,40 +20,86 @@ async function helper(page) {
   l.seat = (boost, state = "seated") => l.send({ t: "seat", state, role: state === "seated" ? "pilot" : "", cls: "", name: "", maker: "", vtype: "", landed: false, ...(boost === undefined ? {} : { boost }) });
   return l;
 }
-const glows = page => page.evaluate(() => profile.widgets.filter(w => runtime[w.id].canvas.classList.contains("boosting")).map(w => w.id));
+const glows = page => page.evaluate(() => profile.widgets.filter(w => runtime[w.id].fx && !runtime[w.id].fx.hidden).map(w => w.id));
+const linked = page => expect.poll(() => page.evaluate(() => link.status)).toBe("connected");
 
-test("every Throttle glows while the ship boosts, whatever its shape, and nothing changes size; a saved one stays as it was", async ({ app, page }) => {
+test("while the ship boosts, what is pushed glows on every kind of widget and what rests doesn't; nothing changes size", async ({ app, page }) => {
   const l = await helper(page);
-  await app.open({ profile: V(), storage: on });
-  await expect.poll(() => page.evaluate(() => link.status)).toBe("connected");
-  const boxes = () => page.evaluate(() => profile.widgets.map(boxOf)), rest = await boxes(), pic = () => page.evaluate(() => runtime.bar.canvas.toDataURL());
-  await page.keyboard.down("KeyW"); await app.frames(4); const dull = await pic();
-  l.seat(true); await expect.poll(() => glows(page)).toEqual(["bar", "thr", "dial", "ped"]);
-  await app.frames(4); expect(await pic(), "the bar itself is drawn hot").not.toBe(dull); expect(await boxes()).toEqual(rest);
-  l.seat(false); await expect.poll(() => glows(page)).toEqual([]);
-  await app.frames(4); expect(await pic()).toBe(dull);
+  await app.open({ profile: V(), storage: on }); await linked(page);
+  const boxes = () => page.evaluate(() => profile.widgets.map(boxOf)), rest = await boxes();
+  l.seat(true); await app.frames(6);
+  expect(await glows(page), "hands off").toEqual([]); expect(await page.evaluate(() => boost.timer), "nothing runs at rest").toBe(0);
+  await page.keyboard.down("KeyW"); await expect.poll(() => glows(page)).toEqual(ON);
+  await page.keyboard.down("KeyA"); await expect.poll(() => glows(page)).toEqual(["stick", ...ON]);
+  expect(await boxes()).toEqual(rest);
+  await page.keyboard.up("KeyA"); await expect.poll(() => glows(page)).toEqual(ON);
+  l.seat(false); await expect.poll(() => glows(page)).toEqual([]); expect(await page.evaluate(() => boost.timer)).toBe(0);
+  l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
+  await page.keyboard.up("KeyW"); await expect.poll(() => glows(page)).toEqual([]); expect(await page.evaluate(() => boost.timer)).toBe(0);
 });
 
-test("it goes out in a menu, when the link drops and with a Link that doesn't say", async ({ app, page }) => {
+test("pedals: the rudder glows when it is pushed, toe brakes alone don't", async ({ app, page }) => {
+  await app.open({ profile: V(), devices: [PED] });
+  await page.evaluate(() => setBoost(true));
+  const push = axes => page.evaluate(axes => window.__fakeGP.set(0, { axes }), axes);
+  await push({ 1: 1 }); await app.frames(8); expect(await glows(page)).toEqual([]);
+  await push({ 0: 0.6 }); await expect.poll(() => glows(page)).toEqual(["ped"]);
+  await push({ 0: 0 }); await expect.poll(() => glows(page)).toEqual([]);
+});
+
+test("the pulse runs from rest toward the input, whichever way it is pushed", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  // Where the added light is, along the way each control is pushed, early and late in one pulse.
+  const at = (key, id) => page.evaluate(([key, id]) => {
+    keysDown.clear(); keysDown.add(key); const w = profile.widgets.find(o => o.id === id), rt = runtime[id]; drawWidget(w, rt, null);
+    const c = makeCanvas(200, 200), g = c._g, a = rt.act;
+    const light = phase => { g.clearRect(0, 0, 200, 200); g.save(); g.translate(40, 40); boostPaint(g, a, "#3080ff", phase, 1); g.restore();
+      const d = g.getImageData(0, 0, c.width, c.height).data, s = c.width / 200; let x = 0, y = 0, n = 0;
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 215 && d[i + 3] > 200) { const p = i / 4; x += p % c.width / s; y += Math.floor(p / c.width) / s; n++; } return [x / n, y / n]; };
+    const p = light(0.35), q = light(0.65); return [q[0] - p[0], q[1] - p[1]].map(v => Math.round(v));
+  }, [key, id]);
+  expect((await at("KeyW", "bar"))[0]).toBeGreaterThan(4); expect((await at("KeyS", "bar"))[0]).toBeLessThan(-4);
+  expect((await at("KeyW", "up"))[1]).toBeLessThan(-4); expect((await at("KeyS", "up"))[1]).toBeGreaterThan(4);
+  expect((await at("KeyW", "arc"))[0]).toBeGreaterThan(2); expect((await at("KeyS", "arc"))[0]).toBeLessThan(-2);
+});
+
+test("it goes out in a menu, when the link drops and with a Link that doesn't say; off and a saved layout never glow", async ({ app, page }) => {
   const l = await helper(page);
-  await app.open({ profile: V(), storage: on });
-  await expect.poll(() => page.evaluate(() => link.status)).toBe("connected");
+  await app.open({ profile: V(), storage: on }); await linked(page);
+  await page.keyboard.down("KeyW");
   for (const off of [() => l.seat(true, "menu"), () => l.send({ t: "status", s: "waiting" }), () => l.seat(undefined)]) {
-    l.send({ t: "status", s: "connected" }); l.seat(true); await expect.poll(async () => (await glows(page)).length).toBe(4);
+    l.send({ t: "status", s: "connected" }); l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
     off(); await expect.poll(() => glows(page)).toEqual([]);
   }
+  l.send({ t: "status", s: "connected" }); l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
+  for (const v of [false, undefined]) { await page.evaluate(v => { profile.settings.boostGlow = v; }, v); await expect.poll(() => glows(page)).toEqual([]); }
 });
 
-test("a new Throttle has it on; the switch shows the glow for a moment and is kept", async ({ app, page }) => {
-  await app.open({ profile: V(), query: "?edit" });
-  await page.evaluate(() => { setSelection(["old"]); renderPanel(); });
-  const row = page.locator("#panel .trow", { hasText: "Glow on Boost" });
-  await expect(row).toHaveCount(1);
-  await row.locator(".lab").click();
-  await expect.poll(() => glows(page)).toContain("old"); await expect.poll(() => glows(page), { timeout: 4000 }).toEqual([]);
-  expect((await app.profile()).widgets.find(w => w.id === "old").boost).toBe(true);
-  await page.evaluate(() => { setSelection(["roll"]); renderPanel(); });
-  await expect(row).toHaveCount(0);
-  await page.evaluate(() => { closeWelcome(); addPreset("hosas"); });
-  expect(await page.evaluate(() => profile.widgets.filter(flysThrottle).map(w => w.boost))).toEqual([true]);
+test("a new setup has Boost Glow on, with its switch on You're Set and in the Theme window, one choice for every profile", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  expect(await page.evaluate(() => profile.settings.boostGlow)).toBeUndefined();
+  await app.pickInputs("wasd-mouse");
+  await page.click("#wiz-body .actions .primary");
+  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  const tile = (root, name) => page.locator(root).getByRole("group", { name: "Boost Glow" }).getByRole("button", { name, exact: true });
+  await expect(tile("#wizard", "On")).toHaveAttribute("aria-pressed", "true");
+  await tile("#wizard", "Off").click();
+  await expect.poll(async () => (await app.profile()).settings.boostGlow).toBe(false);
+  await page.click("#wiz-body .actions .primary");
+  await page.evaluate(() => { newLayout("Second"); addPreset("hosas"); closeWizard(); });
+  expect(await page.evaluate(() => profile.settings.boostGlow), "the pilot's Off holds in the next setup").toBe(false);
+  await page.evaluate(() => setEditing(true)); await page.click("#theme-btn");
+  await expect(tile("#theme-win", "Off")).toHaveAttribute("aria-pressed", "true");
+  await tile("#theme-win", "On").click();
+  expect(await page.evaluate(() => { openLayout(profile.layouts.list.find(e => e.id !== profile.layouts.active).id); return profile.settings.boostGlow; })).toBe(true);
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce", contextOptions: { reducedMotion: "reduce" } });
+  test("the glow holds still", async ({ app, page }) => {
+    await app.open({ profile: V() });
+    const same = await page.evaluate(async () => { keysDown.add("KeyW"); wake(true); setBoost(true); await new Promise(r => setTimeout(r, 400)); const a = runtime.bar.fx.toDataURL(); await new Promise(r => setTimeout(r, 300)); return !runtime.bar.fx.hidden && a === runtime.bar.fx.toDataURL(); });
+    expect(same).toBe(true);
+  });
 });
