@@ -139,3 +139,16 @@ test("the switch in the Theme window is kept and shared, and Preview a Jump play
   await page.evaluate(() => setEditing(false)); await expect.poll(() => clean(page)).toEqual(CLEAN);
   expect(await page.evaluate(() => JSON.stringify(profile.widgets))).toBe(was);
 });
+
+test("every maker's colors are Verseglass tokens; only the glow's own color is not one yet", async ({ app, page }) => {
+  await app.open({ profile: V(null) });
+  const off = await page.evaluate(() => Object.keys(quantumArt.M).flatMap(id => {
+    const t = MFG_THEMES.find(o => o.id === id), b = VGF.makers[id], m = quantumArt.style(id, "#ffffff");
+    const set = [...Object.values(t.colors), t.border, b.color, b.ink, b.accent2, b.glass && b.glass.color].filter(Boolean);
+    return ["line", "ink", "dark"].map(k => [k, m[k]]).concat([["fill", m.fill[0]]]).filter(([, v]) => !set.includes(v)).map(e => [id, ...e].join(" "));
+  }));
+  expect(off).toEqual([]);
+  // Written as names, so a color changed in Verseglass changes here too.
+  const src = await page.evaluate(() => Object.values(quantumArt.M).flatMap(m => [m.line, m.ink, m.fill]).filter(v => /^#/.test(v || "")));
+  expect(src).toEqual([]);
+});

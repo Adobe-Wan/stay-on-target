@@ -135,6 +135,7 @@ All from AdobeWan unless marked.
 **Look: Verseglass**
 
 - The editor uses the Verseglass design system: dark, blue-leaning frosted glass, WCAG AA contrast. Use its tokens (`--vg-*`); do not add one-off colors or sizes. (2026-10-24)
+- The overlay follows Verseglass too: "Be sure the colors and everything are tied to verseglass tokens. That should be a global requirement." When a design needs something Verseglass can't do, ask AdobeWan whether to add it. (2026-12-27)
 - **Base 4**: every space, radius, size, font size and line box is a multiple of 4 px. Strokes (1 px lines, 2 px rails) are the only exception. (2026-10-24)
 - A label sits next to its field (paired boxes, like Figma). No label on the far left with its value on the far right. (2026-10-17)
 - Wide, open typefaces. No web fonts: the file works offline. (2026-10-24)

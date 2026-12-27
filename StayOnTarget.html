@@ -6934,26 +6934,33 @@ const quantumArt = (() => {
   // fill: the glass. ring: the shape that rushes past, from the maker's border. rings: how many. n: star streaks. len: streak
   // length. sp: speed. tw: how much rings turn with depth. w, sw: line weights. px: drawn in coarse pixels.
   const M = {
-    aegis:        { ink: "#92C1DA", hot: "#E8F8FF", fill: ["#0A1B2E", .5],  ring: "rail",    rings: 5, n: 30, len: .30, sp: .42, tw: 0,   w: 1.4, sw: 1.0 },
-    anvil:        { ink: "#84E0C8", hot: "#DFFFF8", fill: ["#0C1A20", .6],  ring: "inset",   rings: 5, n: 26, len: .22, sp: .40, tw: 0,   w: 1.3, sw: 1.1 },
-    aopoa:        { ink: "#BCFF28", hot: "#EFFFD0", fill: ["#0B3A44", .4],  ring: "blade",   rings: 5, n: 26, len: .34, sp: .46, tw: 0,   w: 2.0, sw: 1.0 },
-    argo:         { ink: "#FE9988", hot: "#FFFCE0", fill: ["#1F1C16", .5],  ring: "tag",     rings: 4, n: 20, len: .20, sp: .34, tw: 0,   w: 2.0, sw: 1.6 },
-    banu:         { ink: "#FCFF4A", hot: "#FFFFE0", fill: ["#3A140A", .45], ring: "petal",   rings: 6, n: 28, len: .26, sp: .36, tw: 1.6, w: 1.8, sw: 1.1 },
-    consolidated: { ink: "#5EEBE8", hot: "#FFFFFF", fill: ["#3E4C52", .45], ring: "cap",     rings: 4, n: 24, len: .28, sp: .38, tw: 0,   w: 1.3, sw: 1.0 },
-    crusader:     { ink: "#20DCFE", hot: "#E6FBFF", fill: ["#0A2C44", .45], ring: "side",    rings: 5, n: 30, len: .36, sp: .40, tw: 0,   w: 2.0, sw: .9 },
-    drake:        { ink: "#FFD39A", hot: "#FFF0D8", fill: ["#C47412", .28], ring: "bracket", rings: 4, n: 20, len: .18, sp: .36, tw: 0,   w: 2.4, sw: 1.7 },
-    esperia:      { ink: "#F53137", hot: "#FFE9E0", fill: ["#14080A", .5],  ring: "claw",    rings: 5, n: 30, len: .32, sp: .48, tw: .7,  w: 2.2, sw: 1.0 },
-    gatac:        { ink: "#9E70F5", hot: "#EDE8FF", fill: ["#0C0E33", .5],  ring: "hex",     rings: 6, n: 24, len: .28, sp: .38, tw: .55, w: 1.4, sw: 1.0 },
-    greys:        { ink: "#2AA932", hot: "#E2FFD0", fill: ["#0F2A12", .7],  ring: "crt",     rings: 4, n: 18, len: .22, sp: .34, tw: 0,   w: 1.4, sw: 1.2, px: 1, line: "#7BE05A" },
-    kruger:       { ink: "#7FDBC3", hot: "#FFFDEB", fill: ["#0B1211", .5],  ring: "squircle",rings: 5, n: 26, len: .28, sp: .42, tw: 0,   w: 1.6, sw: .9 },
-    mirai:        { ink: "#369DF7", hot: "#E4F6FF", fill: ["#030321", .5],  ring: "chevron", rings: 6, n: 32, len: .40, sp: .52, tw: 0,   w: 1.4, sw: 1.0 },
-    misc:         { ink: "#55EDE3", hot: "#FFF8DC", fill: ["#141614", .5],  ring: "round",   rings: 4, n: 26, len: .24, sp: .36, tw: 0,   w: 2.4, sw: 1.1 },
-    origin:       { ink: "#A3D0FC", hot: "#FFFFFF", fill: ["#0C1A2A", .5],  ring: "orbit",   rings: 5, n: 22, len: .44, sp: .34, tw: 1.1, w: 1.0, sw: .7 },
-    rsi:          { ink: "#8799CC", hot: "#FFFFFF", fill: ["#1A1D2A", .55], ring: "slab",    rings: 5, n: 28, len: .30, sp: .40, tw: 0,   w: 1.4, sw: 1.0 }
+    aegis:        { ink: "accent", hot: "#E8F8FF", fill: "panel", glass: .5,  ring: "rail",    rings: 5, n: 30, len: .30, sp: .42, tw: 0,   w: 1.4, sw: 1.0 },
+    anvil:        { ink: "accent", hot: "#DFFFF8", fill: "glass", glass: .6,  ring: "inset",   rings: 5, n: 26, len: .22, sp: .40, tw: 0,   w: 1.3, sw: 1.1 },
+    aopoa:        { ink: "ink", hot: "#EFFFD0", fill: "glass", glass: .4,  ring: "blade",   rings: 5, n: 26, len: .34, sp: .46, tw: 0,   w: 2.0, sw: 1.0 },
+    argo:         { ink: "accent2", hot: "#FFFCE0", fill: "panel", glass: .5,  ring: "tag",     rings: 4, n: 20, len: .20, sp: .34, tw: 0,   w: 2.0, sw: 1.6 },
+    banu:         { ink: "ink", hot: "#FFFFE0", fill: "glass", glass: .45, ring: "petal",   rings: 6, n: 28, len: .26, sp: .36, tw: 1.6, w: 1.8, sw: 1.1 },
+    consolidated: { ink: "accent", hot: "#FFFFFF", fill: "glass", glass: .45, ring: "cap",     rings: 4, n: 24, len: .28, sp: .38, tw: 0,   w: 1.3, sw: 1.0 },
+    crusader:     { ink: "ink", hot: "#E6FBFF", fill: "glass", glass: .45, ring: "side",    rings: 5, n: 30, len: .36, sp: .40, tw: 0,   w: 2.0, sw: .9 },
+    drake:        { ink: "text", hot: "#FFF0D8", fill: "glass", glass: .28, ring: "bracket", rings: 4, n: 20, len: .18, sp: .36, tw: 0,   w: 2.4, sw: 1.7 },
+    esperia:      { ink: "accent", hot: "#FFE9E0", fill: "panel", glass: .5,  ring: "claw",    rings: 5, n: 30, len: .32, sp: .48, tw: .7,  w: 2.2, sw: 1.0 },
+    gatac:        { ink: "accent", hot: "#EDE8FF", fill: "panel", glass: .5,  ring: "hex",     rings: 6, n: 24, len: .28, sp: .38, tw: .55, w: 1.4, sw: 1.0 },
+    greys:        { ink: "accent2", hot: "#E2FFD0", fill: "glass", glass: .7,  ring: "crt",     rings: 4, n: 18, len: .22, sp: .34, tw: 0,   w: 1.4, sw: 1.2, px: 1, line: "accent" },
+    kruger:       { ink: "accent", hot: "#FFFDEB", fill: "panel", glass: .5,  ring: "squircle",rings: 5, n: 26, len: .28, sp: .42, tw: 0,   w: 1.6, sw: .9 },
+    mirai:        { ink: "accent", hot: "#E4F6FF", fill: "panel", glass: .5,  ring: "chevron", rings: 6, n: 32, len: .40, sp: .52, tw: 0,   w: 1.4, sw: 1.0 },
+    misc:         { ink: "accent", hot: "#FFF8DC", fill: "panel", glass: .5,  ring: "round",   rings: 4, n: 26, len: .24, sp: .36, tw: 0,   w: 2.4, sw: 1.1 },
+    origin:       { ink: "border", hot: "#FFFFFF", fill: "glass", glass: .5,  ring: "orbit",   rings: 5, n: 22, len: .44, sp: .34, tw: 1.1, w: 1.0, sw: .7 },
+    rsi:          { ink: "accent", hot: "#FFFFFF", fill: "glass", glass: .55, ring: "slab",    rings: 5, n: 28, len: .30, sp: .40, tw: 0,   w: 1.4, sw: 1.0 }
   };
-  // No ship and no maker theme: a plain circle in the pilot's own accent.
-  const plain = accent => ({ id: "plain", line: accent, ink: mixHex(accent, "#ffffff", 0.35), hot: mixHex(accent, "#ffffff", 0.85), fill: ["#0A1622", .5], ring: "inset", rings: 5, n: 26, len: .26, sp: .4, tw: 0, w: 1.3, sw: 1 });
-  const style = (id, accent) => M[id] ? { id, line: VGF.makers[id].color, ...M[id] } : plain(accent);
+  // Every color is a Verseglass token, by name: text, accent and panel are the maker's vg-mfd-* set (MFG_THEMES); border, ink,
+  // accent2 and glass are its vg-border-* set (VGF). A color changed there changes here.
+  // hot (the white-hot core of each glow) and glass (how clear the tunnel is) have no token yet: AdobeWan decides whether Verseglass gets them.
+  const vg = name => getComputedStyle(document.documentElement).getPropertyValue("--vg-" + name).trim();
+  const tokens = id => { const t = MFG_THEMES.find(o => o.id === id), b = VGF.makers[id]; return { text: t.colors.primary, accent: t.colors.accent, panel: t.colors.background, border: b.color, ink: b.ink, accent2: b.accent2, glass: b.glass && b.glass.color }; };
+  const made = {};
+  const maker = id => { const m = M[id], t = tokens(id); return { ...m, id, line: t[m.line || "border"], ink: t[m.ink], fill: [t[m.fill], m.glass], dark: id === "drake" ? t.panel : t[m.fill] }; };   // Drake's glass is amber: solid things take its dark panel
+  // No ship and no maker theme: a plain circle in the pilot's own accent and text colors.
+  const plain = accent => ({ id: "plain", line: accent, ink: accent, hot: profile.settings.text, fill: [vg("surface-panel"), .5], dark: vg("surface-panel"), ring: "inset", rings: 5, n: 26, len: .26, sp: .4, tw: 0, w: 1.3, sw: 1 });
+  const style = (id, accent) => M[id] ? made[id] ||= maker(id) : plain(accent);
   const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const sm = v => { v = cl(v); return v * v * (3 - 2 * v); };
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",");
@@ -7112,7 +7119,7 @@ const quantumArt = (() => {
     }
     c.restore();
     // where you are going: a speck in Quantum, then the destination itself
-    const pr = 1.7 + (26.4 - 1.7) * Math.pow(sm(q.stop), 1.6), dark = m.px ? "#0F2A12" : m.id === "drake" ? "#1E1A0D" : m.fill[0], big = cl((pr - 2.5) / 5);
+    const pr = 1.7 + (26.4 - 1.7) * Math.pow(sm(q.stop), 1.6), dark = m.dark, big = cl((pr - 2.5) / 5);
     c.save(); c.translate(s / 2, s / 2); c.scale(e, e);
     if (big < 1) { const r = Math.min(pr, 3.4), k = q.near * (1 - big); c.beginPath(); c.arc(0, 0, r, 0, TAU); c.fillStyle = ra(dark, .92 * k); c.fill(); c.strokeStyle = ra(m.hot, .9 * k); c.lineWidth = .7; c.beginPath(); c.arc(0, 0, r, Math.PI * .86, Math.PI * 1.72); c.stroke(); }
     if (big > 0) (DEST[q.dest] || DEST.marker)(c, pr, q.near * big, m, m.line, dark);
@@ -7230,11 +7237,12 @@ const quantumArt = (() => {
   // Time to arrival, in the lower edge where the tunnel has already faded: m:ss, or h:mm:ss past an hour. Every digit has the
   // same width, so the text never jitters.
   const clock = s => { s = Math.max(0, Math.ceil(s)); const h = Math.floor(s / 3600), n = Math.floor(s / 60) % 60, p = v => String(v).padStart(2, "0"); return h ? h + ":" + p(n) + ":" + p(s % 60) : n + ":" + p(s % 60); };
+  let face = null;
   function countdown(c, m, x, y, fs, eta, alpha) {
     const t = clock(eta), D = fs * .58, C = fs * .3, w = [...t].reduce((n, ch) => n + (ch === ":" ? C : D), 0);
     c.save(); c.translate(x, y); c.globalAlpha = alpha;
     c.save(); c.scale((w * .5 + fs * .9) / fs, .95); const g = c.createRadialGradient(0, 0, 0, 0, 0, fs); g.addColorStop(0, ra(m.fill[0], .82)); g.addColorStop(.5, ra(m.fill[0], .62)); g.addColorStop(1, ra(m.fill[0], 0)); c.fillStyle = g; c.fillRect(-fs, -fs, 2 * fs, 2 * fs); c.restore();
-    c.font = `600 ${fs}px Barlow, "Segoe UI", sans-serif`; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = m.hot; c.shadowColor = ra(m.line, .8); c.shadowBlur = fs * .35 * c.getTransform().a;
+    face ||= [vg("weight-semibold"), vg("font-ui")]; c.font = `${face[0]} ${fs}px ${face[1]}`; c.textAlign = "center"; c.textBaseline = "alphabetic"; c.fillStyle = m.hot; c.shadowColor = ra(m.line, .8); c.shadowBlur = fs * .35 * c.getTransform().a;
     let u = -w / 2; for (const ch of t) { const v = ch === ":" ? C : D; c.fillText(ch, u + v / 2, fs * .35); u += v; }
     c.restore();
   }
@@ -7248,7 +7256,7 @@ const quantumArt = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, n, n); g.setTransform(n / size, 0, 0, n / size, 0, 0);
     g.fillStyle = ra(m.fill[0], m.fill[1] * 1.15); g.fillRect(0, 0, size, size);
     tunnel(g, m, size, q);
-    if (m.px) { g.fillStyle = "rgba(0,0,0,.28)"; for (let l = 0; l < size; l += 6) g.fillRect(0, l, size, 2); }
+    if (m.px) { g.fillStyle = ra(vg("surface-ground"), .28); for (let l = 0; l < size; l += 6) g.fillRect(0, l, size, 2); }
     g.globalCompositeOperation = "destination-in";
     for (const f of [g.createLinearGradient(0, 0, size, 0), g.createLinearGradient(0, 0, 0, size)]) { for (const [at, a] of FADE) f.addColorStop(at, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(0, 0, size, size); }
     const z = size * q.open;
