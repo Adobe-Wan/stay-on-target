@@ -2543,7 +2543,7 @@ const SETTINGS_CHECK = {
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
-  quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as off, and setup turns it on, like Boost Glow
+  quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -3362,7 +3362,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
-  if (!pr.template) { profile.settings.boostGlow ??= true; profile.settings.quantumTravel ??= true; }   // on for a new setup, with their switches on You're Set
+  if (!pr.template) profile.settings.boostGlow ??= true;   // on for a new setup, with its switch on You're Set
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -7400,7 +7400,8 @@ const QT = { OPEN: vgSeconds("long"), DUR: vgSeconds("longer"), JUMP: vgSeconds(
 const quantumRest = () => ({ s: "", cal: 0, eta: null, kind: "marker" });
 const quantum = { src: quantumRest(), real: quantumRest(), told: false, fresh: true, phase: "rest", t0: 0, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, end: null, early: false, kind: "marker",
   stopAt: null, exitAt: null, done: false, cold: false, pos: 3.7, raf: 0, timer: 0, last: 0, el: null, geo: null, away: false, bare: false, demo: null };
-const quantumShows = () => (quantum.demo ? editing : profile.settings.quantumTravel === true && !editing) && !loopPaused();
+const quantumOn = () => profile.settings.quantumTravel !== false;   // AdobeWan, 2026-12-27: on by default, for layouts saved before it too
+const quantumShows = () => (quantum.demo ? editing : quantumOn() && !editing) && !loopPaused();
 // One message from Link, read with care. told: this Link answers, so it can.
 function quantumMessage(m) {
   const num = (v, max) => typeof v === "number" && v >= 0 ? Math.min(v, max) : null, cold = quantum.fresh;
@@ -7552,7 +7553,7 @@ function quantumPreview() {
 // The switch, beside Boost Glow's, with a small picture of it. preview: where the layout can be seen behind it.
 function quantumRow(preview) {
   const W = 136, H = 48, c = makeCanvas(W, H), g = c._g, hint = el("small", {});
-  const obj = { get v() { return profile.settings.quantumTravel === true ? "on" : "off"; }, set v(x) { profile.settings.quantumTravel = x === "on"; linkSendQuantum(); quantumRun(); } };
+  const obj = { get v() { return quantumOn() ? "on" : "off"; }, set v(x) { profile.settings.quantumTravel = x === "on"; linkSendQuantum(); quantumRun(); } };
   const ship = shipOf(activeLayout()), art = quantumArt.style(ship ? ship.theme : (profile.widgets.find(w => w.theme) || {}).theme, profile.settings.accent), t0 = performance.now();
   const draw = () => {
     const accent = profile.settings.accent, ink = profile.settings.text, on = obj.v === "on"; g.clearRect(0, 0, W, H);
@@ -12837,7 +12838,7 @@ function linkSendMouse() {
 }
 // Quantum Travel: asked for only with its switch on. An older Link never answers.
 function linkSendQuantum() {
-  const ws = link.ws, on = profile.settings.quantumTravel === true; if (!ws || ws.readyState !== 1 || on === link.quantumSent) return;
+  const ws = link.ws, on = quantumOn(); if (!ws || ws.readyState !== 1 || on === link.quantumSent) return;
   link.quantumSent = on; if (!on) quantumLost();
   ws.send(JSON.stringify({ t: "quantum", on }));
 }

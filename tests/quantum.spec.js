@@ -30,11 +30,11 @@ const now = page => page.evaluate(() => {
 const clean = page => page.evaluate(() => ({ phase: quantum.phase, runs: !!(quantum.raf || quantum.timer || quantum.demo), canvas: !!document.querySelector("#quantum"), moved: document.body.classList.contains("quantum-moves"), op: $("#stage").style.opacity + $("#stage").style.visibility, at: [$("#stage").getBoundingClientRect()].every(r => !r.x && !r.y && Math.abs(r.width - innerWidth) < 1), bare: quantum.bare || quantum.away }));
 const CLEAN = { phase: "rest", runs: false, canvas: false, moved: false, op: "", at: true, bare: false };
 
-test("a layout saved without it stays without: Link isn't asked and nothing is drawn", async ({ app, page }) => {
-  const l = await link(page); await open(app, page, { profile: V(null) });
+test("switched off, Link isn't asked and nothing is drawn; a layout saved before it has it on", async ({ app, page }) => {
+  const l = await link(page); await open(app, page, { profile: V(false) });
   l.say({ s: "travel", eta: 60, kind: "world" }); await go(page, 500);
   expect(l.asked).toEqual([]); expect(await clean(page)).toEqual(CLEAN);
-  await page.evaluate(() => { profile.settings.quantumTravel = true; rebuildAll(); }); await expect.poll(() => l.asked).toEqual([true]);
+  await page.evaluate(() => { delete profile.settings.quantumTravel; rebuildAll(); }); await expect.poll(() => l.asked, "saved before the switch existed").toEqual([true]);
   await page.evaluate(() => { profile.settings.quantumTravel = false; rebuildAll(); }); await expect.poll(() => l.asked).toEqual([true, false]);
 });
 
@@ -145,7 +145,8 @@ test("a new setup has Quantum Travel on, with its switch on You're Set, and the 
 test("the switch in the Theme window is kept and shared, and Preview a Jump plays over the layout and leaves it as it was", async ({ app, page }) => {
   await app.open({ profile: V(null) }); await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
   const row = page.locator("#theme-win .boost-row", { hasText: "Quantum Travel" });
-  await expect(row.getByRole("button", { name: "Off", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(row.getByRole("button", { name: "Off", exact: true })).toHaveAttribute("aria-pressed", "false");
+  await row.getByRole("button", { name: "Off", exact: true }).click(); await expect.poll(async () => (await app.profile()).settings.quantumTravel).toBe(false);
   await row.getByRole("button", { name: "On", exact: true }).click(); await expect.poll(async () => (await app.profile()).settings.quantumTravel).toBe(true);
   expect(await page.evaluate(() => SHARED_SETTINGS.includes("quantumTravel"))).toBe(true);
   const was = await page.evaluate(() => JSON.stringify(profile.widgets));
