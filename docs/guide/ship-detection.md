@@ -39,11 +39,22 @@ While your ship boosts, whatever you are pushing glows, and a soft pulse of ligh
 
 A new setup turns it on. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. It counts for all your profiles.
 
+## Quantum Travel
+
+In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place.
+
+- **Lining up:** a glowing dot draws a portal around your widgets as you calibrate. If your calibration drops, the dot backs up.
+- **Jumping:** the dots in your sticks race to the center, everything flies past and the tunnel opens, with the time to arrival under it.
+- **Arriving:** your destination grows out of the center: a planet or moon, a station, a place on the surface, asteroids, or a plain marker when the game gives no name. Then your widgets come back.
+
+It is off until you turn it on, in the **Theme** window or on **You're Set**, the last step of setup. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
+- with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

@@ -139,6 +139,8 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     let mut states = hub.key_states.subscribe();
     let mut moves = hub.mouse.moves.subscribe();
     let mut mouse = false;   // whether this overlay asked for mouse movement
+    let mut quantum = hub.quantum.subscribe();
+    let mut travel = false;   // whether this overlay asked for Quantum travel
     let mut mine: Vec<String> = Vec::new();   // the keys this overlay watches; others' changes aren't sent to it
     let send = |v: Value| Message::Text(v.to_string().into());
     tx.send(send(json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION }))).await.map_err(|_| ())?;
@@ -153,10 +155,15 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
             m = rx.next() => match m {
                 Some(Ok(Message::Text(t))) => { 
                     if !read(hub, &t, id, keys_ok, &mut mine) { return Ok(()); }
-                    if let Some(on) = mouse_ask(&t).filter(|_| keys_ok) {
+                    if let Some(on) = feed_ask(&t, "mouse").filter(|_| keys_ok) {
                         mouse = on;
                         hub.mouse.want(id, on);
                         tx.send(send(json!({ "t": "mouse", "on": on }))).await.map_err(|_| ())?;   // the answer tells the overlay this Link can
+                    }
+                    if let Some(on) = feed_ask(&t, "quantum") {
+                        travel = on;
+                        let q = quantum.borrow_and_update().clone();
+                        if on { tx.send(send(q.message())).await.map_err(|_| ())?; }
                     }
                 }
                 Some(Ok(Message::Ping(p))) => tx.send(Message::Pong(p)).await.map_err(|_| ())?,
@@ -172,6 +179,11 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                 r.map_err(|_| ())?;
                 let st = seat.borrow_and_update().clone();
                 if let Some(st) = st { tx.send(send(st.message())).await.map_err(|_| ())?; }
+            }
+            r = quantum.changed() => {
+                r.map_err(|_| ())?;
+                let q = quantum.borrow_and_update().clone();
+                if travel { tx.send(send(q.message())).await.map_err(|_| ())?; }
             }
             k = keys.recv() => {
                 if let (Ok(a), true) = (k, keys_ok) { tx.send(send(json!({ "t": "key", "a": a }))).await.map_err(|_| ())?; }
@@ -202,10 +214,10 @@ pub fn watch_list(v: &Value) -> Vec<(String, u16)> {
     out
 }
 
-/// Whether this message starts or stops mouse movement.
-fn mouse_ask(text: &str) -> Option<bool> {
+/// Whether this message starts or stops a feed that is off until the overlay asks: "mouse" or "quantum".
+fn feed_ask(text: &str, feed: &str) -> Option<bool> {
     let v: Value = serde_json::from_str(text).ok()?;
-    (v.get("t")?.as_str()? == "mouse").then(|| v.get("on").and_then(Value::as_bool)).flatten()
+    (v.get("t")?.as_str()? == feed).then(|| v.get("on").and_then(Value::as_bool)).flatten()
 }
 
 /// One message from the overlay. False means the overlay asked to stop.
