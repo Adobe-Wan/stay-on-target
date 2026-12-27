@@ -219,7 +219,7 @@ test.describe("a ship layout and the profiles a pilot already has", () => {
       return { ...now, old: { widgets: profile.widgets.map(w => [w.label, w.accent, w.x, w.y]), zones: profile.settings.zones, accent: profile.settings.accent } };
     });
     expect(got).toEqual({ name: "Drake Cutlass", bound: VID, axes: { x: 0, y: 1 }, zones: 9, theme: "drake",
-      old: { widgets: [["Strafe", "#4fd1ff", 400, 300]], zones: undefined, accent: "#4fd1ff" } });
+      old: { widgets: [["Strafe", "#5fd8f5", 400, 300]], zones: undefined, accent: "#5fd8f5" } });   // the Default accent, as Verseglass has it now
   });
 
   // AdobeWan, 2026-12-18: "after I map my controls and switch to a ship layout, it clears out my binding for

@@ -4,7 +4,9 @@
 // 2026-12-15: AdobeWan approved new colors for five makers, re-measured from in-game screenshots, and said yes to
 // updating them here: Aegis Dynamics (text, background), Anvil Aerospace (background), Drake Interplanetary (text),
 // Mirai (accent, text, background) and Roberts Space Industries (background).
-// 2026-12-26: AdobeWan approved new Origin Jumpworks colors (accent, background), re-measured from six Origin cockpits. Every other entry is still v1.14.0's.
+// 2026-12-26: AdobeWan approved new Origin Jumpworks colors (accent, background), re-measured from six Origin cockpits.
+// 2026-12-27: AdobeWan chose Verseglass's cyan for the Default theme's accent, "All layouts, saved too" (was #4fd1ff).
+// Every other entry is still v1.14.0's.
 const fs = require("fs");
 const path = require("path");
 const { test, expect, gp } = require("./support/golden");

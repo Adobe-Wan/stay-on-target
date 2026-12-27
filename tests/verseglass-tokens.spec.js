@@ -42,3 +42,28 @@ test("no widget style brings a color of its own", () => {
   const own = css.split("\n").flatMap(l => (l.replace(/\/\*.*?\*\//g, "").match(/#[0-9a-f]{3,8}\b(?=[;,\s)])|rgba?\((?!\d+, ?\d+, ?\d+, ?0\))[^)]*\)/gi) || []).map(c => c + " in " + l.trim().slice(0, 80)));
   expect(own).toEqual([]);
 });
+
+// AdobeWan, 2026-12-27, asked whether the default accent and fonts should move to Verseglass: "All layouts, saved too".
+test("a saved layout on the Default theme takes Verseglass's accent, and a color the pilot picked stays", async ({ app, page }) => {
+  const OLD = "#4fd1ff", NEW = "#5fd8f5", colors = { accent: OLD, text: "#ffffff", bg: "#121212", bgAlpha: 100 };
+  const button = (id, x, theme, more = {}) => ({ id, type: "button", x, y: 200, size: 1, label: id, button: 0, ...colors, ...(theme === undefined ? {} : { theme }), ...more });
+  const saved = (theme, widgets, more = {}) => ({ ver: 3, savedAt: 1, settings: { accent: OLD, theme }, widgets, ...more });
+  const load = async p => { await app.open({ profile: p, query: "?edit" }); return page.evaluate(() => [profile.settings.accent, ...profile.widgets.map(w => w.accent)]); };
+  expect(await load(saved("default", [button("theme", 100, "default"), button("older", 300), button("picked", 500, ""), button("other", 700, "default", { accent: "#ff0000" })]))).toEqual([NEW, NEW, NEW, OLD, "#ff0000"]);
+  // Every color picked by hand: the profile has no theme, and nothing moves.
+  expect(await load(saved("", [button("a", 100, ""), button("b", 300)]))).toEqual([OLD, OLD, OLD]);
+  // A profile that isn't open moves too, and a setup the pilot never changed still counts as unchanged.
+  const got = await page.evaluate(([w, OLD]) => {
+    const old = { ver: 3, savedAt: 1, settings: { accent: OLD, theme: "default" }, widgets: [w], layouts: { active: "one", list: [{ id: "one", name: "One" }, { id: "two", name: "Two", settings: { accent: OLD, theme: "default" }, widgets: [w] }] } };
+    const n = normalize(old), two = n.layouts.list.find(e => e.id === "two");
+    profile.widgets = [{ ...w, accent: OLD }]; stampSetup(); const before = activeLayout().made;
+    profile.widgets = n.widgets; return { two: [two.settings.accent, two.widgets[0].accent], same: before === setupSig(), again: normalize(JSON.parse(JSON.stringify(n))).widgets[0].accent };
+  }, [button("w", 100, "default"), OLD]);
+  expect(got).toEqual({ two: [NEW, NEW], same: true, again: NEW });
+});
+
+test("a font the pilot chose for a widget stays, and the rest use Verseglass's typefaces", async ({ app, page }) => {
+  await app.open({ profile: { ...VALID, widgets: VALID.widgets.map((w, i) => i ? w : { ...w, fonts: { title: { f: "segoe" } } }) } });
+  const fonts = await page.evaluate(() => profile.widgets.slice(0, 2).map(w => getComputedStyle(runtime[w.id].root.querySelector(".title")).fontFamily));
+  expect(fonts[0]).toMatch(/^"Segoe UI"/); expect(fonts[1]).toMatch(/^Barlow\b/);
+});
