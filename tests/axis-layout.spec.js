@@ -15,9 +15,10 @@ const tile = (page, aria, text) => tiles(page, aria).filter({ hasText: new RegEx
 const sw = (page, label) => page.locator(`#panel input[role=switch][aria-label="${label}"]`);
 const focusStage = page => page.evaluate(() => { if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); });
 // Where the gate and the two values sit, from the browser's own boxes, in the overlay's layout pixels (the stage is
-// scaled to fit the window).
+// scaled to fit the window). The scale is the overlay's own: offsetWidth is rounded to a whole pixel, so a scale worked
+// out from it reads a gate that stayed put as moved by a pixel when the widget's text makes its width a fraction.
 const rects = (page, id = "s1") => page.evaluate(id => {
-  const rt = runtime[id], k = rt.root.getBoundingClientRect().width / rt.root.offsetWidth;
+  const rt = runtime[id], k = overlayScale();
   const r = e => { if (!e) return null; const b = e.getBoundingClientRect(); return { l: b.left / k, r: b.right / k, t: b.top / k, b: b.bottom / k }; };
   return { gate: r(rt.canvas), y: r(rt.spans.y), x: r(rt.spans.x), ycol: r(rt.root.querySelector(".ycol")), pair: !!rt.root.querySelector(".readout.pair") };
 }, id);
@@ -175,7 +176,7 @@ test.describe("place values", () => {
 test.describe("each value sits on the side the pilot picks", () => {
   const bar = (o = {}) => ({ id: "b1", type: "axis", x: 700, y: 300, label: "Roll", match: VID, nth: 0, axes: { a: 2 }, inv: {}, ...o });
   const barRects = page => page.evaluate(() => {
-    const rt = runtime.b1, k = rt.root.getBoundingClientRect().width / rt.root.offsetWidth;
+    const rt = runtime.b1, k = overlayScale();
     const r = e => { const b = e.getBoundingClientRect(); return { l: b.left / k, r: b.right / k, t: b.top / k, b: b.bottom / k }; };
     return { bar: r(rt.canvas), v: r(rt.spans.v), at: inputBox(profile.widgets.find(w => w.id === "b1")) };
   });
