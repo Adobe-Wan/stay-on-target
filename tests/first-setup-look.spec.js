@@ -111,7 +111,7 @@ test("Let Telemetry Pick: it is the same setting as Settings; the checklist tick
   await expect.poll(() => rows(page)).toEqual(["ok", "todo", "todo"]);
   // On a large monitor the text grows with the window: the circles grow with it, so the marks stay inside.
   await page.setViewportSize({ width: 2560, height: 1440 });
-  expect(await page.locator("#wiz-follow .fl-m").evaluateAll(ms => ms.map(m => m.clientHeight >= 1.4 * parseFloat(getComputedStyle(m).fontSize) && m.scrollHeight <= m.clientHeight))).toEqual([true, true, true]);
+  await expect.poll(() => page.locator("#wiz-follow .fl-m").evaluateAll(ms => ms.map(m => parseFloat(getComputedStyle(m).fontSize) > 16 && m.offsetHeight >= 1.4 * parseFloat(getComputedStyle(m).fontSize) && m.scrollHeight <= m.offsetHeight))).toEqual([true, true, true]);
   l.status("passphrase");
   await expect.poll(() => rows(page)).toEqual(["ok", "todo", "warn"]);
   await expect(page.locator("#wiz-follow-status")).toContainText("Paste Passphrase");
