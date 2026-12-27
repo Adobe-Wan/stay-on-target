@@ -49,6 +49,7 @@ test("WASD + mouse as keycaps: the mouse flies the ship layout's Pitch / Yaw spo
   await setUp(page, "wasd-mouse");
   await expect(page.locator("#wiz-review")).toBeVisible();
   await page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Keycaps" }).click();
+  await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe("caps");
   await expect(page.locator("#wiz-review li")).toHaveCount(9);
   await page.click('#wizard [data-fork="next"]');
   await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');

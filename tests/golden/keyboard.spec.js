@@ -8,7 +8,10 @@ const KEYS = { W: "KeyW", A: "KeyA", S: "KeyS", D: "KeyD", Space: "Space", Ctrl:
 // Since 2026-12-27 the keys move the flight widgets by default and Keycaps is the other choice (AdobeWan: "offer both as
 // options. Make the new layout the default"). So the setup's v1.14.0 checks below run with Keycaps picked, unchanged,
 // and the first test pins the new default.
-const keycaps = page => page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Keycaps" }).click();
+const keycaps = async page => {
+  await page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Keycaps" }).click();
+  await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe("caps");   // the switch redraws just after the click
+};
 
 test.describe("WASD + Mouse setup", () => {
   test("by default W, A, S, D, Space, Ctrl, Q and E move Strafe, Throttle and Roll, and each lights its own name", async ({ g, page }) => {

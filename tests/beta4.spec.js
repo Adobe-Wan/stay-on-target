@@ -146,6 +146,7 @@ test.describe("keyboard and mouse", () => {
     await app.pickInputs("wasd-mouse");
     await expect.poll(() => page.evaluate(() => wiz && wiz.kind)).toBe("review");
     await page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Keycaps" }).click();
+    await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe("caps");
     await expect(page.locator("#wiz-review li")).toHaveCount(9);
     await shot(page, "08-keys-review");
     const rows = await page.locator("#wiz-review li").evaluateAll(ls => ls.map(li => [li.querySelector("b").textContent, li.querySelector("small").textContent, !!li.querySelector("button")]));

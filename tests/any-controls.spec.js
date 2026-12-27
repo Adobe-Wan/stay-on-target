@@ -33,7 +33,10 @@ const widget = (page, label) => page.evaluate(label => JSON.parse(JSON.stringify
 const set = async (app, slot, axes = {}, buttons = {}) => { await app.page.evaluate(([s, axes, buttons]) => window.__fakeGP.set(s, { axes, buttons }), [slot, axes, buttons]); await app.frames(5); };
 const tap = async (app, slot, axes, buttons, off = { axes: { 9: IDLE }, buttons: Object.fromEntries(Object.keys(buttons || {}).map(k => [k, false])) }) => { await set(app, slot, axes, buttons); await set(app, slot, off.axes, off.buttons); await app.page.waitForTimeout(450); };
 
-const keysAs = (page, name) => page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name }).click();
+const keysAs = async (page, name) => {
+  await page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name }).click();
+  await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe(name === "Keycaps" ? "caps" : "flight");   // the switch redraws just after the click
+};
 
 test.describe("Star Citizen's file sets up every kind of controls with nothing left to ask", () => {
   for (const [name, devices, words, labels] of [
