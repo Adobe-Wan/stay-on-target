@@ -24,7 +24,6 @@
 :root {
   /* Overlay widgets: these stay as they were, so what OBS shows does not change with the editor's look. */
   --guide: #ff3fb4;
-  --hot: #ff5d73;
   --text: #e8f1f8;
   --font: "Segoe UI", "Inter", system-ui, -apple-system, Roboto, sans-serif;
   --mono: "Cascadia Mono", "Consolas", "SF Mono", ui-monospace, monospace;
@@ -80,6 +79,24 @@
   --vg-pulse-blend: color-dodge; --vg-pulse-light: #999999; --vg-duration-pulse: 1200ms;
   /* text on an overlay widget, over live video: in px, since the overlay doesn't scale with the editor's text size */
   --vg-text-overlay: 8px; --vg-leading-overlay: 12px; --vg-shadow-legible: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7);
+  /* gauges (Verseglass 2.3): what every overlay widget is drawn with, whoever its maker is. A widget keeps its maker's own
+     colors; these say how strongly each part shows. *-alpha: the strength of a line or fill in the widget's text or
+     accent color, -lit where it is projected light. Drawn on canvas through GAUGE, in script. */
+  --vg-gauge-track-alpha: 0.14; --vg-gauge-grid-alpha: 0.1; --vg-gauge-grid-lit-alpha: 0.22; --vg-gauge-rim-alpha: 0.4; --vg-gauge-rim-lit-alpha: 0.5; --vg-gauge-mark-alpha: 0.5;
+  --vg-gauge-tick-alpha: 0.45; --vg-gauge-tick-lit-alpha: 0.75; --vg-gauge-edge-mark-alpha: 0.78; --vg-gauge-ring-alpha: 0.25; --vg-gauge-ring-lit-alpha: 0.35; --vg-gauge-arc-alpha: 0.55; --vg-gauge-frame-alpha: 0.6;
+  --vg-gauge-edge: rgba(255, 255, 255, 0.2); --vg-gauge-halo: rgba(0, 0, 0, 0.6); --vg-gauge-scanline: rgba(0, 0, 0, 0.2);
+  --vg-shadow-widget: 0 4px 18px rgba(0, 0, 0, 0.55); --vg-shadow-text: 0 1px 2px rgba(0, 0, 0, 0.9);
+  /* 3D Depth: light on the raised edge, shade on the others, at full depth */
+  --vg-bevel-sheen: rgba(255, 255, 255, 0.12); --vg-bevel-light: rgba(255, 255, 255, 0.28); --vg-bevel-light-low: rgba(255, 255, 255, 0.14);
+  --vg-bevel-shade: rgba(0, 0, 0, 0.38); --vg-bevel-edge: rgba(0, 0, 0, 0.45); --vg-bevel-lip: rgba(0, 0, 0, 0.5); --vg-bevel-lip-side: rgba(0, 0, 0, 0.3); --vg-bevel-cast: rgba(0, 0, 0, 0.55);
+  /* a keycap: the key's sides and front lip, its face, and both while it is held */
+  --vg-key-side-top: rgba(255, 255, 255, 0.08); --vg-key-side-mid: rgba(0, 0, 0, 0.2); --vg-key-side-low: rgba(0, 0, 0, 0.55); --vg-key-lip: rgba(0, 0, 0, 0.45);
+  --vg-key-face-center: rgba(255, 255, 255, 0.2); --vg-key-face-mid: rgba(255, 255, 255, 0.1); --vg-key-face-rim: rgba(255, 255, 255, 0.06);
+  --vg-key-face-light: rgba(255, 255, 255, 0.28); --vg-key-face-shade: rgba(0, 0, 0, 0.25); --vg-key-face-drop: rgba(0, 0, 0, 0.4);
+  --vg-key-held-top: rgba(255, 255, 255, 0.22); --vg-key-held-light: rgba(255, 255, 255, 0.35); --vg-key-held-ring: rgba(0, 0, 0, 0.3);
+  /* the heatmap's warm half (its cool half is the widget's accent), and projected light for a color too pale to tint it */
+  --vg-heat-mid: rgba(255, 190, 70, 0.6); --vg-heat-high: rgba(255, 80, 100, 0.95);
+  --vg-light-neutral: #DCEBFF; --vg-light-fringe-warm: #FF2A5A; --vg-light-fringe-cool: #2AD7FF; --vg-light-hardware: #3A3D43;
 
   /* Stay On Target's older editor variables, mapped onto the tokens (design-system/joi-adapter.css). */
   --ui-accent: var(--vg-accent-default);
@@ -106,27 +123,11 @@
   :root { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; --vg-duration-long: 0ms; --vg-duration-longer: 0ms; --vg-duration-longest: 0ms; }
 }
 :root[data-vg-motion="reduced"] { --vg-duration-pulse: 0ms; --vg-duration-fast: 0ms; --vg-duration-base: 0ms; --vg-duration-slow: 0ms; --vg-duration-enter: 0ms; --vg-duration-exit: 0ms; --vg-duration-long: 0ms; --vg-duration-longer: 0ms; --vg-duration-longest: 0ms; }
-/* Manufacturer accents (design-system/themes/mfd-themes.css). When every widget wears one ship maker's Color Theme the
-   editor sets data-vg-theme on <html> and its accent follows; only these six tokens change. Under the warm makers
+/* Manufacturer accents. When every widget wears one ship maker's Color Theme the editor sets data-vg-theme on <html> and
+   its accent follows: applySettings puts the maker's six accent tokens there, from Verseglass.maker. Under the warm makers
    (accent hue about 20 to 75 degrees: ARGO, Banu, Drake, Greycat) the amber focus ring would match the selected tile
    and the primary button, so there it turns near white (steel-50) and focus stays the one distinct mark (WCAG 2.4.7). */
-[data-vg-theme="aegis"] { --vg-accent-default: #92C1DA; --vg-accent-hover: #C0DBEA; --vg-accent-strong: #61A5C9; --vg-text-accent: #CDDBEC; --vg-accent-soft: rgba(146, 193, 218, 0.14); --vg-line-accent: #92C1DA; }
-[data-vg-theme="anvil"] { --vg-accent-default: #84E0C8; --vg-accent-hover: #B5ECDE; --vg-accent-strong: #4FD3B0; --vg-text-accent: #B4F2E9; --vg-accent-soft: rgba(132, 224, 200, 0.14); --vg-line-accent: #84E0C8; }
-[data-vg-theme="aopoa"] { --vg-accent-default: #B4D95F; --vg-accent-hover: #CBE590; --vg-accent-strong: #99C72F; --vg-text-accent: #9DDCF2; --vg-accent-soft: rgba(180, 217, 95, 0.14); --vg-line-accent: #B4D95F; }
-[data-vg-theme="argo"] { --vg-accent-default: #D1AA36; --vg-accent-hover: #DCBF68; --vg-accent-strong: #A08125; --vg-text-accent: #FAF9ED; --vg-accent-soft: rgba(209, 170, 54, 0.14); --vg-line-accent: #D1AA36; --vg-focus-ring: var(--vg-steel-50); }
-[data-vg-theme="banu"] { --vg-accent-default: #F2FF69; --vg-accent-hover: #F7FFA6; --vg-accent-strong: #ECFF27; --vg-text-accent: #ECF59F; --vg-accent-soft: rgba(242, 255, 105, 0.14); --vg-line-accent: #F2FF69; --vg-focus-ring: var(--vg-steel-50); }
-[data-vg-theme="consolidated"] { --vg-accent-default: #5EEBE8; --vg-accent-hover: #94F2F0; --vg-accent-strong: #23E4E0; --vg-text-accent: #F7F7BC; --vg-accent-soft: rgba(94, 235, 232, 0.14); --vg-line-accent: #5EEBE8; }
-[data-vg-theme="crusader"] { --vg-accent-default: #6999DB; --vg-accent-hover: #9ABBE7; --vg-accent-strong: #427CD1; --vg-text-accent: #E1EDF5; --vg-accent-soft: rgba(105, 153, 219, 0.14); --vg-line-accent: #6999DB; }
-[data-vg-theme="drake"] { --vg-accent-default: #E9A23B; --vg-accent-hover: #EFBC72; --vg-accent-strong: #CB8117; --vg-text-accent: #F0C27A; --vg-accent-soft: rgba(233, 162, 59, 0.14); --vg-line-accent: #E9A23B; --vg-focus-ring: var(--vg-steel-50); }
-[data-vg-theme="esperia"] { --vg-accent-default: #F54D53; --vg-accent-hover: #F8878B; --vg-accent-strong: #F12028; --vg-text-accent: #FFFFFF; --vg-accent-soft: rgba(245, 77, 83, 0.14); --vg-line-accent: #F54D53; }
-[data-vg-theme="gatac"] { --vg-accent-default: #9E70F5; --vg-accent-hover: #C5A9F9; --vg-accent-strong: #965AF1; --vg-text-accent: #D0CCFF; --vg-accent-soft: rgba(158, 112, 245, 0.14); --vg-line-accent: #9E70F5; }
-[data-vg-theme="greycat"] { --vg-accent-default: #CC9A37; --vg-accent-hover: #D8B368; --vg-accent-strong: #9C7528; --vg-text-accent: #EBE8D8; --vg-accent-soft: rgba(204, 154, 55, 0.14); --vg-line-accent: #CC9A37; --vg-focus-ring: var(--vg-steel-50); }
-[data-vg-theme="greys"] { --vg-accent-default: #A1E681; --vg-accent-hover: #C7F0B4; --vg-accent-strong: #78DB4A; --vg-text-accent: #CBFFB2; --vg-accent-soft: rgba(161, 230, 129, 0.14); --vg-line-accent: #A1E681; }
-[data-vg-theme="kruger"] { --vg-accent-default: #7FDBC3; --vg-accent-hover: #AFE8D9; --vg-accent-strong: #4BCCAB; --vg-text-accent: #F2F0DA; --vg-accent-soft: rgba(127, 219, 195, 0.14); --vg-line-accent: #7FDBC3; }
-[data-vg-theme="mirai"] { --vg-accent-default: #36BDF7; --vg-accent-hover: #71D0F9; --vg-accent-strong: #09A1E2; --vg-text-accent: #85E0FF; --vg-accent-soft: rgba(54, 189, 247, 0.14); --vg-line-accent: #36BDF7; }
-[data-vg-theme="misc"] { --vg-accent-default: #55EDE3; --vg-accent-hover: #8CF3EC; --vg-accent-strong: #19E7D9; --vg-text-accent: #FCDD92; --vg-accent-soft: rgba(85, 237, 227, 0.14); --vg-line-accent: #55EDE3; }
-[data-vg-theme="origin"] { --vg-accent-default: #68B1FA; --vg-accent-hover: #A3D0FC; --vg-accent-strong: #2890F8; --vg-text-accent: #EBFDFF; --vg-accent-soft: rgba(104, 177, 250, 0.14); --vg-line-accent: #68B1FA; }
-[data-vg-theme="rsi"] { --vg-accent-default: #8799CC; --vg-accent-hover: #B2BEDE; --vg-accent-strong: #627BBD; --vg-text-accent: #E6EAF2; --vg-accent-soft: rgba(135, 153, 204, 0.14); --vg-line-accent: #8799CC; }
+:is([data-vg-theme="argo"], [data-vg-theme="banu"], [data-vg-theme="drake"], [data-vg-theme="greycat"]) { --vg-focus-ring: var(--vg-steel-50); }
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
@@ -159,12 +160,12 @@ body.preview:not(.editing).has-widgets #preview-chip { display: flex; }
 
 /* ---------- widgets ---------- */
 .widget {
-  --accent: #ffffff; --wtext: #ffffff; --wbg: #121212;
+  --accent: var(--vg-white); --wtext: var(--vg-white); --wbg: transparent;   /* styleWidget sets all three */
   position: absolute; padding: 4px; text-align: center;
   background: var(--wbg); color: var(--wtext);
-  border: 1px solid rgba(255,255,255,0.2); border-radius: 8px;
-  box-shadow: 0 4px 18px rgba(0,0,0,0.55);
-  text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+  border: 1px solid var(--vg-gauge-edge); border-radius: 8px;
+  box-shadow: var(--vg-shadow-widget);
+  text-shadow: var(--vg-shadow-text);
 }
 /* Effects: the user's container shadow and glow paint on a layer of their own (::before, one border width out so it
    lines up with the widget's edge), so they add to what 3D depth, Projector and the keycap draw instead of replacing
@@ -193,15 +194,15 @@ body.preview:not(.editing).has-widgets #preview-chip { display: flex; }
    seen. Never on stream, and not in the Ships window's live previews, which show the look as it will fly. */
 .widget > .wbadge { display: none; }
 body.editing:not(.ship-preview) .widget.offline > .wbadge { display: flex; align-items: center; justify-content: center; position: absolute; top: -8px; right: -8px;
-  width: 16px; height: 16px; border-radius: 50%; background: var(--hot); color: #fff; font: 700 12px/1 var(--vg-font-ui, sans-serif); z-index: 3; pointer-events: none;
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.6); }
-body.editing .widget.offline.unbound > .wbadge { background: #ffb547; color: #1a1000; }
+  width: 16px; height: 16px; border-radius: 50%; background: var(--vg-status-danger); color: var(--vg-white); font: 700 12px/1 var(--vg-font-ui, sans-serif); z-index: 3; pointer-events: none;
+  box-shadow: 0 0 0 2px var(--vg-gauge-halo); }
+body.editing .widget.offline.unbound > .wbadge { background: var(--vg-status-warn); color: var(--vg-text-on-accent); }
 /* The note sits above the title, outside the layout, so a device coming or going never resizes the widget.
    It is an editor note: only while editing, never on stream (OBS, or Edit Mode off), where the dimmed widget says enough. */
 .widget.offline .title { position: relative; }
 body.editing .widget.offline .title::after { content: "not connected"; position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); margin-bottom: 2px;
-  color: var(--hot); font-size: 11px; letter-spacing: 0.04em; text-transform: none; white-space: nowrap; }
-body.editing .widget.offline.unbound .title::after { content: "not bound yet"; color: #ffb547; }
+  color: var(--vg-status-danger); font-size: 11px; letter-spacing: 0.04em; text-transform: none; white-space: nowrap; }
+body.editing .widget.offline.unbound .title::after { content: "not bound yet"; color: var(--vg-status-warn); }
 /* A name beside its gauge sits in a row of a shared plate: a note over it would cover the row above. The group's row
    in Layers says what is left to bind. */
 body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline.tp-above .title::after { content: none; }
@@ -348,23 +349,23 @@ body.quantum-moves #stage { transition: none; }
 .dial.vin-low > .dial-val { top: auto; bottom: 0; transform: translateX(-50%); font-size: 8px; line-height: 12px; min-width: 5ch; text-align: center; }
 .bars .col .dial > .dial-val { font-size: 12px; letter-spacing: 0; opacity: 1; text-transform: none; }
 .btn-widget { padding: 4px 12px; min-width: 64px; font-weight: 700; font-size: 12px; letter-spacing: 0.06em; transition: background 60ms, color 60ms, box-shadow 60ms; }
-.btn-widget.on { background: var(--accent); color: var(--on, #031018); border-color: var(--accent); box-shadow: 0 0 14px var(--accent); text-shadow: none; }
+.btn-widget.on { background: var(--accent); color: var(--on); border-color: var(--accent); box-shadow: 0 0 14px var(--accent); text-shadow: none; }
 /* Keycap: the widget is the key's base, its sides a shade darker than the face and deepest at the front, under a
    raised top face (.cap) that carries the legend. Pressed, the face sinks onto the base and lights in the highlight
    color. Sizes are in em, so the whole key scales with Size. Nothing changes the widget's box. */
 .btn-widget.shape-keycap { min-width: 0; letter-spacing: 0.02em;
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(0,0,0,0.2) 40%, rgba(0,0,0,0.55));
-  box-shadow: inset 0 -0.12em 0 rgba(0,0,0,0.45), 0 0.2em 0.6em rgba(0,0,0,0.55); }
+  background-image: linear-gradient(180deg, var(--vg-key-side-top), var(--vg-key-side-mid) 40%, var(--vg-key-side-low));
+  box-shadow: inset 0 -0.12em 0 var(--vg-key-lip), 0 0.2em 0.6em var(--vg-key-side-low); }
 .btn-widget.shape-keycap .cap { position: absolute; left: 0.4em; right: 0.4em; top: 0.16em; bottom: 0.6em;
   display: flex; align-items: center; justify-content: center; overflow: hidden;
   border-radius: max(2px, calc(var(--kr, 8px) - 2px)); background: var(--wbg);
-  background-image: radial-gradient(120% 90% at 50% 35%, rgba(255,255,255,0.2), rgba(255,255,255,0.1) 70%, rgba(255,255,255,0.06));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.28), inset 0 -1px 0 rgba(0,0,0,0.25), 0 0 0 1px rgba(0,0,0,0.45), 0 0.12em 0.2em rgba(0,0,0,0.4);
+  background-image: radial-gradient(120% 90% at 50% 35%, var(--vg-key-face-center), var(--vg-key-face-mid) 70%, var(--vg-key-face-rim));
+  box-shadow: inset 0 1px 0 var(--vg-key-face-light), inset 0 -1px 0 var(--vg-key-face-shade), 0 0 0 1px var(--vg-key-lip), 0 0.12em 0.2em var(--vg-key-face-drop);
   transition: transform 50ms, background-color 50ms, box-shadow 50ms; }
-.btn-widget.shape-keycap.on { background-image: linear-gradient(180deg, rgba(0,0,0,0.25), rgba(0,0,0,0.45)); }
+.btn-widget.shape-keycap.on { background-image: linear-gradient(180deg, var(--vg-key-face-shade), var(--vg-key-lip)); }
 .btn-widget.shape-keycap.on .cap { transform: translateY(0.3em); background: var(--accent);
-  background-image: linear-gradient(180deg, rgba(255,255,255,0.22), rgba(255,255,255,0) 60%);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35), 0 0 0 1px rgba(0,0,0,0.3); }
+  background-image: linear-gradient(180deg, var(--vg-key-held-top), rgba(255,255,255,0) 60%);
+  box-shadow: inset 0 1px 0 var(--vg-key-held-light), 0 0 0 1px var(--vg-key-held-ring); }
 @media (prefers-reduced-motion: reduce) { .btn-widget.shape-keycap .cap { transition: none; } }
 .label-widget { font-weight: 700; letter-spacing: 0.06em; }
 /* Perspective: one CSS transform per widget, no per-frame cost. A static tilt needs no will-change (a 3D transform
@@ -372,7 +373,7 @@ body.quantum-moves #stage { transition: none; }
 .widget.tilted { transform-origin: 50% 50%; backface-visibility: hidden; }
 /* Projection look: fine scanlines plus a faint beam of the highlight color from the top edge. Painted once. */
 .widget.scan::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.2) 2px 3px), linear-gradient(180deg, var(--beam, transparent), transparent 65%); }
+  background: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, var(--vg-gauge-scanline) 2px 3px), linear-gradient(180deg, var(--beam, transparent), transparent 65%); }
 /* A radar face is the widget's edge, like the Gladius radar: no box behind the disc. The disc takes the widget's
    background, and its scanlines (rscan) instead of the box's. Title and readouts stand on the scene like a Label. */
 .widget.radar { background: none !important; border-color: transparent !important; box-shadow: none !important; }
@@ -383,7 +384,7 @@ body.quantum-moves #stage { transition: none; }
 .widget.bg-input .dial canvas:not(.holo-fringe) { border-radius: 50%; }
 /* A Half Circle dial's input area is the half disc it draws, not a circle squeezed into its half-height canvas. */
 .widget.bg-input .dial.half canvas:not(.holo-fringe) { border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
-.widget.radar.rscan > canvas, .widget.radar.rscan > .axes > canvas { background-image: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.2) 2px 3px); }
+.widget.radar.rscan > canvas, .widget.radar.rscan > .axes > canvas { background-image: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, var(--vg-gauge-scanline) 2px 3px); }
 /* Projector look: the widget is a hologram emitted from a base on the dash. Each projected widget has one rig
    (base disc, light cone, ray fan) under it, all static CSS and SVG painted once from the widget's projected corners.
    Colors are the --holo-* custom properties derived from the widget's theme; --holo-i scales every alpha with
@@ -454,7 +455,7 @@ body.editing .holo-rig.selected .holo-base { outline: 1px dashed var(--ui-accent
    widget's rectangle, so nothing square shows around the disc. */
 .widget.holo.radar .holo-in > canvas, .widget.holo.radar .holo-in > .axes > canvas { border-radius: 50%; }
 .widget.holo.radar .holo-in > canvas, .widget.holo.radar .holo-in > .axes > canvas { background-image: var(--holo-face, none); }
-.widget.holo.radar.rscan .holo-in > canvas, .widget.holo.radar.rscan .holo-in > .axes > canvas { background-image: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(0,0,0,0.2) 2px 3px), var(--holo-face, none); }
+.widget.holo.radar.rscan .holo-in > canvas, .widget.holo.radar.rscan .holo-in > .axes > canvas { background-image: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, var(--vg-gauge-scanline) 2px 3px), var(--holo-face, none); }
 .widget.holo.radar.rscan.bright .holo-in > canvas, .widget.holo.radar.rscan.bright .holo-in > .axes > canvas { background-image: repeating-linear-gradient(180deg, rgba(0,0,0,0) 0 2px, rgba(var(--holo-acc-rgb), 0.15) 2px 3px), var(--holo-face, none); }
 @keyframes holo-roll { from { transform: translateY(-2px); } to { transform: translateY(100%); } }
 /* Bright footage: dark scanlines vanish over clouds, so they become lines of the highlight color instead. */
@@ -1996,6 +1997,66 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   };
 });
 /* verseglass:maker-borders end */
+/* verseglass:makers 2.3.0 start */
+/* Verseglass Makers: one call for a manufacturer's whole look (colors, accent and border). Generated from tokens.json
+   and bundle.css by the design system's tools/makers.py; values match the vg-mfd-* tokens and [data-vg-maker] blocks.
+
+   Verseglass.maker("drake")                          -> { id, name, confidence, colors, accent, light, tunnelAlpha, border, generations }
+   Verseglass.maker("rsi", { generation: "legacy", position: "left" })
+   Verseglass.maker.ids                                -> every maker id, in table order
+   Verseglass.maker.roles("drake", "my-")             -> { "my-text": "#F0A77A", "my-accent": ..., "my-border-color": ... }
+   Verseglass.maker.apply(element, "drake", { generation })  sets data-vg-maker (and data-vg-gen) on the element
+
+   colors: the four measured roles (text, accent, fill, outline) for anything drawn over the game.
+   accent: the six accent values data-vg-maker re-points (default, hover, strong, text, soft, line).
+   light: { hot }, the near-white core of a glow; and where the maker's projected radar was measured, rays, glow and core, the
+   color its projected light really has (Aegis, Anvil). Without them, derive projected light from the accent.
+   tunnelAlpha: how solid the glass behind a scene over the game is, 0 to 1.
+   border: Verseglass.frame.forMaker(id, { generation, position }), or null for a maker with no measured border. */
+(function (root) {
+  "use strict";
+  const MAKERS = {"aegis":{"name":"Aegis Dynamics","confidence":"high","colors":{"text":"#CDE2EC","accent":"#92C1DA","fill":"#0A1B2E","outline":"#3C596B"},"accent":{"default":"#92C1DA","hover":"#C0DBEA","strong":"#61A5C9","text":"#CDE2EC","soft":"rgba(146, 193, 218, 0.14)","line":"#92C1DA"},"light":{"hot":"#E8F8FF","rays":"#3DB7EE","glow":"#1FB4F2","core":"#95E6F9"},"tunnelAlpha":0.5},"anvil":{"name":"Anvil Aerospace","confidence":"high","colors":{"text":"#B4F2E9","accent":"#84E0C8","fill":"#18242A","outline":"#3F6D6A"},"accent":{"default":"#84E0C8","hover":"#B5ECDE","strong":"#4FD3B0","text":"#B4F2E9","soft":"rgba(132, 224, 200, 0.14)","line":"#84E0C8"},"light":{"hot":"#DFFFF8","rays":"#3F7F89","glow":"#61AFB7","core":"#A5F4F7"},"tunnelAlpha":0.6},"aopoa":{"name":"AopoA","confidence":"medium","colors":{"text":"#9DDCF2","accent":"#B4D95F","fill":"#111A17","outline":"#498FAD"},"accent":{"default":"#B4D95F","hover":"#CBE590","strong":"#99C72F","text":"#9DDCF2","soft":"rgba(180, 217, 95, 0.14)","line":"#B4D95F"},"light":{"hot":"#EFFFD0"},"tunnelAlpha":0.4},"argo":{"name":"ARGO Astronautics","confidence":"medium","colors":{"text":"#FAF9ED","accent":"#D1AA36","fill":"#1F1C16","outline":"#AD5126"},"accent":{"default":"#D1AA36","hover":"#DCBF68","strong":"#A08125","text":"#FAF9ED","soft":"rgba(209, 170, 54, 0.14)","line":"#D1AA36"},"light":{"hot":"#FFFCE0"},"tunnelAlpha":0.5},"banu":{"name":"Banu Souli","confidence":"high","colors":{"text":"#ECF59F","accent":"#F2FF69","fill":"#171612","outline":"#C91A14"},"accent":{"default":"#F2FF69","hover":"#F7FFA6","strong":"#ECFF27","text":"#ECF59F","soft":"rgba(242, 255, 105, 0.14)","line":"#F2FF69"},"light":{"hot":"#FFFFE0"},"tunnelAlpha":0.45},"consolidated":{"name":"Consolidated Outland","confidence":"medium","colors":{"text":"#F7F7BC","accent":"#5EEBE8","fill":"#121A1F","outline":"#ADA568"},"accent":{"default":"#5EEBE8","hover":"#94F2F0","strong":"#23E4E0","text":"#F7F7BC","soft":"rgba(94, 235, 232, 0.14)","line":"#5EEBE8"},"light":{"hot":"#FFFFFF"},"tunnelAlpha":0.45},"crusader":{"name":"Crusader Industries","confidence":"high","colors":{"text":"#E1EDF5","accent":"#6999DB","fill":"#1A1E21","outline":"#4080A8"},"accent":{"default":"#6999DB","hover":"#9ABBE7","strong":"#427CD1","text":"#E1EDF5","soft":"rgba(105, 153, 219, 0.14)","line":"#6999DB"},"light":{"hot":"#E6FBFF"},"tunnelAlpha":0.45},"drake":{"name":"Drake Interplanetary","confidence":"high","colors":{"text":"#F0A77A","accent":"#E9A23B","fill":"#1E1A0D","outline":"#8C6E4D"},"accent":{"default":"#E9A23B","hover":"#EFBC72","strong":"#CB8117","text":"#F0A77A","soft":"rgba(233, 162, 59, 0.14)","line":"#E9A23B"},"light":{"hot":"#FFF0D8"},"tunnelAlpha":0.28},"esperia":{"name":"Esperia","confidence":"medium","colors":{"text":"#FFFFFF","accent":"#F53137","fill":"#14080A","outline":"#9E101E"},"accent":{"default":"#F54D53","hover":"#F8878B","strong":"#F12028","text":"#FFFFFF","soft":"rgba(245, 77, 83, 0.14)","line":"#F54D53"},"light":{"hot":"#FFE9E0"},"tunnelAlpha":0.5},"gatac":{"name":"GATAC Manufacture","confidence":"medium","colors":{"text":"#D0CCFF","accent":"#8A5CF5","fill":"#0C0E33","outline":"#A9A6E8"},"accent":{"default":"#9E70F5","hover":"#C5A9F9","strong":"#965AF1","text":"#D0CCFF","soft":"rgba(158, 112, 245, 0.14)","line":"#9E70F5"},"light":{"hot":"#EDE8FF"},"tunnelAlpha":0.5},"greycat":{"name":"Greycat Industrial","confidence":"medium","colors":{"text":"#EBE8D8","accent":"#CC9A37","fill":"#061114","outline":"#4A7E80"},"accent":{"default":"#CC9A37","hover":"#D8B368","strong":"#9C7528","text":"#EBE8D8","soft":"rgba(204, 154, 55, 0.14)","line":"#CC9A37"},"light":{"hot":"#EBE8D8"},"tunnelAlpha":0.5},"greys":{"name":"Grey's Market","confidence":"high","colors":{"text":"#CBFFB2","accent":"#A1E681","fill":"#061A08","outline":"#416E38"},"accent":{"default":"#A1E681","hover":"#C7F0B4","strong":"#78DB4A","text":"#CBFFB2","soft":"rgba(161, 230, 129, 0.14)","line":"#A1E681"},"light":{"hot":"#E2FFD0"},"tunnelAlpha":0.7},"kruger":{"name":"Kruger Intergalactic","confidence":"high","colors":{"text":"#F2F0DA","accent":"#7FDBC3","fill":"#0B1211","outline":"#466B61"},"accent":{"default":"#7FDBC3","hover":"#AFE8D9","strong":"#4BCCAB","text":"#F2F0DA","soft":"rgba(127, 219, 195, 0.14)","line":"#7FDBC3"},"light":{"hot":"#FFFDEB"},"tunnelAlpha":0.5},"mirai":{"name":"Mirai","confidence":"high","colors":{"text":"#85C4FF","accent":"#369DF7","fill":"#030321","outline":"#1A3066"},"accent":{"default":"#369DF7","hover":"#71BAF9","strong":"#097DE2","text":"#85C4FF","soft":"rgba(54, 157, 247, 0.14)","line":"#369DF7"},"light":{"hot":"#E4F6FF"},"tunnelAlpha":0.5},"misc":{"name":"MISC","confidence":"high","colors":{"text":"#FCDD92","accent":"#55EDE3","fill":"#141614","outline":"#AD9057"},"accent":{"default":"#55EDE3","hover":"#8CF3EC","strong":"#19E7D9","text":"#FCDD92","soft":"rgba(85, 237, 227, 0.14)","line":"#55EDE3"},"light":{"hot":"#FFF8DC"},"tunnelAlpha":0.5},"origin":{"name":"Origin Jumpworks","confidence":"high","colors":{"text":"#EBFDFF","accent":"#68B1FA","fill":"#06111F","outline":"#3F7FD0"},"accent":{"default":"#68B1FA","hover":"#A3D0FC","strong":"#2890F8","text":"#EBFDFF","soft":"rgba(104, 177, 250, 0.14)","line":"#68B1FA"},"light":{"hot":"#FFFFFF"},"tunnelAlpha":0.5},"rsi":{"name":"Roberts Space Industries","confidence":"high","colors":{"text":"#E6EAF2","accent":"#8799CC","fill":"#151921","outline":"#D3D9E6"},"accent":{"default":"#8799CC","hover":"#B2BEDE","strong":"#627BBD","text":"#E6EAF2","soft":"rgba(135, 153, 204, 0.14)","line":"#8799CC"},"light":{"hot":"#FFFFFF"},"tunnelAlpha":0.55}};
+  const VG = root.Verseglass = root.Verseglass || {};
+  const ids = Object.keys(MAKERS);
+  function generationsOf(id) {
+    const f = VG.frame && VG.frame.makers && VG.frame.makers[id];
+    return f && f.generations ? Object.keys(f.generations) : [];
+  }
+  function maker(id, { generation, position = "center" } = {}) {
+    const m = MAKERS[id]; if (!m) return null;
+    const border = VG.frame ? VG.frame.forMaker(id, { generation, position }) : null;
+    return { id, name: m.name, confidence: m.confidence, colors: { ...m.colors }, accent: { ...m.accent }, light: { ...m.light }, tunnelAlpha: m.tunnelAlpha, border,
+      generations: generationsOf(id) };
+  }
+  // Flat role names for mapping into another design system's tokens or CSS custom properties.
+  function roles(id, prefix = "", opts) {
+    const m = maker(id, opts); if (!m) return null;
+    const out = {};
+    for (const [k, v] of Object.entries(m.colors)) out[prefix + k] = v;
+    for (const [k, v] of Object.entries(m.accent)) out[prefix + "accent-" + k] = v;
+    for (const [k, v] of Object.entries(m.light)) out[prefix + k] = v;
+    out[prefix + "tunnel-alpha"] = m.tunnelAlpha;
+    if (m.border) {
+      out[prefix + "border-style"] = m.border.spec.style;
+      out[prefix + "border-color"] = m.border.color;
+      out[prefix + "border-weight"] = m.border.spec.weight + "px";
+      if (m.border.ink) out[prefix + "border-ink"] = m.border.ink;
+      if (m.border.spec.accent2) out[prefix + "border-accent-2"] = m.border.spec.accent2;
+      if (m.border.glass) { out[prefix + "border-glass"] = m.border.glass.color; out[prefix + "border-glass-alpha"] = m.border.glass.alpha / 100; }
+    }
+    return out;
+  }
+  function apply(el, id, { generation } = {}) {
+    if (!el || !MAKERS[id]) return false;
+    el.setAttribute("data-vg-maker", id);
+    if (generation) el.setAttribute("data-vg-gen", generation); else el.removeAttribute("data-vg-gen");
+    return true;
+  }
+  maker.ids = ids; maker.data = MAKERS; maker.roles = roles; maker.apply = apply;
+  VG.maker = maker;
+  if (typeof module === "object" && module.exports) module.exports.maker = maker;
+})(typeof globalThis !== "undefined" ? globalThis : this);
+/* verseglass:makers end */
 </script>
 <script>
 "use strict";
@@ -2054,55 +2115,30 @@ let panelMode = "home"; // "home" | "profiles" | "widget" | "multi" | "settings"
 let showHeat = false;
 const runtime = Object.create(null);   // keyed by widget id: no prototype, so an id like "__proto__" is just a key
 
-// Ship manufacturer MFD color schemes, measured from each maker's in-game power management screen
-// (design-system/themes/mfd-themes.json, approved by AdobeWan 2026-10-25; Aegis, Anvil, Drake, Mirai and RSI
-// re-measured from AdobeWan's cockpit screenshots and approved 2026-12-15): accent = the key color of the
-// power screen (stick dot, bars, pressed buttons), border = its outline color, background = the MFD background,
-// primary = the MFD's text.
-// light (optional): the color of the maker's projected radar where it differs from its MFD, sampled from the radar
+// Ship manufacturer MFD color schemes, measured from each maker's in-game power management screen and approved by AdobeWan.
+// They come from Verseglass (the makers block, inlined above as Verseglass.maker), the one place a maker's color is
+// written: accent = the key color of the power screen (stick dot, bars, pressed buttons), border = its outline color,
+// background = the MFD background, primary = the MFD's text.
+// light (where measured): the color of the maker's projected radar where it differs from its MFD, sampled from the radar
 // itself; a projector in that theme uses it instead of deriving its light from the accent.
-const MFG_THEMES = [
-  { id: "aegis", name: "Aegis Dynamics", colors: { primary: "#CDE2EC", accent: "#92C1DA", background: "#0A1B2E" }, border: "#3C596B",
-    light: { rays: "#3db7ee", glow: "#1fb4f2", core: "#95e6f9" } },   // the Gladius radar projects a saturated azure, far brighter than its MFD's pale blue
-  { id: "anvil", name: "Anvil Aerospace", colors: { primary: "#B4F2E9", accent: "#84E0C8", background: "#18242A" }, border: "#3F6D6A",
-    light: { rays: "#3f7f89", glow: "#61afb7", core: "#a5f4f7" } },   // the Arrow radar projects a soft teal, measured from AdobeWan's screenshot
-  { id: "aopoa", name: "AopoA", colors: { primary: "#9DDCF2", accent: "#B4D95F", background: "#111A17" }, border: "#498FAD" },
-  { id: "argo", name: "ARGO Astronautics", colors: { primary: "#FAF9ED", accent: "#D1AA36", background: "#1F1C16" }, border: "#AD5126" },
-  { id: "banu", name: "Banu Souli", colors: { primary: "#ECF59F", accent: "#F2FF69", background: "#171612" }, border: "#C91A14" },
-  { id: "consolidated", name: "Consolidated Outland", colors: { primary: "#F7F7BC", accent: "#5EEBE8", background: "#121A1F" }, border: "#ADA568" },
-  { id: "crusader", name: "Crusader Industries", colors: { primary: "#E1EDF5", accent: "#6999DB", background: "#1A1E21" }, border: "#4080A8" },
-  { id: "drake", name: "Drake Interplanetary", colors: { primary: "#F0A77A", accent: "#E9A23B", background: "#1E1A0D" }, border: "#8C6E4D" },
-  { id: "esperia", name: "Esperia", colors: { primary: "#FFFFFF", accent: "#F53137", background: "#14080A" }, border: "#9E101E" },
-  { id: "gatac", name: "GATAC Manufacture", colors: { primary: "#D0CCFF", accent: "#8A5CF5", background: "#0C0E33" }, border: "#A9A6E8" },
-  { id: "greycat", name: "Greycat Industrial", colors: { primary: "#EBE8D8", accent: "#CC9A37", background: "#061114" }, border: "#4A7E80" },
-  { id: "greys", name: "Grey's Market", colors: { primary: "#CBFFB2", accent: "#A1E681", background: "#061A08" }, border: "#416E38" },
-  { id: "kruger", name: "Kruger Intergalactic", colors: { primary: "#F2F0DA", accent: "#7FDBC3", background: "#0B1211" }, border: "#466B61" },
-  { id: "mirai", name: "Mirai", colors: { primary: "#85C4FF", accent: "#369DF7", background: "#030321" }, border: "#1A3066" },
-  { id: "misc", name: "MISC", colors: { primary: "#FCDD92", accent: "#55EDE3", background: "#141614" }, border: "#AD9057" },
-  // Re-measured 2026-12-26 from six Origin cockpits, not the M80, whose red glass grays the blue (AdobeWan approved).
-  { id: "origin", name: "Origin Jumpworks", colors: { primary: "#EBFDFF", accent: "#68B1FA", background: "#06111F" }, border: "#3F7FD0" },
-  { id: "rsi", name: "Roberts Space Industries", colors: { primary: "#E6EAF2", accent: "#8799CC", background: "#151921" }, border: "#D3D9E6" }
-];
-// Quantum Travel's own maker tokens in Verseglass (approved by AdobeWan 2026-12-27): hot = vg-light-<maker>-hot, the near-white
-// core of a glow; glass = vg-tunnel-<maker>-glass-alpha, how solid the tunnel's glass is. Greycat has neither a border nor a portal.
-const MFG_GLOW = {
-  aegis: { hot: "#E8F8FF", glass: 0.5 },
-  anvil: { hot: "#DFFFF8", glass: 0.6 },
-  aopoa: { hot: "#EFFFD0", glass: 0.4 },
-  argo: { hot: "#FFFCE0", glass: 0.5 },
-  banu: { hot: "#FFFFE0", glass: 0.45 },
-  consolidated: { hot: "#FFFFFF", glass: 0.45 },
-  crusader: { hot: "#E6FBFF", glass: 0.45 },
-  drake: { hot: "#FFF0D8", glass: 0.28 },
-  esperia: { hot: "#FFE9E0", glass: 0.5 },
-  gatac: { hot: "#EDE8FF", glass: 0.5 },
-  greys: { hot: "#E2FFD0", glass: 0.7 },
-  kruger: { hot: "#FFFDEB", glass: 0.5 },
-  mirai: { hot: "#E4F6FF", glass: 0.5 },
-  misc: { hot: "#FFF8DC", glass: 0.5 },
-  origin: { hot: "#FFFFFF", glass: 0.5 },
-  rsi: { hot: "#FFFFFF", glass: 0.55 }
-};
+const VGM = window.Verseglass.maker;
+const MFG_THEMES = VGM.ids.map(id => { const { name, colors: c, light } = VGM.data[id];
+  return { id, name, colors: { primary: c.text, accent: c.accent, background: c.fill }, border: c.outline, ...(light.rays ? { light: { rays: light.rays.toLowerCase(), glow: light.glow.toLowerCase(), core: light.core.toLowerCase() } } : {}) }; });
+// Quantum Travel's own maker values: hot = the near-white core of a glow, glass = how solid the tunnel's glass is.
+const MFG_GLOW = Object.fromEntries(VGM.ids.map(id => [id, { hot: VGM.data[id].light.hot, glass: VGM.data[id].tunnelAlpha }]));
+const MAKER_ACCENT = [["default", "--vg-accent-default"], ["hover", "--vg-accent-hover"], ["strong", "--vg-accent-strong"], ["text", "--vg-text-accent"], ["soft", "--vg-accent-soft"], ["line", "--vg-line-accent"]];
+// How strongly each part of a widget shows, from the --vg-gauge-*, --vg-bevel-*, --vg-heat-* and --vg-light-* tokens. Read
+// once: they are the same for every maker and mode, and the draw loop asks for them every frame.
+const GAUGE = (() => {
+  const css = getComputedStyle(document.documentElement), t = n => css.getPropertyValue("--vg-" + n).trim(), rgba = n => t(n).match(/[\d.]+/g).map(Number);
+  const a = {}, bevel = {};
+  for (const k of ["track", "grid", "grid-lit", "rim", "rim-lit", "mark", "tick", "tick-lit", "edge-mark", "ring", "ring-lit", "arc", "frame"]) a[k.replace(/-(.)/g, (_, c) => c.toUpperCase())] = parseFloat(t("gauge-" + k + "-alpha"));
+  for (const k of ["sheen", "light", "light-low", "shade", "edge", "lip", "lip-side", "cast"]) bevel[k.replace(/-(.)/g, (_, c) => c.toUpperCase())] = rgba("bevel-" + k);
+  return { ...a, bevel, halo: t("gauge-halo"), text: t("shadow-text"), heat: [rgba("heat-mid"), rgba("heat-high")], onAccent: t("text-on-accent"), white: t("white"),
+    light: t("light-neutral"), fringeWarm: t("light-fringe-warm"), fringeCool: t("light-fringe-cool"), hardware: t("light-hardware") };
+})();
+// One bevel color at a depth of 0 to 1; digits: how finely its alpha is written.
+const bevel = (k, d, digits) => { const [r, g, b, a] = GAUGE.bevel[k], v = a * d; return `rgba(${r},${g},${b},${digits ? v.toFixed(digits) : v})`; };
 // Maker borders come from Verseglass (the Maker Borders package, inlined above as Verseglass.frame): each maker's style,
 // line color, ink and glass, and the older cockpit generations ("legacy", "classic", "stinger") a ship layout can name.
 // When a maker contradicts itself its newest flight-ready ship sets the style (AdobeWan 2026-12-17).
@@ -2185,10 +2221,10 @@ function hexRgb(hex) {
 }
 // Dark or light text, whichever reads better on a given fill (WCAG relative luminance).
 function onColor(hex) {
-  const c = hexRgb(hex); if (!c) return "#031018";
+  const c = hexRgb(hex); if (!c) return GAUGE.onAccent;
   const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
   const L = 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]);
-  return L > 0.18 ? "#031018" : "#ffffff";
+  return L > 0.18 ? GAUGE.onAccent : GAUGE.white;
 }
 // Remembered: the draw loop asks for the same few colors every frame. Dragging a color picker makes new ones, so the
 // store starts over when it is full.
@@ -4004,78 +4040,78 @@ const SHIP_ZONES = {
 // ev (the emitter the widgets are lit from), pj / pcols (Projection-only placements), native and drow (Drake's own
 // gauge style). gen: an older cockpit that keeps its own style (a Verseglass Maker Borders generation).
 const SHIP_LOOKS = [
-  { id: "ship-aegis-avenger-titan", name: "Aegis Avenger Titan", theme: "aegis", look: {light: "#57aef5", sh: 0.42, hw: "#19232a", pj: {y: 972}} },   // no emitter in reach: its light bar is 250 px away (design spec, 2026-12-18)
-  { id: "ship-aegis-gladius", name: "Aegis Gladius", theme: "aegis", look: {cy: 527, S: 80, light: "#57aef5", sh: 0.41, gs: 1.7, hw: "#111820", pcols: {lx: 820, rx: 1100, sy: 960, S: 64, ev: [956, 846]}} },
-  { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {light: "#57aef5", sh: 0.37, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-aegis-reclaimer", name: "Aegis Reclaimer", theme: "aegis", look: {light: "#57aef5", sh: 0.54, row: {y: 1024, S: 48}} },
-  { id: "ship-aegis-sabre-raven-ex", name: "Aegis Sabre Raven EX", theme: "aegis", look: {S: 80, light: "#57aef5", sh: 0.35, gs: 1.7, hw: "#151c1e", pj: {y: 982, S: 56, compact: 1}, em: {k: "real", at: [960, 948]}} },
-  { id: "ship-aegis-vanguard-harbinger", name: "Aegis Vanguard Harbinger", theme: "aegis", look: {S: 80, light: "#57aef5", sh: 0.62, gs: 1.7, hw: "#1b2029", pj: {y: 1000, S: 56}, em: {k: "real", at: [958, 866], a: 0.26}} },
-  { id: "ship-anvil-arrow", name: "Anvil Arrow", theme: "anvil", gen: "legacy", look: {light: "#7fe9d2", sh: 0.62, gs: 2.5, hw: "#324e50", row: {S: 48, y: 1028, ev: [960, 1004]}} },
-  { id: "ship-anvil-f7a-hornet-mk-ii", name: "Anvil F7A Hornet Mk II", theme: "anvil", gen: "legacy", look: {S: 80, light: "#7fe9d2", sh: 0.26, gs: 2.5, hw: "#10191a", pj: {y: 968}, em: {k: "real", at: [958, 819], a: 0.13, far: 1}} },   // the spec keeps the lens, its light fading within 64 px
-  { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {light: "#7fe9d2", sh: 0.46, row: {y: 992, S: 64, size: 64, sticks: {lx: 688, y: 916}}, lit: "below"} },   // Roll and THR on the lower edge of its screens; the sticks on the dash's edge either side, mirrored (AdobeWan, 2026-12-21)
-  { id: "ship-anvil-paladin", name: "Anvil Paladin", theme: "anvil", look: {light: "#39bba9", sh: 0.45, row: {y: 1020, S: 48}} },
-  { id: "ship-aopoa-khartu-al", name: "AopoA Khartu-al", theme: "aopoa", look: {light: "#22dcfe", sh: 0.35, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-aopoa-san-tok-yai", name: "AopoA San'tok.yai", theme: "aopoa", look: {light: "#22dcfe", sh: 0.62, row: {y: 616, S: 48, size: 48}, lit: {y: 692}} },   // back over the lit well, smaller (AdobeWan, 2026-12-21: "Restore to where it was but make it smaller"), lit from the dash's lit edge
-  { id: "ship-argo-mole", name: "ARGO MOLE", theme: "argo", look: {light: "#f4ec8b", sh: 0.42, row: {y: 1024, S: 48}} },
-  { id: "ship-argo-raft", name: "ARGO RAFT", theme: "argo", look: {light: "#f4ec8b", sh: 0.39, row: {y: 992, S: 64, size: 64, cx: 692}, lit: "below"} },   // the bottom edge left of its console screen (AdobeWan, 2026-12-21: "Move to the bottom left of the MFD. Out of the way.")
-  { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {light: "#fb9a5b", sh: 0.51, row: {y: 992, S: 64, size: 64, cx: 540}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {light: "#ddeff0", sh: 0.62, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-co-nomad", name: "C.O. Nomad", theme: "consolidated", look: {light: "#ddeff0", sh: 0.62, row: {y: 1028, S: 48}} },
-  { id: "ship-crusader-ares-star-fighter", name: "Crusader Ares Star Fighter", theme: "crusader", look: {light: "#3fb4f0", sh: 0.62, row: {y: 1028, S: 48, ev: [965, 930]}} },
-  { id: "ship-crusader-c1-spirit", name: "Crusader C1 Spirit", theme: "crusader", look: {light: "#3fb4f0", sh: 0.42, row: {y: 920, S: 48}} },
-  { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {light: "#3fb4f0", sh: 0.47, row: {y: 1028, S: 48}} },
-  { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {light: "#3fb4f0", sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
-  { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {light: "#3fb4f0", sh: 0.46, row: {y: 1024, S: 48}} },
-  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, light: "#f2be8f", sh: 0.62, fa: 0.24, gs: 1.7, hw: "#1f1d12", row: {y: 728, S: 56, size: 56}, lit: 0} },   // between the game's speed and afterburner boxes, as tall as they are, level with them and about 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"). Measured in flight, where the dash sits about 72 px higher than in our cockpit picture (boxes at y 728 there, 800 in the picture); at y 772, fitted to the picture, it was "still way too low" (AdobeWan, 2026-12-26)
-  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {light: "#f2be8f", sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
-  { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {light: "#f2b583", sh: 0.39, fa: 0.28, hw: "#6b5a45", row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
-  { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, light: "#f2865b", sh: 0.49, fa: 0.16, hw: "#70777b", row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
-  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {light: "#f2be8f", sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
-  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {light: "#f2be8f", sh: 0.22, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {light: "#f2be8f", sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
-  { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
-  { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {light: "#f2be8f", sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
-  { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {light: "#f2be8f", sh: 0.48, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 300}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {light: "#f29071", sh: 0.78, gs: 2.5, glass: 0.92, hw: "#614139", row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the bottom center, over its nose lamps, its glass darker so the lamps don't wash it out (AdobeWan, 2026-12-21: "Move to the bottom center and make them a little more opaque")
-  { id: "ship-esperia-prowler", name: "Esperia Prowler", theme: "esperia", look: {light: "#f29071", sh: 0.52, row: {y: 976, S: 48}} },
-  { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {light: "#b88cfa", sh: 0.32, glass: 0.88, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window; darker glass so it reads over the lit dash (AdobeWan, 2026-12-21: "increase opacity so they are clearly visible")
-  { id: "ship-esperia-talon", name: "Esperia Talon", theme: "esperia", look: {cy: 427, S: 80, light: "#f29071", sh: 0.51, gs: 2.5, hw: "#292f37", pj: {y: 846}, em: {k: "real", at: [961, 930]}} },
-  { id: "ship-gatac-hyun", name: "Gatac Hyun", theme: "gatac", look: {cy: 526, light: "#7fa2f2", sh: 0.33, hw: "#17171c", row: {S: 64, y: 1012, gap: 180, size: 64}} },   // a smaller Row on the bottom edge, off the radar's rim
-  { id: "ship-gatac-railen", name: "Gatac Railen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.38, row: {y: 1012, S: 64, gap: 260, size: 64}} },   // a smaller Row on the bottom edge, off the radar (disc bottom 1010)
-  { id: "ship-gatac-syulen", name: "Gatac Syulen", theme: "gatac", look: {light: "#7fa2f2", sh: 0.36, row: {y: 1024, S: 48}} },
-  { id: "ship-greys-basher", name: "Grey's Basher", theme: "greys", look: {light: "#9cf57a", sh: 0.62, row: {y: 1024, S: 48}} },
-  { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {light: "#9cf57a", sh: 0.28, glass: 0.9, back: 84, row: {y: 676, S: 72, size: 72, W: 104, cx: 960, names: false}, lit: 0} },   // housed in the console over the radar screen (AdobeWan placed it there, 2026-12-23: "Like those existing elements were purpose-built to house this"): the sticks on its two round gauges, the plate as wide as the strip between them, the glass darker so they don't show through. Measured in flight, where the dash sits about 84 px higher than in our cockpit screenshot
-  { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, light: "#8bcff2", sh: 0.33, gs: 1.7, hw: "#10191c", pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
-  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {light: "#8bcff2", sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
-  { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {light: "#66b3f2", sh: 0.26, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, light: "#66b3f2", sh: 0.21, hw: "#14171a", row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {light: "#66b3f2", sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
-  { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {light: "#55ede3", sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
-  { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {light: "#55ede3", sh: 0.49, row: {y: 980, S: 56}} },
-  { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {light: "#55ede3", sh: 0.39, row: {y: 956, S: 56}, lit: {y: 868}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash")
-  { id: "ship-misc-hull-c", name: "MISC Hull C", theme: "misc", look: {light: "#55ede3", sh: 0.62, row: {y: 1020, S: 48}} },
-  { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, light: "#55ede3", sh: 0.27, gs: 2.5, hw: "#161811", em: {k: "none"}, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {light: "#55ede3", sh: 0.3, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {light: "#55ede3", sh: 0.52, row: {y: 960, S: 56}} },
-  { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {light: "#55ede3", sh: 0.53, row: {y: 980, S: 56}, lit: {y: 888}} },   // lit from the dash's lit yellow strip over it (AdobeWan, 2026-12-21)
-  { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {light: "#68b1fa", sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
-  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {light: "#68b1fa", sh: 0.37, row: {y: 724, S: 64, size: 64, ev: [962, 683]}} },   // lit from the amber lamp on the frame over it, not from the MFD buttons under it (2026-12-21). One smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
-  { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {light: "#68b1fa", sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
-  { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {light: "#68b1fa", sh: 0.62, row: {y: 992, S: 64, size: 64, cx: 300}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {light: "#68b1fa", sh: 0.45, row: {y: 1024, S: 48}} },   // lit from below the screen (it was lit from the radar's readout)
-  { id: "ship-origin-890-jump", name: "Origin 890 Jump", theme: "origin", look: {light: "#68b1fa", sh: 0.62, row: {y: 656, S: 80}} },   // above its radar (disc 962, 862, 200 x 115; AdobeWan, 2026-12-19)
-  { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {light: "#68b1fa", sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-origin-m60", name: "Origin M60", shot: "Origin M50", theme: "origin", look: {light: "#68b1fa", sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the M50's layout (AdobeWan, 2026-12-21: "make the M60 have the same configuration as the M50. New ship, don't have a screenshot but its cockpit is very similar.")
-  { id: "ship-origin-m80", name: "Origin M80", theme: "origin", look: {S: 80, light: "#68b1fa", sh: 0.62, gs: 2.5, hw: "#2b1b29", pj: {y: 930, S: 56}, em: {k: "real", at: [960, 1006]}} },
-  { id: "ship-rsi-aurora-mk-i-mr", name: "RSI Aurora Mk I MR", theme: "rsi", gen: "legacy", look: {light: "#98abce", sh: 0.31, row: {y: 1024, S: 48}} },
-  { id: "ship-rsi-aurora-mk-ii", name: "RSI Aurora Mk II", theme: "rsi", look: {light: "#93abd0", sh: 0.33, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
-  { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, light: "#90a2f2", sh: 0.26, gs: 1.7, hw: "#161a26", row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-rsi-hermes", name: "RSI Hermes", theme: "rsi", look: {light: "#93adcb", sh: 0.31, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
-  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {light: "#8799cc", sh: 0.62, gs: 1.7, hw: "#15171a", row: {y: 992, S: 64, size: 64, cx: 690}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {light: "#91c0f2", sh: 0.59, gs: 1.7, hw: "#222930", row: {y: 688, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar (AdobeWan, 2026-12-21: it did)
-  { id: "ship-rsi-salvation", name: "RSI Salvation", theme: "rsi", look: {light: "#93adcb", sh: 0.25, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
-  { id: "ship-rsi-scorpius", name: "RSI Scorpius", theme: "rsi", gen: "classic", look: {S: 80, light: "#7884f2", sh: 0.25, gs: 2.5, hw: "#171b26", pj: {y: 948, S: 56}, em: {k: "real", at: [960, 1032]}} },
-  { id: "ship-rsi-zeus-mk-ii-cl", name: "RSI Zeus Mk II CL", theme: "rsi", gen: "legacy", look: {light: "#aeb4d3", sh: 0.33, row: {y: 1012, S: 64, size: 64}} }   // a smaller Row on the bottom edge, under the radar and its contacts
+  { id: "ship-aegis-avenger-titan", name: "Aegis Avenger Titan", theme: "aegis", look: {sh: 0.42, pj: {y: 972}} },   // no emitter in reach: its light bar is 250 px away (design spec, 2026-12-18)
+  { id: "ship-aegis-gladius", name: "Aegis Gladius", theme: "aegis", look: {cy: 527, S: 80, sh: 0.41, gs: 1.7, pcols: {lx: 820, rx: 1100, sy: 960, S: 64, ev: [956, 846]}} },
+  { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {sh: 0.37, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-aegis-reclaimer", name: "Aegis Reclaimer", theme: "aegis", look: {sh: 0.54, row: {y: 1024, S: 48}} },
+  { id: "ship-aegis-sabre-raven-ex", name: "Aegis Sabre Raven EX", theme: "aegis", look: {S: 80, sh: 0.35, gs: 1.7, pj: {y: 982, S: 56, compact: 1}, em: {k: "real", at: [960, 948]}} },
+  { id: "ship-aegis-vanguard-harbinger", name: "Aegis Vanguard Harbinger", theme: "aegis", look: {S: 80, sh: 0.62, gs: 1.7, pj: {y: 1000, S: 56}, em: {k: "real", at: [958, 866], a: 0.26}} },
+  { id: "ship-anvil-arrow", name: "Anvil Arrow", theme: "anvil", gen: "legacy", look: {sh: 0.62, gs: 2.5, row: {S: 48, y: 1028, ev: [960, 1004]}} },
+  { id: "ship-anvil-f7a-hornet-mk-ii", name: "Anvil F7A Hornet Mk II", theme: "anvil", gen: "legacy", look: {S: 80, sh: 0.26, gs: 2.5, pj: {y: 968}, em: {k: "real", at: [958, 819], a: 0.13, far: 1}} },   // the spec keeps the lens, its light fading within 64 px
+  { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {sh: 0.46, row: {y: 992, S: 64, size: 64, sticks: {lx: 688, y: 916}}, lit: "below"} },   // Roll and THR on the lower edge of its screens; the sticks on the dash's edge either side, mirrored (AdobeWan, 2026-12-21)
+  { id: "ship-anvil-paladin", name: "Anvil Paladin", theme: "anvil", look: {sh: 0.45, row: {y: 1020, S: 48}} },
+  { id: "ship-aopoa-khartu-al", name: "AopoA Khartu-al", theme: "aopoa", look: {sh: 0.35, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-aopoa-san-tok-yai", name: "AopoA San'tok.yai", theme: "aopoa", look: {sh: 0.62, row: {y: 616, S: 48, size: 48}, lit: {y: 692}} },   // back over the lit well, smaller (AdobeWan, 2026-12-21: "Restore to where it was but make it smaller"), lit from the dash's lit edge
+  { id: "ship-argo-mole", name: "ARGO MOLE", theme: "argo", look: {sh: 0.42, row: {y: 1024, S: 48}} },
+  { id: "ship-argo-raft", name: "ARGO RAFT", theme: "argo", look: {sh: 0.39, row: {y: 992, S: 64, size: 64, cx: 692}, lit: "below"} },   // the bottom edge left of its console screen (AdobeWan, 2026-12-21: "Move to the bottom left of the MFD. Out of the way.")
+  { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {sh: 0.51, row: {y: 992, S: 64, size: 64, cx: 540}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {sh: 0.62, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-co-nomad", name: "C.O. Nomad", theme: "consolidated", look: {sh: 0.62, row: {y: 1028, S: 48}} },
+  { id: "ship-crusader-ares-star-fighter", name: "Crusader Ares Star Fighter", theme: "crusader", look: {sh: 0.62, row: {y: 1028, S: 48, ev: [965, 930]}} },
+  { id: "ship-crusader-c1-spirit", name: "Crusader C1 Spirit", theme: "crusader", look: {sh: 0.42, row: {y: 920, S: 48}} },
+  { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {sh: 0.47, row: {y: 1028, S: 48}} },
+  { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
+  { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {sh: 0.46, row: {y: 1024, S: 48}} },
+  { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, sh: 0.62, fa: 0.24, gs: 1.7, row: {y: 728, S: 56, size: 56}, lit: 0} },   // between the game's speed and afterburner boxes, as tall as they are, level with them and about 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"). Measured in flight, where the dash sits about 72 px higher than in our cockpit picture (boxes at y 728 there, 800 in the picture); at y 772, fitted to the picture, it was "still way too low" (AdobeWan, 2026-12-26)
+  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
+  { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {sh: 0.39, fa: 0.28, row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
+  { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, sh: 0.49, fa: 0.16, row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
+  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
+  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
+  { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
+  { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
+  { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {sh: 0.48, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 300}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {sh: 0.78, gs: 2.5, glass: 0.92, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the bottom center, over its nose lamps, its glass darker so the lamps don't wash it out (AdobeWan, 2026-12-21: "Move to the bottom center and make them a little more opaque")
+  { id: "ship-esperia-prowler", name: "Esperia Prowler", theme: "esperia", look: {sh: 0.52, row: {y: 976, S: 48}} },
+  { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {sh: 0.32, glass: 0.88, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window; darker glass so it reads over the lit dash (AdobeWan, 2026-12-21: "increase opacity so they are clearly visible")
+  { id: "ship-esperia-talon", name: "Esperia Talon", theme: "esperia", look: {cy: 427, S: 80, sh: 0.51, gs: 2.5, pj: {y: 846}, em: {k: "real", at: [961, 930]}} },
+  { id: "ship-gatac-hyun", name: "Gatac Hyun", theme: "gatac", look: {cy: 526, sh: 0.33, row: {S: 64, y: 1012, gap: 180, size: 64}} },   // a smaller Row on the bottom edge, off the radar's rim
+  { id: "ship-gatac-railen", name: "Gatac Railen", theme: "gatac", look: {sh: 0.38, row: {y: 1012, S: 64, gap: 260, size: 64}} },   // a smaller Row on the bottom edge, off the radar (disc bottom 1010)
+  { id: "ship-gatac-syulen", name: "Gatac Syulen", theme: "gatac", look: {sh: 0.36, row: {y: 1024, S: 48}} },
+  { id: "ship-greys-basher", name: "Grey's Basher", theme: "greys", look: {sh: 0.62, row: {y: 1024, S: 48}} },
+  { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {sh: 0.28, glass: 0.9, back: 84, row: {y: 676, S: 72, size: 72, W: 104, cx: 960, names: false}, lit: 0} },   // housed in the console over the radar screen (AdobeWan placed it there, 2026-12-23: "Like those existing elements were purpose-built to house this"): the sticks on its two round gauges, the plate as wide as the strip between them, the glass darker so they don't show through. Measured in flight, where the dash sits about 84 px higher than in our cockpit screenshot
+  { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, sh: 0.33, gs: 1.7, pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
+  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
+  { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {sh: 0.26, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, sh: 0.21, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
+  { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
+  { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {sh: 0.49, row: {y: 980, S: 56}} },
+  { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {sh: 0.39, row: {y: 956, S: 56}, lit: {y: 868}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash")
+  { id: "ship-misc-hull-c", name: "MISC Hull C", theme: "misc", look: {sh: 0.62, row: {y: 1020, S: 48}} },
+  { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, sh: 0.27, gs: 2.5, em: {k: "none"}, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {sh: 0.3, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {sh: 0.52, row: {y: 960, S: 56}} },
+  { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {sh: 0.53, row: {y: 980, S: 56}, lit: {y: 888}} },   // lit from the dash's lit yellow strip over it (AdobeWan, 2026-12-21)
+  { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
+  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {sh: 0.37, row: {y: 724, S: 64, size: 64, ev: [962, 683]}} },   // lit from the amber lamp on the frame over it, not from the MFD buttons under it (2026-12-21). One smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
+  { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
+  { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {sh: 0.62, row: {y: 992, S: 64, size: 64, cx: 300}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {sh: 0.45, row: {y: 1024, S: 48}} },   // lit from below the screen (it was lit from the radar's readout)
+  { id: "ship-origin-890-jump", name: "Origin 890 Jump", theme: "origin", look: {sh: 0.62, row: {y: 656, S: 80}} },   // above its radar (disc 962, 862, 200 x 115; AdobeWan, 2026-12-19)
+  { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-origin-m60", name: "Origin M60", shot: "Origin M50", theme: "origin", look: {sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the M50's layout (AdobeWan, 2026-12-21: "make the M60 have the same configuration as the M50. New ship, don't have a screenshot but its cockpit is very similar.")
+  { id: "ship-origin-m80", name: "Origin M80", theme: "origin", look: {S: 80, sh: 0.62, gs: 2.5, pj: {y: 930, S: 56}, em: {k: "real", at: [960, 1006]}} },
+  { id: "ship-rsi-aurora-mk-i-mr", name: "RSI Aurora Mk I MR", theme: "rsi", gen: "legacy", look: {sh: 0.31, row: {y: 1024, S: 48}} },
+  { id: "ship-rsi-aurora-mk-ii", name: "RSI Aurora Mk II", theme: "rsi", look: {sh: 0.33, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
+  { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, sh: 0.26, gs: 1.7, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-rsi-hermes", name: "RSI Hermes", theme: "rsi", look: {sh: 0.31, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
+  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {sh: 0.62, gs: 1.7, row: {y: 992, S: 64, size: 64, cx: 690}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {sh: 0.59, gs: 1.7, row: {y: 688, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar (AdobeWan, 2026-12-21: it did)
+  { id: "ship-rsi-salvation", name: "RSI Salvation", theme: "rsi", look: {sh: 0.25, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
+  { id: "ship-rsi-scorpius", name: "RSI Scorpius", theme: "rsi", gen: "classic", look: {S: 80, sh: 0.25, gs: 2.5, pj: {y: 948, S: 56}, em: {k: "real", at: [960, 1032]}} },
+  { id: "ship-rsi-zeus-mk-ii-cl", name: "RSI Zeus Mk II CL", theme: "rsi", gen: "legacy", look: {sh: 0.33, row: {y: 1012, S: 64, size: 64}} }   // a smaller Row on the bottom edge, under the radar and its contacts
 ];
 // What the app calls a ship (AdobeWan, 2026-12-21: "Generalize the labels both in the app and in the collage. E.g. just
 // call it the 'Aurora Mk I' and don't specify variants, 'RSI Zeus Mk II'"): the ship's family, without the variant its
@@ -4105,7 +4141,7 @@ const SHIP_TEMPLATES = SHIP_LOOKS.map(shipTemplate);
 // 'safe' presets that just anchor the branded widgets to the bottom"): the maker's style, one Row on the bottom edge,
 // HUD center assumed at 960. Used by Ship Detection only; they stay out of the Ships window until a capture gives them
 // a real layout.
-const SAFE_ROW = { y: 1000, S: 48 }, SAFE_LIGHT = { aegis: "#57aef5", anvil: "#39bba9", argo: "#f4ec8b", drake: "#f2be8f", esperia: "#f29071", gatac: "#7fa2f2", kruger: "#8bcff2", misc: "#55ede3", rsi: "#aeb4d3" };
+const SAFE_ROW = { y: 1000, S: 48 };
 const SAFE_SHIPS = [
   ["aegis", "Aegis Eclipse"], ["aegis", "Aegis Retaliator"], ["aegis", "Aegis Redeemer"], ["aegis", "Aegis Idris"],
   ["anvil", "Anvil Carrack"], ["anvil", "Anvil Terrapin"], ["anvil", "Anvil Gladiator"], ["anvil", "Anvil F8C Lightning"],
@@ -4117,7 +4153,7 @@ const SAFE_SHIPS = [
   ["anvil", "Anvil Liberator"], ["gatac", "Gatac Tyilui"], ["kruger", "Kruger S-65 Stingray"], ["misc", "MISC Starlite"],
   ["rsi", "RSI Galaxy"], ["rsi", "RSI Skylark"], ["esperia", "Vanduul Scythe"]
 ].map(([theme, name]) => shipTemplate({ id: "ship-" + name.toLowerCase().replace(/[^a-z0-9]+/g, "-"), name, theme, safe: true,
-  look: { light: SAFE_LIGHT[theme], sh: 0.45, row: SAFE_ROW } }));
+  look: { sh: 0.45, row: SAFE_ROW } }));
 const ALL_SHIP_TEMPLATES = [...SHIP_TEMPLATES, ...SAFE_SHIPS];
 // Which ship is this? After Capture Cockpit, the picture is compared with a small fingerprint of each cockpit in
 // SHIP_TEMPLATES (AdobeWan, 2026-12-15: "determine what ship it is and create a preset layout"). Nothing leaves the
@@ -5512,7 +5548,7 @@ function styleWidget(root, w) {
   root.style.setProperty("--wtext", w.text || profile.settings.text);
   root.style.setProperty("--wbg", hexA(w.bg || profile.settings.panel, (w.bgAlpha ?? profile.settings.panelAlpha) / 100));
   root.style.setProperty("--on", onColor(w.accent || profile.settings.accent));
-  if (w.border) root.style.borderColor = hexA(w.border, 0.6);
+  if (w.border) root.style.borderColor = hexA(w.border, GAUGE.frame);
   const solid = (w.bgAlpha ?? profile.settings.panelAlpha) > 0;
   if (!solid) { root.style.borderColor = "transparent"; root.style.boxShadow = "none"; }
   // 3D depth: a bevel (light top edge, dark bottom), an extruded side and a deeper drop shadow.
@@ -5520,12 +5556,12 @@ function styleWidget(root, w) {
   const d = depthOf(w);
   if (solid && d > 0) {
     const edge = mixHex(w.border || w.bg || profile.settings.panel, "#000000", 0.55);
-    root.style.backgroundImage = `linear-gradient(180deg, rgba(255,255,255,${(0.12 * d).toFixed(3)}) 0%, rgba(255,255,255,0) 42%, rgba(0,0,0,${(0.38 * d).toFixed(3)}) 100%)`;
+    root.style.backgroundImage = `linear-gradient(180deg, ${bevel("sheen", d, 3)} 0%, rgba(255,255,255,0) 42%, ${bevel("shade", d, 3)} 100%)`;
     root.style.boxShadow = [
-      `inset 0 1px 0 rgba(255,255,255,${(0.28 * d).toFixed(3)})`,
-      `inset 0 -2px 0 rgba(0,0,0,${(0.45 * d).toFixed(3)})`,
+      `inset 0 1px 0 ${bevel("light", d, 3)}`,
+      `inset 0 -2px 0 ${bevel("edge", d, 3)}`,
       `0 ${(1 + 5 * d).toFixed(1)}px 0 -1px ${hexA(edge, 0.95)}`,
-      `0 ${(6 + 14 * d).toFixed(1)}px ${(16 + 18 * d).toFixed(1)}px rgba(0,0,0,0.6)`].join(", ");
+      `0 ${(6 + 14 * d).toFixed(1)}px ${(16 + 18 * d).toFixed(1)}px ${GAUGE.halo}`].join(", ");
   }
 }
 const depthOf = w => holoOf(w).on ? 0 : clamp((w.depth || 0) / 100, 0, 1);   // Projector ignores depth: an extruded bezel is not a hologram
@@ -5622,7 +5658,7 @@ function drawBeams() {
     o += `<circle cx="${ax}" cy="${ay}" r="1.6" fill="${hexA(c, 0.9)}"/>`;
   }
   for (const e of es) {
-    const x = cockpitX(e.x), y = cockpitY(e.y), kw = cockpitArea().w, hw = e.hw || "#3a3d43", g = [shadeHex(hw, 0.42), hw, shadeHex(hw, 1.45)], c = e.c || profile.settings.accent;
+    const x = cockpitX(e.x), y = cockpitY(e.y), kw = cockpitArea().w, hw = e.hw || GAUGE.hardware, g = [shadeHex(hw, 0.42), hw, shadeHex(hw, 1.45)], c = e.c || profile.settings.accent;
     if (e.k === "knobs") {
       // The Avenger Titan's three cylinder emitters, copied from the ones under its speed bars.
       o += `<linearGradient id="kb${n}" x1="0" x2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset=".32" stop-color="${g[2]}"/><stop offset=".6" stop-color="${g[1]}"/><stop offset="1" stop-color="${g[0]}"/></linearGradient><ellipse cx="${x}" cy="${y + 1}" rx="30" ry="3.5" fill="rgba(0,0,0,.45)"/>`;
@@ -5743,15 +5779,15 @@ function deriveHolo({ accent, border, bg, light }) {
   if (light) return { ...deriveHolo({ accent, border, bg }), core: light.core, glow: light.glow, rays: light.rays, accRgb: rgbOf(light.glow) };
   const hsv = h => hexToHsv(normHex(h) || "#ffffff");
   const low = hsv(accent).s < 0.12, bd = border ? hsv(border) : null;
-  const src = !low ? accent : bd && bd.s >= 0.25 && bd.v >= 0.5 ? border : "#dcebff";
+  const src = !low ? accent : bd && bd.s >= 0.25 && bd.v >= 0.5 ? border : GAUGE.light;
   const { h, s, v } = hsv(src), b = hsv(bg);
   return {
     core: hsvToHex(h, s * 0.45, Math.min(v + 0.35, 0.98)),
     glow: hsvToHex(h, s, Math.min(v + 0.1, 1)),
     rays: hsvToHex(h, s * 0.85, Math.min(v + 0.05, 1)),   // a touch less saturated than the accent, like the Gladius beams
     pedestal: hsvToHex(b.h, b.s, Math.min(b.v, 0.25)),   // always dark hardware, whatever the custom color
-    fringeA: low ? "#ff2a5a" : hsvToHex((h + 210) % 360, 0.9, 0.95),
-    fringeB: low ? "#2ad7ff" : hsvToHex((h + 150) % 360, 0.9, 0.95),
+    fringeA: low ? GAUGE.fringeWarm : hsvToHex((h + 210) % 360, 0.9, 0.95),
+    fringeB: low ? GAUGE.fringeCool : hsvToHex((h + 150) % 360, 0.9, 0.95),
     accRgb: rgbOf(src)
   };
 }
@@ -5774,7 +5810,7 @@ function applyProjection(root, w) {
   root.classList.toggle("scan", !!pr.scan);
   if (pr.scan) root.style.setProperty("--beam", hexA(accent, 0.1));
   if (!g) return;
-  root.style.textShadow = `0 0 ${(2 + 6 * g).toFixed(1)}px ${hexA(accent, 0.75 * g)}, 0 1px 2px rgba(0,0,0,0.6)`;
+  root.style.textShadow = `0 0 ${(2 + 6 * g).toFixed(1)}px ${hexA(accent, 0.75 * g)}, 0 1px 2px ${GAUGE.halo}`;
   if (alpha > 0) {   // a frame to glow; fully transparent widgets keep only the text glow
     root.style.borderColor = hexA(w.border || accent, 0.55 + 0.4 * g);
     root.style.boxShadow = `0 0 ${(4 + 16 * g).toFixed(1)}px ${hexA(accent, 0.4 * g)}, inset 0 0 ${(6 + 18 * g).toFixed(1)}px ${hexA(accent, 0.2 * g)}`;
@@ -5782,7 +5818,7 @@ function applyProjection(root, w) {
 }
 const fxOf = (w, part) => ({ ...FX_DEFAULT[part], ...((w.fx || {})[part] || {}) });
 const fxColor = (w, part, e = fxOf(w, part)) => e.c || (part.endsWith("Glow") ? w.accent || profile.settings.accent : "#000000");
-const TEXT_SHADOW = "0 1px 2px rgba(0,0,0,0.9)";   // the built-in one in .widget
+const TEXT_SHADOW = "var(--vg-shadow-text)";   // the built-in one in .widget
 // Effects go on last, over the theme, 3D depth and Projector. Text layers lead the text-shadow, keeping Projector's
 // glow; container layers go to the ::before layer (see .fx-box). A widget with Background opacity 0 has no container
 // to shadow, so it keeps only the text effects, as with Projector's glow.
@@ -6501,6 +6537,7 @@ function applySettings() {
   const themes = profile.widgets.filter(w => w.type !== "label").map(w => w.theme);
   const maker = themes.length && themes.every(t => t === themes[0]) && MFG_THEMES.some(t => t.id === themes[0]) ? themes[0] : "";
   if (maker) root.dataset.vgTheme = maker; else delete root.dataset.vgTheme;
+  for (const [k, name] of MAKER_ACCENT) { if (maker) root.style.setProperty(name, VGM.data[maker].accent[k]); else root.style.removeProperty(name); }
   const stage = $("#stage");
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
@@ -6534,8 +6571,8 @@ window.addEventListener("resize", () => { if (!resizeRaf) resizeRaf = requestAni
 function heatColor(t, accent) {
   t = clamp(t, 0, 1);
   if (t < 0.5) return hexA(accent, 0.15 + t * 0.9);
-  const k = (t - 0.5) * 2;
-  return `rgba(255,${Math.round(190 - 110 * k)},${Math.round(70 + 30 * k)},${0.6 + 0.35 * k})`;
+  const k = (t - 0.5) * 2, [lo, hi] = GAUGE.heat, at = i => lo[i] + (hi[i] - lo[i]) * k;
+  return `rgba(${Math.round(at(0))},${Math.round(at(1))},${Math.round(at(2))},${at(3)})`;
 }
 // heatColor in 256 steps per accent, so painting the cells builds no color strings.
 const heatLUTs = new Map();
@@ -6577,10 +6614,10 @@ function stickFace(w, rt, c) {
     // Minimalist (AdobeWan, 2026-12-16): no background, no grid, only a short mark at the middle of each edge and a
     // small cross at the center, with a dark halo so they read over a bright cockpit.
     const t = Math.max(4, Math.round(S / 10)), h = R;
-    g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 2;
-    g.strokeStyle = hexA(ink, 0.78); g.lineWidth = 1.5; g.beginPath();
+    g.save(); g.shadowColor = GAUGE.halo; g.shadowBlur = 2;
+    g.strokeStyle = hexA(ink, GAUGE.edgeMark); g.lineWidth = 1.5; g.beginPath();
     g.moveTo(0, h); g.lineTo(t, h); g.moveTo(S, h); g.lineTo(S - t, h); g.moveTo(h, 0); g.lineTo(h, t); g.moveTo(h, S); g.lineTo(h, S - t); g.stroke();
-    g.strokeStyle = hexA(ink, 0.5); g.lineWidth = 1; g.beginPath(); g.moveTo(h - 3, h); g.lineTo(h + 3, h); g.moveTo(h, h - 3); g.lineTo(h, h + 3); g.stroke();
+    g.strokeStyle = hexA(ink, GAUGE.mark); g.lineWidth = 1; g.beginPath(); g.moveTo(h - 3, h); g.lineTo(h + 3, h); g.moveTo(h, h - 3); g.lineTo(h, h + 3); g.stroke();
     g.restore();
     return f;
   }
@@ -6590,35 +6627,35 @@ function stickFace(w, rt, c) {
   // Projected, the gate's structure (grid, rings, rim) is drawn in the beam's hue rather than the text color, the
   // way every line on the Gladius radar is one cyan: dim rings, a brighter rim, bright ticks.
   const line = holo ? rt.holoColors.rays : ink;
-  g.strokeStyle = hexA(line, holo ? 0.22 : 0.1); g.lineWidth = 1;   // the grid sits well behind the rim and the dot
+  g.strokeStyle = hexA(line, holo ? GAUGE.gridLit : GAUGE.grid); g.lineWidth = 1;   // the grid sits well behind the rim and the dot
   // The grid is the user's: N by N cells on the square (4 by default, 1 for none), evenly spaced rings on the radar.
   if (radar) { const n = ringsOf(w); for (let i = 1; i <= n; i++) { g.beginPath(); g.arc(R, R, (R - 0.5) * i / (n + 1), 0, Math.PI * 2); g.stroke(); } }
   else { const n = gridOf(w); for (let k = 1; k < n; k++) { const p = Math.round(S * k / n) + 0.5; g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.moveTo(0, p); g.lineTo(S, p); g.stroke(); } }
   if (w.cross) {   // Bold Center Lines: the two main lines as bright as the rim, over whatever grid is under them
     const p = Math.round(R) + 0.5;
-    g.strokeStyle = hexA(line, holo ? 0.5 : 0.4); g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.moveTo(0, p); g.lineTo(S, p); g.stroke();
+    g.strokeStyle = hexA(line, holo ? GAUGE.rimLit : GAUGE.rim); g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.moveTo(0, p); g.lineTo(S, p); g.stroke();
   }
   const depth = depthOf(w);
   if (depth > 0) {   // recessed gate: shadow under the top lip, faint light on the bottom edge
     const lip = g.createLinearGradient(0, 0, 0, S * 0.3);
-    lip.addColorStop(0, `rgba(0,0,0,${0.5 * depth})`); lip.addColorStop(1, "rgba(0,0,0,0)");
+    lip.addColorStop(0, bevel("lip", depth)); lip.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = lip; g.fillRect(0, 0, S, S * 0.3);
     const side = g.createLinearGradient(0, 0, S * 0.12, 0);
-    side.addColorStop(0, `rgba(0,0,0,${0.3 * depth})`); side.addColorStop(1, "rgba(0,0,0,0)");
+    side.addColorStop(0, bevel("lipSide", depth)); side.addColorStop(1, "rgba(0,0,0,0)");
     g.fillStyle = side; g.fillRect(0, 0, S * 0.12, S);
   }
   g.restore();
   if (holo) g.globalCompositeOperation = "lighter";
   const rim = w.outline !== false;   // Outer Border off: no rim line, the face keeps its shape and the grid stops at it
   if (rim && holo && radar) { g.strokeStyle = hexA(rt.holoColors.glow, 0.3); g.lineWidth = 3; face(); g.stroke(); }   // rim bloom: the rim is the brightest part
-  if (rim) { g.strokeStyle = hexA(line, holo ? 0.5 : 0.4); g.lineWidth = lw; face(); g.stroke(); }
+  if (rim) { g.strokeStyle = hexA(line, holo ? GAUGE.rimLit : GAUGE.rim); g.lineWidth = lw; face(); g.stroke(); }
   if (radar) {   // 36 rim ticks every 10°, the four cardinal ones longer and in the highlight color
     for (let i = 0; i < 36; i++) {
       const a = i * Math.PI / 18, card = i % 9 === 0, len = card ? 7 : 3.5;
-      g.strokeStyle = card ? accent : holo ? hexA(rt.holoColors.glow, 0.75) : hexA(ink, 0.45);
+      g.strokeStyle = card ? accent : holo ? hexA(rt.holoColors.glow, GAUGE.tickLit) : hexA(ink, GAUGE.tick);
       g.beginPath(); g.moveTo(R + Math.cos(a) * (R - 1), R + Math.sin(a) * (R - 1)); g.lineTo(R + Math.cos(a) * (R - 1 - len), R + Math.sin(a) * (R - 1 - len)); g.stroke();
     }
-  } else if (depth > 0) { g.strokeStyle = `rgba(255,255,255,${0.14 * depth})`; g.beginPath(); g.moveTo(rad, S - 1.5); g.lineTo(S - rad, S - 1.5); g.stroke(); }
+  } else if (depth > 0) { g.strokeStyle = bevel("lightLow", depth); g.beginPath(); g.moveTo(rad, S - 1.5); g.lineTo(S - rad, S - 1.5); g.stroke(); }
   g.globalCompositeOperation = "source-over";
   return f;
 }
@@ -6673,9 +6710,9 @@ function drawStick(w, rt, pad) {
     const qx = R + x * reach("x", r), qy = R - y * reach("y", r);
     rt.act = { x0: R, y0: R, x1: qx, y1: qy, tip: r };
     if (quantum.bare) { g.globalCompositeOperation = "source-over"; if (holo) tearStrip(c, rt); setText(rt.spans.x, x); setText(rt.spans.y, y); return; }   // its dot is on its way to the tunnel
-    g.save(); g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = ticks ? 2 : 0;
-    if (ticks) { g.strokeStyle = hexA(ink, 0.35); g.lineWidth = 1; g.beginPath(); g.moveTo(R, R); g.lineTo(qx, qy); g.stroke(); }
-    else { g.fillStyle = hexA(accent, holo ? 0.35 : 0.25); g.beginPath(); g.arc(qx, qy, r * 1.8, 0, Math.PI * 2); g.fill(); }
+    g.save(); g.shadowColor = GAUGE.halo; g.shadowBlur = ticks ? 2 : 0;
+    if (ticks) { g.strokeStyle = hexA(ink, GAUGE.ringLit); g.lineWidth = 1; g.beginPath(); g.moveTo(R, R); g.lineTo(qx, qy); g.stroke(); }
+    else { g.fillStyle = hexA(accent, holo ? GAUGE.ringLit : GAUGE.ring); g.beginPath(); g.arc(qx, qy, r * 1.8, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = ink; g.beginPath(); g.arc(qx, qy, r, 0, Math.PI * 2); g.fill();
     g.restore();
     g.globalCompositeOperation = "source-over";
@@ -6686,13 +6723,13 @@ function drawStick(w, rt, pad) {
   const depth = depthOf(w), px = R + x * reach("x", DOT_R), py = R - y * reach("y", DOT_R);
   rt.act = { x0: R, y0: R, x1: px, y1: py, tip: DOT_R };
   if (quantum.bare) { g.globalCompositeOperation = "source-over"; if (holo) tearStrip(c, rt); setText(rt.spans.x, x); setText(rt.spans.y, y); return; }
-  g.strokeStyle = hexA(accent, 0.5); g.setLineDash([3, 3]);
+  g.strokeStyle = hexA(accent, GAUGE.mark); g.setLineDash([3, 3]);
   g.beginPath(); g.moveTo(px, 0); g.lineTo(px, S); g.moveTo(0, py); g.lineTo(S, py); g.stroke(); g.setLineDash([]);
   if (depth > 0) {
     // A lit sphere: soft shadow cast down-right, accent glow, then a radial gradient with a specular highlight.
     // The blur stays a live filter: a cached sprite would land on other subpixel positions and shift the pixels.
     const r = DOT_R + 2.5 * depth;
-    g.fillStyle = `rgba(0,0,0,${0.55 * depth})`; g.filter = `blur(${(1.5 + 2 * depth).toFixed(1)}px)`;
+    g.fillStyle = bevel("cast", depth); g.filter = `blur(${(1.5 + 2 * depth).toFixed(1)}px)`;
     g.beginPath(); g.ellipse(px + 2 * depth, py + 3.5 * depth, r, r * 0.8, 0, 0, Math.PI * 2); g.fill(); g.filter = "none";
     g.shadowColor = accent; g.shadowBlur = 10;
     const ball = g.createRadialGradient(px - r * 0.35, py - r * 0.4, r * 0.1, px, py, r);
@@ -6724,7 +6761,7 @@ function drawBar(c, v, accent, vertical, zero, rt, key, ink, holo, glow) {
   // The track's outer ends are rounded and everything on it is clipped to that shape: the fill is square where it
   // starts (the center, or the empty end) and at its tip, and only takes the round corner where it reaches an outer end
   // (AdobeWan, 2026-12-19: "Border Radius on the outer edges", not in the middle).
-  g.fillStyle = hexA(ink, 0.14); roundRect(g, 0, 0, L, T, 5); g.fill(); g.clip();
+  g.fillStyle = hexA(ink, GAUGE.track); roundRect(g, 0, 0, L, T, 5); g.fill(); g.clip();
   // Projector: heat cells stay source-over so their colors read; the fill, tip and glow add up as light.
   const lightUp = () => { if (holo) g.globalCompositeOperation = "lighter"; };
   if (showHeat && rt.heat1[key]) {
@@ -6742,7 +6779,7 @@ function drawBar(c, v, accent, vertical, zero, rt, key, ink, holo, glow) {
     g.fillRect(Math.min(from, to), 0, Math.max(2, Math.abs(to - from)), T);
   }
   lightUp();
-  if (!zero) { g.fillStyle = hexA(ink, 0.5); g.fillRect(L / 2 - 0.5, 0, 1, T); }
+  if (!zero) { g.fillStyle = hexA(ink, GAUGE.mark); g.fillRect(L / 2 - 0.5, 0, 1, T); }
   if (holo) { const s = Math.max(24, T * 2.4); g.drawImage(holoSprite(rt, glow), clamp(t * L, 1, L - 1) - s / 2, T / 2 - s / 2, s, s); }   // glow under the tip
   const mw = clamp(Math.round(T / 2), 2, 4);   // the marker: half the track, 2 to 4 px (a ship layout's 8 px pedal track: 4 px)
   g.fillStyle = ink; g.fillRect(clamp(t * L, mw / 2, L - mw / 2) - mw / 2, 0, mw, T);
@@ -6762,7 +6799,7 @@ function drawDial(c, v, accent, zero, rt, key, ink, holo, glow) {
   g.clearRect(0, 0, W, H);
   g.save();
   g.lineWidth = th; g.lineCap = "butt";
-  g.strokeStyle = hexA(ink, 0.14); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
+  g.strokeStyle = hexA(ink, GAUGE.track); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
   const lightUp = () => { if (holo) g.globalCompositeOperation = "lighter"; };
   if (showHeat && rt.heat1[key]) {
     const hg = heatLayer(c);
@@ -6777,7 +6814,7 @@ function drawDial(c, v, accent, zero, rt, key, ink, holo, glow) {
     g.beginPath(); g.arc(cx, cy, r, Math.min(from, at), Math.max(from, at)); g.stroke();
   }
   lightUp();
-  if (!zero) { g.strokeStyle = hexA(ink, 0.5); g.lineWidth = 1; g.beginPath(); ray(DIAL_TOP, r - th / 2, r + th / 2); g.stroke(); }   // the center mark
+  if (!zero) { g.strokeStyle = hexA(ink, GAUGE.mark); g.lineWidth = 1; g.beginPath(); ray(DIAL_TOP, r - th / 2, r + th / 2); g.stroke(); }   // the center mark
   const tx = cx + Math.cos(at) * r, ty = cy + Math.sin(at) * r;
   if (holo) { const s = Math.max(24, th * 2.4); g.drawImage(holoSprite(rt, glow), tx - s / 2, ty - s / 2, s, s); }   // glow under the tip
   g.strokeStyle = ink; g.lineWidth = 2; g.beginPath(); ray(at, r - th / 2, r + th / 2); g.stroke();
@@ -6803,7 +6840,7 @@ function drawHalfDial(c, v, accent, zero, rt, key, ink, holo, glow) {
   // Round outer ends (AdobeWan, 2026-12-19: "Border Radius on the outer edges"); the sweep is square where it leaves
   // the center: it is drawn with round caps and clipped to the value's side of the center line.
   g.lineCap = "round";
-  g.lineWidth = tr; g.strokeStyle = hexA(accent, 0.55); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
+  g.lineWidth = tr; g.strokeStyle = hexA(accent, GAUGE.arc); g.beginPath(); g.arc(cx, cy, r, a0, a1); g.stroke();
   if (holo) g.globalCompositeOperation = "lighter";
   g.lineWidth = sw;
   if (showHeat && rt.heat1[key]) {
@@ -6816,7 +6853,7 @@ function drawHalfDial(c, v, accent, zero, rt, key, ink, holo, glow) {
     g.restore();
   }
   g.lineCap = "butt";
-  if (!zero) { g.strokeStyle = hexA(ink, 0.5); g.lineWidth = 1; g.beginPath(); ray(1.5 * Math.PI, r - sw / 2 - 1, r + sw / 2 + 1); g.stroke(); }   // the center mark
+  if (!zero) { g.strokeStyle = hexA(ink, GAUGE.mark); g.lineWidth = 1; g.beginPath(); ray(1.5 * Math.PI, r - sw / 2 - 1, r + sw / 2 + 1); g.stroke(); }   // the center mark
   if (holo) { const s = Math.max(16, sw * 4), tx = cx + Math.cos(at) * r, ty = cy + Math.sin(at) * r; g.drawImage(holoSprite(rt, glow), tx - s / 2, ty - s / 2, s, s); }
   g.strokeStyle = ink; g.lineWidth = 2 * k; g.beginPath(); ray(at, r - sw / 2 - 2, r + sw / 2 + (flush ? 0 : 2)); g.stroke();   // the needle
   g.restore();

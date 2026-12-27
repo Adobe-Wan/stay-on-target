@@ -136,6 +136,7 @@ All from AdobeWan unless marked.
 
 - The editor uses the Verseglass design system: dark, blue-leaning frosted glass, WCAG AA contrast. Use its tokens (`--vg-*`); do not add one-off colors or sizes. (2026-10-24)
 - The same goes for everything we design, on the overlay too: "Be sure the colors and everything are tied to verseglass tokens. That should be a global requirement. If we design something that verseglass can't do- we have the conversation as to whether to add it." So a design Verseglass can't express is a question for AdobeWan first, not a one-off value. A saved layout still looks the same after an update. (2026-12-27)
+- Where the overlay's values live: a maker's colors are written once, in the Verseglass makers block of `StayOnTarget.html` (`Verseglass.maker`); the Color Themes and the editor's accent read them there. How strongly each part of a widget shows is a `--vg-gauge-*`, `--vg-bevel-*`, `--vg-key-*` or `--vg-heat-*` token, the same for every maker. To change one, change Verseglass first, then paste its block again. (2026-12-27)
 - **Base 4**: every space, radius, size, font size and line box is a multiple of 4 px. Strokes (1 px lines, 2 px rails) are the only exception. (2026-10-24)
 - A label sits next to its field (paired boxes, like Figma). No label on the far left with its value on the far right. (2026-10-17)
 - Wide, open typefaces. No web fonts: the file works offline. (2026-10-24)
