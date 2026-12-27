@@ -45,7 +45,7 @@ test("the halo shows outside every control, whichever way it is pushed", async (
   // Lit pixels outside the drawn part's own thickness, for each widget and each way.
   const lit = await page.evaluate(() => { const out = {};
     for (const key of ["KeyW", "KeyS"]) for (const w of profile.widgets) { keysDown.clear(); keysDown.add(key); const rt = runtime[w.id]; drawWidget(w, rt, null); const a = rt.act; if (!a || !a.box && boostLength(a) < 3) continue;
-      const c = makeCanvas(300, 300), g = c._g; g.translate(80, 80); boostPaint(g, a, "#3080ff", 0.4, 1);
+      const c = makeCanvas(300, 300), g = c._g; g.translate(80, 80); boostPaint(g, a, "#3080ff", 0.4);
       const d = g.getImageData(0, 0, c.width, c.height).data; let soft = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 20 && d[i] < 200) soft++; out[w.id + key] = soft > 150; }
     return out; });
   expect(Object.keys(lit).length).toBe(9); expect(Object.entries(lit).filter(([, v]) => !v)).toEqual([]);
@@ -68,9 +68,9 @@ test("the pulse runs from rest toward the input, whichever way it is pushed", as
   const at = (key, id) => page.evaluate(([key, id]) => {
     keysDown.clear(); keysDown.add(key); const w = profile.widgets.find(o => o.id === id), rt = runtime[id]; drawWidget(w, rt, null);
     const c = makeCanvas(200, 200), g = c._g, a = rt.act;
-    const light = phase => { g.clearRect(0, 0, 200, 200); g.save(); g.translate(40, 40); boostPaint(g, a, "#3080ff", phase, 1); g.restore();
+    const light = phase => { g.clearRect(0, 0, 200, 200); g.save(); g.translate(40, 40); boostPaint(g, a, "#3080ff", phase); g.restore();
       const d = g.getImageData(0, 0, c.width, c.height).data, s = c.width / 200; let x = 0, y = 0, n = 0;
-      for (let i = 0; i < d.length; i += 4) if (d[i] > 215 && d[i + 3] > 200) { const p = i / 4; x += p % c.width / s; y += Math.floor(p / c.width) / s; n++; } return [x / n, y / n]; };
+      for (let i = 0; i < d.length; i += 4) if (d[i] > 90 && d[i + 3] > 200) { const p = i / 4; x += p % c.width / s; y += Math.floor(p / c.width) / s; n++; } return [x / n, y / n]; };
     const p = light(0.35), q = light(0.65); return [q[0] - p[0], q[1] - p[1]].map(v => Math.round(v));
   }, [key, id]);
   expect((await at("KeyW", "bar"))[0]).toBeGreaterThan(4); expect((await at("KeyS", "bar"))[0]).toBeLessThan(-4);
@@ -117,4 +117,29 @@ test.describe("reduced motion", () => {
     const same = await page.evaluate(async () => { keysDown.add("KeyW"); wake(true); setBoost(true); await new Promise(r => setTimeout(r, 400)); const a = runtime.bar.fx.toDataURL(); await new Promise(r => setTimeout(r, 300)); return !runtime.bar.fx.hidden && a === runtime.bar.fx.toDataURL(); });
     expect(same).toBe(true);
   });
+});
+
+test("the glow and the key names take their colors and fades from Verseglass", async ({ app, page }) => {
+  await app.open({ profile: V(), storage: on });
+  const r = await page.evaluate(() => {
+    const css = [...document.styleSheets].flatMap(s => [...s.cssRules]).filter(x => /\.kn\b/.test(x.selectorText || "")).map(x => x.style.color).filter(Boolean);
+    const root = getComputedStyle(document.documentElement), ms = n => parseFloat(root.getPropertyValue(n));
+    return { hex: /#[0-9a-f]{3,8}\b/i.test(boostPaint.toString() + boostRow.toString()), css, fades: [BOOST_IN, BOOST_OUT, BOOST_MS, GLOW_SM, GLOW_MD, GLOW_LG], tokens: ["duration-base", "duration-slow", "duration-pulse", "glow-sm", "glow-md", "glow-lg"].map(n => ms("--vg-" + n)) };
+  });
+  expect(r.hex).toBe(false);
+  expect(r.css.length).toBeGreaterThan(1);
+  for (const c of r.css) expect(c).toContain("var(--");
+  expect(r.fades).toEqual(r.tokens);
+});
+
+test("the pulse shows on every manufacturer's color, as a brighter version of that color", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  const weak = await page.evaluate(() => MFG_THEMES.map(t => {
+    const c = makeCanvas(200, 60), g = c._g, s = c.width / 200, a = { x0: 0, y0: 0, x1: 140, y1: 0, w: 16, ends: [0, 0] };
+    g.translate(30, 30); boostPaint(g, a, t.colors.accent, 0.5);   // the band is halfway along
+    const px = x => [...g.getImageData(Math.round((30 + x) * s), Math.round(30 * s), 1, 1).data], rest = px(8), lit = px(70);
+    const more = lit.slice(0, 3).map((v, i) => v - rest[i]);
+    return [t.id, more, more.every(v => v >= 0) && more[0] + more[1] + more[2] >= 100];
+  }).filter(r => !r[2]));
+  expect(weak).toEqual([]);
 });
