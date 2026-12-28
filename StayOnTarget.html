@@ -332,21 +332,21 @@ body.quantum-moves #stage { transition: none; }
 /* Each bar's full length is outlined in its own color, so an empty one reads as long as a full one. */
 #hull .hs-t::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--hs-base); opacity: var(--vg-gauge-mark-alpha); }
 #hull .hs-lit { background: var(--hs-alert, var(--hs-base)); }
-/* The last hit in white: it waits, then closes on what is left. Repairs and recharging show at once. */
-#hull .hs-hit { background: var(--vg-text-1); transition: width var(--vg-duration-longer) var(--vg-ease-out) var(--vg-duration-long); }
+/* The last hit in a muted red: it waits, then closes on what is left. A new hit starts the wait again, so a burst adds up.
+   Repairs and recharging show at once. */
+#hull .hs-hit { background: var(--vg-alert-wall); opacity: var(--vg-gauge-mark-alpha); transition: width var(--vg-duration-long) var(--vg-ease-out) var(--vg-duration-slow); }
 #hull .hs-hit.up { transition: none; }
 #hull .hs-hull { --hs-base: var(--vg-green-300); }
 #hull .hs-shield { --hs-base: var(--vg-blue-400); }
 /* Bar: one health bar in two slots, Hull then Shield. Both drain right to left, so missing Hull is a gap even under a full Shield. */
 /* Shield over Hull (AdobeWan, 2026-12-28: "Many games stack the bars"), each percent at its own bar's end, no names. Shield is
-   thin and solid, Hull thicker and notched in tenths, so they stay apart when both have an alert's color. The box is as wide
+   solid and Hull in 5 segments ("I also like 5 segments instead of 10"), so they stay apart when both have an alert's color. The box is as wide
    on the left as the numbers are on the right: its middle is the bars' middle, which goes on the crosshair. */
 #hull.at-bar { box-sizing: border-box; width: 240px; padding-left: 36px; }
 #hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; height: 12px; }
 #hull.at-bar .hs-v { display: block; width: 32px; font-size: var(--hs-xs); line-height: 12px; }
-#hull.at-bar .hs-t { flex: 1 1 0; margin: 0; }
-#hull.at-bar .hs-hull .hs-t { height: 8px; }
-#hull.at-bar .hs-hull .hs-t::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 15px, var(--vg-surface-ground) 15px 17px); }
+#hull.at-bar .hs-t { flex: 1 1 0; height: 8px; margin: 0; }
+#hull.at-bar .hs-hull .hs-t::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 32px, var(--vg-surface-ground) 32px 34px); }
 #hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
@@ -8020,11 +8020,12 @@ const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" }; 
 const HULL_PLACES = [["bar", "Bar", "Two bars under the crosshair: Shield in blue, over Hull in green."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
-// radars"): the bar ends above the Gladius's radar, the highest one. The ships that don't fit have their own spot in HULL_FIT.
-const HULL_AT = { bar: [840, 612], ship: [352, 124], hud: [1308, 598] };
+// radars"): the bar ends above the Gladius's radar, the highest one, and its
+// percents above that ship's "AB 100%". The ships that don't fit have their own spot in HULL_FIT.
+const HULL_AT = { bar: [840, 608], ship: [352, 124], hud: [1308, 598] };
 const HULL_FIT = {
-  "ship-anvil-paladin": { bar: [840, 668] },           // its crosshair sits lower, at 612
-  "ship-esperia-talon": { bar: [840, 504] },           // its crosshair sits higher, and its switches (CPLD, VTOL) are at 608
+  "ship-anvil-paladin": { bar: [840, 664] },           // its crosshair sits lower, at 612
+  "ship-esperia-talon": { bar: [840, 500] },           // its crosshair sits higher, and its switches (CPLD, VTOL) are at 608
   "ship-crusader-c2-hercules": { hud: [502, 598] },    // the radar is right of the crosshair: the numbers go left, mirrored
   "ship-drake-pitbull": { hud: [502, 598] }
 };
@@ -8108,7 +8109,7 @@ function renderHullPanel(p) {
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
-  const c = setup ? overlayPic((g, on) => { for (const [y, h, k, w] of [[16, 4, "blue-400", 56], [24, 8, "green-300", 88]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(16, y, 104, h); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(16, y, w, h); } } }) : null;
+  const c = setup ? overlayPic((g, on) => { for (const [y, h, k, w] of [[16, 8, "blue-400", 56], [28, 8, "green-300", 88]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(16, y, 104, h); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(16, y, w, h); } } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };

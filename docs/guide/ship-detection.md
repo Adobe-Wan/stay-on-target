@@ -82,11 +82,11 @@ The idea is Yie's.
 
 ## Status Overlays: hull and shield
 
-Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in white for a moment.
+Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in a muted red for a moment.
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
-- **Bar:** two bars under the crosshair, Shield in blue over Hull in green, each with its percent at its end. Hull is the thicker one with notches, one for every 10%.
+- **Bar:** two bars under the crosshair, Shield in blue over Hull in green, each with its percent at its end. Shield is one solid bar, Hull is in five segments of 20%.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
 

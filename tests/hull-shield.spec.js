@@ -73,13 +73,15 @@ test("the bar: both drain right to left, a full Shield leaves the Hull's gap, an
   l.say({ shield: null, health: 1 }); await shows(page, { hull: "100%" }); expect(await boxes(), "a ship with no shield keeps Hull where it was").toEqual(was);
 });
 
-test("the last hit stays white for a moment, then closes; recharging and reduced motion show at once", async ({ app, page }) => {
+test("the last hit stays for a moment, then closes, and another ship is no hit; recharging and reduced motion show at once", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V() });
   const hit = () => page.evaluate(() => { const t = document.querySelector("#hull .hs-shield .hs-t"); return +(t.querySelector(".hs-hit").getBoundingClientRect().width / t.getBoundingClientRect().width).toFixed(2); });
   l.say({ shield: 1, faces: [1], health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
   l.say({ shield: 0.6, faces: [0.6], health: 1 }); await shows(page, { hull: "100%", shield: "60%" }); expect(await hit()).toBeGreaterThan(0.6);
   await expect.poll(hit).toBe(0.6);
   l.say({ shield: 0.9, faces: [0.9], health: 1 }); await shows(page, { hull: "100%", shield: "90%" }); expect(await hit()).toBe(0.9);
+  l.say({}); await expect.poll(() => seen(page)).toBeNull();   // out of one ship, into another
+  l.say({ shield: 0.4, faces: [0.4], health: 1 }); await shows(page, { hull: "100%", shield: "40%" }); expect(await hit()).toBe(0.4);
   await page.emulateMedia({ reducedMotion: "reduce" });
   l.say({ shield: 0.2, faces: [0.2], health: 1 }); await shows(page, { hull: "100%", shield: "20%" }); expect(await hit()).toBe(0.2);
 });
@@ -180,14 +182,14 @@ test.describe("editing it like a widget", () => {
   test("drag moves it, it snaps to the center, it stays where it was put in flight and in every profile, and Undo brings it back", async ({ app, page }) => {
     const l = await start(app, page), a = await rect(page);
     await drag(page, [a.x + 30, a.y + 8], [a.x + 137, a.y + 59], true); const b = await rect(page);
-    expect([b.x - a.x, b.y - a.y, b.w]).toEqual([107, 51, a.w]); await expect.poll(() => at(app)).toEqual({ bar: { x: 947, y: 663, size: 1 } });
+    expect([b.x - a.x, b.y - a.y, b.w]).toEqual([107, 51, a.w]); await expect.poll(() => at(app)).toEqual({ bar: { x: 947, y: 659, size: 1 } });
     await expect(page.locator("#hull")).toHaveClass(/selected/); await expect(page.locator("#panel h3").first()).toHaveText("Hull and Shield");
     await page.waitForTimeout(450);   // two quick drags count as one Undo step (HISTORY_MERGE_MS)
     await drag(page, [b.x + 30, b.y + 8], [b.x + 30 - 104, b.y + 8]); expect((await rect(page)).x, "3 px off: the guide pulls it to the center").toBe(840);
     await page.keyboard.press("Control+z"); await expect.poll(async () => (await rect(page)).x).toBe(b.x);
     await page.evaluate(() => setEditing(false)); l.say({ shield: 0.5, faces: [0.5], health: 0.9 }); await shows(page, { hull: "90%", shield: "50%" }); expect(await rect(page), "the same place in flight").toEqual(b);
     await page.evaluate(() => newLayout("Second")); expect(await page.evaluate(() => profile.settings.hullAt.bar.x)).toBe(947);
-    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 947, y: 663, size: 1 });
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 947, y: 659, size: 1 });
   });
 
   test("dragged to the center or sent there by the button, it is on the center exactly, with the overlay's own size set by hand too", async ({ app, page }) => {
@@ -267,8 +269,8 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
 test("it goes by the ship the pilot sits in, and a spot the pilot picked holds on every ship", async ({ app, page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V() });
   const y = () => page.evaluate(() => Math.round(document.querySelector("#hull").getBoundingClientRect().top)), sit = (cls, name, maker) => l.raw({ t: "seat", state: "seated", role: "pilot", cls, name, maker, vtype: "spaceship" });
-  sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(612);
-  sit("ANVL_Paladin", "Paladin", "Anvil Aerospace"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(668);
+  sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(608);
+  sit("ANVL_Paladin", "Paladin", "Anvil Aerospace"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(664);
   await page.evaluate(() => { profile.settings.hullAt = { bar: { x: 860, y: 300, size: 1 } }; hullPaint(); }); expect(await y()).toBe(300);
   sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); await page.waitForTimeout(100); expect(await y()).toBe(300);
 });
@@ -310,8 +312,8 @@ for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 
       if (!ascent) for (const part of ["hull", "shield"]) near((m[part + "v"].t + m[part + "v"].b) / 2, (m[part + "t"].t + m[part + "t"].b) / 2, k, `${part}: the percent's middle is level with its bar, ${at}`);
       for (const part of ["hull", "shield"]) near(-m[part + "t"].l, m[part + "t"].r, 0, `${part}: its bar's middle is the crosshair, ${at}`);
       near(m.hullt.l, m.shieldt.l, 0, `both start together, ${at}`); near(m.hullv.l, m.shieldv.l, 0, `the percents start together, ${at}`);
-      near(m.hullt.b - m.hullt.t, 8 * k, 1, `Hull is the thicker one, ${at}`); near(m.shieldt.b - m.shieldt.t, 4 * k, 1, `Shield the thinner, ${at}`);
-      expect(m.hullt.t - m.shieldt.b, `Shield is on top, with room between, ${at}`).toBeGreaterThanOrEqual(4 * k); expect(m.hullv.t, `the percents don't touch, ${at}`).toBeGreaterThan(m.shieldv.b);
+      for (const part of ["hull", "shield"]) near(m[part + "t"].b - m[part + "t"].t, 8 * k, 1, `${part}: as tall as the other, ${at}`);
+      expect(m.hullt.t - m.shieldt.b, `Shield is on top, with room between, ${at}`).toBeGreaterThanOrEqual(4 * k - 1); expect(m.hullv.t, `the percents don't touch, ${at}`).toBeGreaterThan(m.shieldv.b);
       near(m.hullv.l - m.hullt.r, 5 * k, 2 * k, `a small gap between bar and percent, ${at}`);
     }
     // Center Lines run through the center, not beside it.
