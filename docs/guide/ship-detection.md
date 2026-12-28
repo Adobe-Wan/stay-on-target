@@ -64,14 +64,15 @@ It is on until you turn it off, also in layouts you made before it came. The swi
 
 Every ship runs out of acceleration at some speed, and it differs by direction. Speed Wall shows that at the edge of the screen for the way you are pushing.
 
-- **Getting close:** a thin line fills, first yellow, then orange. Right, left, up and down each have their own edge. Forward is the four corners, and back is four broken corners.
-- **At the wall:** the line turns red and thick, throws a few sparks, and **WALL** blinks beside it.
+- **Getting close:** a soft glow grows in from the edge, first yellow, then orange. Right, left, up and down each have their own edge. Forward lights all four edges, and back lights the four corners.
+- **At the wall:** the glow turns red and flashes once, with a few sparks, and **WALL** blinks. If you keep pushing, it settles to a quieter glow after a second.
 
 Its switch is **Speed Wall Indicators**. In the **Theme** window, **Red Below** sets how few Gs count as the wall: 1.25 G is close to a full stop in acceleration, and 2.5 G or 3.5 G turn red sooner. **Preview the Speed Wall** plays all six without the game.
 
 Good to know:
 
 - It works in space only. In an atmosphere, landed or in Quantum it stays quiet.
+- It is silent in NAV mode, so it leaves you alone on a trip. In SCM it is on. This needs the newest Stay On Target Link or Stay On Target In-Game.
 - It knows which way you push from your layout, so it covers only the strafes and throttle your layout shows. Push nearly all the way for it to count.
 - It learns each ship's strength as you fly: push a direction for a second and it knows. Without boost a ship stops gaining speed all at once, so red can come with no yellow first.
 - Pushing two directions at once shows only the red.
