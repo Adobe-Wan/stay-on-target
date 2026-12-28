@@ -117,5 +117,8 @@ jobs:
       - name: Update In-Game from inside the app
         shell: pwsh
         run: |
+          # The step above opened In-Game on this throwaway PC. This one starts as a new pilot.
+          Get-Process StayOnTarget-InGame, StayOnTarget-Link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          Remove-Item "$env:LOCALAPPDATA/StayOnTarget/InGame" -Recurse -Force
           Expand-Archive built/StayOnTarget-InGame.zip ingame-update
           node tests/tools/try-ingame-update.js "ingame-update/Stay On Target In-Game"
