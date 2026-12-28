@@ -8302,9 +8302,11 @@ const MOUSE_AXES = [0, 1], MOUSE_TAKE = 60, MOUSE_TAKE_MS = 250, STICK_REST = 0.
 const MOUSE_TAP = 250;   // ms. The game's smart_toggle: a tap switches, a longer hold switches back when let go
 // at: each mouse widget's dot, by widget id, shaped like a gamepad. seat: the ship flown, as telemetry last said it.
 // relative: what Auto takes the game's mode for. modeAt: when the Cycle Mouse Mode key went down, 0 while it is up.
+// modeSkip: that key is down from a press that doesn't count (mouseFront), until it is up.
+// flow: how fast the mouse moves, in counts a second, from its last report (at) for as long as reports are apart (hold: the longer of the last two gaps).
 // under: where the game's cursor is while the ship is landed and the dot isn't shown moving, by widget id.
 // leads: the sticks' boxes the mouse has now, by widget id, with where the stick was then. push: the move that may take them.
-const mouse = { at: new Map(), under: new Map(), dx: 0, dy: 0, seat: "", landed: false, relative: false, modeAt: 0, leads: new Map(), push: { x: 0, y: 0, d: 0, t: 0 } };
+const mouse = { at: new Map(), under: new Map(), dx: 0, dy: 0, seat: "", landed: false, relative: false, modeAt: 0, modeSkip: false, flow: { x: 0, y: 0, at: 0, gap: 0, hold: 0 }, leads: new Map(), push: { x: 0, y: 0, d: 0, t: 0 } };
 const mouseGameKeys = () => gb.mouse || { interact: "KeyF", look: "KeyZ", mode: "" };   // the game's defaults, until its controls file is read
 const mouseOwn = w => !!w.mouse || (w.mouseToo === "only" && mouseCanJoin(w));   // this box shows the mouse and nothing else
 const mouseModeOf = w => w.mouseMode || (w.mouse ? "relative" : "auto");   // a mouse widget with no mode is from 3.0.0 or before: Relative, as they all were
@@ -8386,8 +8388,19 @@ const flySeat = seat => ["pilot", "nolayout", "ground"].includes(linkSituation(s
 function mouseSeat(seat) {
   if (!seat || seat.state === "menu") return;
   const at = flySeat(seat) ? "in " + seat.cls : ""; if (at === mouse.seat) return;
-  mouse.seat = at; mouse.relative = false; mouseCenter();
+  mouse.seat = at; mouse.relative = false; if (mouse.modeAt) { mouse.modeAt = 0; mouse.modeSkip = true; } mouseCenter();
 }
+// The game's window came to the front, or left it. A Cycle Mouse Mode press is the game's only when it starts and ends there.
+// A pilot with it on the right mouse button clicked back onto the game with it after Alt+Tab: that click turned our mode and
+// not the game's (their recording, 2026-12-29). So one already down on the way in doesn't count, and one still down on the way
+// out is taken back. Told by In-Game and Link: in after the keys that are down, out before they are let go.
+function mouseFront() {
+  const k = mouseGameKeys().mode; if (!k) return;
+  if (mouse.modeAt) { mouseSwitch(); mouse.modeAt = 0; wake(true); }   // on the way in too: a frame can have been drawn since the key was told
+  mouse.modeSkip = keysDown.has(k);
+}
+// With telemetry on, the key is the ship's only in the pilot seat: not on foot, in the menus or in a turret.
+const modeCounts = () => !link.seat || flySeat(link.seat);
 // Landed (AdobeWan, 2026-12-26: "not have it affect it unless it's 'in air'"): the dot waits in the middle until takeoff,
 // then goes to where the game's cursor is by then (mouseUnder). A stick's box keeps the stick until the mouse moves in the air.
 // Kept apart from the seat, so a landing never picks a layout again. An older Link doesn't say: then it counts as flying.
@@ -8398,7 +8411,7 @@ function mouseLanded(on) {
   mouseCenter(); mouse.under = under;
   if (!on) for (const w of profile.widgets) if (mouseOwn(w)) mouseSurface(w);
 }
-function mouseSwitch() { mouse.relative = !mouse.relative; for (const w of profile.widgets) if (mouseModeOf(w) === "auto") { mouseOf(w).axes.fill(0); mouse.under.delete(w.id); } }
+function mouseSwitch() { mouse.relative = !mouse.relative; mouse.flow.at = 0; for (const w of profile.widgets) if (mouseModeOf(w) === "auto") { mouseOf(w).axes.fill(0); mouse.under.delete(w.id); } }
 // ownMouse: a box is on the mouse alone. hasMouse: the mouse moves something here, so it has to be read.
 let hasMouse = false, ownMouse = false;
 function mouseWidgets() { ownMouse = profile.widgets.some(mouseOwn); hasMouse = ownMouse || profile.widgets.some(mouseJoins); }
@@ -8408,7 +8421,7 @@ function mouseMoved(x, y) {
   if (!(ownMouse || mouse.leads.size) || !Number.isFinite(x) || !Number.isFinite(y) || (!x && !y)) return;
   mouse.dx += clamp(x, -1e5, 1e5); mouse.dy += clamp(y, -1e5, 1e5); wake();
 }
-function mouseCenter() { mouse.dx = mouse.dy = mouse.push.d = 0; mouse.leads.clear(); mouse.under.clear(); for (const p of mouse.at.values()) p.axes.fill(0); if (hasMouse) wake(true); }
+function mouseCenter() { mouse.flow.at = 0; mouse.dx = mouse.dy = mouse.push.d = 0; mouse.leads.clear(); mouse.under.clear(); for (const p of mouse.at.values()) p.axes.fill(0); if (hasMouse) wake(true); }
 function mouseEvent(e) {
   if (e.pointerType !== "mouse") return;
   let ch = false;
@@ -8420,13 +8433,22 @@ for (const t of ["pointerdown", "pointerup", "pointermove"]) window.addEventList
 // Turns the movement since the last frame into each mouse widget's X and Y (up is +Y, like pushing a stick forward).
 function mouseTick(dt) {
   if (!hasMouse) return false;
-  const keys = mouseGameKeys(), held = mouseHeld(), modeKey = !!keys.mode && keysDown.has(keys.mode);
+  const keys = mouseGameKeys(), held = mouseHeld(), down = !!keys.mode && keysDown.has(keys.mode);
+  if (!down) mouse.modeSkip = false; else if (!mouse.modeAt && !modeCounts()) mouse.modeSkip = true;
+  const modeKey = down && !mouse.modeSkip;
   let ch = mouse.leads.size > 0 && stickTakes();
   if (modeKey !== !!mouse.modeAt) {
     if (modeKey || performance.now() - mouse.modeAt > MOUSE_TAP) { mouseSwitch(); ch = true; }
     mouse.modeAt = modeKey ? performance.now() : 0;
   }
   const dx = held ? 0 : mouse.dx, dy = held ? 0 : mouse.dy; mouse.dx = mouse.dy = 0;
+  // Relative shows speed. The mouse is reported some 60 times a second (link/src/mouse.rs) and a fast screen draws several
+  // frames in between, so a report's speed holds until the next is due. Divided by one short frame instead, the dot never got
+  // past a third of the way at 240 Hz.
+  const t = dt > 0 ? dt : 1 / 60, now = performance.now() / 1000, f = mouse.flow;
+  if (held) f.at = 0;
+  else if (dx || dy) { const since = now - f.at, was = f.gap, first = since > 0.05; f.gap = first ? Math.max(1 / 60, t) : Math.max(since, t); f.hold = first ? f.gap : Math.max(f.gap, was); f.x = dx / f.gap; f.y = dy / f.gap; f.at = now; }
+  const flows = f.at && now - f.at < f.hold - t / 2, vx = flows ? f.x : 0, vy = flows ? f.y : 0;
   for (const w of profile.widgets) {
     if (!mouseOwn(w) && !mouse.leads.has(w.id)) continue;
     const a = mouseOf(w).axes, holds = mouseHolds(w), travel = mouseTravelOf(w, holds);
@@ -8434,8 +8456,8 @@ function mouseTick(dt) {
     if (w.mouseKey && keysDown.has(w.mouseKey)) x = y = 0;
     else if (holds) [x, y] = mousePush(a, dx, dy, travel);
     else {
-      const t = dt > 0 ? dt : 1 / 60, k = 1 - Math.pow(1 - MOUSE_EASE, t * 60), full = travel * 3 * t;
-      x = a[0] + (clamp(dx / full, -1, 1) - a[0]) * k; y = a[1] + (clamp(-dy / full, -1, 1) - a[1]) * k;
+      const k = 1 - Math.pow(1 - MOUSE_EASE, t * 60), full = travel * 3;   // counts a second
+      x = a[0] + (clamp(vx / full, -1, 1) - a[0]) * k; y = a[1] + (clamp(-vy / full, -1, 1) - a[1]) * k;
       if (Math.abs(x) < 0.002) x = 0;
       if (Math.abs(y) < 0.002) y = 0;
     }
@@ -13269,6 +13291,7 @@ if (IN_GAME) window.sotInGame = {
   },
   pads: inGameSetPads,
   mouse: gameMouse,
+  front: mouseFront,
   report: inGameReport,
   keys(list) {
     let ch = false;
@@ -13548,6 +13571,7 @@ function linkMessage(text) {
   } else if (m.t === "seat") { setBoost(m.boost === true && m.state === "seated"); if (m.state !== "menu") mouseLanded(m.landed === true); linkSeat(cleanSeat(m)); }
   else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
   else if (m.t === "kd") linkKey(m.c, m.d === true);
+  else if (m.t === "front" && typeof m.on === "boolean") mouseFront();
   else if (m.t === "mouse") { link.mouseOk = m.on === true && link.mouseSent; syncFollow(); }
   else if (m.t === "quantum" && link.quantumSent) quantumMessage(m);
   else if (m.t === "motion" && link.motionSent) wallMessage(m);

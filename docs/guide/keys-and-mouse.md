@@ -34,7 +34,7 @@ To keep a widget on one of them, set **Show** in its **Input** tab: your stick, 
 
 Lifting the mouse to reach further is fine. A lifted mouse sends no movement, to the game or to the overlay. What the dot does in between is up to **Mouse Mode**, in the widget's **Input** tab:
 
-- **Auto** follows the game's own mode. It starts in VJoy each time you take the pilot seat, and switches when you press your key for the game's **Cycle Mouse Mode**. The game has no key for that until you set one, and then it stays in VJoy. To learn your key, it needs [Use My Star Citizen Bindings](bindings.md).
+- **Auto** follows the game's own mode. It starts in VJoy each time you take the pilot seat, and switches when you press your key for the game's **Cycle Mouse Mode**. The game has no key for that until you set one, and then it stays in VJoy. A press only counts inside the game, so clicking back onto the game from another window never switches the dot. To learn your key, it needs [Use My Star Citizen Bindings](bindings.md).
 - **VJoy**, the game's default: the dot stays where you push it until you move it back.
 - **Relative**: the dot shows how fast the mouse moves, and returns to center when it stops. Mouse widgets made before this choice existed use it.
 

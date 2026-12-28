@@ -65,6 +65,8 @@ mod app {
         Link(Status),
         /// A script with the controllers' current state, from the reader thread.
         Pads(String),
+        /// The game's window came to the front, or left it.
+        Front(bool),
         /// How far the mouse moved in the game since the last one.
         Mouse(i32, i32),
     }
@@ -128,18 +130,29 @@ mod app {
             .name("keys".into())
             .spawn(move || {
                 let mut chords = Chords::default();
+                let mut was_front = false;
                 loop {
                     for a in chords.poll(key_down) {
                         let _ = proxy.send_event(Ev::Hotkey(a));
                     }
                     let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
-                    if watching {
+                    if !watching {
+                        was_front = false;   // the editor or a hidden overlay counts as away: coming back is told
+                    } else {
                         let front = front::game_in_front();
+                        let turned = front != was_front;
+                        was_front = front;
+                        if turned && !front {
+                            let _ = proxy.send_event(Ev::Front(false));   // before the keys are let go
+                        }
                         let mut keys = watch.lock().unwrap();
                         let ch = if front { keys.poll(key_down) } else { keys.release_all() };
                         drop(keys);
                         if !ch.is_empty() {
                             let _ = proxy.send_event(Ev::Keys(ch));
+                        }
+                        if turned && front {
+                            let _ = proxy.send_event(Ev::Front(true));   // after the keys that were already down
                         }
                     }
                     std::thread::sleep(Duration::from_millis(if watching { 16 } else { 33 }));
@@ -322,6 +335,7 @@ mod app {
         }
 
         fn release_keys(&self) {
+            self.eval(&front_script(false));
             let up = self.watch.lock().unwrap().release_all();
             if !up.is_empty() {
                 self.eval(&keys_script(&up));
@@ -489,6 +503,11 @@ mod app {
                 Ev::Keys(k) => {
                     if !self.editing && !self.hidden {
                         self.eval(&keys_script(&k));
+                    }
+                }
+                Ev::Front(on) => {
+                    if !self.editing && !self.hidden {
+                        self.eval(&front_script(on));
                     }
                 }
                 Ev::Page(FromPage::Mouse(on)) => {
