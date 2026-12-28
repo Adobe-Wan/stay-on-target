@@ -45,7 +45,7 @@ mod app {
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
-    use wry::{BackgroundThrottlingPolicy, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows};
+    use wry::{BackgroundThrottlingPolicy, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
     const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-32.rgba");
     /// The same Credential Manager entry Stay On Target Link uses, so a passphrase pasted in either app works in both.
@@ -240,6 +240,31 @@ mod app {
             CredFree(p as *const _);
             out
         }
+    }
+
+    /// Hands over what the page says. wry's own handler can't: it drops every message from a file:// page without a word,
+    /// because the page's address has no host and its URL type refuses that. Until 3.1.0 the app therefore never heard
+    /// that the editor had closed, and kept the mouse and keyboard.
+    fn hear_page(webview: &WebView, proxy: EventLoopProxy<Ev>) -> windows_core::Result<()> {
+        use webview2_com::{take_pwstr, WebMessageReceivedEventHandler};
+        use windows_core::PWSTR;
+        let handler = WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let (mut from, mut text) = (PWSTR::null(), PWSTR::null());
+            unsafe {
+                args.Source(&mut from)?;
+                if !take_pwstr(from).starts_with("file:///") {
+                    return Ok(());   // only the page in this app's folder is listened to
+                }
+                args.TryGetWebMessageAsString(&mut text)?;
+            }
+            if let Some(m) = parse_page(&take_pwstr(text)) {
+                let _ = proxy.send_event(Ev::Page(m));
+            }
+            Ok(())
+        }));
+        let mut token = Default::default();
+        unsafe { webview.webview().add_WebMessageReceived(&handler, &mut token) }
     }
 
     struct Items {
@@ -546,9 +571,8 @@ mod app {
 
         let _ = std::fs::create_dir_all(data_dir());
         let mut context = WebContext::new(Some(data_dir().join("WebView2")));
-        let ipc = proxy.clone();
         let webview = match WebViewBuilder::new_with_web_context(&mut context)
-            .with_url(page_url(&html))
+            .with_initialization_script("Object.defineProperty(window, 'ipc', { value: Object.freeze({ postMessage: s => window.chrome.webview.postMessage(s) }) });")
             .with_transparent(true)
             .with_focused(false)
             .with_devtools(std::env::var_os("SOT_DEVTOOLS").is_some())
@@ -556,11 +580,6 @@ mod app {
             .with_additional_browser_args(BROWSER_ARGS)
             .with_default_context_menus(false)
             .with_browser_accelerator_keys(false)
-            .with_ipc_handler(move |req| {
-                if let Some(m) = parse_page(req.body()) {
-                    let _ = ipc.send_event(Ev::Page(m));
-                }
-            })
             .build(&window)
         {
             Ok(v) => v,
@@ -571,6 +590,12 @@ mod app {
                 return;
             }
         };
+
+        // Listening first, then the page: its first messages count too.
+        if let Err(e) = hear_page(&webview, proxy.clone()).map_err(|e| e.to_string()).and_then(|_| webview.load_url(&page_url(&html)).map_err(|e| e.to_string())) {
+            message(&format!("The overlay page couldn't be opened: {e}"));
+            return;
+        }
 
         let items = Items {
             edit: MenuItem::new("Edit Layout\tCtrl+Alt+E", true, None),
