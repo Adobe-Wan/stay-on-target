@@ -53,11 +53,11 @@ test("Hull is green and Shield is blue on every maker", async ({ app, page }) =>
 
 test("from half down each blends yellow, orange, red; the outlines keep their colors, and there are no names", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V() });
-  for (const [v, pct, color] of [[0.51, "51%", null], [0.5, "50%", YELLOW], [0.375, "38%", "rgb(255, 186, 56)"], [0.25, "25%", ORANGE], [0.125, "13%", "rgb(255, 97, 53)"], [0, "0%", RED]]) {
+  for (const [v, pct, color] of [[1, "100%", null], [0.51, "51%", null], [0.5, "50%", YELLOW], [0.375, "38%", "rgb(255, 186, 56)"], [0.25, "25%", ORANGE], [0.125, "13%", "rgb(255, 97, 53)"], [0, "0%", RED]]) {
     l.say({ shield: v, faces: [v], health: v }); await shows(page, { hull: pct, shield: pct }); const s = await seen(page);
     expect([s.hull.num, s.hull.bar, s.shield.num, s.shield.bar], pct).toEqual(color ? [color, color, color, color] : [WHITE, GREEN, WHITE, BLUE]);
-    // AdobeWan, 2026-12-28: "it still seems too bright": the bars are see-through, and stronger only once they are low.
-    expect(await page.evaluate(() => [...document.querySelectorAll("#hull .hs-t")].map(e => +getComputedStyle(e).opacity)), pct).toEqual(color ? [1, 1] : [0.78, 0.78]);
+    // AdobeWan, 2026-12-28: "make it full strength": nothing dims the bars, undamaged either.
+    expect(await page.evaluate(() => [...document.querySelectorAll("#hull, #hull .hs-t")].map(e => +getComputedStyle(e).opacity)), pct).toEqual([1, 1, 1]);
     expect([s.hull.edge, s.shield.edge, s.hull.name, s.shield.name]).toEqual([GREEN, BLUE, null, null]);
   }
 });
@@ -108,8 +108,8 @@ test("what the game doesn't say is never drawn as 0, and odd messages are read w
 test("NAV mode: a shield that is down raises no alarm", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "ship" }) });
   l.say({ shield: 0, faces: [0], health: 1, mode: "nav" }); await shows(page, { hull: "100%", shield: "0%" });
-  expect((await seen(page)).shield.num).toBe(WHITE); await expect(page.locator("#hull")).toHaveClass(/calm/); await expect(page.locator("#hull")).not.toContainText("Down");
-  l.say({ shield: 0, faces: [0], health: 1 }); await expect.poll(async () => (await seen(page)).shield.num).toBe(RED); await expect(page.locator("#hull")).not.toHaveClass(/calm/);
+  expect((await seen(page)).shield.num).toBe(WHITE); await expect(page.locator("#hull")).not.toContainText("Down");
+  l.say({ shield: 0, faces: [0], health: 1 }); await expect.poll(async () => (await seen(page)).shield.num).toBe(RED);
 });
 
 test("it goes with the ship: gone on foot, in Quantum, while the overlay hides and when Link stops", async ({ app, page }) => {

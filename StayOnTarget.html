@@ -321,13 +321,12 @@ body.quantum-moves #stage { transition: none; }
    takes the editor's own text size back out, since this is read beside the game's HUD. */
 #hull { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; color: var(--vg-text-1); text-shadow: var(--vg-shadow-legible); white-space: nowrap; --hs-sm: calc(var(--vg-text-sm) * var(--hs-rem)); --hs-xl: calc(var(--vg-text-xl) * var(--hs-rem)); --hs-xs: calc(var(--vg-text-xs) * var(--hs-rem)); }
 #hull[hidden], body.link-hidden:not(.editing) #hull { display: none !important; }
-#hull.calm { opacity: var(--vg-gauge-edge-mark-alpha); }
 #hull .hs-part.none { visibility: hidden; }
 #hull .hs-n { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-button); text-transform: var(--vg-case-label); color: var(--hs-base); }
 #hull .hs-v { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-data); color: var(--hs-alert, var(--vg-text-2)); }
 #hull .hs-w { height: 16px; font: var(--vg-weight-semibold) var(--hs-xs)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); }
 /* Dimmed (AdobeWan, 2026-12-28: "it still seems too bright"): see-through while all is well, stronger from half down. */
-#hull .hs-t { opacity: var(--hs-dim, var(--vg-gauge-edge-mark-alpha)); position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
+#hull .hs-t { position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
 #hull .hs-t i { position: absolute; left: 0; top: 0; bottom: 0; }
 /* Each bar's full length is outlined in its own color, so an empty one reads as long as a full one. */
 #hull .hs-t::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--hs-base); opacity: var(--vg-gauge-mark-alpha); }
@@ -8110,7 +8109,6 @@ function hullPaint() {
     const p = e.querySelector(`[data-part="${id}"]`); p.classList.toggle("none", v == null); if (v == null) { delete hull.was[id]; return; }
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
-    p.style.setProperty("--hs-dim", alert ? "1" : "initial");
     p.querySelector(".hs-v").textContent = pct + "%";
     const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); hit.style.width = pct + "%"; hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";
@@ -8118,7 +8116,6 @@ function hullPaint() {
   };
   set("hull", h.health); set("shield", h.shield, nav);
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
-  e.classList.toggle("calm", (h.health == null || h.health >= 1) && (h.shield == null || h.shield >= 1 || nav));
   e.classList.toggle("selected", selected.has(HULL_ID));
   e.hidden = false;
 }
