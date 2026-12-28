@@ -337,15 +337,15 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-hull { --hs-base: var(--vg-green-300); }
 #hull .hs-shield { --hs-base: var(--vg-blue-400); }
 /* Bar: one health bar in two slots, Hull then Shield. Both drain right to left, so missing Hull is a gap even under a full Shield. */
-#hull.at-bar { width: 200px; display: flex; }   /* one bar: the halves touch at the crosshair (AdobeWan, 2026-12-28: "just have zero spacing between them") */
-#hull.at-bar .hs-part { flex: 1 1 0; min-width: 0; }
-#hull.at-bar .hs-hull .hs-t { clip-path: inset(-8px 0 -8px -8px); }   /* neither half's dark edge falls on the other */
-#hull.at-bar .hs-shield .hs-t { clip-path: inset(-8px -8px -8px 0); }
-#hull.at-bar .hs-l { display: flex; align-items: baseline; height: 16px; }
-#hull.at-bar .hs-shield .hs-l { flex-direction: row-reverse; }
-#hull.at-bar .hs-n { width: 52px; }   /* one width for both names, so the two percents mirror each other across the center */
-#hull.at-bar .hs-shield .hs-n { text-align: right; }
-#hull.at-bar .hs-shield .hs-n { width: calc(52px + var(--vg-tracking-button)); margin-right: calc(var(--vg-tracking-button) * -1); }   /* the space after its last letter hangs out: the name ends where its bar does */
+/* Shield over Hull (AdobeWan, 2026-12-28: "Many games stack the bars"), each percent at its own bar's end, no names. Shield is
+   thin and solid, Hull thicker and notched in tenths, so they stay apart when both have an alert's color. The box is as wide
+   on the left as the numbers are on the right: its middle is the bars' middle, which goes on the crosshair. */
+#hull.at-bar { box-sizing: border-box; width: 240px; padding-left: 36px; }
+#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; height: 12px; }
+#hull.at-bar .hs-v { display: block; width: 32px; font-size: var(--hs-xs); line-height: 12px; }
+#hull.at-bar .hs-t { flex: 1 1 0; margin: 0; }
+#hull.at-bar .hs-hull .hs-t { height: 8px; }
+#hull.at-bar .hs-hull .hs-t::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 15px, var(--vg-surface-ground) 15px 17px); }
 #hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
@@ -8016,14 +8016,14 @@ function wallRow(setup) {
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
 const hull = { shield: null, faces: [], health: null, mode: "", told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
-const HULL_PLACES = [["bar", "Bar", "One bar under the crosshair: Hull on the left, Shield on the right."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
+const HULL_PLACES = [["bar", "Bar", "Two bars under the crosshair: Shield in blue, over Hull in green."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
 // radars"): the bar ends above the Gladius's radar, the highest one. The ships that don't fit have their own spot in HULL_FIT.
-const HULL_AT = { bar: [860, 608], ship: [352, 124], hud: [1308, 598] };
+const HULL_AT = { bar: [840, 612], ship: [352, 124], hud: [1308, 598] };
 const HULL_FIT = {
-  "ship-anvil-paladin": { bar: [860, 664] },           // its crosshair sits lower, at 612
-  "ship-esperia-talon": { bar: [860, 500] },           // its crosshair sits higher, and its switches (CPLD, VTOL) are at 608
+  "ship-anvil-paladin": { bar: [840, 668] },           // its crosshair sits lower, at 612
+  "ship-esperia-talon": { bar: [840, 504] },           // its crosshair sits higher, and its switches (CPLD, VTOL) are at 608
   "ship-crusader-c2-hercules": { hud: [502, 598] },    // the radar is right of the crosshair: the numbers go left, mirrored
   "ship-drake-pitbull": { hud: [502, 598] }
 };
@@ -8062,10 +8062,10 @@ function hullMessage(m) {
 function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "" }); hullPaint(); }
 function hullBuild(place, four) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
-  const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
+  const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
-  const parts = [part("hull", "Hull"), part("shield", "Shield")]; if (place !== "bar") parts.reverse();
+  const parts = [part("shield", "Shield"), part("hull", "Hull")];
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
 }
 function hullPaint() {
@@ -8106,7 +8106,7 @@ function renderHullPanel(p) {
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
-  const c = setup ? overlayPic((g, on) => { for (const [x, k, w] of [[16, "green-300", 40], [72, "blue-400", 32]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(x, 22, 48, 4); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(x, 22, w, 4); } } }) : null;
+  const c = setup ? overlayPic((g, on) => { for (const [y, h, k, w] of [[16, 4, "blue-400", 56], [24, 8, "green-300", 88]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(16, y, 104, h); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(16, y, w, h); } } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
