@@ -5,8 +5,8 @@
 // so it stops if there are any.
 const { spawn, execSync } = require("child_process");
 const { existsSync, readFileSync, writeFileSync, rmSync } = require("fs");
-const { join } = require("path");
-const dir = process.argv[2], exe = join(dir, "StayOnTarget-InGame.exe"), page = join(dir, "StayOnTarget.html"), PORT = 9333;
+const { join, resolve } = require("path");
+const dir = resolve(process.argv[2]), exe = join(dir, "StayOnTarget-InGame.exe"), page = join(dir, "StayOnTarget.html"), PORT = 9333;
 if (existsSync(join(process.env.LOCALAPPDATA, "StayOnTarget", "InGame"))) throw new Error("This PC has In-Game layouts. Run this on one without them, such as GitHub's.");
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --remote-allow-origins=*` };
 const wait = ms => new Promise(r => setTimeout(r, ms));
