@@ -218,6 +218,12 @@ And two that follow from them:
 
 6. **The must-not-break tests pass.** `tests/golden/` pins behavior that worked in a release. See `tests/golden/README.md`. A golden test is never edited, skipped or deleted to get a green run without AdobeWan's yes.
 7. **A test request comes with the exact zip attached and numbered steps**, with what the pilot should see after each step. (AdobeWan, 2026-12-14)
+8. **The details were looked at, not only tested.** AdobeWan, 2026-12-28: "These excessive tests and misses on small details are becoming more common than they ever were before." The steps are under "Look at the details" in [CLAUDE.md](../CLAUDE.md); their wording is Claude's. What each one would have caught:
+   - Measure against something else: the Hull and Shield bar shipped 4 px off center because its tests compared it only with itself.
+   - Check each download: You're Set stretched a broken-image icon in Lite and In-Game, which have no cockpit screenshots.
+   - Check that the game gets its clicks and keys back: In-Game kept them after the editor was closed from the page.
+   - No silent limits: a 64 px limit nobody asked for moved the Gladius's light away from its lens.
+9. **Tests run once.** The specs a change affects, golden and lint on the author's side, then GitHub's Checks. See [TESTING.md](TESTING.md).
 
 `docs/ui-review-checklist.md` is the longer pre-release checklist.
 

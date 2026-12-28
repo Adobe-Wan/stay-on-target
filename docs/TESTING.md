@@ -8,10 +8,27 @@ anything about real sticks, OBS or the game: see "Say what you could not verify"
 | Gate | Command | What runs | Where |
 | --- | --- | --- | --- |
 | PR gate | `npm run test:pr` | Every test except those tagged `@full` or `@soak`. The golden tests and the no-duplicate-controls scan are always in it. | Every pull request, in 2 shards |
-| Full gate | `npm test` | Every test except `@soak`. | Every push to `main`, in 3 shards. Before a release. Before you say "done". |
+| Full gate | `npm test` | Every test except `@soak`. | Every push to `main`, in 3 shards. Before a release. |
 | Soak | `npm run test:soak` | The long soak test only. | By hand |
 
 `npm run lint` runs on both, as its own job.
+
+## Run tests once
+
+Each gate takes about 20 minutes, and the two differ by only about 20 tests of 1,170. Running one on your own machine and
+then letting GitHub run the other checks the same thing twice.
+
+| When | Run on your side |
+| --- | --- |
+| Before you start | Nothing, if Checks is green on the commit you branch from. Otherwise `npx playwright test tests/golden`. |
+| While you work | Only the specs you affected, for example `npx playwright test hull-shield layers --trace off`. |
+| After your last edit | Those specs, golden (if the app changed) and `npm run lint`, once. Then push. |
+| Before you say "done" | Nothing more. Wait for the pull request's Checks run to pass, and say so if it hasn't yet. |
+| After a failure | Only the tests that failed. |
+| Docs-only change | Nothing. Checks skips it too. |
+
+Run a whole gate yourself only when Checks can't run. If you changed a test tagged `@full`, run that test yourself, because
+the pull request gate leaves it out. The whole full gate still runs on `main`, and a release waits for it.
 
 A test is tagged `@full` only when it is a longer variant of a check the PR gate already makes. Today that is:
 
@@ -43,6 +60,8 @@ request. To read several reports at once: `node tests/tools/test-health.js a.jso
 
 ## Adding a test
 
+- A fix gets one test that fails without it. Add to a test that is already there before writing a new one.
+- A layout test compares with something else (the screen's center, a neighbor, a radar), never the element with itself.
 - Keep it under the budget. If it has to be long (fuzz, every ship, every setting), tag the long variants
   `{ tag: "@full" }` and keep one quick case untagged, then add a row to the table above.
 - Keep titles stable: they are how coverage is compared before and after a change.
