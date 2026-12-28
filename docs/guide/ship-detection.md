@@ -88,7 +88,9 @@ Its switch is **Status Overlays**. In the **Theme** window, **Position** says wh
 
 - **Bar:** one bar under the crosshair, Hull on the left and Shield on the right.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
-- **Crosshair:** two numbers to the right of the crosshair.
+- **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
+
+It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. Your spot counts for all your profiles and ships. **Reset Position and Size** puts it back.
 
 It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. The places are measured on a 16:9 screen.
 

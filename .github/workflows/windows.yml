@@ -1,0 +1,18 @@
+# The Hull and Shield readout's letters, measured as Windows draws them. The other tests run on Linux, where letters can land a pixel or two elsewhere.
+name: Windows Letters
+on:
+  pull_request:
+    paths: ["StayOnTarget.html", "tests/hull-shield.spec.js", ".github/workflows/windows.yml"]
+permissions:
+  contents: read
+jobs:
+  letters:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - run: npm ci
+      - run: npx playwright install chromium
+      - run: npx playwright test tests/hull-shield.spec.js -g "names and percents" --trace off --reporter=line --retries=0
