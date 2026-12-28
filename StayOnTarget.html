@@ -80,6 +80,8 @@
   /* energy (Verseglass 2.2, AdobeWan 2026-12-27): a halo in any maker's accent, and a pulse that is a blending mode, so
      one neutral light works on every accent. Repeats only while a pilot pushes something; never ambient. */
   --vg-glow-sm: 8px; --vg-glow-md: 12px; --vg-glow-lg: 16px;
+  /* an alert's light from the edge of the screen (Verseglass 2.5, AdobeWan 2026-12-28): how deep it reaches at the limit */
+  --vg-glow-wash: 288px;
   --vg-pulse-blend: color-dodge; --vg-pulse-light: #999999; --vg-duration-pulse: 1200ms;
   /* text on an overlay widget, over live video: in px, since the overlay doesn't scale with the editor's text size */
   --vg-text-overlay: 8px; --vg-leading-overlay: 12px; --vg-shadow-legible: 0 0 2px rgba(0, 0, 0, 0.9), 0 0 4px rgba(0, 0, 0, 0.7);
@@ -7679,9 +7681,11 @@ function quantumRow(setup) {
 }
 // Speed Wall (AdobeWan, 2026-12-27, from an idea by Yie: "We want a visual indicator on the edge of the screen ... when you are
 // 'slamming' the wall we want an indicator that says 'Wall' and blinks"). A ship stops gaining speed in a direction at some
-// point: its Gs fall away though the pilot still pushes. While that comes closer a line at that edge of the screen fills
-// from yellow to orange, traced by a glowing dot; at the wall it turns red, says WALL and throws a few sparks. Right, left,
-// up and down have their own edge, forward the four corners, back four broken corners drawn the other way round.
+// point: its Gs fall away though the pilot still pushes. While that comes closer a soft light grows in from that edge of the
+// screen, from yellow to orange; at the wall it turns red, flashes once, says WALL and throws a few sparks, then settles to a
+// quieter glow while the push is held. Right, left, up and down have their own edge, forward all four, back the four corners.
+// Edge Glow took the place of thin lines on 2026-12-28 (AdobeWan: "too subtle at the edges of the periphery ... Some kind of
+// gradient perhaps?", then "make the edge glow the default new speedwall indicator"). It is silent in NAV mode, which is for travel.
 // The rule: "Do it when your Gs are <1.25 and dropping. This may need to be dialed later or configured by the user."
 // The game tells speed and Gs without a direction (Link's "motion" message), so the direction is what the pilot pushes on
 // this layout's own widgets. Three parts: the detector, the drawing, and the loop, which runs only while a direction is
@@ -7737,56 +7741,48 @@ function wallDetector() {
     }
   };
 }
-const WALL_T = { HOLD: .46, EXIT: vgSeconds("exit"), BLINK: vgSeconds("long"), EMBER: vgSeconds("longest") };   // s. HOLD is vg-duration-long, and stays under reduced motion: it is reading time
-// The drawing: see-through light (AdobeWan, 2026-12-27: "drop the opacity a bit so it's a little more subtle and
-// 'hologram-ey'"), only the hit itself at full strength. Colors, strengths and sizes are Verseglass's.
+const WALL_T = { HOLD: .46, EXIT: vgSeconds("exit"), BLINK: vgSeconds("long"), FULL: vgSeconds("longer"), EMBER: vgSeconds("longest") };   // s. HOLD is vg-duration-long, and stays under reduced motion: it is reading time
+// The drawing: see-through light from the edge of the screen. Colors, strengths and sizes are Verseglass's.
 const wallArt = (() => {
   const px = n => { const v = vgToken("--vg-" + n); return parseFloat(v) * (/rem$/.test(v) ? 16 : 1); }, num = n => +vgToken("--vg-gauge-" + n + "-alpha"), rgb = n => { const h = vgToken("--vg-alert-" + n); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); };
   const C = { near: rgb("near"), close: rgb("close"), wall: rgb("wall"), hot: rgb("hot") }, HALO = vgToken("--vg-gauge-halo");
-  const S = { rail: px("size-rail"), keel: px("size-keel"), bar: px("size-meter-h"), inset: px("space-2"), gap: px("space-3"), spill: px("space-12"), text: px("text-xl") };
-  const A = { track: num("ring"), tick: num("tick"), soft: num("arc"), lit: num("tick-lit") };
+  const S = { rail: px("size-rail"), keel: px("size-keel"), inset: px("space-10"), rim: px("space-6"), spill: px("space-12"), text: px("text-3xl"), wash: px("glow-wash") };
+  const A = { first: num("track"), soft: num("arc"), full: num("frame"), lit: num("tick-lit") };
   const TRACK = parseFloat(vgToken("--vg-tracking-caps")) * S.text, FONT = `${vgToken("--vg-weight-bold")} ${S.text}px ${vgToken("--vg-font-label")}`;
-  const ARM = 160, OPEN = 80, DASH = 24, SPACE = 8, WORD = 80;   // half a side line or one arm of a corner; the gap the top and bottom lines leave in the middle, for the game's compass; the rear's dashes; room for the word
-  const mix = (a, b, k) => a + (b - a) * k, blend = (a, b, k) => a.map((x, i) => mix(x, b[i], k)), ra = (c, a) => `rgba(${c.map(Math.round).join()},${a})`;
+  const DEEP = S.wash * 4 / 3, LONG = 640, APART = 240;   // the deepest it ever reaches, at the flash; half its length along an edge; the two words at the top and bottom stay this far from the middle, for the game's compass
+  const BAND = .5, CORNER = 1.25;   // forward lights every edge and back four corners, so forward reaches less far in, and back a little more
+  const mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, blend = (a, b, k) => a.map((x, i) => mix(x, b[i], k)), ra = (c, a) => `rgba(${c.map(Math.round).join()},${a})`;
   const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
   const color = (w, wall) => wall ? C.wall : w < .5 ? blend(C.near, C.close, w * 2) : blend(C.close, C.wall, w - .5);
-  // Each sign as one or more panes, so only its own corner of the screen is painted. Everything is drawn from the pane's
-  // own origin. arm: from its start, d is the way the dot runs and n points into the screen.
+  const SIDES = ["right", "down", "left", "up"];
+  // Each sign as one or more panes, so only its own part of the screen is painted. edge: the point on the screen's edge its
+  // light comes from, in the pane; turn: which way is out, in quarter turns from right; long: half its length along the edge.
   function panes(dir, W, H) {
-    const i = S.inset, cx = Math.round(W / 2), cy = Math.round(H / 2), deep = i + S.spill + S.gap, long = ARM + S.gap + S.text + S.gap;
-    if (dir === "right" || dir === "left") {
-      const r = dir === "right", wide = Math.max(deep, WORD + i), x = r ? wide - i : i;
-      return [{ x: r ? W - wide : 0, y: cy - ARM - S.gap, w: wide, h: ARM + S.gap + long, arms: [-1, 1].map(s => ({ x, y: ARM + S.gap, dx: 0, dy: s, nx: r ? -1 : 1, ny: 0 })), word: [x, ARM + S.gap + ARM + S.gap + S.text / 2, r ? "right" : "left"] }];
-    }
-    if (dir === "up" || dir === "down") {
-      const u = dir === "up", y = u ? i : deep - i, half = OPEN + ARM + S.gap;
-      return [-1, 1].map(s => ({ x: s < 0 ? cx - half : cx + OPEN - S.gap, y: u ? 0 : H - deep, w: ARM + S.gap * 2 + (s > 0 ? WORD : 0), h: deep,
-        arms: [{ x: s < 0 ? ARM + S.gap : S.gap, y, dx: s, dy: 0, nx: 0, ny: u ? 1 : -1 }], word: s > 0 ? [S.gap + ARM + S.gap, y + (u ? 1 : -1) * S.text / 2, "left"] : null }));
-    }
-    const back = dir === "back", side = i + long, out = [];
-    for (const sx of [1, -1]) for (const sy of [1, -1]) {
-      const x = sx > 0 ? i : side - i, y = sy > 0 ? i : side - i, turn = a => back ? { ...a, x: a.x + a.dx * ARM, y: a.y + a.dy * ARM, dx: -a.dx, dy: -a.dy, dash: true } : a;
-      out.push({ x: sx > 0 ? 0 : W - side, y: sy > 0 ? 0 : H - side, w: side, h: side, arms: [{ x, y, dx: sx, dy: 0, nx: 0, ny: sy }, { x, y, dx: 0, dy: sy, nx: sx, ny: 0 }].map(turn), word: sy < 0 ? [x, y - ARM - S.gap - S.text / 2, sx > 0 ? "left" : "right"] : null });
-    }
-    return out;
+    const cx = Math.round(W / 2), cy = Math.round(H / 2), strip = (side, deep, long, kind, words = []) => {
+      const turn = SIDES.indexOf(side), flat = turn % 2 === 1, x = side === "right" ? W - deep : flat ? Math.max(0, cx - long) : 0, y = side === "down" ? H - deep : flat ? 0 : Math.max(0, cy - long);
+      const w = flat ? Math.min(W, cx + long) - x : deep, h = flat ? deep : Math.min(H, cy + long) - y;
+      return { x, y, w, h, kind, turn, long, edge: flat ? [cx - x, turn === 1 ? h : 0] : [turn === 0 ? w : 0, cy - y], words };
+    };
+    const beside = side => { const y = Math.min(LONG, cy); return side === "right" ? [[DEEP - S.inset, y, "right"]] : [[S.inset, y, "left"]]; };
+    if (dir === "right" || dir === "left") return [strip(dir, DEEP, LONG, "pool", beside(dir))];
+    if (dir === "up" || dir === "down") return [strip(dir, DEEP, LONG, "pool", [-1, 1].map(m => [Math.min(LONG, cx) + m * APART, dir === "up" ? S.inset : DEEP - S.inset, "center"]))];
+    if (dir === "forward") return SIDES.map(side => { const deep = DEEP * BAND; return strip(side, deep, side === "up" || side === "down" ? cx + 1 : cy + 1, "band", side === "right" ? [[deep - S.inset, cy, "right"]] : side === "left" ? [[S.inset, cy, "left"]] : []); });
+    const d = DEEP * CORNER;
+    return [[1, 1], [0, 1], [0, 0], [1, 0]].map(([r, b], i) => ({ x: r ? W - d : 0, y: b ? H - d : 0, w: d, h: d, kind: "corner", turn: i + .5, long: S.wash / 2, edge: [r ? d : 0, b ? d : 0], words: b ? [[r ? d - S.inset : S.inset, d - S.inset, r ? "right" : "left"]] : [] }));
   }
-  // From the start of the arm to p along it, set in from the edge by its own thickness.
-  function line(c, a, p, thick, k = 0) {
-    const o = thick / 2 + k, seg = (u, v) => { c.moveTo(a.x + a.dx * u + a.nx * o, a.y + a.dy * u + a.ny * o); c.lineTo(a.x + a.dx * v + a.nx * o, a.y + a.dy * v + a.ny * o); };
-    c.beginPath(); if (!a.dash) seg(0, p); else for (let u = 0; u < Math.min(p, ARM - 4); u += DASH + SPACE) seg(u, Math.min(u + DASH, p));
-    c.lineWidth = thick; c.stroke();
-  }
+  const fall = (g, col, a) => { for (const [at, k] of [[0, 1], [.2, .68], [.45, .3], [.7, .09], [1, 0]]) g.addColorStop(at, ra(col, clamp(a * k, 0, 1))); return g; };
+  // A pool of light lying on the edge. The pen is on the edge, with x pointing out of the screen.
+  function pool(c, deep, long, col, a) { c.save(); c.scale(deep / long, 1); c.fillStyle = fall(c.createRadialGradient(0, 0, 0, 0, 0, long), col, a); c.fillRect(-long, -long, long, long * 2); c.restore(); }
   // Like the Quantum ring's: worked out from the moment each was born, so nothing is stored. A burst as the ship hits, then a
   // few while it stays pressed against the wall.
-  function sparks(c, arms, s, t, seed) {
-    const step = .006, now = t - s.wallAt, end = s.off == null ? now : Math.min(now, s.off - s.wallAt);
+  function sparks(c, pane, s, t, seed) {
+    const step = .006, now = t - s.wallAt, end = s.off == null ? now : Math.min(now, s.off - s.wallAt), reach = Math.min(pane.long, LONG / 2);
     c.lineCap = "round";
     for (let k = Math.max(0, Math.floor((now - WALL_T.EMBER) / step)); k * step <= end; k++) {
       const born = k * step, h = n => hash(seed + k * 7 + n * .37), ember = h(1) > .84, life = ember ? WALL_T.EMBER * (.45 + .55 * h(2)) : WALL_T.BLINK * (.35 + .65 * h(2)), u = (now - born) / life;
-      if (u > 1 || h(3) > (.3 + .6 * Math.exp(-born / .09)) * arms.length / 2) continue;
-      const a = arms[Math.floor(h(4) * arms.length)]; let p = h(5) * ARM; if (a.dash && p % (DASH + SPACE) > DASH) p -= SPACE;
-      const e = 1 - (1 - u) ** 2, far = S.spill * (ember ? .25 + .35 * h(6) : .3 + .9 * h(6) ** 1.5), side = (h(7) - .5) * (ember ? .8 : 1.5), l = Math.hypot(1, side);
-      const vx = (a.nx + a.dx * side) / l, vy = (a.ny + a.dy * side) / l, x = a.x + a.dx * p + a.nx * S.bar + vx * far * e, y = a.y + a.dy * p + a.ny * S.bar + vy * far * e, col = blend(C.hot, u > .5 ? C.wall : C.close, clamp(u * 2 - .5, 0, 1)), al = (1 - u) ** (ember ? .8 : 1.1);
+      if (u > 1 || h(3) > .2 + .6 * Math.exp(-born / .09)) continue;
+      const y0 = (h(5) * 2 - 1) * reach, x0 = pane.kind === "corner" ? -Math.abs(y0) : 0, e = 1 - (1 - u) ** 2, far = S.spill * (ember ? .25 + .35 * h(6) : .3 + .9 * h(6) ** 1.5) * 2, side = (h(7) - .5) * (ember ? .8 : 1.5), l = Math.hypot(1, side);
+      const vx = -1 / l, vy = side / l, x = x0 + vx * far * e, y = y0 + vy * far * e, col = blend(C.hot, u > .5 ? C.wall : C.close, clamp(u * 2 - .5, 0, 1)), al = (1 - u) ** 1.5;
       if (ember) { c.fillStyle = ra(col, al * .9); c.beginPath(); c.arc(x, y, S.rail * (.8 - .35 * u), 0, Math.PI * 2); c.fill(); continue; }
       const tail = Math.min(12 * (1 - u) + 1, far * e); c.strokeStyle = ra(col, al); c.lineWidth = S.rail * (.55 + .35 * h(8)); c.beginPath(); c.moveTo(x, y); c.lineTo(x - vx * tail, y - vy * tail); c.stroke();
     }
@@ -7794,35 +7790,23 @@ const wallArt = (() => {
   }
   // zoom: screen pixels per unit. A canvas measures shadows in its own pixels, whatever it is scaled by.
   function paint(c, pane, s, t, zoom, still) {
-    const wall = s.wall, age = t - s.wallAt, col = color(s.w, wall), flare = wall && !still ? Math.exp(-Math.max(0, age) / .23) : 0, beat = wall && !still ? .5 + .5 * Math.cos(age / WALL_T.BLINK * 2 * Math.PI) : 0;
-    const vis = s.a * (wall ? mix(A.lit, 1, flare) : clamp(s.w / .12, 0, 1) * mix(A.soft, A.lit, s.w)), p = wall ? ARM : ARM * mix(.12, .94, s.w), th = wall ? S.bar : s.w < .5 ? S.rail : mix(S.rail, S.keel, s.w * 2 - 1);
-    const glow = (color, blur) => { c.shadowColor = color; c.shadowBlur = blur * zoom; }, dull = () => { c.shadowBlur = 0; c.shadowColor = "transparent"; };
-    c.save(); c.globalAlpha = vis; c.lineCap = "butt";
-    if (wall) for (const a of pane.arms) {   // light spills in from the edge, thinning out toward the end of the line
-      const D = S.spill, g = c.createLinearGradient(a.x, a.y, a.x + a.nx * D, a.y + a.ny * D), N = 20, q = ARM / N;
-      g.addColorStop(0, ra(C.wall, .2 + .14 * beat + .25 * flare)); g.addColorStop(.4, ra(C.wall, .07 + .05 * beat + .1 * flare)); g.addColorStop(1, ra(C.wall, 0)); c.fillStyle = g;
-      for (let k = 0; k < N; k++) { const u = k * q, far = (u + q / 2) / ARM; c.globalAlpha = vis * Math.cos((a.dash ? 1 - far : far) * Math.PI / 2);
-        c.fillRect(Math.min(a.x + a.dx * u, a.x + a.dx * (u + q) + a.nx * D), Math.min(a.y + a.dy * u, a.y + a.dy * (u + q) + a.ny * D), a.dx ? q : D, a.dy ? q : D); }
-      c.globalAlpha = vis;
+    const wall = s.wall, age = Math.max(0, t - s.wallAt), col = color(s.w, wall), flash = wall && !still ? Math.exp(-age / .2) : 0;
+    const calm = wall && !still ? ease((age - WALL_T.FULL) / WALL_T.BLINK) : 0, held = mix(1, A.soft, calm);   // after the hit it settles; under reduced motion it neither flashes nor settles
+    const deep = S.wash * (wall ? 1 + flash / 3 : mix(1 / 3, 5 / 6, s.w)), a = wall ? (A.full + .3 * flash) * held : mix(A.first, A.soft, s.w);
+    c.save(); c.globalAlpha = s.a * (wall ? 1 : clamp(s.w / .12, 0, 1));
+    c.save(); c.translate(...pane.edge); c.rotate(pane.turn * Math.PI / 2);
+    if (pane.kind === "band") { const d = deep * BAND; c.fillStyle = fall(c.createLinearGradient(0, 0, -d, 0), col, a * .7); c.fillRect(-d, -pane.long, d, pane.long * 2); }
+    else if (pane.kind === "corner") { const d = deep * CORNER; c.fillStyle = fall(c.createRadialGradient(0, 0, 0, 0, 0, d), col, a * CORNER); c.fillRect(-d, -d, 2 * d, 2 * d); }
+    else {
+      const long = pane.long * (wall ? 1 : mix(.55, .85, s.w)); pool(c, deep, long, col, a);
+      if (wall) pool(c, S.rim, long * .8, C.hot, (A.soft + .4 * flash) * held);   // hot right at the edge
     }
-    for (const a of pane.arms) {
-      const ex = a.x + a.dx * (ARM - 1), ey = a.y + a.dy * (ARM - 1);
-      if (!wall) { c.strokeStyle = ra(col, A.track); line(c, a, ARM, 1); }   // the way still to go
-      if (!a.dash || !wall) { c.strokeStyle = ra(col, wall ? 1 : A.tick); c.lineWidth = S.rail; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + a.nx * S.gap, ey + a.ny * S.gap); c.stroke(); }   // and the mark it ends at
-      c.globalAlpha = vis * A.track; c.strokeStyle = HALO; line(c, a, p, th + 2, -1); c.globalAlpha = vis;   // a dark edge, for a bright planet behind it
-      glow(ra(col, wall ? .95 : .8), wall ? GLOW_LG * (1 + .5 * beat + flare) : mix(GLOW_SM, GLOW_MD, s.w)); c.strokeStyle = ra(col, wall ? A.lit : 1); line(c, a, p, th); dull();
-      if (wall) { c.strokeStyle = ra(C.hot, A.track + .2 * beat + .5 * flare); line(c, a, p, 1, S.bar - 1); continue; }
-      const L = Math.min(p, 72), hx = a.x + a.dx * p, hy = a.y + a.dy * p, g = c.createLinearGradient(hx - a.dx * L, hy - a.dy * L, hx, hy);   // hot behind the dot, cooling back to the line's color
-      g.addColorStop(0, ra(C.hot, 0)); g.addColorStop(1, ra(C.hot, .9)); c.strokeStyle = g; line(c, a, p, th);
-      const X = hx + a.nx * th / 2, Y = hy + a.ny * th / 2, R = GLOW_LG, q = c.createRadialGradient(X, Y, 0, X, Y, R);
-      for (const [o, k, v] of [[0, C.hot, 1], [.14, C.hot, .95], [.3, col, .5], [1, col, 0]]) q.addColorStop(o, ra(k, v));
-      c.fillStyle = q; c.fillRect(X - R, Y - R, 2 * R, 2 * R);
-    }
-    if (wall && !still) sparks(c, pane.arms, s, t, Math.round(s.wallAt * 1000) + pane.x + pane.y);
-    if (wall && pane.word && (still || age % WALL_T.BLINK < WALL_T.BLINK * .6)) {   // past the end of the line, never toward the crosshair
-      const [x, y, side] = pane.word; c.font = FONT; c.letterSpacing = TRACK + "px"; c.textBaseline = "middle";
-      const X = Math.round(side === "right" ? x - c.measureText("WALL").width + TRACK : x), Y = Math.round(y), say = (fill, sh, blur) => { glow(sh, blur); c.fillStyle = fill; c.fillText("WALL", X, Y); };
-      say(ra(C.wall, 1), HALO, S.keel); say(ra(C.wall, 1), ra(C.wall, .8), GLOW_MD); dull(); if (flare > .01) say(ra(C.hot, .5 * flare), "transparent", 0);
+    if (wall && !still) sparks(c, pane, s, t, Math.round(s.wallAt * 1000) + pane.x + pane.y);
+    c.restore();
+    if (wall && (still || calm > 0 || age % WALL_T.BLINK < WALL_T.BLINK * .6)) for (const [x, y, side] of pane.words) {
+      c.font = FONT; c.letterSpacing = TRACK + "px"; c.textBaseline = "middle"; c.globalAlpha = s.a * mix(1, A.lit, calm);
+      const long = c.measureText("WALL").width - TRACK, X = Math.round(side === "right" ? x - long : side === "left" ? x : x - long / 2);
+      c.shadowColor = HALO; c.shadowBlur = S.keel * zoom; c.lineWidth = S.keel; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText("WALL", X, Math.round(y)); c.shadowBlur = 0; c.fillStyle = ra(C.hot, 1); c.fillText("WALL", X, Math.round(y));
     }
     c.restore();
   }
@@ -7830,16 +7814,17 @@ const wallArt = (() => {
 })();
 
 // ---- the loop ----
-const wall = { det: wallDetector(), heard: false, fly: false, told: false, cls: "", held: [], src: null, timer: 0, els: [], demo: null };
+const wall = { det: wallDetector(), heard: false, fly: false, told: false, mode: null, cls: "", held: [], src: null, timer: 0, els: [], demo: null };
 const wallOn = () => profile.settings.speedWall === true;
 const wallLimit = () => WALL.LIMITS.includes(profile.settings.speedWallG) ? profile.settings.speedWallG : WALL.LIMITS[0];
 const wallShows = () => (wall.demo ? editing : wallOn() && !editing && wall.fly) && !loopPaused();
-// One message from Link, read with care. told: this Link answers, so it can.
+// One message from Link, read with care. told: this Link answers, so it can. mode: the ship's "scm", "nav", "stealth" or "".
 function wallMessage(m) {
   const num = (v, max) => typeof v === "number" && v >= 0 && v <= max ? v : null, v = num(m.v, 1e5), g = num(m.g, 1e3), cls = link.seat ? link.seat.cls : "";
   wall.told = true;
   if (cls !== wall.cls) { wall.cls = cls; wall.det.forget(); }   // another ship pushes differently
-  wall.fly = m.fly === true && v != null && g != null;
+  wall.mode = typeof m.mode === "string" ? m.mode : null;
+  wall.fly = m.fly === true && v != null && g != null && wall.mode !== "nav";   // NAV is for travel, with the weapons off: nothing to say there. An older Link doesn't tell the mode
   if (!wall.fly) { const known = new Map(wall.det.full); wall.det.forget(); for (const e of known) wall.det.full.set(...e); return; }
   wall.det.hear(performance.now() / 1000, v, g, m.boost === true);
   if (wallOn()) wallInputs(); wallRun();
@@ -7908,8 +7893,8 @@ function wallRow(setup) {
   const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
   const paint = () => {
     limits.hidden = !wallOn(); if (c) c._paint(wallOn());
-    hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL."
-      + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && !wall.told ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
+    hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen glows as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL. Quiet in NAV mode."
+      + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && (!wall.told || wall.mode === null) ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
   };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall Indicators"); paint();
   const name = el("div", {}, el("b", {}, "Speed Wall Indicators"), hint);

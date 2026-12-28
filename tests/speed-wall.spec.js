@@ -78,7 +78,7 @@ test("in flight: the held key's edge warns, says WALL, and it all goes when the 
   const at = () => page.evaluate(() => wall.held.join()), state = () => page.evaluate(() => wall.els.length ? wall.det.step(performance.now() / 1000, wall.held, wallLimit()).some(s => s.wall) ? "wall" : "near" : "none");
   const hit = async () => { await page.keyboard.down("KeyD"); for (let i = 0; i < 24; i++) { l.say(i * 13, 14); await page.waitForTimeout(50); } for (let i = 0; i < 8; i++) { l.say(312 + i, 6); await page.waitForTimeout(50); } };
   await hit(); expect(await at()).toBe("right"); await expect.poll(state).toBe("near");
-  let s = await signs(page); expect(s).toMatchObject({ panes: 1, drawn: true }); const size = page.viewportSize(); expect(Math.abs(s.boxes[0].r - size.width)).toBeLessThanOrEqual(1); expect(s.boxes[0].x).toBeGreaterThan(size.width - 100);
+  let s = await signs(page); expect(s).toMatchObject({ panes: 1, drawn: true }); const size = page.viewportSize(); expect(Math.abs(s.boxes[0].r - size.width)).toBeLessThanOrEqual(1); expect(s.boxes[0].x).toBeGreaterThan(size.width * .75);
   l.say(320.5, 0.6); await expect.poll(state).toBe("wall");
   await page.keyboard.up("KeyD"); await expect.poll(() => signs(page).then(x => x.panes), "let go").toBe(0);
   await page.keyboard.down("KeyD"); await expect.poll(state, "pushed again at the wall").toBe("wall");
@@ -88,6 +88,18 @@ test("in flight: the held key's edge warns, says WALL, and it all goes when the 
   await page.evaluate(() => setEditing(false)); l.say(321.5, 0.6); await page.keyboard.down("KeyD"); await expect.poll(state).toBe("wall");
   l.close(); await expect.poll(() => signs(page).then(x => x.panes), "Link is gone").toBe(0);
   expect(await page.evaluate(() => [wall.fly, wall.timer])).toEqual([false, 0]);
+});
+
+test("NAV mode is silent, and coming back to SCM isn't; a Link that doesn't tell the mode still works", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  const fly = await page.evaluate(() => { link.motionSent = true; wall.det.full.set("right", 14); return ["nav", "scm", "stealth", "", undefined].map(mode => { linkMessage(JSON.stringify({ t: "motion", fly: true, v: 400, g: 0.2, boost: true, mode })); return [wall.fly, wall.det.full.get("right")]; }); });
+  expect(fly, "and what it learned about the ship stays").toEqual([[false, 14], [true, 14], [true, 14], [true, 14], [true, 14]]);
+});
+
+test("the hit flashes once, then the glow settles while the push is held", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  const light = await page.evaluate(() => ["right", "forward", "back"].map(dir => [.02, .7, 2, 4].map(age => { wallDraw([{ dir, w: 1, wall: true, wallAt: 1, off: null, a: 1 }], 1 + age); let n = 0; for (const c of wall.els) { const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; for (let i = 3; i < d.length; i += 4) n += d[i]; } return n; })));
+  for (const [hit, held, calm, later] of light) { expect(hit).toBeGreaterThan(held * 1.1); expect(held).toBeGreaterThan(calm * 1.3); expect(calm).toBeGreaterThan(0); expect(Math.abs(later / calm - 1), "no more pulsing").toBeLessThan(.1); }
 });
 
 test("odd messages are ignored, and sticks, throttles and keycaps say which way by their job", async ({ app, page }) => {
@@ -103,15 +115,16 @@ test("odd messages are ignored, and sticks, throttles and keycaps say which way 
 
 test("each sign stays at the edge of the screen, clear of the middle, at every size", async ({ app, page }) => {
   await app.open({ profile: V() });
-  const bad = await page.evaluate(() => [[1920, 1080], [1280, 720], [3440, 1440], [2560, 1440]].flatMap(([W, H]) => ["right", "left", "up", "down", "forward", "back"].flatMap(d => wallArt.panes(d, W, H).flatMap(p => {
-    const inside = p.x >= 0 && p.y >= 0 && p.x + p.w <= W && p.y + p.h <= H, edge = Math.min(p.x + p.w, W - p.x, p.y + p.h, H - p.y), middle = p.x < W * .75 && p.x + p.w > W * .25 && p.y < H * .75 && p.y + p.h > H * .25;
-    return inside && edge <= 220 && !middle ? [] : [[W, H, d, p.x, p.y, p.w, p.h].join()]; }))));
+  const bad = await page.evaluate(() => [[1920, 1080], [1440, 1080], [2523, 1080], [1920, 1200]].flatMap(([W, H]) => ["right", "left", "up", "down", "forward", "back"].flatMap(d => wallArt.panes(d, W, H).flatMap(p => {   // sizes as wallDraw gives them, on a 1920 x 1080 screen scaled to fit
+    const inside = p.x >= 0 && p.y >= 0 && p.x + p.w <= W && p.y + p.h <= H, edge = Math.min(p.x, W - p.x - p.w, p.y, H - p.y - p.h), middle = p.x < W / 2 + 144 && p.x + p.w > W / 2 - 144 && p.y < H / 2 + 144 && p.y + p.h > H / 2 - 144;
+    return inside && edge === 0 && !middle ? [] : [[W, H, d, p.x, p.y, p.w, p.h].join()]; }))));
   expect(bad).toEqual([]);
 });
 
 test("its colors are Verseglass's alert tokens; Preview shows all six, leaves the layout alone and ends by itself", async ({ app, page }) => {
   await app.open({ profile: V({}) });
   expect(await page.evaluate(() => Object.fromEntries(Object.entries(wallArt.C).map(([k, v]) => [k, "#" + v.map(n => n.toString(16).padStart(2, "0")).join("").toUpperCase() === vgToken("--vg-alert-" + k)])))).toEqual({ near: true, close: true, wall: true, hot: true });
+  expect(await page.evaluate(() => wallArt.panes("right", 1920, 1080)[0].w), "a third deeper than the wash, for the flash").toBe(await page.evaluate(() => vgNum("--vg-glow-wash") * 4 / 3));
   await page.evaluate(() => { setEditing(true); toggleThemeWin(true); }); const was = await page.evaluate(() => JSON.stringify(profile.widgets));
   await page.getByRole("button", { name: "Preview the Speed Wall" }).click(); await expect.poll(() => signs(page).then(s => s.panes && s.drawn)).toBe(true);
   const seen = await page.evaluate(() => { const set = new Set(); for (let t = .1; t < 15; t += .2) for (const s of wallDemo(t) || []) set.add(s.dir + (s.wall ? " WALL" : "")); return [set.size, wallDemo(14.5)]; }); expect(seen).toEqual([12, null]);
@@ -119,7 +132,7 @@ test("its colors are Verseglass's alert tokens; Preview shows all six, leaves th
   expect(await page.evaluate(() => JSON.stringify(profile.widgets))).toBe(was);
 });
 
-test("reduced motion: the word stands still and nothing sparks", async ({ app, page }) => {
+test("reduced motion: the word stands still, and nothing flashes, settles or sparks", async ({ app, page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); await app.open({ profile: V() });
   const same = await page.evaluate(() => { const shot = t => { wallDraw([{ dir: "right", w: 1, wall: true, wallAt: 1, off: null, a: 1 }], t); return wall.els[0].toDataURL(); }; return [shot(1.1) === shot(1.4), shot(1.4) === shot(2.3)]; });
   expect(same).toEqual([true, true]);
