@@ -89,6 +89,8 @@ A passing test is not a look. Anything a pilot can see is looked at before it is
 
 Tests use a simulated gamepad in headless Chromium. They prove nothing about real sticks and pedals, OBS, inputs while the game has focus, the four-controller limit, real capture, performance beside the game, or how it looks on stream ([the full list](docs/PRODUCT-RULES.md#6-what-only-a-person-with-the-hardware-can-verify)). Write "not verified on hardware" for each that applies and ask AdobeWan to check it. Keep **confirmed** (you ran it and saw it) apart from **inferred** (you reasoned it).
 
+When you report a test result, say where it ran: CI (GitHub's Checks) or locally (your own machine). Report any workaround you needed to make tests run, and any problem in the test setup itself, in your reply and in the pull request, not only in your notes.
+
 ## Talking to AdobeWan
 
 AdobeWan is a UX designer who is learning the engineering side. In replies, reports and pull requests, use the real term (merge conflict, race condition, regression, CI) and explain it in a few words the first time, instead of swapping it for a simpler phrase. Say what a Git step does and why. Text in the app is different: it stays in the pilot's words.
