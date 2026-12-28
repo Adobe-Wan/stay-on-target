@@ -182,20 +182,20 @@ test.describe("editing it like a widget", () => {
   test("drag moves it, it snaps to the center, it stays where it was put in flight and in every profile, and Undo brings it back", async ({ app, page }) => {
     const l = await start(app, page), a = await rect(page);
     await drag(page, [a.x + 30, a.y + 8], [a.x + 137, a.y + 59], true); const b = await rect(page);
-    expect([b.x - a.x, b.y - a.y, b.w]).toEqual([107, 51, a.w]); await expect.poll(() => at(app)).toEqual({ bar: { x: 947, y: 659, size: 1 } });
+    expect([b.x - a.x, b.y - a.y, b.w]).toEqual([107, 51, a.w]); await expect.poll(() => at(app)).toEqual({ bar: { x: 995, y: 671, size: 1 } });
     await expect(page.locator("#hull")).toHaveClass(/selected/); await expect(page.locator("#panel h3").first()).toHaveText("Hull and Shield");
     await page.waitForTimeout(450);   // two quick drags count as one Undo step (HISTORY_MERGE_MS)
-    await drag(page, [b.x + 30, b.y + 8], [b.x + 30 - 104, b.y + 8]); expect((await rect(page)).x, "3 px off: the guide pulls it to the center").toBe(840);
+    await drag(page, [b.x + 30, b.y + 8], [b.x + 30 - 104, b.y + 8]); expect((await rect(page)).x, "3 px off: the guide pulls it to the center").toBe(888);
     await page.keyboard.press("Control+z"); await expect.poll(async () => (await rect(page)).x).toBe(b.x);
     await page.evaluate(() => setEditing(false)); l.say({ shield: 0.5, faces: [0.5], health: 0.9 }); await shows(page, { hull: "90%", shield: "50%" }); expect(await rect(page), "the same place in flight").toEqual(b);
-    await page.evaluate(() => newLayout("Second")); expect(await page.evaluate(() => profile.settings.hullAt.bar.x)).toBe(947);
-    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 947, y: 659, size: 1 });
+    await page.evaluate(() => newLayout("Second")); expect(await page.evaluate(() => profile.settings.hullAt.bar.x)).toBe(995);
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 995, y: 671, size: 1 });
   });
 
   test("dragged to the center or sent there by the button, it is on the center exactly, with the overlay's own size set by hand too", async ({ app, page }) => {
     await start(app, page, { scaleMode: "manual", scale: 1.3 }); const off = async () => { const r = await rect(page); return Math.abs(r.x + r.w / 2 - 960); };
     const a = await rect(page); await drag(page, [a.x + 60, a.y + 8], [a.x + 260, a.y + 78]); expect(await off()).toBeGreaterThan(50);
-    const b = await rect(page); await drag(page, [b.x + 60, b.y + 8], [840 + 62, b.y + 8]); expect(await off(), "dragged").toBeLessThan(0.05);
+    const b = await rect(page); await drag(page, [b.x + 60, b.y + 8], [888 + 62, b.y + 8]); expect(await off(), "dragged").toBeLessThan(0.05);
     await page.keyboard.press("ArrowRight"); expect(await off()).toBeCloseTo(1.3, 1);
     await page.locator("#panel").getByRole("button", { name: "Center horizontally on screen" }).click(); expect(await off(), "the button").toBeLessThan(0.05);
   });
@@ -204,18 +204,18 @@ test.describe("editing it like a widget", () => {
     await start(app, page); const a = await rect(page);
     await page.locator("#layers .lrow", { hasText: "Hull and Shield" }).click(); await page.evaluate(() => document.activeElement.blur());
     await page.keyboard.press("ArrowRight"); await page.keyboard.press("Shift+ArrowDown"); expect(await rect(page)).toMatchObject({ x: a.x + 1, y: a.y + 10 });
-    const x = page.locator('#ui input[data-pos="x"]'); await expect(x).toHaveValue("841"); await x.fill("700"); await x.press("Enter"); expect((await rect(page)).x).toBe(700);
+    const x = page.locator('#ui input[data-pos="x"]'); await expect(x).toHaveValue("889"); await x.fill("700"); await x.press("Enter"); expect((await rect(page)).x).toBe(700);
     const b = await rect(page), se = await page.locator('#resize i[data-c="se"]').boundingBox(), c = [se.x + se.width / 2, se.y + se.height / 2];
-    await drag(page, c, [c[0] + 120, c[1]]); const d = await rect(page); expect([d.x, d.y, d.w]).toEqual([b.x, b.y, 360]); expect((await at(app)).bar.size).toBe(1.5);
-    await page.locator("#panel").getByRole("button", { name: "Center horizontally on screen" }).click(); expect((await rect(page)).x + 180).toBe(960);
-    await page.evaluate(() => { hullItem.size = 1; }); const e = await rect(page); expect([e.x, e.w], "Size keeps its center").toEqual([840, 240]);
+    await drag(page, c, [c[0] + 72, c[1]]); const d = await rect(page); expect([d.x, d.y, d.w]).toEqual([b.x, b.y, 216]); expect((await at(app)).bar.size).toBe(1.5);
+    await page.locator("#panel").getByRole("button", { name: "Center horizontally on screen" }).click(); expect((await rect(page)).x + 108).toBe(960);
+    await page.evaluate(() => { hullItem.size = 1; }); const e = await rect(page); expect([e.x, e.w], "Size keeps its center").toEqual([888, 144]);
     await page.locator("#panel").getByRole("button", { name: "Reset Position and Size" }).click(); expect(await rect(page)).toEqual(a); await expect.poll(() => at(app)).toBeUndefined();
   });
 
   test("each Position keeps its own place, it scales with the screen, and a manual overlay scale changes nothing", async ({ app, page }) => {
     await start(app, page, { hullAt: { bar: { x: 700, y: 500, size: 1.5 }, ship: { x: 100, y: 200, size: 1 }, nope: { x: 1, y: 1 }, hud: { x: "far", y: 2 } } });
     expect(await page.evaluate(() => Object.keys(profile.settings.hullAt)), "odd entries are dropped").toEqual(["bar", "ship"]);
-    const a = await rect(page); expect([a.x, a.y, a.w]).toEqual([700, 500, 360]);
+    const a = await rect(page); expect([a.x, a.y, a.w]).toEqual([700, 500, 216]);
     await page.evaluate(() => { profile.settings.scaleMode = "manual"; profile.settings.scale = 1.3; rebuildAll(); }); const m = await rect(page); for (const k of ["x", "y", "w", "h"]) expect(Math.abs(m[k] - a[k]), k).toBeLessThan(0.5);
     await drag(page, [m.x + 30, m.y + 8], [m.x + 130, m.y + 48], true); const n = await rect(page); expect(Math.abs(n.x - m.x - 100)).toBeLessThan(1.5); expect(Math.abs(n.y - m.y - 40)).toBeLessThan(1.5);
     await page.evaluate(() => { profile.settings.hullPlace = "ship"; hullPaint(); }); expect((await rect(page)).x).toBeCloseTo(100, 0);
@@ -261,16 +261,37 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
     const cy = CROSS_Y[name] || 540;
     if (RADAR_BOX[name] && hits(box, RADAR_BOX[name])) bad.push(`${name} ${place} on the radar: ${box.map(Math.round)}`);
     if (hits(box, [960 - 64, cy - 52, 960 + 64, cy + 52])) bad.push(`${name} ${place} on the crosshair: ${box.map(Math.round)}`);
-    if (place === "bar" && box[3] > 645) if (name !== "Anvil Paladin") bad.push(`${name} bar too low: ${box.map(Math.round)}`);
+    if (place === "bar" && box[1] < 612 && !["Esperia Talon", "Mirai Razor", "Origin 890 Jump"].includes(name)) bad.push(`${name} bar too far above the dash: ${box.map(Math.round)}`);
   }
   expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-28, from the Arrow: "it seems way too high. We want this as close to the dash as possible without occluding the
+// radar or other widgets." On the Arrow it goes between the speed and G on its left, AB and H on its right and the dash below, measured
+// on AdobeWan's own screenshot in flight. On every ship it stays clear of the widgets that ship's layout puts there.
+test("the bar sits just above the dash, clear of the game's readouts and of our own widgets, on every ship and look", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V() });
+  const { bad, arrow, unknown } = await page.evaluate(async () => {
+    hull.health = 1; hull.shield = 1; hull.faces = [1]; const bad = [], tops = {};
+    const box = () => { const r = document.querySelector("#hull").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+    for (const t of SHIP_TEMPLATES) for (const look of LOOK_IDS) {
+      profile.widgets = []; buildShipLook(t, look); closeWizard(); activeLayout().preset = t.id; hullPaint(); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const h = box(); tops[t.name] = h;
+      for (const w of document.querySelectorAll("#stage .widget")) { const r = w.getBoundingClientRect(); if (r.width && r.left < h[2] && r.right > h[0] && r.top < h[3] + 4 && r.bottom > h[1] - 4) bad.push(`${t.name} ${look}: ${h} on ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); }
+    }
+    activeLayout().preset = SAFE_SHIPS[0].id; hullPaint();
+    return { bad, arrow: tops["Anvil Arrow"], unknown: box() };
+  });
+  expect(bad).toEqual([]);
+  expect(arrow[0]).toBeGreaterThan(860); expect(arrow[2]).toBeLessThan(1036); expect(arrow[3]).toBeLessThanOrEqual(738); expect(arrow[3], "close to the dash").toBeGreaterThan(730);
+  expect(unknown[1], "a ship we have no picture of: clear of the highest radar").toBe(620);
 });
 
 test("it goes by the ship the pilot sits in, and a spot the pilot picked holds on every ship", async ({ app, page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V() });
   const y = () => page.evaluate(() => Math.round(document.querySelector("#hull").getBoundingClientRect().top)), sit = (cls, name, maker) => l.raw({ t: "seat", state: "seated", role: "pilot", cls, name, maker, vtype: "spaceship" });
-  sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(608);
-  sit("ANVL_Paladin", "Paladin", "Anvil Aerospace"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(664);
+  sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(620);
+  sit("ANVL_Paladin", "Paladin", "Anvil Aerospace"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(676);
   await page.evaluate(() => { profile.settings.hullAt = { bar: { x: 860, y: 300, size: 1 } }; hullPaint(); }); expect(await y()).toBe(300);
   sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); await page.waitForTimeout(100); expect(await y()).toBe(300);
 });

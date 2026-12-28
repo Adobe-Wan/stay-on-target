@@ -86,7 +86,7 @@ Your ship's hull and shield in percent, over the game. Hull is always green and 
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
-- **Bar:** two bars under the crosshair, Shield in blue over Hull in green, each with its percent at its end. Shield is one solid bar, Hull is in five segments of 20%.
+- **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is one solid bar, Hull is in five segments of 20%.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
 
