@@ -468,6 +468,10 @@ body.quantum-moves #stage { transition: none; }
 .holo-cone { background: linear-gradient(var(--holo-dir, 0deg), rgba(var(--holo-rays-rgb), calc(0.16 * var(--holo-i) + var(--holo-b))), rgba(var(--holo-rays-rgb), calc(0.03 * var(--holo-i) + 0.5 * var(--holo-b))) 60%, rgba(var(--holo-rays-rgb), 0));
   -webkit-mask-image: radial-gradient(ellipse 58% 100% at var(--holo-mpos, 50% 100%), #000, rgba(0,0,0,0.45) 40%, transparent 92%);
   mask-image: radial-gradient(ellipse 58% 100% at var(--holo-mpos, 50% 100%), #000, rgba(0,0,0,0.45) 40%, transparent 92%); }
+/* Soft Haze (Projector > Rays reach): one wide, uneven glow from the emitter with no outline, like the light a cockpit's
+   own radar projector throws (AdobeWan, 2026-12-28: "natural projector beams that are subtle based on the in-game
+   projectors"). layoutHaze() paints it; there is no dot, line or wedge for head tracking to pull off the dash. */
+.holo-haze { border-radius: 50%; opacity: calc(0.34 * var(--holo-i) + var(--holo-b)); }
 .holo-rays { left: 0; top: 0; overflow: visible; }
 .holo-rays stop { stop-color: var(--holo-rays); }
 /* Matched to the Gladius radar: its beams add only about 0.1 brightness over the dark
@@ -2550,7 +2554,7 @@ const PERSP_CHECK = { rx: numRange(-180, 180), ry: numRange(-180, 180), rz: numR
 const PROJ_CHECK = { glow: numRange(0, 100), fade: numRange(0, 100), scan: optBool };
 const HOLO_CHECK = { on: optBool, tier: v => oneOf(v, ["static", "subtle", "full"]), intensity: numRange(0, 100),
   base: v => pickFields(v, { side: s => oneOf(s, ["below", "above", "left", "right"]), dx: numRange(-10000, 10000), dy: numRange(-10000, 10000), size: numRange(1, 1000), hidden: optBool }),
-  rays: intRange(0, 15), rayMode: v => oneOf(v, ["corners", "edge"]), falloff: v => v === null ? null : inRange(v, 0, 100),
+  rays: intRange(0, 15), rayMode: v => oneOf(v, ["corners", "edge", "haze"]), falloff: v => v === null ? null : inRange(v, 0, 100),
   cone: optBool, float: optBool, flicker: optBool, fringe: optBool, footage: v => oneOf(v, ["dark", "bright"]),
   // What Projector replaced, so switching back to Flat restores it.
   prev: v => isObj(v) ? pickFields(v, { proj: p => isObj(p) ? pickFields(p, PROJ_CHECK) : undefined, face: f => oneOf(f, ["square", "radar"]) }) : undefined };
@@ -3656,13 +3660,13 @@ function shipProjBoxes(pr) {
   if (L.cols || L.pcols) {
     const p = L.pcols || L.cols, ev = p.ev;
     Object.assign(b, rowBoxes(cx, p.sy + p.S));
-    if (ev) for (const k of ["strafe", "roll", "thr", "flight"]) from(k, ev[0] + (mid(k) - ev[0]) * 0.25, ev[1], 34);
+    if (ev) for (const k of ["strafe", "roll", "thr", "flight"]) from(k, ev[0] + (mid(k) - ev[0]) * 0.06, ev[1], 34);
     return b;
   }
   if (L.row || L.bucc || L.split) {
     Object.assign(b, shipLookBoxes(pr, "panel"));
     const ev = (L.row || L.split || {}).ev;
-    if (!L.drow) tilt(10, 0); if (ev) for (const k of ["strafe", "roll", "thr", "flight"]) from(k, ev[0] + (mid(k) - ev[0]) * 0.25, ev[1], 34);
+    if (!L.drow) tilt(10, 0); if (ev) for (const k of ["strafe", "roll", "thr", "flight"]) from(k, ev[0] + (mid(k) - ev[0]) * 0.06, ev[1], 34);
     return b;
   }
   // The rest: one Row on the bottom edge the group had, lit from the ship's own emitter.
@@ -3695,9 +3699,9 @@ function shipLight(b, pr) {
   const reach = ([x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) <= LIGHT_REACH;
   const below = lit === "below" || (lit === undefined && y1 >= LIT_LOW);
   for (const k of ks) {
-    if (lens) { b.beam[k] = [lens[0], lens[1], 34]; continue; }
+    if (lens) { b.beam[k] = [lens[0], lens[1], 34, "haze"]; continue; }
     const e = b.beam[k], mid = b[k][0] + b[k][2] / 2;
-    if (e && (far || reach(e))) continue;
+    if (e && (far || reach(e))) { e[3] = "haze"; continue; }
     if (lit && lit.y != null) b.beam[k] = [mid, lit.y, lit.a ?? 26];   // straight from the ship's lit strip or dash edge
     else if (below) b.beam[k] = [mid, LIT_EDGE, 18];   // from below the screen, straight up into this widget
     else delete b.beam[k];
@@ -3840,7 +3844,7 @@ function shipLookWidgets(pr, look, have = {}) {
     if (t) o.persp = { rx: t[0], ry: t[1], rz: 0, sx: 0, sy: 0, d: 700 };
     const flat = k === "roll" || k === "thr";   // a plate fades evenly, so a Row's two rows read as one
     o.holo = { on: true, tier: "static", intensity: HOLO_I_REF, base: { side: "below", dx: 0, dy: 0, size: 100, hidden: true },
-      rays: !e ? 0 : e[2] <= 18 ? 3 : 6, rayMode: "edge", cone: !!e, falloff: flat ? 0 : 30 };   // a rise from below: three faint rays
+      rays: !e ? 0 : e[2] <= 18 ? 3 : 6, rayMode: e && e[3] ? "haze" : "edge", cone: !!e, falloff: flat ? 0 : 30 };   // a rise from below: three faint rays; a lens or vent of the ship: its soft haze
     if (e) o._aim = { x: e[0], y: e[1] };
     return o;
   };
@@ -4215,7 +4219,7 @@ const SHIP_LOOKS = [
   { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {sh: 0.52, row: {y: 960, S: 56}} },
   { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {sh: 0.53, row: {y: 980, S: 56}, lit: {y: 888}} },   // lit from the dash's lit yellow strip over it (AdobeWan, 2026-12-21)
   { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
-  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {sh: 0.37, row: {y: 724, S: 64, size: 64, ev: [962, 683]}} },   // lit from the amber lamp on the frame over it, not from the MFD buttons under it (2026-12-21). One smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
+  { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {sh: 0.37, row: {y: 724, S: 64, size: 64, ev: [962, 722]}} },   // lit from the amber lamp on the frame right over it (at 722 on its picture; 683 was over the window, 2026-12-28), not from the MFD buttons under it (2026-12-21). One smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
   { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
   { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {sh: 0.62, row: {y: 992, S: 64, size: 64, cx: 300}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {sh: 0.45, row: {y: 1024, S: 48}} },   // lit from below the screen (it was lit from the radar's readout)
@@ -6356,9 +6360,9 @@ function attachHolo(w, rt, measured) {
   // No dot where a ray lands: the beams fade into the hologram.
   const bloom = svgEl("g", { class: "bloom" }), lines = svgEl("g", { class: "rays" });
   rt.rayLines = []; rt.rayBloom = []; rt.rayGrad = grad;
-  const n = clamp(Math.round(h.rays), 0, 15), edgeFan = !rt.holoDisc && h.rayMode === "edge";
-  const count = !n ? 0 : rt.holoDisc ? n : edgeFan ? n + 2 : Math.max(n, 4);
-  rig.classList.toggle("over", !rt.holoDisc && !edgeFan && n > 0);
+  const n = clamp(Math.round(h.rays), 0, 15), edgeFan = !rt.holoDisc && h.rayMode === "edge", haze = !rt.holoDisc && h.rayMode === "haze";
+  const count = !n || haze ? 0 : rt.holoDisc ? n : edgeFan ? n + 2 : Math.max(n, 4);
+  rig.classList.toggle("over", !rt.holoDisc && !edgeFan && !haze && n > 0);
   for (let i = 0; i < count; i++) {
     const l = svgEl("line", { stroke: `url(#${id})` }), b = svgEl("line", { stroke: `url(#${id})` });
     if (!edgeFan && !rt.holoDisc && i >= 4) { l.setAttribute("opacity", "0.6"); b.setAttribute("opacity", "0.6"); }   // corners lead, the outline rays fill
@@ -6368,9 +6372,10 @@ function attachHolo(w, rt, measured) {
   svg.append(defs, bloom, lines);
   const cone = el("div", { class: "holo-cone" }, el("i", { class: "holo-dust" }));
   const base = el("div", { class: "holo-base" }, el("i", { class: "ring" }), el("i", { class: "core" }), el("i", { class: "slit" }));
-  if (!h.cone) cone.style.display = "none";
+  if (!h.cone || haze) cone.style.display = "none";
+  rt.hazeEl = haze && n ? el("div", { class: "holo-haze" }) : null;
   if (h.base.hidden) base.style.display = "none";   // Project From One Base: one disc for the group
-  rig.append(cone, svg, base);
+  rig.append(cone, ...(rt.hazeEl ? [rt.hazeEl] : []), svg, base);
   if (selected.has(w.id)) rig.classList.add("selected");
   Object.assign(rt, { rig, coneEl: cone, baseEl: base, raySvg: svg, fringe: null, photons: [] });
   // Full tier: dust in the cone, 2-3 photons riding the rays, and a fringe canvas over the main canvas for dropouts.
@@ -6487,7 +6492,24 @@ function layoutHolo(w, rt) {
     clipPath: "polygon(" + poly.map(q => `${f(q.x - cx0)}px ${f(q.y - cy0)}px`).join(", ") + ")" });
   rt.coneEl.style.setProperty("--holo-dir", { below: "0deg", above: "180deg", left: "90deg", right: "270deg" }[side]);
   rt.coneEl.style.setProperty("--holo-mpos", { below: "50% 100%", above: "50% 0%", left: "0% 50%", right: "100% 50%" }[side]);
+  if (rt.hazeEl) layoutHaze(rt.hazeEl, edge, bx, by, ox, oy, rt.holoColors);
   rt.rig.classList.toggle("side-left", side === "left"); rt.rig.classList.toggle("side-right", side === "right");
+}
+// Soft Haze: a conic gradient round the emitter, faded with distance. Its streaks are a fixed, uneven pattern by angle
+// round the emitter, so widgets lit from one emitter read as one light. [degrees in 96, spread, strength]
+const HAZE = [[7, 2.2, .55], [15, 4, .35], [24, 1.6, .7], [33, 3, .4], [41, 1.5, .6], [49, 3.4, .5], [57, 1.4, .75], [65, 2.6, .4], [74, 1.8, .65], [83, 3.6, .35], [91, 2, .5]];
+const hazeAt = t => { const a = ((t + 48) % 96 + 96) % 96; return HAZE.reduce((v, [m, w, s]) => v + s * Math.exp(-((Math.abs(a - m) > 48 ? 96 - Math.abs(a - m) : Math.abs(a - m)) ** 2) / (2 * w * w)), .34); };
+function layoutHaze(e, edge, bx, by, ox, oy, col) {
+  const deg = (x, y) => Math.atan2(y, x) * 180 / Math.PI, turn = d => ((d + 540) % 360) - 180;
+  const mx = (edge[0].x + edge[1].x) / 2 - bx, my = (edge[0].y + edge[1].y) / 2 - by, mid = deg(mx, my);
+  // How far off the middle the edge's ends are, and how far away the edge is. An emitter inside the widget keeps a small glow.
+  const half = clamp(Math.max(...edge.map(q => Math.abs(turn(deg(q.x - bx, q.y - by) - mid)))) * 1.5, 10, 80);
+  const ex = edge[1].x - edge[0].x, ey = edge[1].y - edge[0].y, L = Math.max(24, Math.abs(ex * my - ey * mx) / (Math.hypot(ex, ey) || 1)), R = L * 1.5;
+  const rgb = rgbOf(col.rays), stops = [], span = Math.ceil(half * 2.2);
+  for (let t = -span; t <= span; t += 1) stops.push(`rgba(${rgb},${(hazeAt(mid + t - 90) * Math.exp(-((t / half) ** 2))).toFixed(3)}) ${t + span}deg`);
+  const mask = "radial-gradient(closest-side, rgba(0,0,0,.25) 0, #000 9%, rgba(0,0,0,.62) 28%, rgba(0,0,0,.24) 50%, rgba(0,0,0,.07) 72%, transparent 92%)";
+  Object.assign(e.style, { left: (bx + ox - R).toFixed(1) + "px", top: (by + oy - R).toFixed(1) + "px", width: (2 * R).toFixed(1) + "px", height: (2 * R).toFixed(1) + "px",
+    background: `conic-gradient(from ${(mid + 90 - span).toFixed(1)}deg, ${stops.join(", ")}, transparent ${2 * span}deg)`, webkitMaskImage: mask, maskImage: mask });
 }
 // Ray targets. Corners (the default): the widget's four corners, then any rays past four spread around the outline,
 // shared between the edges by length (ties go to the edge facing the base, then the far one). Edge: evenly spaced
@@ -6500,6 +6522,7 @@ function rayTargets(w, rt, m) {
   const ins = Math.min(rt.radius || 0, W / 2, H / 2) * (1 - Math.SQRT1_2);
   const C = (x, y) => P(x === 0 ? ins : x === W ? W - ins : x, y === 0 ? ins : y === H ? H - ins : y);
   const atCorner = (x, y) => (x === 0 || x === W) && (y === 0 || y === H) ? C(x, y) : P(x, y);
+  if (h.rayMode === "haze" && !d) return pts;
   if (n && !d && h.rayMode !== "edge") {
     pts.push(...[[0, 0], [W, 0], [W, H], [0, H]].map(([x, y]) => C(x, y)));
     const extra = Math.max(0, n - 4);
@@ -12571,7 +12594,8 @@ function projectorSection(p, ws) {
   sliderRow(p, "Move up or down", bproxy, "dy", -600, 600, " px", updBase, { fmt: px }).addEventListener("change", upd);
   if (!ws.every(isRadar))
     choiceRow(p, "Rays reach", proxy, "rayMode", [["corners", "Every Corner", "One ray to each corner of the widget; past 4, the rest spread around its outline."],
-      ["edge", "Near Edge", "A fan along the edge facing the base, the far corners faint."]], upd, { aria: "Rays reach" });
+      ["edge", "Near Edge", "A fan along the edge facing the base, the far corners faint."],
+      ["haze", "Soft Haze", "One soft, uneven glow with no lines, like a cockpit's own radar projector. Rays at 0 turns it off; Intensity sets its strength."]], upd, { aria: "Rays reach" });
   sliderRow(p, "Rays", proxy, "rays", 0, 15, "", upd, { fmt: v => v ? String(v) : "Off" });
   toggleRow(p, "Cone", proxy, "cone", upd, "A soft volume of light between the base and the widget.");
   p.append(el("h5", {}, "Effects"));
