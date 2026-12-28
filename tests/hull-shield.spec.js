@@ -267,11 +267,10 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
 });
 
 // AdobeWan, 2026-12-28, from the Arrow: "it seems way too high. We want this as close to the dash as possible without occluding the
-// radar or other widgets." On the Arrow it goes between the speed and G on its left, AB and H on its right and the dash below, measured
-// on AdobeWan's own screenshot in flight. On every ship it stays clear of the widgets that ship's layout puts there.
+// radar or other widgets." On every ship it stays clear of the widgets that ship's layout puts there.
 test("the bar sits just above the dash, clear of the game's readouts and of our own widgets, on every ship and look", async ({ app, page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V() });
-  const { bad, arrow, unknown } = await page.evaluate(async () => {
+  const { bad, low, arrow, unknown } = await page.evaluate(async () => {
     hull.health = 1; hull.shield = 1; hull.faces = [1]; const bad = [], tops = {};
     const box = () => { const r = document.querySelector("#hull").getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
     for (const t of SHIP_TEMPLATES) for (const look of LOOK_IDS) {
@@ -280,10 +279,11 @@ test("the bar sits just above the dash, clear of the game's readouts and of our 
       for (const w of document.querySelectorAll("#stage .widget")) { const r = w.getBoundingClientRect(); if (r.width && r.left < h[2] && r.right > h[0] && r.top < h[3] + 4 && r.bottom > h[1] - 4) bad.push(`${t.name} ${look}: ${h} on ${[r.left, r.top, r.right, r.bottom].map(Math.round)}`); }
     }
     activeLayout().preset = SAFE_SHIPS[0].id; hullPaint();
-    return { bad, arrow: tops["Anvil Arrow"], unknown: box() };
+    return { bad, low: Object.entries(tops).filter(([, b]) => b[3] > 702).map(([n]) => n), arrow: tops["Anvil Arrow"], unknown: box() };
   });
   expect(bad).toEqual([]);
-  expect(arrow[0]).toBeGreaterThan(860); expect(arrow[2]).toBeLessThan(1036); expect(arrow[3]).toBeLessThanOrEqual(738); expect(arrow[3], "close to the dash").toBeGreaterThan(730);
+  // Arena Commander's score tally, measured on AdobeWan's screenshot ("pops up where I have the bar placed"): 842 to 1084 across, 706 to 806 down.
+  expect(low, "above the score tally").toEqual([]); expect(arrow, "as close to the dash as the tally lets it").toEqual([888, 676, 1032, 700]);
   expect(unknown[1], "a ship we have no picture of: clear of the highest radar").toBe(620);
 });
 

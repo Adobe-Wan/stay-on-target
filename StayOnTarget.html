@@ -8022,7 +8022,7 @@ const HULL_PLACES = [["bar", "Bar", "Two bars just above the dash: Shield in blu
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
 // radars"). The bar goes "as close to the dash as possible without occluding the radar or other widgets", so it doesn't "block the
 // target you're trying to track": HULL_BAR_Y is its top on each ship, just above the dash, the radar, the readouts or that
-// ship layout's own widgets, whichever is highest, and 776 where no dash is in view. A ship that isn't here gets HULL_AT's, which
+// ship layout's own widgets, whichever is highest, and 776 where no dash is in view. HULL_TALLY_Y caps it. A ship that isn't here gets HULL_AT's, which
 // clears the highest radar (the Gladius's).
 const HULL_AT = { bar: [888, 620], ship: [352, 124], hud: [1308, 598] };
 const HULL_BAR_Y = {
@@ -8042,11 +8042,14 @@ const HULL_BAR_Y = {
   "rsi-constellation-mk-iv-taurus": 724, "rsi-hermes": 744, "rsi-mantis": 744, "rsi-perseus": 652, "rsi-salvation": 744,
   "rsi-scorpius": 664, "rsi-zeus-mk-ii-cl": 744
 };
+// Arena Commander shows its score tally in the middle of the screen, 706 to 806 down, on every ship (AdobeWan, 2026-12-28: "The Arena
+// Commander Score tally pops up where I have the bar placed"). The game doesn't say when, so the bar always stays above it.
+const HULL_TALLY_Y = 676;
 // Right of the crosshair is a radar on these two: the numbers go left, mirrored.
 const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull": [502, 598] };
 function hullHome(p, ship) {
   const y = p === "bar" && ship && HULL_BAR_Y[ship.id.replace(/^ship-/, "")];
-  return y ? [HULL_AT.bar[0], y] : p === "hud" && ship && HULL_HUD[ship.id] || HULL_AT[p];
+  return y ? [HULL_AT.bar[0], Math.min(y, HULL_TALLY_Y)] : p === "hud" && ship && HULL_HUD[ship.id] || HULL_AT[p];
 }
 // The ship the pilot sits in; while editing, the one whose cockpit the layout is for.
 function hullShip() { const seat = shipForSeat(link.seat), own = shipOf(activeLayout()); return editing ? own || seat : seat || own; }
