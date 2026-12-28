@@ -13217,12 +13217,33 @@ const link = { ws: null, status: "off", seat: null, decided: null, hidden: false
   settleT: 0, retryT: 0, retry: 0, helper: "", page: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false, motionSent: false, conditionSent: false };   // mouseOk: this Link answered that it reads the mouse
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
+// Link refuses websites. A page opened from a file in a browser looks like one to it (both say "Origin: null"), so this
+// page proves it is on this PC with the key Link writes into link-key.js beside it: a website can't read that file.
+// In-Game gives its page the key itself. In OBS the page has its own origin and needs none.
+const LINK_FILE_KEY_RE = /^[0-9a-f]{32}$/;
+const linkFileKey = () => LINK_FILE_KEY_RE.test(window.SOT_LINK_KEY) ? window.SOT_LINK_KEY : "";
+const linkAddress = path => `ws://localhost:${LINK_PORT}${path}` + (location.protocol === "file:" && linkFileKey() ? `${path ? "" : "/"}?key=${linkFileKey()}` : "");
+let linkKeyBusy = false;
+// Read at each try to connect, because Link may write the file after this page opened. A new key connects at once.
+function linkKeyLoad() {
+  if (location.protocol !== "file:" || IN_GAME || linkKeyBusy) return;
+  linkKeyBusy = true;
+  const had = linkFileKey(), s = el("script", { src: "link-key.js" });
+  s.onload = s.onerror = () => {
+    linkKeyBusy = false; s.remove();
+    if (linkFileKey() === had) return;
+    if (linkOn() && link.ws?.readyState !== 1) { const ws = link.ws; link.ws = null; link.retry = 0; if (ws) ws.close(); linkConnect(); }
+    if (gameCfg.on && gb.ws?.readyState !== 1) { const ws = gb.ws; gb.ws = null; gb.retry = 0; if (ws) ws.close(); gameConnect(); }
+  };
+  document.head.append(s);
+}
 function linkConnect() {
   clearTimeout(link.retryT);
   if (!linkOn() || link.ws) return;
   setLinkStatus("looking");
+  linkKeyLoad();
   let ws;
-  try { ws = new WebSocket(`ws://localhost:${LINK_PORT}`); } catch (e) { linkRetry(); return; }
+  try { ws = new WebSocket(linkAddress("")); } catch (e) { linkRetry(); return; }
   link.ws = ws;
   ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
@@ -13706,8 +13727,9 @@ $("#binds-offer").addEventListener("click", e => {
 function gameConnect() {
   clearTimeout(gb.retryT);
   if (!gameCfg.on || gb.ws) return;
+  linkKeyLoad();
   let ws;
-  try { ws = new WebSocket(`ws://localhost:${LINK_PORT}/bindings`); } catch (e) { return gameRetry(); }
+  try { ws = new WebSocket(linkAddress("/bindings")); } catch (e) { return gameRetry(); }
   gb.ws = ws;
   ws.onmessage = ev => { if (gb.ws === ws) gameMessage(ev.data); };
   ws.onclose = () => { if (gb.ws !== ws) return; gb.ws = null; if (gb.status !== "old") gameStatus("looking"); gameRetry(); };

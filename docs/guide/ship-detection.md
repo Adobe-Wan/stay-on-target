@@ -105,7 +105,7 @@ Only between the game and the overlay, on your PC:
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed and Gs, while you fly in space
 - with **Status Overlays** on: your ship's hull, its shield, each shield face and its master mode (SCM, NAV or stealth)
-- the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
+- the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
-Nothing goes on the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).
+Link sends nothing over the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).

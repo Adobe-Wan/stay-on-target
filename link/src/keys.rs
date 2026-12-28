@@ -1,12 +1,13 @@
 //! The overlay's bound keys (Show Anyway, Load Offered Layout, Pause Ship Detection), heard while the game has focus.
 //!
 //! OBS hears no keys while Star Citizen has focus, so the helper listens instead. It reads the state of the two or
-//! three bound keys 25 times a second, only while an overlay is connected and the game is streaming. This never
+//! three bound keys 25 times a second, only while an overlay is connected, the game is streaming and its window is in front
+//! ([`crate::front`]). This never
 //! takes the key from the game or any other app (unlike a registered hotkey), and it sees nothing but those keys.
 //!
 //! It also reads the keys the overlay's keycap widgets show (W, Space, Left Ctrl...), so they light up on stream while
 //! the game has focus (AdobeWan, 2026-12-21: "can we really not display key presses? There has to be a way."). Only the
-//! codes the overlay sends in its "watch" list, at most [`MAX_WATCH`], only while it is connected, and only up / down
+//! codes the overlay sends in its "watch" list, at most [`MAX_WATCH`], only while it is connected and the game is in front, and only up / down
 //! changes go back to it: never a log, never any other key.
 
 use std::collections::HashMap;
@@ -65,7 +66,7 @@ pub fn vk_of(code: &str) -> Option<u16> {
 }
 
 /// Watches the bound keys and tells every overlay when one goes down. `down` reads one key's state.
-pub async fn watch(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
+pub async fn watch(hub: Arc<Hub>, down: impl Fn(u16) -> bool, in_front: impl Fn() -> bool) {
     let mut status = hub.status.subscribe();
     let mut held: Vec<(String, bool)> = Vec::new();
     loop {
@@ -75,6 +76,11 @@ pub async fn watch(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
             if status.changed().await.is_err() {
                 return;
             }
+        }
+        if !in_front() {
+            held.clear();
+            tokio::time::sleep(POLL).await;
+            continue;
         }
         let keys = hub.keys.lock().unwrap().clone();
         for (action, code) in keys {
@@ -94,8 +100,9 @@ pub async fn watch(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
 }
 
 /// Reads the keys every connected overlay watches and sends each up / down change on `hub.key_states`. Asleep while
-/// no overlay watches a key. A key that stops being watched while held is sent as released.
-pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
+/// no overlay watches a key. A key that stops being watched while held is sent as released, and so is every held key
+/// when another window comes to the front: until the game is back, no key is read.
+pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool, in_front: impl Fn() -> bool) {
     let mut held: HashMap<String, bool> = HashMap::new();
     loop {
         let codes = hub.watched();
@@ -110,8 +117,9 @@ pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool) {
             hub.watch_changed.notified().await;
             continue;
         }
+        let front = in_front();
         for (code, vk) in &codes {
-            let now = down(*vk);
+            let now = front && down(*vk);
             let was = held.get(code).copied().unwrap_or(false);
             if now != was {
                 let _ = hub.key_states.send((code.clone(), now));

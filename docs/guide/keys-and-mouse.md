@@ -20,7 +20,7 @@ Windows sends your keys to the game, not to OBS. So on its own, OBS lights your 
 - Run [Stay On Target Link](ship-detection.md) with Ship Detection on and connected to the game. **Show Keys While You Fly** is on by default. Your Browser source must have **Local file** ticked.
 - Or use [Stay On Target In-Game](in-game.md), where it works by itself.
 
-Both check only the keys your widgets show. Neither is confirmed on every PC yet. Sticks and pedals don't need any of this.
+Both check only the keys your widgets show, and only while Star Citizen is in front, so typing on your desktop lights nothing. Neither is confirmed on every PC yet. Sticks and pedals don't need any of this.
 
 In OBS's Interact window, a Shift, Ctrl or Alt key always binds as the left one.
 

@@ -28,7 +28,7 @@ mod app {
     use std::time::Duration;
 
     use stay_on_target_ingame::*;
-    use stay_on_target_link::{bindings, mouse, passphrase, server, Hub, Status, GAME_ADDR, PORT};
+    use stay_on_target_link::{bindings, front, mouse, page_key, passphrase, server, Hub, Status, GAME_ADDR, PORT};
     use tao::dpi::{PhysicalPosition, PhysicalSize};
     use tao::event::{Event, StartCause, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
@@ -120,7 +120,8 @@ mod app {
         }
     }
 
-    /// Reads the hotkeys always, and the page's keys while the overlay shows and the editor is closed. A few cheap
+    /// Reads the two hotkeys always, and the page's keys only while the game is the window in front, the overlay shows and
+    /// the editor is closed. A few cheap
     /// key-state reads, 30 times a second (60 while keycap widgets are watched).
     fn start_keys(proxy: EventLoopProxy<Ev>, watch: Arc<Mutex<KeyWatch>>, active: Arc<AtomicBool>) {
         std::thread::Builder::new()
@@ -133,7 +134,10 @@ mod app {
                     }
                     let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
                     if watching {
-                        let ch = watch.lock().unwrap().poll(key_down);
+                        let front = front::game_in_front();
+                        let mut keys = watch.lock().unwrap();
+                        let ch = if front { keys.poll(key_down) } else { keys.release_all() };
+                        drop(keys);
                         if !ch.is_empty() {
                             let _ = proxy.send_event(Ev::Keys(ch));
                         }
@@ -161,18 +165,21 @@ mod app {
 
     /// Runs Stay On Target Link's server and telemetry reader in this app. Returns None when Link is already running
     /// (its port is taken): the page then talks to Link itself, and nothing changes for the pilot.
-    fn start_link(proxy: EventLoopProxy<Ev>) -> Option<Arc<Hub>> {
+    fn start_link(proxy: EventLoopProxy<Ev>, page_key: Option<String>) -> Option<Arc<Hub>> {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().ok()?;
         let listeners = rt.block_on(server::bind(PORT)).ok()?;
         let hub = Hub::new(GAME_ADDR);
         *hub.pasted.lock().unwrap() = read_pasted();
+        if let Some(k) = page_key {
+            let _ = hub.page_key.set(k);
+        }
         let h = hub.clone();
         std::thread::Builder::new()
             .name("link".into())
             .spawn(move || {
                 rt.block_on(async move {
                     let mut status = h.status.subscribe();
-                    stay_on_target_link::spawn_all(&h, listeners, Arc::new(passphrase::lookup), bindings::Watcher::of_the_game(), key_down);
+                    stay_on_target_link::spawn_all(&h, listeners, Arc::new(passphrase::lookup), bindings::Watcher::of_the_game(), key_down, front::game_in_front);
                     loop {
                         let s = *status.borrow_and_update();
                         let _ = proxy.send_event(Ev::Link(s));
@@ -547,8 +554,11 @@ mod app {
         let _ = std::fs::create_dir_all(data_dir());
         let mut context = WebContext::new(Some(data_dir().join("WebView2")));
         let ipc = proxy.clone();
+        // Lets this page connect to the ship and seat reader, here or in Link when that is running.
+        let page_key = page_key::shared();
         let webview = match WebViewBuilder::new_with_web_context(&mut context)
             .with_url(page_url(&html))
+            .with_initialization_script(page_key.as_deref().map(page_key::script).unwrap_or_default())
             .with_transparent(true)
             .with_focused(false)
             .with_devtools(std::env::var_os("SOT_DEVTOOLS").is_some())
@@ -615,7 +625,7 @@ mod app {
         let watch = Arc::new(Mutex::new(KeyWatch::default()));
         let active = Arc::new(AtomicBool::new(true));
         start_keys(proxy.clone(), watch.clone(), active.clone());
-        let hub = start_link(proxy.clone());
+        let hub = start_link(proxy.clone(), page_key);
         let visible = Arc::new(AtomicBool::new(true));
         let pads_proxy = proxy.clone();
         let pads = hid_win::start(Box::new(move |js| { let _ = pads_proxy.send_event(Ev::Pads(js)); }), visible.clone());

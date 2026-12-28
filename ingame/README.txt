@@ -60,13 +60,14 @@ What it reads
 - Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
   (actionmaps.xml). They are read, never changed.
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
-  shows. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
+  shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed and Gs, and with Status Overlays on, your
-  ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app never connects to the internet.
+  ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app has nothing
+  that connects to the internet. Microsoft's WebView2, the part of Windows that draws the page, can send Microsoft diagnostic data.
 
 Checks you can run
 (In the docs folder.)

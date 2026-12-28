@@ -4,7 +4,8 @@
 //! - Keeps only the ship, the seat and whether the ship is landed or boosting ([`seat::Seat`]), and for an overlay that
 //!   asks, its Quantum travel ([`quantum::Quantum`], never the destination's name), its speed and Gs
 //!   ([`motion::Motion`]) and its shield and hull ([`condition::Condition`]). It serves them on a WebSocket on this PC
-//!   only (127.0.0.1 and ::1, port 2943). Pages from websites are refused; the overlay opens from a file.
+//!   only (127.0.0.1 and ::1, port 2943). Pages from websites are refused: a page opened in a browser must say the key in
+//!   [`page_key`].
 //! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
 //!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.
 //! - Talks to the game only while an overlay is connected, and sends the overlay a message only when something
@@ -15,9 +16,11 @@
 
 pub mod bindings;
 pub mod condition;
+pub mod front;
 pub mod keys;
 pub mod motion;
 pub mod mouse;
+pub mod page_key;
 pub mod passphrase;
 pub mod quantum;
 pub mod seat;
@@ -123,6 +126,8 @@ pub struct Hub {
     /// Wakes the game reader: a new passphrase, or a request to try again now.
     pub retry: Notify,
     pub game_addr: String,
+    /// What a page opened from a file in a browser must say to connect ([`page_key`]). Not set: no such page may.
+    pub page_key: std::sync::OnceLock<String>,
 }
 
 impl Hub {
@@ -146,6 +151,7 @@ impl Hub {
             pasted: Mutex::new(None),
             retry: Notify::new(),
             game_addr: game_addr.to_owned(),
+            page_key: std::sync::OnceLock::new(),
         })
     }
     /// A number for a new overlay connection, for its watch list.
@@ -198,13 +204,14 @@ impl Hub {
 
 /// Starts everything the overlay can ask for, on the current runtime: the socket, the ship and seat, the flight
 /// bindings, the three hotkeys and the keycap widgets' keys. Link and In-Game both start here, so OBS gets the same from
-/// either. `down` reads one key's state.
-pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static) {
+/// either. `down` reads one key's state; `in_front` says whether the game is the window in front, and no key is read
+/// while it isn't.
+pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static, in_front: impl Fn() -> bool + Copy + Send + 'static) {
     tokio::spawn(server::serve(hub.clone(), listeners));
     tokio::spawn(run_game(hub.clone(), lookup));
     tokio::spawn(bindings::run(hub.clone(), controls));
-    tokio::spawn(keys::watch(hub.clone(), down));
-    tokio::spawn(keys::watch_display(hub.clone(), down));
+    tokio::spawn(keys::watch(hub.clone(), down, in_front));
+    tokio::spawn(keys::watch_display(hub.clone(), down, in_front));
 }
 
 /// Where the passphrase comes from: the game's profile first (it follows Regenerate), then a pasted one.

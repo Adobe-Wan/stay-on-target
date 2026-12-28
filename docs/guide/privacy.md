@@ -4,14 +4,15 @@
 
 ## Privacy
 
-No account, no ads, no tracking, and nothing goes on the internet.
+No account, no ads, no tracking of our own, and Stay On Target sends nothing over the internet.
 
 - **The OBS version** is one HTML file that makes no network requests. It connects only to programs on your own PC, and only when you ask: OBS, for **Capture Cockpit**, and Stay On Target Link.
-- **In-Game and Link** never connect to the internet. They read your controllers through Windows, as any game does. They add nothing to Star Citizen, install no driver and never read the game's memory.
+- **In-Game and Link** contain nothing that connects to the internet. In-Game draws its page with Microsoft's WebView2, a part of Windows that can [send Microsoft diagnostic data](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy). Your Windows **Diagnostic data** setting controls the optional part. In-Game and Link read your controllers through Windows, as any game does. They add nothing to Star Citizen, install no driver and never read the game's memory.
 - **Game files:** they read two, and never change them. The telemetry passphrase is for Ship Detection. `actionmaps.xml` is for **Use My Star Citizen Bindings**.
-- **Keys:** they check only the keys your widgets show and the ones you set under **Controls**. Nothing is logged or sent off your PC.
+- **Keys:** they check only the keys your widgets show and the ones you set under **Controls**, and only while Star Citizen is the window in front. What you type in the game's own chat can still light a key your widgets show. In-Game listens for Ctrl+Alt+E and Ctrl+Alt+H at any time. Nothing is logged or sent off your PC.
 - **Mouse:** if your layout has a Pitch / Yaw widget, they read how far the mouse moves, only while Star Citizen is in front. They never read where the pointer is. They also check your keys for Interact, free look and mouse mode.
 - **Your profiles** stay on your PC.
+- **Link's key file:** Link writes a small `link-key.js` beside `StayOnTarget.html`, so the page can connect when you open it in a browser and websites can't.
 
 [SECURITY.md](../../SECURITY.md) has the details, and how to report a problem privately.
 

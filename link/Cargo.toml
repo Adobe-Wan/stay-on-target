@@ -22,6 +22,8 @@ tokio-tungstenite = { version = "0.24", default-features = false, features = ["h
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
 serde_json = "1"
 quick-xml = "0.42"
+# The random key that tells the pilot's own page from a website (page_key.rs).
+getrandom = "0.2"
 # Finds the running game's folder, to read the passphrase it saved. `system` alone covers the process list.
 sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 
