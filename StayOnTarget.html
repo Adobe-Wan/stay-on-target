@@ -1516,6 +1516,7 @@ body.short #ships .ways { grid-template-columns: minmax(0, 1fr); }
 #wizard .review li > .show { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--vg-space-1) var(--vg-space-2); margin-top: var(--vg-space-2); padding-top: var(--vg-space-2); border-top: 1px solid var(--vg-line-default); }
 #wizard .review li > .show .tiles { display: flex; gap: var(--vg-space-1); }
 #wizard .review li > .show small { flex-basis: 100%; }
+#wizard .review li > .gear > .pic { margin-left: calc(-1 * var(--vg-space-1)); color: var(--vg-text-2); }
 /* What Do You Want to Show?: one card per way of flying the game has, the icons in a column as wide as the longest row */
 #wizard .shows { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-4) 0 0; }
 #wizard .shows button { display: grid; grid-template-columns: calc(var(--n) * var(--vg-space-12)) 1fr; column-gap: var(--vg-space-4); align-items: center; align-content: center; height: auto; padding: var(--vg-space-3) var(--vg-space-4); text-align: left; white-space: normal; }
@@ -12063,8 +12064,10 @@ function renderWiz() {
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
     const anyKey = ws.some(w => w.key || keysOnly(w)), anyPad = ws.some(w => !w.key && !w.mouse && !keysOnly(w));
-    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", (!ws.some(w => w.game) ? "" : gameSetupWords() ? `Read from Star Citizen: ${gameSetupWords()}. ` : "Read from Star Citizen. ") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
-      + ": its line turns green when it is working. Rebind any that are wrong.");
+    const readFrom = () => !ws.some(w => w.game) ? "" : gameSetupWords() ? `Read from Star Citizen: ${gameSetupWords()}. ` : "Read from Star Citizen. ", asked = new Set();
+    const lead = () => readFrom() + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
+      + ": its line turns green when it is working. Rebind any that are wrong.";
+    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", lead());
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
       "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front. To see keys while you fly, turn on Settings \u203a Ship Detection with Stay On Target Link running: it reads just these keys. Sticks, throttles and pedals always show."));
     const list = el("ul", { class: "review", id: "wiz-review", "aria-label": "Bindings" });
@@ -12077,11 +12080,12 @@ function renderWiz() {
       const from = w.game ? " \u00b7 from Star Citizen" : "", desc = el("small", {}, what() + from), pair = flightPair();
       // The game has a stick and the mouse on it: which one shows. Two bars, pitch and yaw, are set together, under the second.
       const show = gb.jobs && gb.mouse && mouseChoice(w) && (isFlight(w) || w === ws.filter(o => pair.includes(o)).at(-1)) ? mouseShowTiles(w, () => { desc.textContent = what() + from; }) : null;
+      const gear = gearTiles(w, asked, () => { $("#wiz-body .lead").textContent = lead(); });
       list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : toBind(w) ? "unbound" : "" },
         el("b", {}, (w.key && w.job) || spokenName(w)), desc, el("span", { class: "rv" }),
         el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : lacks(w) ? lackName(w) + " Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
-        (w.mouse && !isFlight(w)) || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind"), show));
+        (w.mouse && !isFlight(w)) || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind"), show, gear));
     }
     wiz.seen = reviewSeen(pads);
     b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
@@ -13830,6 +13834,7 @@ function linkSetBind(a, b) {
 // bound by hand has none and is left alone. Whatever the file can't say (a job on a hat, a button or a second slider)
 // is asked by Bind Inputs as always, and Check Your Controls ends it either way.
 const GAME_BINDS_KEY = "joi.gameBinds";
+const GEAR_PICKS = [["pedals", "Pedals"], ["throttle", "Throttle"], ["stick", "Joystick"]];
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
 // Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
@@ -13838,12 +13843,14 @@ const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // offered: the bar was answered, so it doesn't come back.
 // twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
+// kinds: what the pilot said a controller is (GEAR_PICKS) when its name doesn't, by gearId.
 function normalizeGameCfg(raw) {
-  const o = { on: false, agreed: false, offered: false, twins: {} }; if (!isObj(raw)) return o;
+  const o = { on: false, agreed: false, offered: false, twins: {}, kinds: {} }; if (!isObj(raw)) return o;
   o.offered = raw.offered === true;
   o.agreed = raw.agreed === true; o.on = o.agreed && raw.on === true;
   if (isObj(raw.twins)) for (const [d, m] of Object.entries(raw.twins).slice(0, 8)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
     o.twins[d] = Object.fromEntries(Object.entries(m).filter(([i, n]) => /^\d{1,2}$/.test(i) && Number.isInteger(n) && n >= 0 && n < 16).slice(0, 16));
+  if (isObj(raw.kinds)) o.kinds = Object.fromEntries(Object.entries(raw.kinds).filter(([d, k]) => /^[0-9a-f]{4}:[0-9a-f]{4}#\d{1,2}$/.test(d) && GEAR_PICKS.some(p => p[0] === k)).slice(0, 16));
   return o;
 }
 // Only what the page uses, each part checked: a job that isn't exactly right counts as not known, and is asked.
@@ -14044,8 +14051,8 @@ function gameOption(id, J) {
   for (const j in GAME_JOBS) if (J[j]) put(J[j].m ? "Mouse" : J[j].k ? "Keys" : (J[j].n || "Controller") + (g.devs.filter(d => d.n === J[j].n).length > 1 ? " (both)" : ""), j);
   const icons = []; let sticks = 0;
   for (const d of g.devs) {
-    const stick = d.kind === "stick" || d.kind === "other", side = ["yaw", "roll", "lr"].find(j => d.jobs.includes(j));   // what moves a stick left and right
-    icons.push([stick ? "joystick" : d.kind, d.kind === "stick" && g.stick > 1 && !sticks++, stick ? side : d.jobs[0]]);
+    const stick = d.kind === "stick", side = ["yaw", "roll", "lr"].find(j => d.jobs.includes(j));   // what moves a stick left and right
+    icons.push([GEAR_ICON[d.kind] || d.kind, stick && g.stick > 1 && !sticks++, stick ? side : d.jobs[0]]);
   }
   if (g.aims) icons.push(["mouse"]);
   if (g.keys) icons.push(["key"]);
@@ -14063,6 +14070,8 @@ const INPUT_ICONS = {
   custom: () => '<path d="M12 6V42M24 6V42M36 6V42"/><rect class="b" x="7" y="25" width="10" height="7" rx="3"/><rect class="b a" x="19" y="12" width="10" height="7" rx="3"/><rect class="b" x="31" y="29" width="10" height="7" rx="3"/>',
   mouse: () => '<path class="b" d="M24 5C31.5 5 36 10.5 36 18.5V29C36 37.5 31 43 24 43S12 37.5 12 29V18.5C12 10.5 16.5 5 24 5Z"/><path d="M12.1 21.8C19 24.2 29 24.2 35.9 21.8M24 5V10.5M24 19.5V23.5"/><rect class="a" x="22" y="10.5" width="4" height="9" rx="2"/>',
   joystick: v => `<g transform="rotate(${+(13 + v * (v < 0 ? 39 : 13)).toFixed(2)} 24 38)"><path class="b" d="M19 36L19.5 19L17.7 15.6C17.3 14.9 17.2 14.3 17.2 13.5V8.5C17.2 6.3 18.8 4.8 21 4.8H27C29.2 4.8 30.8 6.3 30.8 8.5V13.5C30.8 14.3 30.7 14.9 30.3 15.6L28.5 19L29 36"/><path class="a" d="M24 7.8V13.4M21.2 10.6H26.8"/><path d="M19.5 19H28.5M19.2 29.5H28.8"/></g><path class="b" d="M15 38C15 35.8 16.5 34.5 18.5 34.5H29.5C31.5 34.5 33 35.8 33 38M12.5 38H35.5L39 43H9Z"/>`,
+  // A controller whose name doesn't say what it is (vJoy): a plain panel with a stick's gate and two buttons, never a guess.
+  controller: v => `<rect class="b" x="4" y="9" width="40" height="30" rx="6"/><rect x="10" y="15" width="18" height="18" rx="3"/><path d="M19 15V33M10 24H28"/><circle class="a b" cx="${(19 + 5 * v).toFixed(2)}" cy="24" r="3"/><circle cx="36" cy="19" r="2.5"/><circle cx="36" cy="29" r="2.5"/>`,
   key: v => `<rect class="b" x="6" y="6" width="36" height="36" rx="7"/><g transform="translate(0 ${v > 0.3 ? 2 : 0})"><rect class="${v > 0.3 ? "on" : ""}" x="12" y="9" width="24" height="24" rx="4.5"/><path class="a" d="M19.5 26L24 15.5L28.5 26M21 22.5H27"/></g><path d="M13.3 ${v > 0.3 ? 33.7 : 31.7}L8.1 39.9M34.7 ${v > 0.3 ? 33.7 : 31.7}L39.9 39.9"/>`,
   throttle: v => `<path class="b" d="M7 43C7 33.6 14.6 26 24 26S41 33.6 41 43"/><path d="M4.5 43H43.5M13.5 43C13.5 37.2 18.2 32.5 24 32.5S34.5 37.2 34.5 43"/><g transform="rotate(${v * 26} 24 43)"><path class="b" d="M22 32.6V17H26V32.6"/><rect class="b" x="16" y="7" width="16" height="10" rx="4.5"/><path class="a" d="M21 12H27"/></g>`,
   pedals: v => { const plate = (x, y, c) => `<g transform="translate(${x} ${y})"><rect class="b" x="-6.5" y="-10" width="13" height="20" rx="4"/><path class="${c}" d="M-2.5 -4.5H2.5M-2.5 0H2.5M-2.5 4.5H2.5"/></g>`;
@@ -14132,16 +14141,29 @@ function gamePreset() {
   const J = gb.jobs; return PRESETS.find(o => o.id === (J.pitch && J.pitch.m ? "hosam" : "hosas"));
 }
 // What flies: each controller with its jobs and kind, how many of each kind, and the setup's short name. Which kind a
-// controller is comes from its own name, and one whose name doesn't say stays "other".
+// controller is comes from its own name. One whose name doesn't say (vJoy hides what is behind it) is what the pilot picked
+// under This Is on Check Your Controls, and "other" until then.
 function gameGear(J) {
   const devs = new Map(), aims = !!(J.pitch && J.pitch.m), keys = Object.values(J).some(o => o && o.k), n = { stick: 0, throttle: 0, pedals: 0, other: 0 };
-  for (const [j, o] of Object.entries(J)) if (o && o.d) { const k = o.d + "#" + o.i, d = devs.get(k) || { n: o.n, jobs: [] }; d.jobs.push(j); devs.set(k, d); }
+  for (const [j, o] of Object.entries(J)) if (o && o.d) { const k = o.d + "#" + o.i, d = devs.get(k) || { id: k, n: o.n, jobs: [] }; d.jobs.push(j); devs.set(k, d); }
   const kind = d => /pedal|rudder/i.test(d.n) ? "pedals" : /throttle/i.test(d.n) ? "throttle" : /stick|gladiator|gunfighter|warbrd|constellation|t\.?16000/i.test(d.n) || d.jobs.includes("pitch") ? "stick" : "other";
-  for (const d of devs.values()) n[d.kind = kind(d)]++;
+  for (const d of devs.values()) { d.kind = kind(d); d.unsaid = d.kind === "other"; if (d.unsaid) d.kind = gameCfg.kinds[d.id] || "other"; n[d.kind]++; }
   const name = n.other ? "" : aims ? n.stick === 1 && !n.throttle ? "HOSAM" : "" : n.throttle ? n.stick === 1 ? "HOTAS" : "" : n.stick === 2 ? "HOSAS" : "";
   return { devs: [...devs.values()].sort((a, b) => GEAR_ORDER.indexOf(a.kind) - GEAR_ORDER.indexOf(b.kind)), aims, keys, name, ...n };
 }
-const GEAR_ORDER = ["stick", "throttle", "other", "pedals"];
+const GEAR_ORDER = ["stick", "throttle", "other", "pedals"], GEAR_ICON = { stick: "joystick", other: "controller" };
+// This Is: the pilot says what a controller is when its name doesn't. It changes setup's words and pictures, never a binding.
+// Once per controller, on the first line that uses it. after: the pick changed.
+function gearTiles(w, asked, after) {
+  if (!w.game || w.mouse || !gb.jobs) return null;
+  const js = gameKeys(w).map(([, j]) => j), d = gameGear(gb.jobs).devs.find(d => d.unsaid && !asked.has(d.id) && js.some(j => d.jobs.includes(j))); if (!d) return null;
+  asked.add(d.id);
+  const pic = el("span", { class: "pic", "aria-hidden": "true" }), paint = () => { const k = gameCfg.kinds[d.id] || "other"; pic.replaceChildren(inputIcon([GEAR_ICON[k] || k])); };
+  const pick = { get kind() { return gameCfg.kinds[d.id] || ""; }, set kind(k) { if (gameCfg.kinds[d.id] === k) delete gameCfg.kinds[d.id]; else gameCfg.kinds[d.id] = k; saveGameCfg(); } };   // pressed again: not said
+  paint();
+  return el("div", { class: "show gear" }, pic, el("span", {}, "This Is"), tilesIn(pick, "kind", GEAR_PICKS, () => { paint(); after(); }, `What ${d.n || "this controller"} is`),
+    el("small", {}, `${d.n || "This controller"} doesn't say what it is. Your pick sets its picture and name in setup. Your bindings stay the same.`));
+}
 // The setup in words: a result, never a question.
 function gameSetupWords() {
   if (!gb.from || !gb.jobs || !profile.widgets.some(w => w.game)) return "";
