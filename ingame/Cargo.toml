@@ -1,6 +1,6 @@
 [package]
 name = "stay-on-target-ingame"
-version = "3.1.0"
+version = "3.1.1"
 edition = "2021"
 rust-version = "1.95"
 publish = false
@@ -23,6 +23,9 @@ sc-telemetry-client = { git = "https://github.com/cig-oss/sc-stardeck-plugin", r
 [target.'cfg(windows)'.dependencies]
 tao = { version = "0.38", default-features = false, features = ["rwh_06"] }
 wry = { version = "0.58", default-features = false, features = ["os-webview"] }
+# The page's messages, read from WebView2 itself: see hear_page in main.rs. Both the versions wry uses.
+webview2-com = "0.39"
+windows-core = "0.62"
 tray-icon = { version = "0.28", default-features = false }
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",

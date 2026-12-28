@@ -47,6 +47,10 @@ jobs:
       - name: Package
         shell: pwsh
         run: ${{ matrix.app }}/package.ps1 -Exe ${{ matrix.app }}/target/release/${{ matrix.exe }}.exe -Out dist
+      - name: Clicks and keys reach the game when the editor is closed
+        if: matrix.app == 'ingame'
+        shell: pwsh
+        run: ingame/Check-ClickThrough.ps1 -Dir "dist/Stay On Target In-Game"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: part-${{ matrix.app }}
