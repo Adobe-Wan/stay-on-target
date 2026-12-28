@@ -10,7 +10,16 @@ const dir = resolve(process.argv[2]), exe = join(dir, "StayOnTarget-InGame.exe")
 if (existsSync(join(process.env.LOCALAPPDATA, "StayOnTarget", "InGame"))) throw new Error("This PC has In-Game layouts. Run this on one without them, such as GitHub's.");
 const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT} --remote-allow-origins=*` };
 const wait = ms => new Promise(r => setTimeout(r, ms));
-async function until(what, f, s = 60) { for (let i = 0; i < s * 2; i++) { const v = await f().catch(() => null); if (v) return v; await wait(500); } throw new Error("Never happened: " + what); }
+let last = "";
+async function until(what, f, s = 60) {
+  for (let i = 0; i < s * 2; i++) { const v = await f().catch(e => { last = String(e.cause || e); }); if (v) return v; await wait(500); }
+  throw new Error(`Never happened: ${what}. Last error: ${last || "none"}`);
+}
+// What Windows has running, for the log when a step fails.
+const state = async () => {
+  try { console.log(execSync(`powershell -NoProfile -Command "Get-CimInstance Win32_Process -Filter \\"Name='msedgewebview2.exe' or Name='StayOnTarget-InGame.exe'\\" | Select-Object -ExpandProperty CommandLine"`).toString()); } catch (e) { console.log(String(e)); }
+  console.log(await fetch(`http://127.0.0.1:${PORT}/json`).then(r => r.text()).catch(e => String(e.cause || e)));
+};
 async function run(js) {   // in the page
   const t = (await (await fetch(`http://127.0.0.1:${PORT}/json`)).json()).find(t => t.url.includes("StayOnTarget.html")), ws = new WebSocket(t.webSocketDebuggerUrl);
   await new Promise((ok, no) => { ws.onopen = ok; ws.onerror = no; });
@@ -32,11 +41,11 @@ try {
   if (await run("updates.state")) throw new Error("It looked for updates without the pilot's yes.");
   const old = pids();
   await run("updatesObj.v = true; updateLook(); setEditing(true); 1");
-  const state = await until("an answer from GitHub", () => run("updates.state !== 'looking' && updates.state"));
-  if (state !== "available") {
+  const heard = await until("an answer from GitHub", () => run("updates.state !== 'looking' && updates.state"));
+  if (heard !== "available") {
     const why = await run("updates.why");
     if (/too many checks/.test(why)) { console.log("::warning::GitHub's limit for this runner's address was used up, so the In-Game update was not tried."); process.exit(0); }
-    throw new Error(`Expected an offer, got ${state}: ${why}`);
+    throw new Error(`Expected an offer, got ${heard}: ${why}`);
   }
   console.log("Offered", await run("updates.offer.version"), "with notes for", await run("updates.offer.notes.map(n => n.version + ' (' + n.items.length + ')').join(', ')"));
   const offered = await run("updates.offer.version");
@@ -54,6 +63,6 @@ try {
   spawn(exe, ["--updated"], { env, cwd: dir, stdio: "ignore" });
   await until("the editor opens after an update, with What's New", () => run("editing && document.querySelector('#news').classList.contains('open')"));
   console.log("ok   after an update the editor opens and What's New asks about the layout.");
-} finally { stop(); }
+} catch (e) { await state(); throw e; } finally { stop(); }
 console.log("All good."); process.exit(0);
 })().catch(e => { console.error(e); process.exit(1); });
