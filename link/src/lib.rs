@@ -37,6 +37,8 @@ use crate::quantum::{Quantum, Tracker};
 use crate::seat::Seat;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+/// The build id of the StayOnTarget.html from the same download (build.rs), so the page can say that one of them is old.
+pub const PAGE_BUILD: &str = env!("PAGE_BUILD");
 pub const PROTOCOL: u64 = 1;
 pub const PORT: u16 = 2943;
 pub const GAME_ADDR: &str = "127.0.0.1:2942";

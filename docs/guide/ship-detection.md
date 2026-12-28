@@ -80,6 +80,12 @@ It is off until you turn it on, in the **Theme** window under **In Flight**. **P
 
 It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. The places are measured on a 16:9 screen.
 
+## Update needed
+
+If the overlay and Link come from different downloads, the overlay says so for a few seconds when it opens, and the editor shows **Update Needed**. Quit the old Link from its icon by the clock, then use the overlay and Link from your newest folder. In OBS, also press **Refresh cache of current page** in the source's Properties. In OBS the note stays away while you stream or record. The editor shows it at any time.
+
+Stay On Target never goes online, so it can't tell you about a new release you haven't downloaded.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:

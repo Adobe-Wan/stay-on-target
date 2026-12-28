@@ -13,7 +13,7 @@ use tokio_tungstenite::tungstenite::http::StatusCode;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
 use tokio_tungstenite::tungstenite::Message;
 
-use crate::{Hub, PROTOCOL, VERSION};
+use crate::{Hub, PAGE_BUILD, PROTOCOL, VERSION};
 
 pub const MAX_CLIENTS: usize = 8;
 const MAX_MESSAGE: usize = 4096;
@@ -110,7 +110,7 @@ async fn talk_bindings(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStre
     let (mut tx, mut rx) = ws.split();
     let mut bindings = hub.bindings.subscribe();
     let send = |v: &Value| Message::Text(v.to_string().into());
-    tx.send(send(&json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "binds": true }))).await.map_err(|_| ())?;
+    tx.send(send(&json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "page": PAGE_BUILD, "binds": true }))).await.map_err(|_| ())?;
     let first = bindings.borrow_and_update().clone();
     if let Some(m) = first {
         tx.send(send(&m)).await.map_err(|_| ())?;
@@ -147,7 +147,7 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     let mut meter = false;   // whether this overlay asked for shield and hull
     let mut mine: Vec<String> = Vec::new();   // the keys this overlay watches; others' changes aren't sent to it
     let send = |v: Value| Message::Text(v.to_string().into());
-    tx.send(send(json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION }))).await.map_err(|_| ())?;
+    tx.send(send(json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "page": PAGE_BUILD }))).await.map_err(|_| ())?;
     let s = *status.borrow_and_update();
     tx.send(send(json!({ "t": "status", "s": s.code() }))).await.map_err(|_| ())?;
     let first = seat.borrow_and_update().clone();

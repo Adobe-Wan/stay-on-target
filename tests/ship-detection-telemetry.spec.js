@@ -1,7 +1,7 @@
 // Ship Detection from Star Citizen telemetry (build plan, 2026-12-19): opt-in, off by default, Settings › Ship
 // Detection is the only way in. A simulated Stay On Target Link (Playwright's WebSocket route on ws://localhost:2943)
 // plays seat sequences; the real helper and the real game are NOT verified here (not verified on hardware).
-const { test, expect } = require("./fixtures/app");
+const { APP_BUILD, test, expect } = require("./fixtures/app");
 const h = require("./fixtures/gamepad");
 
 const LINK = /^ws:\/\/localhost:2943\/?$/;
@@ -24,7 +24,7 @@ async function helper(page) {
   await page.routeWebSocket(LINK, ws => {
     h.ws = ws; h.opened++;
     ws.onMessage(m => h.sent.push(JSON.parse(m)));
-    ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.1.0" }));
+    ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.1.0", page: APP_BUILD }));
     ws.send(JSON.stringify({ t: "status", s: "connected" }));
   });
   h.send = m => h.ws.send(JSON.stringify(m));

@@ -30,6 +30,8 @@ These read the game's telemetry, so they need [Ship Detection](https://github.co
 
 **A new look.** The default color and the widget typefaces changed, in saved layouts too. Colors and fonts you picked yourself stay.
 
+**Update needed.** If the overlay and Link come from different downloads, the overlay says so when it opens. In OBS it stays quiet while you stream or record.
+
 ## Updating
 
 Your profiles, layouts and settings carry over.

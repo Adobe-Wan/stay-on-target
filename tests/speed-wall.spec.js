@@ -1,6 +1,6 @@
 // Speed Wall (AdobeWan, 2026-12-27: "Do it when your Gs are <1.25 and dropping"). Speed and Gs come from the game's telemetry;
 // Link is simulated here, with a made-up ship whose thrust fades near its top speed: not verified on hardware.
-const { test, expect } = require("./fixtures/app");
+const { test, expect, APP_BUILD } = require("./fixtures/app");
 
 const KEYS = { id: "l", type: "stick", x: 780, y: 900, label: "Strafe", axisNames: "strafe", axes: {}, inv: {}, push: { x: ["KeyA", "KeyD"], y: ["ControlLeft", "Space"] } };
 const FWD = { id: "t", type: "axis", x: 900, y: 900, label: "Throttle", axes: {}, inv: {}, push: { a: ["KeyS", "KeyW"] } };
@@ -13,7 +13,7 @@ async function link(page) {
     l.raw = m => ws.send(JSON.stringify(m)); l.close = () => ws.close();
     l.say = (v, g, more) => l.raw({ t: "motion", fly: true, v, g, boost: false, ...more });
     ws.onMessage(t => { const m = JSON.parse(t); if (m.t === "motion") l.asked.push(m.on); });
-    l.raw({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0" }); l.raw({ t: "status", s: "connected" });
+    l.raw({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0", page: APP_BUILD }); l.raw({ t: "status", s: "connected" });
   });
   return l;
 }

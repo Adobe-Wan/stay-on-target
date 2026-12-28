@@ -144,13 +144,15 @@ body.ingame, body.ingame.editing { background: transparent !important; }
 body.ingame .tb-pair.cap, body.ingame #preview-chip { display: none !important; }
 body.ingame #enter-edit, body:not(.ingame) .ingame-only { display: none !important; }   /* the Open Editor card can't be clicked over the game and E doesn't reach it: #ingame-hint says Ctrl+Alt+E instead */
 body.ingame .obs-only { display: none !important; }   /* Help lines about OBS and Capture Cockpit, which In-Game doesn't have */
-/* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in OBS, never in the editor. */
+/* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in the editor. In OBS it only ever
+   says that an update is needed, and never while OBS is live (updateHint). */
 #ingame-hint {
   position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(720px, calc(100vw - 32px));
   padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-md); background: var(--vg-surface-glass-menu);
   color: var(--vg-text-1); font: var(--vg-text-sm)/20px var(--vg-font-ui); text-align: center; pointer-events: none;
   opacity: 0; transition: opacity var(--vg-duration-base) var(--vg-ease-out);
 }
+body:not(.ingame) #ingame-hint { top: calc(var(--vg-space-8) * 3); }   /* clear of the preview chip in a browser */
 #ingame-hint b { color: var(--vg-text-accent); white-space: nowrap; }
 #ingame-hint.show { opacity: 1; }
 body.editing #ingame-hint { display: none; }
@@ -10256,7 +10258,7 @@ $("#ships").addEventListener("keydown", e => {
 const JOI_VERSION = "3.1.0";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
-// and lets the update notice below fire for every new build.
+// and lets the update notice below fire for every new build. link/build.rs computes the same id: change both together.
 const JOI_BUILD = (() => {
   // Every inline script up to this one, in order: the app is more than one (the Verseglass renderer is its own), and
   // hashing only the first gave two different builds one id. Scripts after this one aren't parsed yet.
@@ -12948,12 +12950,38 @@ function inGameHint(left) {
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
     : "Stay On Target In-Game is running. <b>Ctrl+Alt+E</b> edits your layout, <b>Ctrl+Alt+H</b> hides it.";
   if (left && !empty) h.innerHTML = "<b>Ctrl+Alt+E</b> opens the editor.";
+  else if (updateNeeded()) h.innerHTML += " <b>Update needed:</b> " + updateNeeded();
   else if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));
   clearTimeout(inGameHintT);
   if (!empty && (left || !fresh)) inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
 }
+// Link says which build of this page it was downloaded with (link/build.rs). Another build, or a Link too old to say, means
+// one of the two is out of date: a new download opened over an old Link, or OBS still showing the old page. Nothing goes
+// online, so a newer download the pilot doesn't have yet can't be known here.
+function updateNeeded() {
+  if (!link.helper || link.page === JOI_BUILD) return "";
+  if (!link.page) return `an older Stay On Target Link is running. Right-click its icon by the clock and choose Quit, then open ${IN_GAME ? "Stay On Target In-Game again" : "the one beside StayOnTarget.html in your newest folder"}.`;
+  return "this overlay and Stay On Target Link come from different downloads. Use both from your newest folder."
+    + (window.obsstudio ? " If you just did, open this source's Properties in OBS and press Refresh cache of current page." : "");
+}
+// Said on the overlay once per page, for a few seconds. In OBS viewers would see it, so only while OBS says that it isn't
+// streaming, recording or feeding a virtual camera; the chip in Edit Mode says it at any time.
+let updateSaid = false;
+function updateHint() {
+  if (updateSaid || editing || !updateNeeded()) return;
+  if (IN_GAME) { updateSaid = true; inGameHint(); return; }
+  const say = () => {
+    if (updateSaid || editing || !updateNeeded()) return; updateSaid = true;
+    const h = $("#ingame-hint"); h.innerHTML = "<b>Update needed:</b> " + updateNeeded(); h.hidden = false;
+    requestAnimationFrame(() => h.classList.add("show")); clearTimeout(inGameHintT); inGameHintT = setTimeout(updateHide, 12000);
+  };
+  if (!window.obsstudio) return say();
+  try { window.obsstudio.getStatus(s => { if (s && !(s.streaming || s.recording || s.replaybuffer || s.virtualcam)) say(); }); } catch (e) { /* an OBS that can't say: kept for Edit Mode */ }
+}
+function updateHide() { if (IN_GAME) return; clearTimeout(inGameHintT); const h = $("#ingame-hint"); h.classList.remove("show"); h.hidden = true; }
+for (const e of ["obsStreamingStarting", "obsRecordingStarting", "obsStreamingStarted", "obsRecordingStarted", "obsReplaybufferStarting", "obsVirtualcamStarted"]) window.addEventListener(e, updateHide);
 function inGameHintEdited() {
   if (!IN_GAME) return;
   try { localStorage.setItem("sot.ingame.edited", "1"); } catch (e) { /* storage full or off: the hint just shows again */ }
@@ -13125,7 +13153,7 @@ function shipForSeat(seat) {
 
 // ---- runtime ----
 const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
-  settleT: 0, retryT: 0, retry: 0, helper: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false, motionSent: false, conditionSent: false };   // mouseOk: this Link answered that it reads the mouse
+  settleT: 0, retryT: 0, retry: 0, helper: "", page: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false, motionSent: false, conditionSent: false };   // mouseOk: this Link answered that it reads the mouse
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
 function linkConnect() {
@@ -13137,7 +13165,7 @@ function linkConnect() {
   link.ws = ws;
   ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -13149,7 +13177,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -13216,7 +13244,8 @@ function linkMessage(text) {
   let m; try { m = JSON.parse(text); } catch (e) { return; }
   if (!isObj(m)) return;
   if (m.t === "hello") {
-    link.helper = typeof m.ver === "string" ? m.ver.slice(0, 20) : "";
+    link.helper = typeof m.ver === "string" ? m.ver.slice(0, 20) : ""; link.page = typeof m.page === "string" ? m.page.slice(0, 20) : "";
+    updateHint(); syncLinkUi();
     if (m.v !== LINK_PROTO) { setLinkStatus("version"); return; }
     if (link.status === "looking") setLinkStatus("waiting");
   } else if (m.t === "status" && LINK_STATUS.has(m.s)) {
@@ -13361,6 +13390,7 @@ function seatSummary() {
 }
 function linkChipText() {
   if (!linkOn()) return "";
+  if (updateNeeded() && link.status !== "passphrase") return "Update Needed";   // the passphrase first: nothing works without it
   if (link.status !== "connected") return { looking: "Link Not Running", waiting: "Waiting for Star Citizen", passphrase: "Link Needs Passphrase", changed: "Telemetry Changed", version: "Link Version Differs", locked: "Waiting for Star Citizen" }[link.status] || "";
   if (link.paused) return "Ship Detection Paused";
   const s = link.seat; if (!s) return "Connected";
@@ -13375,7 +13405,7 @@ function keyName(code) {
 // hidden on stream right now. Edit Mode itself never hides.
 function syncLinkUi() {
   const chip = $("#link-chip"), note = $("#link-note");
-  if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && link.status !== "connected"); }
+  if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && (link.status !== "connected" || !!updateNeeded())); }
   if (note) {
     const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : "";
     const key = linkCfg.binds.show ? ` ${bindText(linkCfg.binds.show)} (Show Anyway) shows it.` : "";
@@ -13388,9 +13418,9 @@ function syncLinkUi() {
 }
 function linkStatusLine() {
   if (!linkOn()) return LINK_STATUS_TEXT.off;
-  const base = LINK_STATUS_TEXT[link.status] || "";
-  if (link.status !== "connected") return base;
-  return [base, seatSummary(), link.paused ? "Paused." : ""].filter(Boolean).join(" ");
+  const base = LINK_STATUS_TEXT[link.status] || "", old = updateNeeded() && "Update needed: " + updateNeeded();   // beside what the link itself needs, never instead of it
+  if (link.status !== "connected") return [base, old].filter(Boolean).join(" ");
+  return [base, seatSummary(), link.paused ? "Paused." : "", old].filter(Boolean).join(" ");
 }
 function linkOnEdit(on) {
   if (on) { if (link.offer) linkShowOffer(); clearTimeout(link.padT); }

@@ -1,6 +1,6 @@
 // Hull and Shield (AdobeWan, 2026-12-27: "It is high value to a pilot to know how much Hull and Shield their ship has, with a
 // percentage"). The numbers come from the game's telemetry; Link is simulated here: not verified on hardware.
-const { test, expect } = require("./fixtures/app");
+const { test, expect, APP_BUILD } = require("./fixtures/app");
 
 const W = (id, x, o) => ({ id, type: "stick", x, y: 900, axes: {}, inv: {}, label: id, ...o });
 const V = (settings = { hullShield: true }, theme) => ({ ver: 3, savedAt: 1, settings: { background: "solid", ...settings }, widgets: [W("l", 780, theme && { theme }), W("r", 1000, theme && { theme })] });
@@ -11,7 +11,7 @@ async function link(page) {
     l.raw = m => ws.send(JSON.stringify(m)); l.close = () => ws.close();
     l.say = m => l.raw({ t: "condition", shield: null, faces: [], health: null, mode: "scm", ...m });
     ws.onMessage(t => { const m = JSON.parse(t); if (m.t === "condition") l.asked.push(m.on); });
-    l.raw({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0" }); l.raw({ t: "status", s: "connected" });
+    l.raw({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0", page: APP_BUILD }); l.raw({ t: "status", s: "connected" });
   });
   return l;
 }
