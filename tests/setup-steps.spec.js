@@ -321,7 +321,7 @@ test.describe("keys over the game", () => {
     await page.routeWebSocket(/^ws:\/\/localhost:2943/, ws => { link = ws; });
     await app.open({ ...two });
     await app.pickInputs("wasd-mouse"); await h.clickAction(page, "Next");
-    await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(title(page)).toHaveText("You're Set");
+    await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(title(page)).toHaveText("You're Set");
     const note = page.locator("#wiz-keys-live"), lead = page.locator("#wiz-body .lead");
     await expect(lead).not.toContainText("follow your hands");
     await expect(note).toContainText("Your keys and the mouse don't show over the game yet");

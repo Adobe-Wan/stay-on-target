@@ -60,7 +60,7 @@ for (const mode of ["obs", "ingame"]) for (const [desk, d] of Object.entries(DES
   expect(asked.filter((j, i) => asked.indexOf(j) !== i), "nothing is asked twice").toEqual([]);
   if (d.file) expect(asked).toEqual(["twin"]);
   await page.click('#wiz-body [data-fork="next"]');
-  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
   await expect(page.locator("#wiz-left")).toHaveCount(0);
   await page.locator("#wiz-body .actions .primary").click();

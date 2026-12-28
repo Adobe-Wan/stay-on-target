@@ -7,7 +7,7 @@ const LAYOUT = { ver: 3, savedAt: 1, settings: { background: "solid" }, widgets:
 const tile = (page, root, group, name) => page.locator(root).getByRole("group", { name: group, exact: true }).getByRole("button", { name, exact: true });
 async function toSet(app, page) {
   await app.open({ query: "?edit" }); await app.pickInputs("wasd-mouse"); await page.click("#wiz-body .actions .primary");
-  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(page.locator("#wiz-title")).toHaveText("You're Set");
 }
 const on = page => page.evaluate(() => [inputsOn(), hullOn(), wallOn(), quantumOn(), profile.settings.boostGlow === true]);
 
