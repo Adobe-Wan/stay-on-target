@@ -13652,7 +13652,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Status Overlays on, your ship's hull and shield, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -13660,7 +13660,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Status Overlays on, your ship's hull and shield, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -13677,8 +13677,8 @@ const LINK_NEEDS = IN_GAME ? "Needs Game Telemetry set to Yes in the game's opti
 const LINK_READS = [
   ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
-  ["Speed Wall Indicators on", "Your speed and Gs"],
-  ["Status Overlays on", "Your ship's hull and shield"],
+  ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
+  ["Status Overlays on", "Your ship's hull, shield and master mode"],
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
 ];

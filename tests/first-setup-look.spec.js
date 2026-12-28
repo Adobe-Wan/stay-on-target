@@ -91,7 +91,7 @@ test("Let Telemetry Pick: what is read is said on its card, in short and in full
   await expect(page.locator("#ships-follow-sum")).toBeVisible(); await expect(says).toBeHidden();
   const more = page.locator("#ships-follow-more"); await more.click();
   await expect(more).toHaveAttribute("aria-expanded", "true"); await expect(says).toBeVisible();
-  for (const t of ["ship's name, your seat, and whether the ship is landed or boosting", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)", "Your speed and Gs", "hull and shield", "Only the keys your key widgets show", "How far the mouse moves", "never presses anything", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
+  for (const t of ["ship's name, your seat, and whether the ship is landed or boosting", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)", "Your speed, Gs and master mode (SCM, NAV or stealth)", "hull, shield and master mode", "Only the keys your key widgets show", "How far the mouse moves", "never presses anything", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
   await expect(page.locator("#ships [data-setup=follow]")).toHaveAttribute("aria-describedby", /ships-follow-sum/);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => linkOn())).toBe(false);

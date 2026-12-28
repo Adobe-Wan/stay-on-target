@@ -65,7 +65,7 @@ What it reads
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
-  and the kind of place ahead (never its name), with Speed Wall on, your speed and Gs, and with Status Overlays on, your
+  and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
   ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app has nothing
   that connects to the internet. Microsoft's WebView2, the part of Windows that draws the page, can send Microsoft diagnostic data.
 

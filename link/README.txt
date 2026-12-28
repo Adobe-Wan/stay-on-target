@@ -21,7 +21,8 @@ What it shares
   whether the ship is landed or boosting.
 - Only with Quantum Travel on in Stay On Target (it is, until you turn it off): how far your ship has calibrated for a
   Quantum jump, the seconds to arrival and what kind of place is ahead (planet, station, surface, asteroids or a marker). Never the place's name.
-- Only with Speed Wall on in Stay On Target: your ship's speed and Gs while you fly in space.
+- Only with Speed Wall on in Stay On Target: your ship's speed, Gs and master mode while
+  you fly in space.
 - Only with Status Overlays on in Stay On Target: your ship's hull, its shield and each
   shield face, in percent, and its master mode (SCM, NAV or stealth).
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
