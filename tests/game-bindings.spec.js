@@ -475,3 +475,30 @@ test("a skipped half is still known after a restart, and the game filling it in 
   await expect.poll(async () => (await widgets(page))["Pitch / Yaw"].axes).toEqual({ x: 0, y: 1 });
   await expect(page.locator("#home-status")).toContainText("all bound");
 });
+
+// AdobeWan, 2026-12-28: "can you include my star citizen in game saturation in the % calculations?" (Saturation Only).
+test("the game's saturation counts on widgets bound from the game, holds without Link, and has one off switch", async ({ app, page }) => {
+  const sat = { lr: { ...JOBS.lr, s: 0.85 }, updown: { ...JOBS.updown, s: 0.85 } }, l = await helper(page, binds(sat));
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  await page.evaluate(() => { closeWizard(); const w = profile.widgets.find(o => o.label === "Strafe"), own = JSON.parse(JSON.stringify(w)); delete own.game; own.id = "own"; own.label = "By Hand"; profile.widgets.push(own); save(); rebuildAll(); });
+  await set(app, 0, { 0: 0.425, 1: -0.9 });
+  expect([await shows(page, "Strafe", "x"), await shows(page, "Strafe", "y")], "half of 85%, and past it").toEqual([50, 100]);
+  expect(await shows(page, "By Hand", "x"), "bound by hand: the stick's own travel").toBe(43);
+  await set(app, 1, { 0: 0.85 });
+  expect(await shows(page, "Pitch / Yaw", "x"), "no saturation set on this stick").toBe(85);
+  await page.evaluate(() => { gb.ws.onclose = null; gameDisconnect(); });
+  expect(await shows(page, "Strafe", "x"), "Link closed").toBe(50);
+  await page.evaluate(() => gameConnect());
+  await expect.poll(() => page.evaluate(() => gb.status)).toBe("ok");
+  await page.click('#toolbar [data-act="settings"]');
+  await page.click("#panel .sec-t:has-text('Star Citizen Bindings')");
+  await expect(page.locator("#game-sat-now")).toHaveText("In your controls file: Strafe 85%.");
+  await page.locator("#sec-s-binds .lab", { hasText: "Match In-Game Saturation" }).click();
+  expect(await shows(page, "Strafe", "x"), "switched off").toBe(43);
+  await page.locator("#sec-s-binds .lab", { hasText: "Match In-Game Saturation" }).click();
+  l.send(binds());
+  await expect(page.locator("#game-sat-now")).toContainText("no saturation below 100%");
+  expect(await shows(page, "Strafe", "x"), "set back to 100% in the game").toBe(43);
+});

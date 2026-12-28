@@ -15,11 +15,13 @@ Optional, and off until you press the button.
 3. If the game has both a controller and the mouse set up for flying, **What Do You Want to Show?** asks which one your viewers see. **Other / Custom** goes through your controls one at a time instead.
 4. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong.
 
-**What it reads:** which stick, pedal, hat, buttons or keys fly each of the six moves, and which way. For the mouse, also whether it is on pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode. It comes from the game's `actionmaps.xml` on your PC. The file is never changed, and nothing leaves your PC.
+**What it reads:** which stick, pedal, hat, buttons or keys fly each of the six moves, which way, and that axis's saturation. For the mouse, also whether it is on pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode. It comes from the game's `actionmaps.xml` on your PC. The file is never changed, and nothing leaves your PC.
 
 **A stick and a mouse?** Star Citizen has the mouse on pitch and yaw beside your stick until you clear it. The Pitch / Yaw line then has **Show**: **Auto** follows the one you are flying with, or pick your stick or **Mouse** to show only that. You find the same choice later in the widget's **Input** tab.
 
 **What it still asks:** a move you have on a second slider, or on something the overlay can't show. If you fly two sticks of the same model, it asks which is which, once.
+
+**Saturation counts.** If you set an axis to 85% saturation in Star Citizen, the ship gets full input at 85% of your stick's travel, and the overlay reads 100% there too. Deadzones and curves aren't counted, and widgets you bound yourself show your stick's own travel. **Settings → Star Citizen Bindings** shows what was found in your controls file. If a value is missing there, set it again in the game: the game keeps it for each stick's exact USB ID, which can change. Turn it off with **Match In-Game Saturation**.
 
 **Changes follow.** Rebind a flight control in Star Citizen and the widget follows. Widgets you bound yourself never change. Turn it off in **Settings → Star Citizen Bindings → Follow Changes in the Game**.
 
