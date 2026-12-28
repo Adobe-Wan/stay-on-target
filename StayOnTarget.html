@@ -321,29 +321,31 @@ body.quantum-moves #stage { transition: none; }
    takes the editor's own text size back out, since this is read beside the game's HUD. */
 #hull { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; color: var(--vg-text-1); text-shadow: var(--vg-shadow-legible); white-space: nowrap; --hs-sm: calc(var(--vg-text-sm) * var(--hs-rem)); --hs-xl: calc(var(--vg-text-xl) * var(--hs-rem)); --hs-xs: calc(var(--vg-text-xs) * var(--hs-rem)); }
 #hull[hidden], body.link-hidden:not(.editing) #hull { display: none !important; }
-#hull.calm { opacity: var(--vg-gauge-edge-mark-alpha); }
 #hull .hs-part.none { visibility: hidden; }
 #hull .hs-n { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-button); text-transform: var(--vg-case-label); color: var(--hs-base); }
-#hull .hs-v { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-data); color: var(--hs-alert, var(--vg-text-1)); }
+#hull .hs-v { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-data); color: var(--hs-alert, var(--vg-text-2)); }
 #hull .hs-w { height: 16px; font: var(--vg-weight-semibold) var(--hs-xs)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); }
+/* Dimmed (AdobeWan, 2026-12-28: "it still seems too bright"): see-through while all is well, stronger from half down. */
 #hull .hs-t { position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
 #hull .hs-t i { position: absolute; left: 0; top: 0; bottom: 0; }
 /* Each bar's full length is outlined in its own color, so an empty one reads as long as a full one. */
 #hull .hs-t::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--hs-base); opacity: var(--vg-gauge-mark-alpha); }
 #hull .hs-lit { background: var(--hs-alert, var(--hs-base)); }
-/* The last hit in white: it waits, then closes on what is left. Repairs and recharging show at once. */
-#hull .hs-hit { background: var(--vg-text-1); transition: width var(--vg-duration-longer) var(--vg-ease-out) var(--vg-duration-long); }
+/* The last hit in a muted red: it waits, then closes on what is left. A new hit starts the wait again, so a burst adds up.
+   Repairs and recharging show at once. */
+#hull .hs-hit { background: var(--vg-alert-wall); opacity: var(--vg-gauge-mark-alpha); transition: width var(--vg-duration-long) var(--vg-ease-out) var(--vg-duration-slow); }
 #hull .hs-hit.up { transition: none; }
 #hull .hs-hull { --hs-base: var(--vg-green-300); }
 #hull .hs-shield { --hs-base: var(--vg-blue-400); }
 /* Bar: one health bar in two slots, Hull then Shield. Both drain right to left, so missing Hull is a gap even under a full Shield. */
-#hull.at-bar { width: 200px; display: flex; gap: 4px; }
-#hull.at-bar .hs-part { flex: 1 1 0; min-width: 0; }
-#hull.at-bar .hs-l { display: flex; align-items: baseline; height: 16px; }
-#hull.at-bar .hs-shield .hs-l { flex-direction: row-reverse; }
-#hull.at-bar .hs-n { width: 52px; }   /* one width for both names, so the two percents mirror each other across the center */
-#hull.at-bar .hs-shield .hs-n { text-align: right; }
-#hull.at-bar .hs-shield .hs-n { width: calc(52px + var(--vg-tracking-button)); margin-right: calc(var(--vg-tracking-button) * -1); }   /* the space after its last letter hangs out: the name ends where its bar does */
+/* Shield over Hull (AdobeWan, 2026-12-28: "Many games stack the bars"), each percent at its own bar's end, no names. Shield is
+   solid and Hull in 5 segments ("I also like 5 segments instead of 10"), so they stay apart when both have an alert's color. The box is as wide
+   on the left as the numbers are on the right: its middle is the bars' middle, which goes on the crosshair. */
+#hull.at-bar { box-sizing: border-box; width: 144px; padding-left: 28px; }
+#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 4px; height: 12px; }
+#hull.at-bar .hs-v { display: block; width: 24px; font-size: var(--vg-text-overlay); line-height: 12px; }
+#hull.at-bar .hs-t { flex: 1 1 0; height: 8px; margin: 0; }
+#hull.at-bar .hs-hull .hs-t::before { content: ""; position: absolute; inset: 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 16px, var(--vg-surface-ground) 16px 18px); }
 #hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
@@ -356,7 +358,7 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-faces { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin-top: 4px; }
 #hull .hs-face { display: flex; flex-direction: column; }
 #hull .hs-face .hs-w { color: var(--hs-base); text-transform: var(--vg-case-label); }
-#hull .hs-face .hs-v { color: var(--vg-text-1); }
+#hull .hs-face .hs-v { color: var(--vg-text-2); }
 /* You're Set: the five switches as one list. */
 .set-shows > b { display: block; margin-top: var(--vg-space-3); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 .set-shows > small { display: block; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
@@ -8014,17 +8016,40 @@ function wallRow(setup) {
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
 const hull = { shield: null, faces: [], health: null, mode: "", told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
-const HULL_PLACES = [["bar", "Bar", "One bar under the crosshair: Hull on the left, Shield on the right."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
+const HULL_PLACES = [["bar", "Bar", "Two bars just above the dash: Shield in blue, over Hull in green."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
-// radars"): the bar ends above the Gladius's radar, the highest one. The ships that don't fit have their own spot in HULL_FIT.
-const HULL_AT = { bar: [860, 608], ship: [352, 124], hud: [1308, 598] };
-const HULL_FIT = {
-  "ship-anvil-paladin": { bar: [860, 664] },           // its crosshair sits lower, at 612
-  "ship-esperia-talon": { bar: [860, 500] },           // its crosshair sits higher, and its switches (CPLD, VTOL) are at 608
-  "ship-crusader-c2-hercules": { hud: [502, 598] },    // the radar is right of the crosshair: the numbers go left, mirrored
-  "ship-drake-pitbull": { hud: [502, 598] }
+// radars"). The bar goes "as close to the dash as possible without occluding the radar or other widgets", so it doesn't "block the
+// target you're trying to track": HULL_BAR_Y is its top on each ship, just above the dash, the radar, the readouts or that
+// ship layout's own widgets, whichever is highest, and 776 where no dash is in view. HULL_TALLY_Y caps it. A ship that isn't here gets HULL_AT's, which
+// clears the highest radar (the Gladius's).
+const HULL_AT = { bar: [888, 620], ship: [352, 124], hud: [1308, 598] };
+const HULL_BAR_Y = {
+  "aegis-avenger-titan": 644, "aegis-gladius": 620, "aegis-hammerhead": 776, "aegis-reclaimer": 644, "aegis-sabre-raven-ex": 688,
+  "aegis-vanguard-harbinger": 712, "anvil-arrow": 712, "anvil-f7a-hornet-mk-ii": 620, "anvil-hurricane": 680, "anvil-paladin": 676,
+  "aopoa-khartu-al": 680, "aopoa-san-tok-yai": 668, "argo-mole": 720, "argo-raft": 776, "banu-defender": 632,
+  "co-mustang-alpha": 652, "co-nomad": 728, "crusader-ares-star-fighter": 752, "crusader-c1-spirit": 712,
+  "crusader-c2-hercules": 648, "crusader-intrepid": 624, "crusader-mercury-star-runner": 700, "drake-buccaneer": 664,
+  "drake-clipper": 744, "drake-corsair": 628, "drake-cutlass-black": 680, "drake-cutter": 640, "drake-golem": 776,
+  "drake-ironclad": 624, "drake-ironclad-command-module": 628, "drake-pitbull": 776, "drake-vulture": 776, "esperia-blade": 752,
+  "esperia-prowler": 724, "esperia-stinger": 652, "esperia-talon": 572, "gatac-hyun": 688, "gatac-railen": 668,
+  "gatac-syulen": 768, "greys-basher": 680, "greys-shiv": 612, "kruger-l-22-alpha-wolf": 612, "kruger-p-72-archimedes": 632,
+  "mirai-fury": 776, "mirai-guardian": 664, "mirai-razor": 596, "misc-freelancer": 708, "misc-hull-a": 644, "misc-hull-b": 640,
+  "misc-hull-c": 628, "misc-prospector": 776, "misc-reliant-tana": 776, "misc-starfarer": 636, "misc-starlancer-max": 652,
+  "origin-125a": 736, "origin-325a": 672, "origin-400i": 676, "origin-600i": 696, "origin-85x": 628, "origin-890-jump": 592,
+  "origin-m50": 640, "origin-m60": 640, "origin-m80": 632, "rsi-aurora-mk-i-mr": 660, "rsi-aurora-mk-ii": 652,
+  "rsi-constellation-mk-iv-taurus": 724, "rsi-hermes": 744, "rsi-mantis": 744, "rsi-perseus": 652, "rsi-salvation": 744,
+  "rsi-scorpius": 664, "rsi-zeus-mk-ii-cl": 744
 };
+// Arena Commander shows its score tally in the middle of the screen, 706 to 806 down, on every ship (AdobeWan, 2026-12-28: "The Arena
+// Commander Score tally pops up where I have the bar placed"). The game doesn't say when, so the bar always stays above it.
+const HULL_TALLY_Y = 676;
+// Right of the crosshair is a radar on these two: the numbers go left, mirrored.
+const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull": [502, 598] };
+function hullHome(p, ship) {
+  const y = p === "bar" && ship && HULL_BAR_Y[ship.id.replace(/^ship-/, "")];
+  return y ? [HULL_AT.bar[0], Math.min(y, HULL_TALLY_Y)] : p === "hud" && ship && HULL_HUD[ship.id] || HULL_AT[p];
+}
 // The ship the pilot sits in; while editing, the one whose cockpit the layout is for.
 function hullShip() { const seat = shipForSeat(link.seat), own = shipOf(activeLayout()); return editing ? own || seat : seat || own; }
 // In Edit Mode it is picked, dragged, snapped, nudged and resized like a widget (AdobeWan, 2026-12-28: "Make them also editable
@@ -8032,7 +8057,7 @@ function hullShip() { const seat = shipForSeat(link.seat), own = shipOf(activeLa
 // has no input. hullItem stands in for a widget wherever the editor moves one; x and y are canvas pixels, as a widget's are.
 const HULL_ID = "@hull";   // no widget can have it (ID_RE)
 const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
-const hullSpot = () => { const p = hullPlace(), ship = hullShip(), [x, y] = (ship && HULL_FIT[ship.id] || {})[p] || HULL_AT[p]; return { x, y, size: 1, ...(profile.settings.hullAt || {})[p] }; };
+const hullSpot = () => { const p = hullPlace(), ship = hullShip(), [x, y] = hullHome(p, ship); return { x, y, size: 1, ...(profile.settings.hullAt || {})[p] }; };
 function hullMove(to) { const round = v => Math.round(v * 100) / 100, o = { ...hullSpot(), ...to }; profile.settings.hullAt = { ...profile.settings.hullAt, [hullPlace()]: { x: round(o.x), y: round(o.y), size: round(o.size) } }; hullPaint(); }
 function hullReset() { const at = { ...profile.settings.hullAt }; delete at[hullPlace()]; if (Object.keys(at).length) profile.settings.hullAt = at; else delete profile.settings.hullAt; hullPaint(); }
 const hullItem = { id: HULL_ID, type: "hull", label: "Hull and Shield",
@@ -8060,10 +8085,10 @@ function hullMessage(m) {
 function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "" }); hullPaint(); }
 function hullBuild(place, four) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
-  const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
+  const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
-  const parts = [part("hull", "Hull"), part("shield", "Shield")]; if (place !== "bar") parts.reverse();
+  const parts = [part("shield", "Shield"), part("hull", "Hull")];
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
 }
 function hullPaint() {
@@ -8091,7 +8116,6 @@ function hullPaint() {
   };
   set("hull", h.health); set("shield", h.shield, nav);
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
-  e.classList.toggle("calm", (h.health == null || h.health >= 1) && (h.shield == null || h.shield >= 1 || nav));
   e.classList.toggle("selected", selected.has(HULL_ID));
   e.hidden = false;
 }
@@ -8104,7 +8128,7 @@ function renderHullPanel(p) {
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
-  const c = setup ? overlayPic((g, on) => { for (const [x, k, w] of [[16, "green-300", 40], [72, "blue-400", 32]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(x, 22, 48, 4); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(x, 22, w, 4); } } }) : null;
+  const c = setup ? overlayPic((g, on) => { for (const [y, h, k, w] of [[16, 8, "blue-400", 56], [28, 8, "green-300", 88]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(16, y, 104, h); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(16, y, w, h); } } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
@@ -8853,7 +8877,7 @@ function inputBox(w) {
   const rr = rt.root.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = rr.width / rt.root.offsetWidth || 1;
   return { x: w.x + (cr.left - rr.left) / k, y: w.y + (cr.top - rr.top) / k, w: cr.width / k, h: cr.height / k };
 }
-function moveWidgets(ws, dx, dy) { for (const w of ws) { w.x = Math.round(w.x + dx); w.y = Math.round(w.y + dy); positionWidget(w); } }
+function moveWidgets(ws, dx, dy) { const whole = v => ws[0] === hullItem ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
 
 // Snap a moving box: smart guides first (screen center/edges/safe margin and other
 // widgets' edges and centers), then the grid. Returns the adjusted delta and guide lines.
@@ -8926,7 +8950,8 @@ function align(edge) {
     if (edge === "top") w.y = ref.y + oy;
     if (edge === "vcenter") w.y = ref.y + (ref.h - b.h) / 2 + oy;
     if (edge === "bottom") w.y = ref.y + ref.h - b.h + oy;
-    w.x = Math.round(w.x); w.y = Math.round(w.y); positionWidget(w);
+    if (w !== hullItem) { w.x = Math.round(w.x); w.y = Math.round(w.y); }   // Hull and Shield keeps the exact center: a whole canvas pixel is up to 1.5 screen pixels off when the overlay's size isn't Auto
+    positionWidget(w);
   }
   save();
 }
@@ -9149,7 +9174,8 @@ document.addEventListener("pointermove", e => {
     const free = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
     const r = snapMove(drag.box, rdx, rdy, drag.ids, free, drag.others, drag.ext, drag.inp);
     const dh = $("#drag-hint"); dh.classList.add("open"); dh.classList.toggle("free", free);
-    for (const s of drag.start) { s.w.x = Math.round(s.x + r.dx); s.w.y = Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
+    const met = v => drag.start[0].w === hullItem && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
+    for (const s of drag.start) { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
     drawGuides(r.guides);
     // Dragged under the +: it yields until the drop, then placeFab finds it a spot.
     const b = drag.box, k = drag.sc, at = { left: (b.x + r.dx) * k, right: (b.x + r.dx + b.w) * k, top: (b.y + r.dy) * k, bottom: (b.y + r.dy + b.h) * k };
