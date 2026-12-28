@@ -133,7 +133,7 @@ test("a new setup has Quantum Travel on, with its switch on You're Set, and the 
   expect(await page.evaluate(() => profile.settings.quantumTravel)).toBeUndefined();
   await app.pickInputs("wasd-mouse");
   await page.click("#wiz-body .actions .primary");
-  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
   const tile = name => page.locator("#wizard").getByRole("group", { name: "Quantum Travel" }).getByRole("button", { name, exact: true });
   await expect(tile("On")).toHaveAttribute("aria-pressed", "true");

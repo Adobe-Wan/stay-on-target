@@ -1,6 +1,7 @@
 // The whole of setup, walked as a new pilot does it: a fresh profile, only what is on screen, sticks simulated. OBS and
-// In-Game, by both routes, each with a budget of clicks (AdobeWan's yes to the four screens, 2026-12-24): 4 with Use My
-// Star Citizen Bindings, 7 by hand for two sticks, plus one move for each control. Real sticks, OBS's Interact window
+// In-Game, by both routes, each with a budget of clicks (AdobeWan's yes to the four screens, 2026-12-24): 5 with Use My
+// Star Citizen Bindings, 8 by hand for two sticks, plus one move for each control. One of them is Pick a Ship Myself: the
+// ships show only for the pilot who picks (AdobeWan chose "Two cards, ships on demand", 2026-12-28). Real sticks, OBS's Interact window
 // and the In-Game window are not verified here (not verified on hardware).
 const { test, expect, gp } = require("./golden/support/golden");
 const { read, throwAxis } = require("./golden/support/pilot");
@@ -34,6 +35,7 @@ async function start(g, page, mode, devices) {
 async function shipAndFinish(g, page, mode, tag) {
   const place = page.locator("#ships [data-ships=next]");
   await screen(page, 3, tag + "3-ship", place);
+  await page.click("#ships [data-setup=hand]");
   await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').click();
   await place.click();
   const go = page.locator("#wiz-body .actions .primary");
@@ -61,7 +63,7 @@ for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1
   test.describe(`${mode} at ${w} x ${h}`, () => {
     test.use({ viewport: { width: w, height: h } });
 
-    test("Use My Star Citizen Bindings: a placed ship layout in 4 clicks", async ({ g, page }) => {
+    test("Use My Star Citizen Bindings: a placed ship layout in 5 clicks", async ({ g, page }) => {
       await page.routeWebSocket(/^ws:\/\/localhost:2943/, ws => {
         ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0", binds: true }));
         ws.send(JSON.stringify({ t: "binds", s: "ok", jobs: { pitch: job("3344:40c8", 1, 1), yaw: job("3344:40c8", 1, 0), roll: job("3344:0201", 2, 2), lr: job("3344:0201", 2, 0), updown: job("3344:0201", 2, 1, true), fwd: job("231d:011f", 3, 0, true) } }));
@@ -83,11 +85,11 @@ for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1
       const next = page.locator('#wiz-body [data-fork="next"]');
       await screen(page, 2, tag + "2-check-sc", next);
       await next.click();
-      expect(await shipAndFinish(g, page, mode, tag + "sc-"), "clicks").toBeLessThanOrEqual(4);
+      expect(await shipAndFinish(g, page, mode, tag + "sc-"), "clicks").toBeLessThanOrEqual(5);
       expect(await page.evaluate(() => [gameCfg.on, linkOn()]), "only what the words cover is on").toEqual([true, false]);
     });
 
-    if (w < 3840) test("two sticks by hand: 7 clicks and 6 moves", async ({ g, page }) => {
+    if (w < 3840) test("two sticks by hand: 8 clicks and 6 moves", async ({ g, page }) => {
       const P = { strafe: { x: [0, AX.x, 0, 1], y: [0, AX.y, 0, -1] }, throttle: { a: [0, 2, -1, 1, "stay"] }, roll: { a: [0, AX.twist, 0, 1] }, "pitch / yaw": { x: [1, AX.x, 0, 1], y: [1, AX.y, 0, -1] } };
       await start(g, page, mode, [DEV.virpil(), DEV.virpil()]);
       await page.click("#welcome-hand-go");
@@ -116,7 +118,7 @@ for (const mode of ["obs", "ingame"]) for (const [w, h] of [[960, 600], [1920, 1
       const next = page.locator('#wiz-body [data-fork="next"]');
       await screen(page, 2, tag + "2c-check", next);
       await next.click();
-      expect(await shipAndFinish(g, page, mode, tag + "hand-"), "clicks").toBeLessThanOrEqual(7);
+      expect(await shipAndFinish(g, page, mode, tag + "hand-"), "clicks").toBeLessThanOrEqual(8);
     });
   });
 }

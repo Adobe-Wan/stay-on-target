@@ -95,7 +95,7 @@ test("a new setup has Boost Glow on, with its switch on You're Set and in the Th
   expect(await page.evaluate(() => profile.settings.boostGlow)).toBeUndefined();
   await app.pickInputs("wasd-mouse");
   await page.click("#wiz-body .actions .primary");
-  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
   const tile = (root, name) => page.locator(root).getByRole("group", { name: "Boost Glow" }).getByRole("button", { name, exact: true });
   await expect(tile("#wizard", "On")).toHaveAttribute("aria-pressed", "true");

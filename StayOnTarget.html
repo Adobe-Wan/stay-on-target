@@ -1299,7 +1299,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 #welcome [hidden] { display: none; }
 #welcome .foot .main { margin-left: auto; }
 #welcome-back[hidden] + .btns { margin-left: calc(-1 * var(--vg-space-4)); }   /* the first words line up with the cards */
-.easy small, .telemetry small { display: block; margin-top: var(--vg-space-1); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+.easy small { display: block; margin-top: var(--vg-space-1); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #wizard .follow-list { list-style: none; padding: 0; margin: var(--vg-space-4) 0 var(--vg-space-2); display: grid; gap: var(--vg-space-2); }
 #wizard .follow-list li { display: grid; grid-template-columns: var(--vg-space-6) 1fr; gap: var(--vg-space-2); align-items: start; }
 #wizard .follow-list .fl-m { width: var(--vg-space-6); height: var(--vg-space-6); border-radius: 50%; line-height: 1; display: grid; place-items: center; border: 1px solid var(--vg-line-default); color: var(--vg-text-2); }
@@ -1386,15 +1386,49 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 .set-pic svg { display: block; width: 100%; height: auto; max-height: clamp(8rem, calc(100vh - 34rem), 40vh); background: var(--vg-surface-ground); border: 1px solid var(--vg-line-default); }
 .set-next { display: grid; grid-template-columns: max-content 1fr; gap: var(--vg-space-4); margin: var(--vg-space-4) 0 0; padding: var(--vg-space-3) var(--vg-space-4); border: 1px solid var(--vg-line-accent); box-shadow: inset 4px 0 0 var(--vg-accent-default); background: var(--vg-surface-ink-2); }
 .set-next b { color: var(--vg-text-accent); }
-#ships .telemetry { margin-bottom: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4); background: var(--vg-surface-ink-1); border: 1px solid var(--vg-line-default); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
-#ships .telemetry:hover { border-color: var(--vg-line-accent); }
-#ships .telemetry.on { background: var(--vg-surface-ink-2); border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent); }
-#ships .telemetry[hidden] { display: none; }
-/* The choice's name, with a mark that says it is one of several: this, or a ship below. */
-#ships .telemetry button { display: flex; align-items: center; gap: var(--vg-space-2); min-height: 0; padding: 0; background: none; border: 0; clip-path: none; color: var(--vg-text-1); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); font-weight: var(--vg-weight-semibold); }
-#ships .telemetry button::before { content: ""; flex: none; box-sizing: border-box; width: 1rem; height: 1rem; border: 1px solid var(--vg-text-2); border-radius: 50%; }
-#ships .telemetry button[aria-pressed=true]::before { border: 0.25rem solid var(--vg-accent-default); }
-#ships .telemetry p { margin: var(--vg-space-1) 0 0; }
+/* Pick Your Ship asks one thing: does telemetry pick, or the pilot? Two cards, one always picked, and the ships only for
+   the pilot who picks (AdobeWan, 2026-12-28: "the default selection does not clearly read is the default"). A filled
+   check, a bar and a tint say which one is on; the privacy words are a summary with the whole list behind What It Reads. */
+#ships .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vg-space-4); margin: 0 0 var(--vg-space-4); }
+#ships .ways[hidden] { display: none; }
+#ships .ways.reading { grid-template-columns: minmax(0, 1fr); }
+#ships .way { position: relative; padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-12); border: 1px solid var(--vg-line-control); color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
+#ships .way:hover { border-color: var(--vg-line-accent); }
+#ships .way.on { background: var(--vg-surface-ink-3); border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent), inset var(--vg-space-1) 0 0 var(--vg-accent-default); color: var(--vg-text-1); }
+#ships .way button { min-height: 0; padding: 0; background: none; border: 0; clip-path: none; text-align: left; }
+#ships .way .pick { position: static; color: var(--vg-text-1); font: var(--vg-weight-bold) var(--vg-text-lg) / var(--vg-leading-lg) var(--vg-font-label); }
+#ships .way .pick::before { content: ""; position: absolute; left: var(--vg-space-4); top: var(--vg-space-4); box-sizing: border-box; width: var(--vg-size-icon); height: var(--vg-size-icon); border: 1px solid var(--vg-text-2); border-radius: var(--vg-radius-pill); }
+#ships .way .pick[aria-pressed=true]::before { background: var(--vg-accent-default); border-color: var(--vg-accent-default); }
+#ships .way .pick[aria-pressed=true]::after { content: ""; position: absolute; transform-origin: 50% 50%; left: calc(var(--vg-space-4) + 0.4375rem); top: calc(var(--vg-space-4) + 0.25rem); width: 0.375rem; height: 0.625rem; box-sizing: border-box; border: solid var(--vg-text-on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+#ships .way .rec { display: block; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; color: var(--vg-text-accent); }
+#ships .way p { margin: var(--vg-space-1) 0 0; }
+#ships .way .fine { margin-top: var(--vg-space-2); color: var(--vg-text-2); }
+#ships .ways.by-hand .fine { display: none; }   /* the ships need the room; the choice is made */
+#ships .way .more { display: inline-flex; align-items: center; gap: var(--vg-space-2); margin-top: var(--vg-space-2); color: var(--vg-text-accent); font-weight: var(--vg-weight-semibold); }
+#ships .way .more svg { width: var(--vg-size-icon-sm); height: var(--vg-size-icon-sm); fill: none; stroke: currentColor; stroke-width: 1.6; }
+#ships .way .more[aria-expanded=true] svg { transform: rotate(180deg); }
+#ships-follow-reads { margin-top: var(--vg-space-2); padding-top: var(--vg-space-3); border-top: 1px solid var(--vg-line-default); cursor: auto; }
+#ships-follow-reads dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--vg-space-1) var(--vg-space-4); margin: 0 0 var(--vg-space-2); }
+#ships-follow-reads dt { color: var(--vg-text-1); font-weight: var(--vg-weight-semibold); } #ships-follow-reads dd { margin: 0; }
+/* The makers on the left, one maker's ships on the right: each side scrolls on its own, and the window keeps its size
+   from maker to maker (the ships take the makers' height). */
+#ships.by-maker #ships-mid { display: grid; grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--vg-space-4); overflow: hidden; margin: 0; padding: 0; }
+#ships.by-maker #ships-step { display: none; }
+/* Only the two cards: with What It Reads open in a small window they scroll, and Back and Next stay in view. */
+#ships.ways-only .head { flex: 0 1 auto; min-height: 0; overflow-y: auto; margin: 0 calc(-1 * var(--vg-space-8)); padding: 0 var(--vg-space-8); scrollbar-color: var(--vg-surface-ink-3) transparent; }
+#ships-makers[hidden] { display: none; }
+#ships-makers { overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--vg-surface-ink-3) transparent; padding-bottom: var(--vg-space-2); }
+#ships-makers button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: var(--vg-space-8); padding: 0 var(--vg-space-3); border: 0; background: none; clip-path: none; color: var(--vg-text-1); font-family: var(--vg-font-ui); font-weight: var(--vg-weight-semibold); letter-spacing: 0; text-align: left; }
+#ships-makers button:hover { background: var(--vg-surface-ink-2); }
+#ships-makers button[aria-pressed=true] { background: var(--vg-surface-ink-3); box-shadow: inset var(--vg-space-1) 0 0 var(--mk-ink); color: var(--mk-ink); }
+#ships-makers button:focus-visible { outline: 2px solid var(--vg-focus-ring); outline-offset: -2px; }
+#ships-makers button:disabled { color: var(--vg-text-disabled); }
+#ships-makers em { font-style: normal; font-weight: var(--vg-weight-regular); color: var(--vg-text-2); }
+#ships.by-maker #ships-list { margin: 0; align-content: start; contain: size; overflow-y: auto; overscroll-behavior: contain; scrollbar-color: var(--vg-surface-ink-3) transparent; }
+#ships.by-maker .ship-groups .sg { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--vg-space-2) var(--vg-space-3); }
+#ships.by-maker.one-maker .ship-groups h4 { display: none; }
+body.short #ships.by-maker #ships-mid { overflow: visible; } body.short #ships.by-maker #ships-list { contain: none; overflow: visible; }
+body.short #ships .ways { grid-template-columns: minmax(0, 1fr); }
 #wizard .kicker { display: flex; align-items: center; gap: var(--vg-space-2); color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; font-weight: var(--vg-weight-semibold); }
 #wizard .kicker::before { content: ""; flex: none; width: 0.75rem; height: 0.125rem; border-radius: 1px; background: var(--vg-accent-default); }
 /* Step tracker: earlier steps are buttons you can jump back to. */
@@ -1714,9 +1748,14 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 <div id="ships" role="dialog" aria-modal="true" aria-labelledby="ships-title">
   <div class="dialog paper pinned">
     <div class="head"><ol class="setup-steps" id="ships-steps" hidden></ol><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p><p class="hint small" id="ships-auto" hidden></p>
-      <div class="telemetry" id="ships-setup" hidden><button type="button" data-setup="follow" aria-pressed="false" aria-describedby="ships-follow-needs ships-follow-reads">Let Telemetry Pick My Ship</button><p id="ships-follow-needs"></p><small id="ships-follow-reads"></small></div>
+      <div class="ways" id="ships-ways" role="group" aria-label="How your ship is picked" hidden>
+        <div class="way" id="ships-setup"><button type="button" class="pick" data-setup="follow" aria-pressed="false" aria-describedby="ships-follow-does ships-follow-sum ships-follow-needs">Let Telemetry Pick My Ship</button><i class="rec">Recommended</i>
+          <p id="ships-follow-does">Sit in a ship and its layout loads by itself.</p>
+          <div class="fine"><p id="ships-follow-sum"></p><p id="ships-follow-needs"></p><button type="button" class="more" id="ships-follow-more" aria-expanded="false" aria-controls="ships-follow-reads">What It Reads<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button><div id="ships-follow-reads" hidden></div></div></div>
+        <div class="way" id="ships-hand"><button type="button" class="pick" data-setup="hand" aria-pressed="false" aria-describedby="ships-hand-does">Pick a Ship Myself</button><p id="ships-hand-does"></p><div class="fine"><p id="ships-hand-off"></p></div></div>
+      </div>
       <input type="search" id="ships-find" placeholder="Find a ship or maker" aria-label="Find a ship or maker" autocomplete="off"></div>
-    <div class="mid" id="ships-mid"><div class="ship-groups" id="ships-list" role="group" aria-labelledby="ships-title"></div><div id="ships-step"></div></div>
+    <div class="mid" id="ships-mid"><div id="ships-makers" role="group" aria-label="Makers" hidden></div><div class="ship-groups" id="ships-list" role="group" aria-labelledby="ships-title"></div><div id="ships-step"></div></div>
     <div class="foot"><span id="ships-count" role="status"></span><span class="btns"><button type="button" data-setup="own" hidden>Arrange My Own</button><button type="button" data-setup="back" hidden>Back</button><button type="button" data-ships="close">Cancel</button><button type="button" data-ships="back" hidden>Back</button><button type="button" class="primary" data-ships="next" hidden>Next</button></span></div>
   </div>
 </div>
@@ -4730,15 +4769,21 @@ function setupToShip(follow = true) {
   $("#ships-lead").textContent = SHIPS_MINE; renderShips();
   if (follow) setTimeout(() => $("#ships [data-setup=follow]").focus(), 0);
 }
-// What Pick Your Ship has over the ships: telemetry, with what it needs and reads, and going without a ship.
+// What Pick Your Ship has over the ships: who picks, what telemetry needs and reads, and going without a ship.
 function syncShipsSetup() {
   const on = !!shipsWiz.setup, next = $("#ships [data-ships=next]");
-  for (const e of [$("#ships-steps"), $("#ships-setup"), ...document.querySelectorAll("#ships .foot [data-setup]")]) e.hidden = !on;
+  for (const e of [$("#ships-steps"), $("#ships-ways"), ...document.querySelectorAll("#ships .foot [data-setup]")]) e.hidden = !on;
   $("#ships [data-ships=close]").hidden = on;
   if (!on) return;
   setupSteps(3, $("#ships-steps")); $("#ships-auto").hidden = true;
-  $("#ships-follow-needs").textContent = LINK_NEEDS; $("#ships-follow-reads").textContent = LINK_READS;
-  $("#ships [data-setup=follow]").setAttribute("aria-pressed", !!shipsWiz.follow); $("#ships-setup").classList.toggle("on", !!shipsWiz.follow);
+  const follow = !!shipsWiz.follow, pr = shipsPr();
+  $("#ships-follow-sum").textContent = LINK_SUMMARY; $("#ships-follow-needs").textContent = LINK_NEEDS;
+  if (!$("#ships-follow-reads").childElementCount) $("#ships-follow-reads").append(el("dl", {}, ...LINK_READS.flatMap(([k, v]) => [el("dt", {}, k), el("dd", {}, v)])), el("p", {}, LINK_ALSO));
+  $("#ships-hand-does").textContent = follow ? `Choose from ${SHIP_TEMPLATES.length} ships by ${new Set(SHIP_TEMPLATES.map(t => t.theme)).size} makers. That layout stays on until you pick another.` : "This layout stays on until you pick another.";
+  $("#ships-hand-off").textContent = linkOn() ? "" : "Telemetry stays off, so Status Overlays, Speed Wall Indicators, Quantum Travel and Boost Glow don't show.";
+  for (const [box, on] of [["#ships-setup", follow], ["#ships-hand", !follow]]) { $(box).classList.toggle("on", on); $(box + " .pick").setAttribute("aria-pressed", on); }
+  $("#ships-ways").classList.toggle("by-hand", !follow); $("#ships-ways").classList.toggle("reading", follow && $("#ships-follow-more").getAttribute("aria-expanded") === "true");
+  if (follow) $("#ships-count").textContent = ""; else if (pr) $("#ships-count").textContent = "Picked: " + shipLabel(pr);
   setShipsNext(next, shipsWiz.follow ? shipsWiz.connecting ? "Connecting\u2026" : "Next" : "Place Layout"); if (shipsWiz.follow) next.disabled = false;
 }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
@@ -4759,23 +4804,27 @@ function setupDone(followed = false, waiting = false) {
 // You're Set's main button: the overlay as viewers (or the pilot) will see it. In-Game this gives the game its mouse back.
 function setupFinish() { closeWizard(); setEditing(false); }
 $("#ships").addEventListener("click", e => {
-  const a = e.target.closest("#ships-setup") ? "follow" : e.target.closest("[data-setup]")?.dataset.setup; if (!a) return;
+  const more = e.target.closest("#ships-follow-more");
+  if (more) { const open = more.getAttribute("aria-expanded") !== "true"; more.setAttribute("aria-expanded", open); $("#ships-follow-reads").hidden = !open; return syncShipsSetup(); }
+  if (e.target.closest("#ships-follow-reads")) return;   // words to read, or select, not a choice
+  const a = e.target.closest("#ships-setup") ? "follow" : e.target.closest("#ships-hand") ? "hand" : e.target.closest("[data-setup]")?.dataset.setup; if (!a) return;
   if (a === "follow") {   // picked like a ship: Next goes on, and so does a double-click
     shipsWiz.follow = true; shipsWiz.ship = null; renderShips(); $("#ships [data-setup=follow]").focus();
     return e.detail === 2 ? setupFollow() : undefined;
   }
+  if (a === "hand") { shipsWiz.follow = false; renderShips(); return $("#ships [data-setup=hand]").focus(); }
   closeShips(false);
   if (a === "own") setupDone();
   else { layoutFork = true; setupOf = activeLayout().id; openReview(); }
 });
-// Let Telemetry Pick My Ship turns Ship Detection on (Auto mode). What it reads is said beside the button, so there is no
+// Let Telemetry Pick My Ship turns Ship Detection on (Auto mode). What it reads is said on its card, so there is no
 // second dialog. With Link and the game already connected there is nothing to do, so it goes straight to You're Set (AdobeWan,
 // 2026-12-27: "this step seems redundant. You already chose to use Stay On Target Link and utilize telemetry"). Otherwise the
 // next screen says what is missing, ticks itself as Link and the game answer, and goes on by itself.
 const FOLLOW_WAIT = 1500, FOLLOW_TICKED = 900;   // ms: for a running Link to answer; for the last tick to be seen
 async function setupFollow() {
   if (shipsWiz.connecting) return;
-  linkCfg.agreed = linkCfg.mouse = true; saveLink();   // LINK_READS, beside the button, names both
+  linkCfg.agreed = linkCfg.mouse = true; saveLink();   // LINK_READS, on the card, names both
   if (!linkOn()) await linkSetSource("telemetry"); else linkSendMouse();
   linkCfg.mode = "auto"; saveLink();
   shipsWiz.connecting = true; syncShipsSetup();
@@ -9943,12 +9992,12 @@ function findsShip(q, pr, maker) {
   const hay = findKey(pr.name + " " + shipLabel(pr) + " " + maker); if (!q || hay.includes(q)) return true;
   return q.length >= 4 && [q.length - 1, q.length, q.length + 1].some(n => { for (let i = 0; i + n <= hay.length; i++) if (nearly(q, hay.slice(i, i + n))) return true; return false; });
 }
-function shipGroups(box, attr, find = "", guess = [], picked = null) {
+function shipGroups(box, attr, find = "", guess = [], picked = null, only = null) {
   const q = findKey(find), cur = activeLayout().preset, groups = new Map();
   const makerName = id => (MFG_THEMES.find(t => t.id === id) || {}).name || id;
   for (const pr of SHIP_TEMPLATES) {
     const m = makerName(pr.theme);
-    if (!findsShip(q, pr, m)) continue;
+    if ((only && pr.theme !== only) || !findsShip(q, pr, m)) continue;
     if (!groups.has(m)) groups.set(m, []);
     groups.get(m).push(pr);
   }
@@ -10016,19 +10065,35 @@ const shipInUse = pr => !!pr && activeLayout().preset === pr.id && (r => r.fligh
 // Another ship's layout already on this profile: picking a ship swaps it by default (AdobeWan, 2026-12-19: "when I
 // switched to the wolf layout it didn't delete the old one. So I had 2 uis stacked").
 const otherShipHere = pr => { const cur = shipOf(activeLayout()); return cur && pr && cur.id !== pr.id && profile.widgets.some(w => w.type !== "label") ? cur : null; };
+// The makers beside the ships on Pick Your Ship, with how many ships each has. A search looks through every maker: the
+// numbers are then what it found, and a press on a maker ends it. One tab stop, arrow keys move, as in the ship grid.
+function renderMakers(q) {
+  const box = $("#ships-makers"), key = findKey(q), n = {}, name = id => (MFG_THEMES.find(t => t.id === id) || {}).name || id;
+  for (const t of SHIP_TEMPLATES) n[t.theme] = (n[t.theme] || 0) + (findsShip(key, t, name(t.theme)) ? 1 : 0);
+  const ids = Object.keys(n).sort((a, b) => name(a).localeCompare(name(b)));
+  if (!shipsWiz.maker) shipsWiz.maker = (shipsPr() || {}).theme || ids[0];
+  const at = document.activeElement && document.activeElement.dataset.shipMaker, stop = n[shipsWiz.maker] ? shipsWiz.maker : ids.find(i => n[i]);
+  box.replaceChildren(...ids.map(id => { const mf = VGF.forMaker(id);
+    return el("button", { type: "button", "data-ship-maker": id, "aria-pressed": String(!key && id === shipsWiz.maker), "aria-label": `${name(id)}, ${n[id]} ship${n[id] === 1 ? "" : "s"}`, tabindex: id === stop ? "0" : "-1", ...(n[id] ? {} : { disabled: "" }), style: `--mk-ink: ${mf ? mf.ink || mf.color : "var(--vg-text-accent)"}` }, el("span", {}, name(id)), el("em", {}, String(n[id]))); }));
+  if (at) { const b = box.querySelector(`[data-ship-maker="${at}"]`); if (b) b.focus(); }
+  return key ? null : shipsWiz.maker;
+}
 function renderShips() {
   const list = $("#ships-list"), step = $("#ships-step"), st = shipsFor ? "ship" : shipsWiz.step, pr = shipsPr();
   $("#ships").classList.toggle("side", st !== "ship");
-  list.hidden = st !== "ship"; step.hidden = st === "ship"; $("#ships-find").hidden = st !== "ship";
+  const setup = !!shipsWiz.setup && st === "ship", hand = setup && !shipsWiz.follow, find = $("#ships-find");
+  $("#ships").classList.toggle("by-maker", hand); $("#ships").classList.toggle("ways-only", setup && !hand);
+  list.hidden = find.hidden = st !== "ship" || (setup && !hand); $("#ships-mid").hidden = setup && !hand; $("#ships-makers").hidden = !hand; step.hidden = st === "ship";
   const back = $("#ships [data-ships=back]"), next = $("#ships [data-ships=next]");
   back.hidden = shipsFor || st === "ship"; next.hidden = !!shipsFor;
   if (st === "ship") {
     list.innerHTML = "";
-    const n = shipGroups(list, "data-ship-pick", $("#ships-find").value, shipsFor ? shipsFor.guess : [], shipsFor ? null : shipsWiz.ship);
+    const only = hand ? renderMakers(find.value) : null; $("#ships").classList.toggle("one-maker", !!only);
+    const n = setup && !hand ? 0 : shipGroups(list, "data-ship-pick", find.value, shipsFor ? shipsFor.guess : [], shipsFor ? null : shipsWiz.ship, only);
     const tiles = [...list.querySelectorAll("[data-ship-pick]")], first = tiles.find(b => b.dataset.shipPick === shipsWiz.ship) || tiles.find(b => b.getAttribute("aria-current") === "true") || tiles[0];
     if (first) first.tabIndex = 0;   // the grid is one tab stop; arrow keys move in it
     requestAnimationFrame(() => paintShipFrames(list));
-    $("#ships-count").textContent = n === SHIP_TEMPLATES.length ? `${n} ships` : n ? `${n} of ${SHIP_TEMPLATES.length} ships` : "No ship by that name. Try the maker, such as Drake or Aegis.";
+    $("#ships-count").textContent = only ? `${n} ship${n === 1 ? "" : "s"}` : n === SHIP_TEMPLATES.length ? `${n} ships` : n ? `${n} of ${SHIP_TEMPLATES.length} ships` : "No ship by that name. Try the maker, such as Drake or Aegis.";
     setShipsNext(next, "Next"); next.disabled = !pr;
     $("#ships-title").textContent = shipsFor ? "Which Ship Is This?" : "Which Ship Do You Fly?";
     // Manual or Telemetry, said where the pilot picks by hand. Settings › Ship Detection stays the only switch.
@@ -10233,7 +10298,7 @@ function openShips(here = null) {
   closeFab(); closeBgMenu();
   if (!$("#ships").classList.contains("open")) shipsBack = document.activeElement;
   shipsFor = here; shipsWiz.setup = shipsWiz.follow = false;   // Pick Your Ship turns it on (setupToShip)
-  Object.assign(shipsWiz, { step: "ship", ship: null, look: nextLook(), had: null, inUse: false, other: null, move: false, place0: null, mine: !here && !shipOf(activeLayout()) && setupUntouched() }); shipsValues = null;
+  Object.assign(shipsWiz, { step: "ship", ship: null, maker: null, look: nextLook(), had: null, inUse: false, other: null, move: false, place0: null, mine: !here && !shipOf(activeLayout()) && setupUntouched() }); shipsValues = null;
   if (here) {
     // The guess orders nothing and claims nothing: it is right for views like the screenshots the fingerprints were
     // made from, and not yet proven on other fields of view.
@@ -10261,8 +10326,13 @@ function closeShips(back = true) {
   if (back && editing) refocus(to);
 }
 $("#ships-find").addEventListener("input", renderShips);
+function pickMaker(id) {
+  shipsWiz.maker = id; $("#ships-find").value = ""; renderShips(); $("#ships-list").scrollTop = 0;
+  const b = $(`#ships-makers [data-ship-maker="${id}"]`); b.focus(); b.scrollIntoView({ block: "nearest" });
+}
 $("#ships").addEventListener("click", e => {
-  const pick = e.target.closest("[data-ship-pick]");
+  const pick = e.target.closest("[data-ship-pick]"), maker = e.target.closest("[data-ship-maker]");
+  if (maker) return pickMaker(maker.dataset.shipMaker);
   if (pick) {
     const here = shipsFor, pr = SHIP_TEMPLATES.find(t => t.id === pick.dataset.shipPick);
     if (here) { closeShips(true); return applyShipHere(pr); }
@@ -10302,6 +10372,11 @@ document.addEventListener("keydown", e => {
 $("#ships").addEventListener("keydown", e => {
   if (e.key === "Escape") { e.stopPropagation(); closeShips(); return; }
   e.stopPropagation();
+  const maker = e.target.closest("[data-ship-maker]"), way = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+  if (maker && (way || e.key === "Home" || e.key === "End")) {
+    const all = [...$("#ships-makers").querySelectorAll("button:not([disabled])")], i = all.indexOf(maker);
+    e.preventDefault(); return pickMaker(all[e.key === "Home" ? 0 : e.key === "End" ? all.length - 1 : clamp(i + way, 0, all.length - 1)].dataset.shipMaker);
+  }
   // Arrow keys move in the ship grid (one tab stop) and in the Look and Place cards; Enter picks and goes on.
   const tile = e.target.closest("[data-ship-pick], [data-look], [data-place]");
   if (tile && ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) {
@@ -13541,11 +13616,20 @@ async function linkSetSource(x) {
   }
   linkCfg.on = true; saveLink(); link.retry = 0; linkConnect(); renderPanel();
 }
-// Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
-const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
-  : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Status Overlays on, your ship's hull and shield, from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
-  + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
+// Said on the Let Telemetry Pick My Ship card, so going on with it is the yes: LINK_SUMMARY and LINK_NEEDS always, and behind What It Reads
+// the same things the dialog above says. A change to what is read changes both.
+const LINK_SUMMARY = "Reads flight data from the game, plus the keys and mouse your widgets show. Nothing leaves your PC, and nothing is saved.";
+const LINK_NEEDS = IN_GAME ? "Needs Game Telemetry set to Yes in the game's options."
+  : "Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html. Needs Game Telemetry set to Yes in the game's options.";
+const LINK_READS = [
+  ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
+  ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
+  ["Speed Wall Indicators on", "Your speed and Gs"],
+  ["Status Overlays on", "Your ship's hull and shield"],
+  ["Keys", "Only the keys your key widgets show, while you fly"],
+  ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
+];
+const LINK_ALSO = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only these, on this PC, and never presses anything in the game. Turn it off any time in Settings \u203a Ship Detection. `
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
 function linkReplay() { if (link.seat) { const s = link.seat; link.seat = null; linkSeat(s); } }

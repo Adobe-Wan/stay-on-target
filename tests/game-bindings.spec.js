@@ -309,7 +309,8 @@ const toShip = async page => {
 test("with a layout already: the bindings go on to Pick Your Ship, which uses the same new profile", async ({ app, page }) => {
   await offer(app, page);
   await toShip(page);
-  await page.click('#ships-list [data-ship-pick="ship-drake-buccaneer"]');
+  if (!await page.locator("#ships-makers").isVisible()) await page.click("#ships [data-setup=hand]");
+  await page.click("#ships [data-ship-maker=drake]"); await page.click('#ships-list [data-ship-pick="ship-drake-buccaneer"]');
   await page.click("#ships [data-ships=next]");
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
   expect(await page.evaluate(() => [profile.layouts.list.length, activeLayout().preset, profile.widgets.filter(w => w.game).length])).toEqual([2, "ship-drake-buccaneer", 4]);
