@@ -4,7 +4,13 @@
 //   npm test          the full gate (main, releases, "done"): everything except @soak
 //   npm run test:soak only the @soak test
 // Every run writes test-results/report.json; `npm run test:health` reads it (slowest, flaky, over budget, overlap).
+const fs = require("fs");
 const { defineConfig, devices } = require("@playwright/test");
+
+// Claude's cloud machines come with their own Chromium, often a different build from the one this Playwright version
+// asks for, and can't download that one. CHROMIUM names another browser, as in tests/tools. CI always uses Playwright's.
+const CLOUD_CHROMIUM = "/opt/pw-browsers/chromium";
+const chromium = process.env.CI ? "" : process.env.CHROMIUM || (fs.existsSync(CLOUD_CHROMIUM) ? CLOUD_CHROMIUM : "");
 
 module.exports = defineConfig({
   testDir: "tests",
@@ -25,6 +31,7 @@ module.exports = defineConfig({
     viewport: { width: 1600, height: 900 },
     deviceScaleFactor: 1,
     actionTimeout: 5_000,
+    ...(chromium ? { launchOptions: { executablePath: chromium } } : {}),
     trace: "retain-on-failure"
   },
   projects: [{ name: "chromium" }]

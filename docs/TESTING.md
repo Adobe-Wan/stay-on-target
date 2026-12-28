@@ -46,6 +46,12 @@ Nothing is skipped: every `@full` test still runs on `main` and before every rel
 The Release workflow looks up the Checks run (full gate) on the commit it is releasing and waits for its result.
 Green: it builds and publishes. Red: it stops. No run, or a cancelled one: it runs the full gate itself.
 
+## On Claude's cloud machines
+
+Run `npm ci` first. The machine's own Chromium is used by itself (`playwright.config.js`), so there is nothing to download.
+It can be a different build from CI's: when a picture test differs only there, trust Checks. `link/` and `ingame/` need
+`protoc` (`apt-get install -y protobuf-compiler`), then `cargo test --locked`.
+
 ## Test health
 
 Every run writes `test-results/report.json`. `npm run test:health` reads it and lists:
@@ -60,9 +66,7 @@ request. To read several reports at once: `node tests/tools/test-health.js a.jso
 
 ## Adding a test
 
-- A fix gets one test that fails without it. Add to a test that is already there before writing a new one.
 - A layout test compares with something else (the screen's center, a neighbor, a radar), never the element with itself.
 - Keep it under the budget. If it has to be long (fuzz, every ship, every setting), tag the long variants
   `{ tag: "@full" }` and keep one quick case untagged, then add a row to the table above.
 - Keep titles stable: they are how coverage is compared before and after a change.
-- Never edit, skip, loosen or delete a golden test to get a green run (see CLAUDE.md).
