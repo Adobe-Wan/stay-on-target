@@ -325,7 +325,6 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-n { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-button); text-transform: var(--vg-case-label); color: var(--hs-base); }
 #hull .hs-v { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-data); color: var(--hs-alert, var(--vg-text-2)); }
 #hull .hs-w { height: 16px; font: var(--vg-weight-semibold) var(--hs-xs)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); }
-/* Dimmed (AdobeWan, 2026-12-28: "it still seems too bright"): see-through while all is well, stronger from half down. */
 #hull .hs-t { position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
 #hull .hs-t i { position: absolute; left: 0; top: 0; bottom: 0; }
 /* Each bar's full length is outlined in its own color, so an empty one reads as long as a full one. */
@@ -10522,7 +10521,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "3.1.1";
+const JOI_VERSION = "3.2.0";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build. link/build.rs computes the same id: change both together.
