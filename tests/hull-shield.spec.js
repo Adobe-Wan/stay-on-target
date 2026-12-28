@@ -262,3 +262,41 @@ test("it goes by the ship the pilot sits in, and a spot the pilot picked holds o
   await page.evaluate(() => { profile.settings.hullAt = { bar: { x: 860, y: 300, size: 1 } }; hullPaint(); }); expect(await y()).toBe(300);
   sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); await page.waitForTimeout(100); expect(await y()).toBe(300);
 });
+
+// AdobeWan, 2026-12-28: "it's still not centered, and the % and label values aren't vertically aligned." The boxes were right; the
+// letters weren't. So this measures the letters: the pixels each part really draws, on the screens pilots have. Windows gives fonts
+// other line heights than Linux does, so the Windows check in .github/workflows/windows.yml runs this too.
+for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 1], ["4K", 3840, 2160, 1], ["4K at 150%", 2560, 1440, 1.5]]) test.describe("drawn on " + screen, () => {
+  test.use({ viewport: { width, height }, deviceScaleFactor });
+  test("names and percents share a line, start and end with their bars, and mirror each other across the crosshair", async ({ app, page }) => {
+    await link(page); await open(app, page, { profile: V({ hullShield: true, background: "solid", bgColor: "#000000" }) });
+    // The pixels one part draws, in screen pixels: left and right from the center of the screen, top and bottom from the top of the readout.
+    const ink = async sel => {
+      const clip = await page.evaluate(sel => {
+        let st = document.querySelector("#only"); if (!st) { st = document.createElement("style"); st.id = "only"; document.head.append(st); }
+        st.textContent = `html, body { background: #000 !important; } body * { visibility: hidden !important; } ${sel}, ${sel} * { visibility: visible !important; } #hull { opacity: 1 !important; outline: none !important; }`;
+        const r = document.querySelector("#hull").getBoundingClientRect(); return { x: Math.floor(r.x) - 8, y: Math.floor(r.y) - 8, width: Math.ceil(r.width) + 16, height: Math.ceil(r.height) + 16 };
+      }, sel);
+      const png = (await page.screenshot({ clip })).toString("base64");
+      const b = await page.evaluate(async png => {
+        const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode();
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+        let l = 1e9, r = -1, t = 1e9, b = -1; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 90) { const x = i / 4 % c.width, y = Math.floor(i / 4 / c.width); l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+        return { l, r, t, b };
+      }, png);
+      const c = (width / 2 - clip.x) * deviceScaleFactor; return { l: b.l - c, r: b.r - c, t: b.t, b: b.b };
+    };
+    const k = height * deviceScaleFactor / 1080, near = (a, b, by, what) => expect(Math.abs(a - b), `${what}: ${a} and ${b}`).toBeLessThanOrEqual(by);
+    for (const edit of [false, true]) for (const v of [1, 0.07]) {
+      await page.evaluate(([edit, v]) => { setEditing(edit); hullMessage({ health: v, shield: v, faces: [v], mode: "scm" }); }, [edit, v]); await page.waitForTimeout(100);
+      const m = {}; for (const part of ["hull", "shield"]) for (const c of ["n", "v", "t"]) m[part + c] = await ink(`#hull .hs-${part} .hs-${c}`);
+      const at = `${edit ? "editing" : "in flight"}, ${v * 100}%: ${JSON.stringify(m)}`;
+      for (const part of ["hull", "shield"]) near(m[part + "n"].b, m[part + "v"].b, 1, `${part}: name and percent stand on one line, ${at}`);
+      for (const c of ["n", "v", "t"]) near(m["hull" + c].b, m["shield" + c].b, 0, `${c}: both halves at one height, ${at}`);
+      near(-m.hullt.l, m.shieldt.r, 0, `bars mirror, outer, ${at}`); near(-m.hullt.r, m.shieldt.l, 0, `bars mirror, inner, ${at}`);
+      near(m.hulln.l, m.hullt.l, k + 0.5, `HULL starts with its bar, ${at}`); near(m.shieldn.r, m.shieldt.r, k + 0.5, `SHIELD ends with its bar, ${at}`);
+      near(-m.hullv.l, m.shieldv.r, 2 * k, `percents mirror, outer, ${at}`); near(-m.hullv.r, m.shieldv.l, 2 * k, `percents mirror, inner, ${at}`);
+      expect(m.shieldn.l - m.shieldv.r, `a gap between percent and SHIELD, ${at}`).toBeGreaterThanOrEqual(4 * k - 1);
+    }
+  });
+});

@@ -1,7 +1,7 @@
 # Checks with real mouse clicks that the overlay lets the mouse through whenever the editor is closed, and takes it while
 # the editor is open. Run by test-builds.yml on every In-Game build. It moves the mouse and needs the screen to itself:
 #   pwsh ingame/Check-ClickThrough.ps1 -Dir "dist/Stay On Target In-Game"
-param([string]$Dir)
+param([string]$Dir, [string]$Shots = "")   # Shots: a folder for a picture of each step
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type @"
@@ -42,6 +42,7 @@ $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 # Away from the taskbar and the editor's buttons.
 $points = @(0.3, 0.5, 0.7 | ForEach-Object { , @([int]($screen.Width * $_), [int]($screen.Height * 0.55)) })
 function Check($what, $through) {
+  if ($Shots) { $b = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height; $g = [System.Drawing.Graphics]::FromImage($b); $g.CopyFromScreen(0, 0, 0, 0, $b.Size); $b.Save((Join-Path $Shots ("$what.png" -replace "[^\w. ]", ""))); $g.Dispose(); $b.Dispose() }
   $script:clicks = 0
   foreach ($p in $points) { [Win]::Click($p[0], $p[1]); Wait 120 }
   $want = if ($through) { $points.Count } else { 0 }; $ok = $script:clicks -eq $want

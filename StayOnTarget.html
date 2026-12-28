@@ -337,10 +337,12 @@ body.quantum-moves #stage { transition: none; }
 /* Bar: one health bar in two slots, Hull then Shield. Both drain right to left, so missing Hull is a gap even under a full Shield. */
 #hull.at-bar { width: 200px; display: flex; gap: 4px; }
 #hull.at-bar .hs-part { flex: 1 1 0; min-width: 0; }
-#hull.at-bar .hs-l { display: flex; gap: 4px; }
+#hull.at-bar .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-bar .hs-shield .hs-l { flex-direction: row-reverse; }
+#hull.at-bar .hs-n { width: 52px; }   /* one width for both names, so the two percents mirror each other across the center */
+#hull.at-bar .hs-shield .hs-n { text-align: right; }
 #hull.at-bar .hs-shield .hs-n { margin-right: calc(var(--vg-tracking-button) * -1); }   /* the space after its last letter: both names end where their bar does */
-#hull.at-hud .hs-l { display: flex; height: 16px; }
+#hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
 /* Beside the game's ship diagram, on the same slant. */
