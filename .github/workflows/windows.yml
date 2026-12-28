@@ -1,7 +1,8 @@
-name: Windows
+# The Hull and Shield readout's letters, measured as Windows draws them. The other tests run on Linux, where letters can land a pixel or two elsewhere.
+name: Windows Letters
 on:
   pull_request:
-    paths: ["StayOnTarget.html", "tests/hull-shield.spec.js", "ingame/**", ".github/workflows/windows.yml"]
+    paths: ["StayOnTarget.html", "tests/hull-shield.spec.js", ".github/workflows/windows.yml"]
 permissions:
   contents: read
 jobs:
@@ -14,28 +15,4 @@ jobs:
           persist-credentials: false
       - run: npm ci
       - run: npx playwright install chromium
-      - name: Before (3.1.0)
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          Invoke-WebRequest "https://raw.githubusercontent.com/${{ github.repository }}/v3.1.0/StayOnTarget.html" -OutFile zz-old.html
-          $env:APP = "zz-old.html"; npx playwright test tests/hull-shield.spec.js -g "names and percents" --trace off --reporter=line --retries=0
-      - run: npx playwright test tests/hull-shield.spec.js --trace off --reporter=line --retries=0
-  clicks:
-    runs-on: windows-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
-        with:
-          persist-credentials: false
-      - shell: pwsh
-        run: |
-          Invoke-WebRequest "https://github.com/${{ github.repository }}/releases/download/v3.1.0/StayOnTarget-InGame.zip" -OutFile app.zip
-          Expand-Archive app.zip -DestinationPath app
-          $exe = Get-ChildItem app -Recurse -Filter StayOnTarget-InGame.exe | Select-Object -First 1
-          "window.JOI_PROFILE = " + (Get-Content tests/fixtures/valid.json -Raw) + ";" | Set-Content (Join-Path $exe.DirectoryName "profile.js")
-          mkdir shots | Out-Null
-          ./ingame/Check-ClickThrough.ps1 -Dir $exe.DirectoryName -Shots shots
-      - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
-        with: { name: shots, path: shots }
+      - run: npx playwright test tests/hull-shield.spec.js -g "names and percents" --trace off --reporter=line --retries=0

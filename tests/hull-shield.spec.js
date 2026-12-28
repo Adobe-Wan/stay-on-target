@@ -185,7 +185,7 @@ test.describe("editing it like a widget", () => {
     await page.keyboard.press("Control+z"); await expect.poll(async () => (await rect(page)).x).toBe(b.x);
     await page.evaluate(() => setEditing(false)); l.say({ shield: 0.5, faces: [0.5], health: 0.9 }); await shows(page, { hull: "90%", shield: "50%" }); expect(await rect(page), "the same place in flight").toEqual(b);
     await page.evaluate(() => newLayout("Second")); expect(await page.evaluate(() => profile.settings.hullAt.bar.x)).toBe(967);
-    await page.reload(); await expect.poll(() => page.evaluate(() => profile.settings.hullAt.bar)).toEqual({ x: 967, y: 659, size: 1 });
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 967, y: 659, size: 1 });
   });
 
   test("arrow keys, X and Y, Size, a corner handle and Reset Position and Size", async ({ app, page }) => {
@@ -287,10 +287,16 @@ for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 
       const c = (width / 2 - clip.x) * deviceScaleFactor; return { l: b.l - c, r: b.r - c, t: b.t, b: b.b };
     };
     const k = height * deviceScaleFactor / 1080, near = (a, b, by, what) => expect(Math.abs(a - b), `${what}: ${a} and ${b}`).toBeLessThanOrEqual(by);
-    for (const edit of [false, true]) for (const v of [1, 0.07]) {
+    // The last two pretend the names' font sits higher or lower on its line, as fonts do from one PC to the next.
+    for (const [edit, v, ascent] of [[false, 1], [false, 0.07], [true, 1], [true, 0.07], [false, 1, "80%"], [false, 1, "125%"]]) {
+      if (ascent) await page.evaluate(async a => {
+        const css = [...document.styleSheets].flatMap(x => [...x.cssRules]).filter(x => x instanceof CSSFontFaceRule && /Barlow/.test(x.cssText)).map(x => x.cssText.replace(/font-family:[^;]+;/, `font-family: "Shifted ${a}"; ascent-override: ${a};`)).join("");
+        document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
+        document.querySelector("#hull").style.setProperty("--vg-font-label", `"Shifted ${a}"`); await Promise.all([...document.fonts].map(f => f.load()));
+      }, ascent);
       await page.evaluate(([edit, v]) => { setEditing(edit); hullMessage({ health: v, shield: v, faces: [v], mode: "scm" }); }, [edit, v]); await page.waitForTimeout(100);
       const m = {}; for (const part of ["hull", "shield"]) for (const c of ["n", "v", "t"]) m[part + c] = await ink(`#hull .hs-${part} .hs-${c}`);
-      const at = `${edit ? "editing" : "in flight"}, ${v * 100}%: ${JSON.stringify(m)}`;
+      const at = `${edit ? "editing" : "in flight"}, ${v * 100}%, ascent ${ascent || "as is"}: ${JSON.stringify(m)}`;
       for (const part of ["hull", "shield"]) near(m[part + "n"].b, m[part + "v"].b, 1, `${part}: name and percent stand on one line, ${at}`);
       for (const c of ["n", "v", "t"]) near(m["hull" + c].b, m["shield" + c].b, 0, `${c}: both halves at one height, ${at}`);
       near(-m.hullt.l, m.shieldt.r, 0, `bars mirror, outer, ${at}`); near(-m.hullt.r, m.shieldt.l, 0, `bars mirror, inner, ${at}`);
@@ -298,5 +304,9 @@ for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 
       near(-m.hullv.l, m.shieldv.r, 2 * k, `percents mirror, outer, ${at}`); near(-m.hullv.r, m.shieldv.l, 2 * k, `percents mirror, inner, ${at}`);
       expect(m.shieldn.l - m.shieldv.r, `a gap between percent and SHIELD, ${at}`).toBeGreaterThanOrEqual(4 * k - 1);
     }
+    // Center Lines run through the center, not beside it.
+    await page.evaluate(() => { profile.settings.centerLines = true; applySettings(); setEditing(true); });
+    const g = await page.evaluate(() => { const v = document.querySelector("#center-lines .v").getBoundingClientRect(), h = document.querySelector("#center-lines .h").getBoundingClientRect(); return [v.x + v.width / 2 - innerWidth / 2, h.y + h.height / 2 - innerHeight / 2]; });
+    for (const off of g) near(off * deviceScaleFactor, 0, 0.51, "center line");
   });
 });

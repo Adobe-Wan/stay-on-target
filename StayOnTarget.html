@@ -341,7 +341,7 @@ body.quantum-moves #stage { transition: none; }
 #hull.at-bar .hs-shield .hs-l { flex-direction: row-reverse; }
 #hull.at-bar .hs-n { width: 52px; }   /* one width for both names, so the two percents mirror each other across the center */
 #hull.at-bar .hs-shield .hs-n { text-align: right; }
-#hull.at-bar .hs-shield .hs-n { margin-right: calc(var(--vg-tracking-button) * -1); }   /* the space after its last letter: both names end where their bar does */
+#hull.at-bar .hs-shield .hs-n { width: calc(52px + var(--vg-tracking-button)); margin-right: calc(var(--vg-tracking-button) * -1); }   /* the space after its last letter hangs out: the name ends where its bar does */
 #hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
@@ -2879,7 +2879,7 @@ function takeSaved(raw, text) {
   if (!parseSaved(text)) return profile;   // damaged by something else: written over, as ever
   const mineNow = { ver: PROFILE_VER, savedAt: profile.savedAt, ...JSON.parse(snapOf()) };
   const M = savedLib(JSON.stringify(mineNow)), M0 = savedLib(JSON.stringify({ ver: PROFILE_VER, ...JSON.parse(from.mem) })), T = savedLib(text), B = again ? T : savedLib(from.base);
-  const at = (L, id) => L.list.find(e => e.id === id), pick3 = (m, m0, t) => m !== m0 ? m : t;
+  const at = (L, id) => L.list.find(e => e.id === id), pick3 = (m, m0, t) => canon(m) !== canon(m0) ? m : t;   // by value: hullAt is an object
   const list = [], foreign = new Map(), names = new Map(), swap = {}, kept = []; let write = false, live = false;
   const name = (e, base) => { e.name = base; const taken = new Set([...T.list, ...M.list, ...list].filter(o => o !== e && o.id !== e.id).map(o => o.name.toLowerCase())); let n = 2; while (taken.has(e.name.toLowerCase())) e.name = layoutName(`${base.slice(0, LAYOUT_NAME_MAX - 4)} ${n++}`); return e; };
   for (const t of T.list) {
@@ -2923,8 +2923,8 @@ function takeSaved(raw, text) {
   if (switched && active !== T.active) write = true;
   const shared = {}, theirSet = {}; let looks = false;
   for (const k of SHARED_SETTINGS) {
-    if (B.list.length && T.shared[k] !== B.shared[k]) theirSet[k] = T.shared[k];
-    shared[k] = pick3(M.shared[k], M0.shared[k], T.shared[k]); if (shared[k] !== T.shared[k]) write = true; if (shared[k] !== M.shared[k]) looks = true; }
+    if (B.list.length && canon(T.shared[k]) !== canon(B.shared[k])) theirSet[k] = T.shared[k];
+    shared[k] = pick3(M.shared[k], M0.shared[k], T.shared[k]); if (canon(shared[k]) !== canon(T.shared[k])) write = true; if (canon(shared[k]) !== canon(M.shared[k])) looks = true; }
   const look = pick3(M.look, M0.look, T.look); if (look !== T.look) write = true;
   const cur = list.find(e => e.id === active), bare = e => { const o = { ...e }; if (e === cur) { delete o.settings; delete o.widgets; } return o; };
   const out = { ver: PROFILE_VER, savedAt: Math.max(M.savedAt, T.savedAt), settings: { ...cur.settings, ...shared }, widgets: cur.widgets, layouts: { active, list: list.map(bare), ...(look ? { look } : {}) } };
@@ -6677,8 +6677,10 @@ function applySettings() {
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   quantum.geo = null;   // measured again
   stage.style.transform = `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
-  $("#center-lines .v").style.left = Math.round(C.w / 2) + "px";
-  $("#center-lines .h").style.top = Math.round(C.h / 2) + "px";
+  // On the center, not beside it: where a line is drawn two or more pixels thick, half of it goes to each side.
+  const px = overlayScale() * (window.devicePixelRatio || 1), half = Math.floor(Math.max(1, Math.round(px)) / 2) / px;
+  $("#center-lines .v").style.left = Math.round(C.w / 2 * px) / px - half + "px";
+  $("#center-lines .h").style.top = Math.round(C.h / 2 * px) / px - half + "px";
   $("#heat-btn").classList.toggle("on", showHeat);
   drawGrid();
   hullPaint();
