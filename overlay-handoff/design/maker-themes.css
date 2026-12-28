@@ -155,12 +155,12 @@
 
 /* Origin Jumpworks: measured, high confidence. Origin M80 (AdobeWan screenshot, 2026-12-15), Origin cockpit (AdobeWan screenshot), M80, 325a (spread check), 100i (spread check); source dates 2026-07-03, 2026-09-05, 2026-10-18, 2026-10-25, 2026-12-15. */
 [data-vg-theme="origin"] {
-  --vg-accent-default: #77A2D4;
-  --vg-accent-hover: #A5C2E3;
-  --vg-accent-strong: #4580C4;
+  --vg-accent-default: #68B1FA;
+  --vg-accent-hover: #A3D0FC;
+  --vg-accent-strong: #2890F8;
   --vg-text-accent: #EBFDFF;
-  --vg-accent-soft: rgba(119, 162, 212, 0.14);
-  --vg-line-accent: #77A2D4;
+  --vg-accent-soft: rgba(104, 177, 250, 0.14);
+  --vg-line-accent: #68B1FA;
 }
 
 /* Roberts Space Industries: measured, high confidence. RSI Constellation Mk IV Taurus (AdobeWan screenshot, 2026-12-15), RSI Mantis (AdobeWan screenshot, 2026-12-15), RSI Scorpius (AdobeWan screenshot, 2026-12-15), RSI cockpit (AdobeWan screenshot), Perseus, Constellation Mk V; source dates 2026-09-24, 2026-10-12, 2026-10-16, 2026-10-25, 2026-12-15. */
@@ -186,5 +186,5 @@
 [data-vg-theme="kruger"] { --vg-stroke-color: #95FDDC; --vg-stroke-weight: 2px; --vg-stroke-sides: all; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* radius 12 px, full pill on bars */
 [data-vg-theme="mirai"] { --vg-stroke-color: #3AC2EE; --vg-stroke-weight: 1px; --vg-stroke-sides: all; --vg-stroke-shape: slanted; --vg-stroke-position: 1; } /* Left: both left corners slanted, right side straight. Right: mirrored. Center: slanted on both sides */
 [data-vg-theme="misc"] { --vg-stroke-color: #F1D256; --vg-stroke-weight: 3px; --vg-stroke-sides: round-brackets; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* a heavy straight bar outside the bracket as a separator; MFD buttons use a cyan rounded outline */
-[data-vg-theme="origin"] { --vg-stroke-color: #92C7FB; --vg-stroke-weight: 1px; --vg-stroke-sides: round-brackets; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* straight vertical bars outside the brackets as separators */
+[data-vg-theme="origin"] { --vg-stroke-color: #68B1FA; --vg-stroke-weight: 1px; --vg-stroke-sides: round-brackets; --vg-stroke-shape: rounded; --vg-stroke-position: 0; } /* straight vertical bars outside the brackets as separators */
 [data-vg-theme="rsi"] { --vg-stroke-color: #C3E4FF; --vg-stroke-weight: 2px; --vg-stroke-sides: left-right; --vg-stroke-shape: chamfered; --vg-stroke-position: 0; } /* sides wrap the 5 px corner cuts; top and bottom at 30% opacity, 1 px. Older RSI cockpits (Constellation Mk IV, Scorpius) use round brackets in #A2ACE9 instead */

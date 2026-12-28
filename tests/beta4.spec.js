@@ -145,13 +145,16 @@ test.describe("keyboard and mouse", () => {
     await app.open({ confirm: true });
     await app.pickInputs("wasd-mouse");
     await expect.poll(() => page.evaluate(() => wiz && wiz.kind)).toBe("review");
+    await page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Keycaps" }).click();
+    await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe("caps");
+    await expect(page.locator("#wiz-review li")).toHaveCount(9);
     await shot(page, "08-keys-review");
     const rows = await page.locator("#wiz-review li").evaluateAll(ls => ls.map(li => [li.querySelector("b").textContent, li.querySelector("small").textContent, !!li.querySelector("button")]));
     expect(rows).toEqual([
       ["Roll Left", "Q key", true], ["Throttle Forward", "W key", true], ["Roll Right", "E key", true],
       ["Strafe Left", "A key", true], ["Throttle Back", "S key", true], ["Strafe Right", "D key", true],
-      ["Strafe Down", "Ctrl key", true], ["Strafe Up", "Space key", true], ["Pitch / Yaw", "The mouse", false],
-      ["Fire Weapon Group 1", "Left mouse button", false], ["Fire Weapon Group 2", "Right mouse button", false]]);
+      ["Strafe Down", "Ctrl key", true], ["Strafe Up", "Space key", true],
+      ["Pitch / Yaw", "The mouse", true]]);
     // Live: holding W shows on its row.
     const wRow = page.locator('#wiz-review li:has-text("Throttle Forward")');
     await page.keyboard.down("KeyW");

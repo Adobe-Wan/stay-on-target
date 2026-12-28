@@ -30,7 +30,7 @@ fn args() -> Args {
 /// Runs the link (server, game reader, key watcher) on one small thread. `changed` is called when the status changes.
 fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + Copy + 'static, changed: impl Fn(Status) + Send + 'static) -> Result<std::thread::JoinHandle<()>, String> {
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
-    let listeners = rt.block_on(server::bind(port)).map_err(|_| format!("Port {port} is in use. Is Stay On Target Link already running?"))?;
+    let listeners = rt.block_on(server::bind(port)).map_err(|_| format!("Port {port} is in use by another app."))?;
     let lookup: Lookup = Arc::new(passphrase::lookup);
     Ok(std::thread::Builder::new()
         .name("link".into())
@@ -76,10 +76,11 @@ mod tray {
     use windows_sys::Win32::Foundation::*;
     use windows_sys::Win32::Security::Credentials::*;
     use windows_sys::Win32::System::DataExchange::*;
-    use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
+    use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
     use windows_sys::Win32::System::Registry::*;
     use windows_sys::Win32::System::Threading::CreateMutexW;
+    use windows_sys::Win32::UI::Controls::{TASKDIALOGCONFIG, TASKDIALOG_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION, TDF_USE_HICON_MAIN};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     use windows_sys::Win32::UI::Shell::*;
     use windows_sys::Win32::UI::WindowsAndMessaging::*;
@@ -113,7 +114,7 @@ mod tray {
             let running = GetLastError() == ERROR_ALREADY_EXISTS;
             if mutex.is_null() || running {
                 // Without a word, opening it twice looks like it doesn't work.
-                if running { say("Stay On Target Link is already running.\n\nIt has no window: look for its icon in the tray by the clock (press ^ if it's hidden).", MB_OK | MB_ICONINFORMATION); }
+                if running { say(&Message { head: "Link is already running", text: "You can go back to OBS. Link has no window, only an icon by the clock. If you don't see it, press ^ there.", note: "", yes: "", no: "OK" }); }
                 return;
             }
             let hinst = GetModuleHandleW(null());
@@ -131,6 +132,7 @@ mod tray {
             let hub = Hub::new(&a.game);
             *hub.pasted.lock().unwrap() = read_pasted();
             let _ = HUB.set(hub.clone());
+            stay_on_target_link::mouse::start(hub.mouse.clone());
             let key_down = |vk: u16| (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0;
             let post = |_s: Status| { PostMessageW(HWND_ALL.load(Ordering::SeqCst) as HWND, WM_STATUS, 0, 0); };
             if let Err(e) = start(hub, a.port, key_down, post) {
@@ -170,13 +172,14 @@ mod tray {
         nid
     }
 
-    unsafe fn load_icon() -> HICON {
-        let off = LookupIconIdFromDirectoryEx(ICON.as_ptr(), 1, 16, 16, LR_DEFAULTCOLOR);
+    unsafe fn load_icon(size: SYSTEM_METRICS_INDEX) -> HICON {
+        let px = GetSystemMetrics(size);   // larger on a scaled screen
+        let off = LookupIconIdFromDirectoryEx(ICON.as_ptr(), 1, px, px, LR_DEFAULTCOLOR);
         if off <= 0 || off as usize >= ICON.len() {
             return LoadIconW(null_mut(), IDI_APPLICATION);
         }
         let img = &ICON[off as usize..];
-        let h = CreateIconFromResourceEx(img.as_ptr(), img.len() as u32, 1, 0x0003_0000, 16, 16, LR_DEFAULTCOLOR);
+        let h = CreateIconFromResourceEx(img.as_ptr(), img.len() as u32, 1, 0x0003_0000, px, px, LR_DEFAULTCOLOR);
         if h.is_null() { LoadIconW(null_mut(), IDI_APPLICATION) } else { h }
     }
 
@@ -184,7 +187,7 @@ mod tray {
         let mut nid = icon_data(hwnd);
         nid.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
         nid.uCallbackMessage = WM_TRAY;
-        nid.hIcon = load_icon();
+        nid.hIcon = load_icon(SM_CXSMICON);
         copy_into(&mut nid.szTip, &tip());
         Shell_NotifyIconW(NIM_ADD, &nid);
     }
@@ -328,12 +331,53 @@ mod tray {
         found
     }
 
-    unsafe fn say(text: &str, kind: MESSAGEBOX_STYLE) -> i32 {
-        MessageBoxW(null_mut(), w(text).as_ptr(), w("Stay On Target Link").as_ptr(), kind | MB_SETFOREGROUND)
+    /// A message, read top to bottom: what it is about, what that means, and buttons that say what they do.
+    struct Message<'a> {
+        /// The one thing to know, or the question. Nothing else on the message asks anything.
+        head: &'a str,
+        text: &'a str,
+        /// Small print under the buttons. Empty: none.
+        note: &'a str,
+        /// The button that does something. Empty: there is nothing to do, only `no` to close it.
+        yes: &'a str,
+        /// The button that changes nothing. Esc and the window's X do the same.
+        no: &'a str,
+    }
+
+    /// Shows a message with Link's own icon and waits. True when the pilot pressed `yes`.
+    unsafe fn say(m: &Message) -> bool {
+        type Show = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut BOOL) -> i32;
+        let title = w("Stay On Target Link");
+        // Looked up when needed, not linked: a Windows that doesn't have it would refuse to start Link at all.
+        let lib = LoadLibraryExW(w("comctl32.dll").as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
+        let show = if lib.is_null() { None } else { GetProcAddress(lib, c"TaskDialogIndirect".as_ptr() as *const u8) };
+        if let Some(show) = show {
+            let show: Show = std::mem::transmute(show);
+            let (head, text, note, yes, no) = (w(m.head), w(m.text), w(m.note), w(m.yes), w(m.no));
+            let all = [TASKDIALOG_BUTTON { nButtonID: IDYES, pszButtonText: yes.as_ptr() }, TASKDIALOG_BUTTON { nButtonID: IDCANCEL, pszButtonText: no.as_ptr() }];
+            let buttons = if m.yes.is_empty() { &all[1..] } else { &all[..] };
+            let mut c: TASKDIALOGCONFIG = std::mem::zeroed();
+            c.cbSize = std::mem::size_of::<TASKDIALOGCONFIG>() as u32;
+            c.dwFlags = TDF_USE_HICON_MAIN | TDF_ALLOW_DIALOG_CANCELLATION;
+            c.pszWindowTitle = title.as_ptr();
+            c.Anonymous1.hMainIcon = load_icon(SM_CXICON);
+            c.pszMainInstruction = head.as_ptr();
+            c.pszContent = text.as_ptr();
+            c.pszFooter = if m.note.is_empty() { null() } else { note.as_ptr() };
+            c.cButtons = buttons.len() as u32;
+            c.pButtons = buttons.as_ptr();
+            let mut pressed = 0;
+            if show(&c, &mut pressed, null_mut(), null_mut()) == 0 {
+                return pressed == IDYES;
+            }
+        }
+        // The plain message box can't name its buttons, so the question comes last, right above Yes and No.
+        let (text, kind) = if m.yes.is_empty() { (format!("{}\n\n{}\n\n{}", m.head, m.text, m.note), MB_OK) } else { (format!("{}\n\n{}\n\n{}", m.text, m.note, m.head), MB_YESNO) };
+        MessageBoxW(null_mut(), w(text.trim_end()).as_ptr(), title.as_ptr(), kind | MB_SETFOREGROUND) == IDYES
     }
 
     /// The first time Link is opened: say that it runs, and offer to start it with Windows, so opening it is a one-time
-    /// step. Asked once; nothing is set without a Yes, and the tray menu changes it any time.
+    /// step. Asked once; nothing is set unless the pilot presses Start With Windows, and the tray menu changes it any time.
     unsafe fn first_run() {
         let mut key: HKEY = null_mut();
         if startup_on() || RegCreateKeyExW(HKEY_CURRENT_USER, w(APP_KEY).as_ptr(), 0, null(), 0, KEY_READ | KEY_WRITE, null(), &mut key, null_mut()) != ERROR_SUCCESS {
@@ -342,9 +386,18 @@ mod tray {
         let asked = w("AskedStartWithWindows");
         if RegQueryValueExW(key, asked.as_ptr(), null(), null_mut(), null_mut(), null_mut()) != ERROR_SUCCESS {
             if let Some(e) = START_ERROR.get() {
-                say(&format!("Stay On Target Link couldn't start.\n\n{e}\n\nUsing Stay On Target In-Game? Link is built into it: you don't need this app while it runs."), MB_OK | MB_ICONWARNING);
+                say(&Message {
+                    head: "Link can't connect",
+                    text: "Stay On Target In-Game is probably open. It has Link built in, so you don't need this app while it runs.\n\nIf it isn't open, restart your PC and open Link again.",
+                    note: e, yes: "", no: "OK",
+                });
             } else {
-                let yes = say("Stay On Target Link is running. Go back to OBS: setup goes on by itself.\n\nStart it with Windows from now on, so you never have to open it again?\n\nIt has no window, only an icon in the tray by the clock. Right-click the icon to change this or quit.", MB_YESNO | MB_ICONQUESTION) == IDYES;
+                let yes = say(&Message {
+                    head: "Start Link with Windows?",
+                    text: "It will be ready whenever you fly, with nothing to open first.\n\nLink is running now. When you go back to OBS, setup continues by itself.",
+                    note: "Link has no window. To change this or quit, right-click its icon by the clock.",
+                    yes: "Start With Windows", no: "Not Now",
+                });
                 if yes { set_startup(true); }
                 let one = 1u32;
                 RegSetValueExW(key, asked.as_ptr(), 0, REG_DWORD, &one as *const u32 as *const u8, 4);

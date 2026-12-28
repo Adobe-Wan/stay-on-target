@@ -89,20 +89,19 @@ test("an axis another widget reads stops and asks", async ({ app, page }) => {
   expect(await step(page)).toEqual(["Throttle", "check", 0]);
 });
 
-test("the wrong control is named: the same axis again, a button, a hat, another device", async ({ app, page }) => {
+test("the wrong control is named: the same axis again, a button on another device, another device", async ({ app, page }) => {
   await hosas(app, page);
   const hint = page.locator("#wiz-hint");
-  await app.play(press(L, 5, 3), 4);
-  await expect(hint).toContainText("That was button 4 on VPC Alpha Prime R");
-  await expect(hint).toContainText("Strafe right needs a stick, twist, slider or pedal");
-  await app.play([{ at: 5, op: "set", slot: L, axes: { [AX.hat]: -1 } }, { at: 20, op: "set", slot: L, axes: { [AX.hat]: h.HAT_IDLE } }], 2);
-  await expect(hint).toContainText("That was a hat on VPC Alpha Prime R");
+  // A hat, buttons and keys are controls too since 2026-12-27 (tests/any-controls.spec.js), but on the device
+  // the widget reads.
   await app.play(throwAxis(L, 5, AX.x, 0, 1), 0); await expect.poll(() => step(page), { timeout: 6000 }).toEqual(["Strafe", "steps", 1]);
   await app.frames(4);
   await app.play(throwAxis(L, 5, AX.x, 0, 1), 4);
   await expect(hint).toHaveText("That was Strafe right again. Strafe up is a different move: make the one shown.");
   await app.play(throwAxis(R, 5, AX.y, 0, -1), 4);
   await expect(hint).toContainText("Right Stick moved, but this widget reads VPC Alpha Prime R");
+  await app.play(press(R, 5, 3), 4);
+  await expect(hint).toContainText("That was button 4 on Right Stick. This widget reads VPC Alpha Prime R");
   expect(await step(page)).toEqual(["Strafe", "steps", 1]);
 });
 
@@ -178,7 +177,7 @@ test.describe("from the keyboard", () => {
     await expect(title(page)).toBeFocused();
     await round(page, "#wizard", 10);
     await press('#wiz-body [data-fork="next"]');
-    await expect(page.locator("#ships-search, #ships input").first()).toBeFocused();
+    await expect(page.locator("#ships [data-setup=follow]")).toBeFocused();   // the first choice, already picked
     await page.focus("#ships [data-setup=own]"); await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("You're Set");
     await expect(title(page)).toBeFocused();
@@ -325,9 +324,8 @@ test.describe("keys over the game", () => {
     await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(title(page)).toHaveText("You're Set");
     const note = page.locator("#wiz-keys-live"), lead = page.locator("#wiz-body .lead");
     await expect(lead).not.toContainText("follow your hands");
-    await expect(note).toContainText("Your keys don't show over the game yet");
+    await expect(note).toContainText("Your keys and the mouse don't show over the game yet");
     await expect(note).toContainText("Settings \u203a Ship Detection and run Stay On Target Link");
-    await expect(note).toContainText("Pitch / Yaw is on the mouse");
     expect(await page.locator("#wiz-next").evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector("#wiz-body .actions").getBoundingClientRect().top), "Next is read without scrolling").toBe(true);
     expect(await page.evaluate(() => linkOn())).toBe(false);
     // On, but Link isn't answering yet: the next step is Link. Once it does, the keys follow.
@@ -336,13 +334,13 @@ test.describe("keys over the game", () => {
     await expect.poll(() => !!link).toBe(true);
     link.send(JSON.stringify({ t: "hello", v: 1, ver: "0.2.0" }));
     await expect(note).not.toContainText("Your keys");
-    await expect(lead).toContainText("Your keys follow your hands");
+    await expect(lead).toContainText("Roll, Strafe and Throttle follow your hands");
   });
   test("In-Game reads the keys itself, so there they do follow and no note shows", async ({ app, page }) => {
     await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
     await app.open({ ...two, query: "?ingame&edit" });
     await page.evaluate(() => { closeWelcome(); addPreset("wasd-mouse"); }); await toSet(page);
-    await expect(page.locator("#wiz-body .lead")).toContainText("Pitch / Yaw and your keys follow your hands");
+    await expect(page.locator("#wiz-body .lead")).toContainText("Strafe, Throttle, Roll and Pitch / Yaw follow your hands");
     await expect(page.locator("#wiz-keys-live")).toHaveCount(0);
   });
 });

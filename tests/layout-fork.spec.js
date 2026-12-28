@@ -44,10 +44,13 @@ test("HOSAS: the review's Next opens Pick Your Ship; a ship layout takes the fou
   expect(JSON.parse(got.roles.thr)[0]).toBe(VID);
 });
 
-test("WASD + mouse: the mouse flies the ship layout's Pitch / Yaw spot, the keys take the strafe side, nothing to bind", async ({ app, page }) => {
+test("WASD + mouse as keycaps: the mouse flies the ship layout's Pitch / Yaw spot, the keys take the strafe side, nothing to bind", async ({ app, page }) => {
   await app.open({ profile: empty(), query: "?edit" });
   await setUp(page, "wasd-mouse");
   await expect(page.locator("#wiz-review")).toBeVisible();
+  await page.getByRole("group", { name: "Show keys as" }).getByRole("button", { name: "Keycaps" }).click();
+  await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe("caps");
+  await expect(page.locator("#wiz-review li")).toHaveCount(9);
   await page.click('#wizard [data-fork="next"]');
   await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await page.click("#ships [data-ships=next]");
@@ -57,7 +60,7 @@ test("WASD + mouse: the mouse flies the ship layout's Pitch / Yaw spot, the keys
     const overlap = ws.some((a, i) => ws.some((b, j) => j > i && (() => { const p = boxOf(a), q = boxOf(b); return p.x < q.x + q.w && q.x < p.x + p.w && p.y < q.y + q.h && q.y < p.y + p.h; })()));
     return { mouseIsFlight: lookRoles(ws).flight === m, styled: m.frame !== undefined || m.holo !== undefined, keys: keys.length, unbound: ws.filter(isUnbound).length, overlap, keysLeft: kb.x + kb.w <= mb.x, theme: profile.settings.theme };
   });
-  expect(got).toEqual({ mouseIsFlight: true, styled: true, keys: 10, unbound: 0, overlap: false, keysLeft: true, theme: "aegis" });
+  expect(got).toEqual({ mouseIsFlight: true, styled: true, keys: 8, unbound: 0, overlap: false, keysLeft: true, theme: "aegis" });
 });
 
 test("Arrange My Own leaves the widgets where setup put them, to lay out by hand", async ({ app, page }) => {

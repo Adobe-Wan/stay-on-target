@@ -93,6 +93,39 @@ async fn reads_the_game_only_while_an_overlay_listens_and_sends_only_changes() {
     tokio::time::timeout(Duration::from_secs(3), async { while *hub.status.borrow() != Status::Idle { tokio::time::sleep(Duration::from_millis(50)).await; } }).await.expect("idle after the overlay leaves");
 }
 
+// Quantum travel is told only to an overlay that asks (its switch is on), as changes, and without the destination's name.
+#[tokio::test]
+async fn quantum_travel_goes_to_the_overlay_that_asked() {
+    let at = |state, cal, eta| {
+        let mut f = seated("AEGS_Gladius", "Aegis Gladius");
+        let mut q = VehicleQuantumTravel { calibration_ratio: cal, eta_seconds: eta, ..VehicleQuantumTravel::default() };
+        q.destination = Some(LocationName { id: "Yela_Record".into(), display_name: "Yela".into() });
+        q.set_state(state);
+        f.vehicle.as_mut().unwrap().state.as_mut().unwrap().quantum_travel = Some(q);
+        f
+    };
+    use QuantumTravelState as Q;
+    let frames = [vec![at(Q::Idle, 0.0, None); 10], vec![at(Q::Idle, 0.25, None); 10], vec![at(Q::Aligning, 0.5, None); 10], vec![at(Q::Traveling, 1.0, Some(8.6)); 10]].concat();
+    let game = MockServer::builder().frames(frames).interval(Duration::from_millis(50)).passphrase("mock").start().await;
+    let (_hub, port) = start(&game, "mock").await;
+    let (mut asked, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let (mut silent, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    asked.send(Message::Text(r#"{"t":"quantum","on":true}"#.into())).await.unwrap();
+    let mut got = Vec::new();
+    while got.last().is_none_or(|m: &Value| m["s"] != "travel") {
+        let m = next(&mut asked).await;
+        assert!(!m.to_string().contains("Yela"), "the destination's name stays in Link: {m}");
+        if m["t"] == "quantum" { got.push(m); }
+    }
+    let told: Vec<_> = got.iter().map(|m| (m["s"].as_str().unwrap(), m["cal"].as_f64().unwrap(), m["eta"].as_u64(), m["kind"].as_str().unwrap())).collect();
+    assert_eq!(told[told.len() - 2..], [("align", 0.5, None, "world"), ("travel", 1.0, Some(9), "world")], "one message per change: {told:?}");
+    assert!(told.contains(&("align", 0.25, None, "world")), "calibrating counts before the pilot commits: {told:?}");
+    assert!(told.len() <= 4, "{told:?}");
+    while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_millis(300), silent.next()).await {
+        assert!(!m.to_string().contains("quantum"), "this overlay never asked: {m}");
+    }
+}
+
 #[tokio::test]
 async fn a_website_is_refused() {
     let game = MockServer::builder().passphrase("mock").start().await;
@@ -257,4 +290,36 @@ async fn keys_go_to_obs_and_never_to_a_null_origin() {
     while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_millis(400), site.next()).await {
         if let Message::Text(t) = m { assert!(!t.contains("\"kd\"") && !t.contains("\"key\""), "{t}"); }
     }
+}
+
+#[tokio::test]
+async fn mouse_movement_goes_only_to_an_overlay_that_asks_and_never_to_a_null_origin() {
+    let hub = Hub::new("127.0.0.1:1");
+    let listeners = server::bind(0).await.unwrap();
+    let port = listeners[0].local_addr().unwrap().port();
+    tokio::spawn(server::serve(hub.clone(), listeners));
+    let open = |origin: &'static str| async move {
+        let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+        req.headers_mut().insert("origin", origin.parse().unwrap());
+        let mut ws = tokio_tungstenite::connect_async(req).await.unwrap().0;
+        assert_eq!(next(&mut ws).await["t"], "hello");
+        assert_eq!(next(&mut ws).await["t"], "status");
+        ws
+    };
+    let ask = || Message::Text(r#"{"t":"mouse","on":true}"#.into());
+    let mut web = open("null").await;   // may be a website
+    web.send(ask()).await.unwrap();
+    let mut quiet = open("http://absolute").await;   // never asks
+    let mut obs = open("http://absolute").await;
+    assert!(!hub.mouse.wanted());
+    obs.send(ask()).await.unwrap();
+    assert_eq!(next(&mut obs).await, serde_json::json!({ "t": "mouse", "on": true }));
+    assert!(hub.mouse.wanted());
+    hub.mouse.moves.send((12, -5)).unwrap();
+    assert_eq!(next(&mut obs).await, serde_json::json!({ "t": "mm", "x": 12, "y": -5 }));
+    for ws in [&mut web, &mut quiet] {
+        assert!(tokio::time::timeout(Duration::from_millis(300), ws.next()).await.is_err(), "nothing for an overlay that may not or did not ask");
+    }
+    obs.close(None).await.unwrap();
+    tokio::time::timeout(Duration::from_secs(3), async { while hub.mouse.wanted() { tokio::time::sleep(Duration::from_millis(20)).await; } }).await.expect("reading stops when the overlay leaves");
 }

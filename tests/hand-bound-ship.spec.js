@@ -69,12 +69,12 @@ for (const [name, go] of Object.entries(ROUTES)) test(`${name}: pedals, keys, mo
   expect(await page.evaluate(() => profile.layouts.list.length)).toBe(1);
 });
 
-test("WASD and mouse: the switch to a second ship keeps the mouse on Pitch / Yaw and the keys, with nothing unbound", async ({ app, page }) => {
+for (const caps of [false, true]) test(`WASD and mouse${caps ? " as keycaps" : ""}: the switch to a second ship keeps the mouse on Pitch / Yaw and the keys, with nothing unbound`, async ({ app, page }) => {
   await app.open({ profile: save([]), query: "?edit" });
-  await page.evaluate(() => { closeWelcome(); tipsSeen.tour = tipsSeen.groups = true; addPreset("wasd-mouse"); closeWizard(); });
+  await page.evaluate(caps => { closeWelcome(); tipsSeen.tour = tipsSeen.groups = true; addPreset("wasd-mouse"); closeWizard(); if (caps) setKeyCaps(true); }, caps);
   for (const id of [GLADIUS, ARROW]) {
     await page.evaluate(id => linkSwitch(SHIP_TEMPLATES.find(t => t.id === id)), id);
-    expect(await page.evaluate(() => [lookRoles(profile.widgets).flight.mouse, profile.widgets.filter(w => w.key).length, profile.widgets.length])).toEqual([true, 10, 11]);
+    expect(await page.evaluate(() => [lookRoles(profile.widgets).flight.mouse, profile.widgets.filter(w => w.key || w.push).length, profile.widgets.length])).toEqual(caps ? [true, 8, 9] : [true, 3, 4]);
     expect(await state(page)).toMatchObject({ preset: id, unbound: 0, overlap: false, off: 0 });
   }
 });

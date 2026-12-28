@@ -34,10 +34,10 @@ Six jobs, one axis each, on **any** device:
 
 - US spelling (center, color). Every button in Title Case.
 - **One way in**: one visible control per feature. No duplicate buttons or menu items. A hotkey may repeat a button.
-- Verseglass tokens (`--vg-*`) for the editor. **Base 4**: spaces, sizes, radii and font sizes are multiples of 4 px (strokes excepted).
+- **Verseglass tokens (`--vg-*`) for everything new**, on the overlay as well as in the editor: color, type, space, motion, glow. If Verseglass can't express a design, stop and ask AdobeWan whether to add it; never a one-off value. **Base 4**: spaces, sizes, radii and font sizes are multiples of 4 px (strokes excepted).
 - A label sits next to its field. No label far left with the value far right.
 - **A widget never changes size while inputs move.**
-- Effects (scanlines, Motion, Float, Flicker, Color Fringe) and any new effect start **off**.
+- Effects (scanlines, Motion, Float, Flicker, Color Fringe) and any new effect start **off**. Exceptions AdobeWan set: Boost Glow is on in a new setup; Quantum Travel is on everywhere, saved layouts too.
 - New defaults apply to new widgets only. A saved layout looks the same after an update.
 - Old profiles and storage keys keep working. No network requests, ever. (One approved exception: opt-in Ship Detection and opt-in Star Citizen bindings talk to Stay On Target Link on the same PC, `ws://localhost:2943`. See docs/PRODUCT-RULES.md.)
 - Write "AdobeWan" for the owner. No real names or email addresses in files, commits or pull requests.

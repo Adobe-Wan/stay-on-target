@@ -77,8 +77,8 @@ test.describe("select the flight inputs that you use", () => {
     await app.open({ devices: THREE });
     await app.pickInputs({ joystick: 1, keyboard: true });
     expect(await page.evaluate(() => activeLayout().name)).toBe("Joystick + Keyboard");
-    expect(await page.evaluate(() => profile.widgets.filter(w => !w.key).map(w => w.label))).toEqual(["Roll", "Pitch / Yaw"]);
-    expect(await page.evaluate(() => profile.widgets.filter(w => w.key).map(w => w.job))).toEqual(["Roll Left", "Throttle Forward", "Roll Right", "Strafe Left", "Throttle Back", "Strafe Right", "Strafe Down", "Strafe Up"]);
+    expect(await page.evaluate(() => profile.widgets.filter(isUnbound).map(w => w.label))).toEqual(["Roll", "Pitch / Yaw"]);
+    expect(await page.evaluate(() => profile.widgets.filter(w => w.push).map(w => [w.label, w.push]))).toEqual([["Strafe", { x: ["KeyA", "KeyD"], y: ["ControlLeft", "Space"] }], ["Throttle", { a: ["KeyS", "KeyW"] }]]);
     await expect(page.locator("#wiz-body .kicker")).toHaveText("Bind Inputs · 1 of 2 · Roll");
   });
 });

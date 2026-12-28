@@ -22,7 +22,7 @@ The first time, setup opens over your game.
 
 1. **Start.** Press **Use My Star Citizen Bindings**, and your flight controls come [from the game](bindings.md#bindings-from-star-citizen). Or press **Set Up by Hand**, pick **Space Sim** and what you fly with, press **Set Up These Inputs**, and make each move it asks for.
 2. **Check Your Controls.** Move each control once: its line turns green. **Rebind** any that are wrong, then press **Next**.
-3. **Pick Your Ship.** Choose it and press **Place Layout**. Or press **Let Telemetry Pick My Ship**, and each ship you sit in [loads its own layout](ship-detection.md). **Arrange My Own** goes without a ship.
+3. **Pick Your Ship.** **Let Telemetry Pick My Ship** is already picked: press **Next**, and each ship you sit in [loads its own layout](ship-detection.md). Or choose a ship and press **Place Layout**. **Arrange My Own** goes without a ship.
 4. **You're Set.** Press **Start Flying**. The game gets its mouse back.
 
 The screens look the same as [in OBS](obs.md#the-four-screens), with pictures of each.
@@ -40,7 +40,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 ## Good to know
 
-- **Mouse movement** doesn't show In-Game yet. Mouse buttons and keys do.
+- **Mouse movement** shows only while Star Citizen is in front. [Match it to your mouse mode](keys-and-mouse.md#mouse-movement).
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
 - **Recordings.** The overlay is its own window over the game. Tools that record only the game, such as NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md).
 - **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.

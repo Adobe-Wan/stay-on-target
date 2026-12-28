@@ -10,6 +10,7 @@ No account, no ads, no tracking, and nothing goes on the internet.
 - **In-Game and Link** never connect to the internet. They read your controllers through Windows, as any game does. They add nothing to Star Citizen, install no driver and never read the game's memory.
 - **Game files:** they read two, and never change them. The telemetry passphrase is for Ship Detection. `actionmaps.xml` is for **Use My Star Citizen Bindings**.
 - **Keys:** they check only the keys your widgets show and the ones you set under **Controls**. Nothing is logged or sent off your PC.
+- **Mouse:** if your layout has a Pitch / Yaw widget, they read how far the mouse moves, only while Star Citizen is in front. They never read where the pointer is. They also check your keys for Interact, free look and mouse mode.
 - **Your profiles** stay on your PC.
 
 [SECURITY.md](../../SECURITY.md) has the details, and how to report a problem privately.

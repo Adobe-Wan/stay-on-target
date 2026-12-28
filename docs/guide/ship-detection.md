@@ -17,8 +17,8 @@ Sticks and pedals work without it. **In-Game has it built in.**
 ## Turn it on
 
 1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes**. If you see *Local Services Access* there, choose **Local Only**.
-2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Yes** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
-3. **In Stay On Target:** press **Let Telemetry Pick My Ship** during setup. Later, use **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
+2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Start With Windows** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
+3. **In Stay On Target:** on setup's Pick Your Ship screen, **Let Telemetry Pick My Ship** is already picked: press **Next**. Later, use **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
 4. **Take a pilot seat.** The layout loads.
 
 <p align="center"><img src="../settings-ship-detection.png" width="300" alt="Settings with Ship Detection open under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
@@ -33,11 +33,35 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 While you are in the editor, nothing switches or hides. It offers the ship's layout instead.
 
+## Boost Glow
+
+While your ship boosts, whatever you are pushing glows, and a soft pulse of light runs in the direction you push. The game says when you boost, so it works for sticks, pedals, throttles, keys and the mouse, and there is nothing to bind. It needs Ship Detection on.
+
+A new setup turns it on. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. It counts for all your profiles.
+
+## Quantum Travel
+
+In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place.
+
+- **Lining up:** a glowing dot draws a portal around your widgets as you calibrate, before you commit to the jump. If your calibration drops, the dot backs up.
+- **Jumping:** the dots in your sticks race to the center, everything flies past and the tunnel opens, with the time to arrival under it.
+- **Arriving:** your destination grows out of the center: a planet or moon, a station, a place on the surface, asteroids, or a plain marker when the game gives no name. Then your widgets come back.
+
+It is on until you turn it off, also in layouts you made before it came. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
+
+## Update needed
+
+If the overlay and Link come from different downloads, the overlay says so for a few seconds when it opens, and the editor shows **Update Needed**. Quit the old Link from its icon by the clock, then use the overlay and Link from your newest folder. In OBS, also press **Refresh cache of current page** in the source's Properties. In OBS the note stays away while you stream or record. The editor shows it at any time.
+
+Stay On Target never goes online, so it can't tell you about a new release you haven't downloaded.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:
 
-- the ship's name, maker and type, and your seat
-- the up and down of the keys your keycap widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
+- the ship's name, maker and type, your seat, and whether the ship is landed or boosting
+- with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
+- the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
+- how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
 Nothing goes on the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).

@@ -30,6 +30,7 @@ windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
   "Win32_UI_WindowsAndMessaging",
   "Win32_UI_Shell",
+  "Win32_UI_Input",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_System_LibraryLoader",
   "Win32_System_Threading",
@@ -38,12 +39,17 @@ windows-sys = { version = "0.59", features = [
   "Win32_System_Memory",
   "Win32_Security_Credentials",
   "Win32_Graphics_Gdi",
+  "Win32_UI_Controls",
 ] }
 
 [dev-dependencies]
 sc-telemetry-mock = { git = "https://github.com/cig-oss/sc-stardeck-plugin", rev = "8e7c47f9f8834e31eb4363d9aff0d7fbd1ffc78b" }
 tokio = { version = "1", features = ["full"] }
 tokio-tungstenite = { version = "0.24", default-features = false, features = ["connect", "handshake"] }
+
+# The icon, version details and manifest inside the .exe (build.rs), as in ingame/.
+[build-dependencies]
+embed-resource = "3"
 
 # Small and quick: the helper runs beside the game all session.
 [profile.release]
