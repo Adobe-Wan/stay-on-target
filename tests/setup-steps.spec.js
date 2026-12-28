@@ -181,7 +181,7 @@ test.describe("from the keyboard", () => {
     await page.focus("#ships [data-setup=own]"); await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("You're Set");
     await expect(title(page)).toBeFocused();
-    const last = await round(page, "#wizard", 8);
+    const last = await round(page, "#wizard", 14);   // five switches of two, then the buttons
     expect(last).toContain("Take the Tour"); expect(last).toContain("Edit My Layout");
     await page.keyboard.press("Escape");
     await expect(page.locator("#wizard")).toBeHidden();

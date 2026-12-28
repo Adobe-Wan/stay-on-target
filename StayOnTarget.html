@@ -350,6 +350,10 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-face { display: flex; flex-direction: column; }
 #hull .hs-face .hs-w { color: var(--hs-base); text-transform: var(--vg-case-label); }
 #hull .hs-face .hs-v { color: var(--vg-text-1); }
+/* You're Set: the five switches as one list. */
+.set-shows > b { display: block; margin-top: var(--vg-space-3); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
+.set-shows > small { display: block; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+.set-shows .boost-row { margin-top: var(--vg-space-2); }
 .boost-row .hull-place { display: flex; align-items: center; gap: var(--vg-space-2); font-size: var(--vg-text-sm); }
 .boost-row .hull-place .tiles { flex: 1; }
 /* In the narrow Theme window: the name beside its switch, what it does under them, no picture. */
@@ -359,7 +363,16 @@ body.quantum-moves #stage { transition: none; }
 #theme-win .boost-row small, .boost-row .wide { grid-column: 1 / -1; grid-row: 2; }
 .boost-row .wide { grid-row: 3; margin-top: var(--vg-space-1); }
 /* A small window (OBS's Interact): the switches give up their pictures and the cockpit is a strip, so Next is read without scrolling. */
-@media (max-height: 719px) { #wizard .set-pic svg { max-height: 80px; } #wizard .boost-row { grid-template-columns: 1fr max-content; margin-top: var(--vg-space-2); } #wizard .boost-row > canvas { display: none; } }
+/* You're Set in a small window (setFit): the cockpit becomes a strip, then goes, then the switches lose their pictures, then their hints. */
+#wizard .fit-1 .set-pic svg { max-height: 80px; }
+#wizard .fit-2 .set-pic { display: none; }
+#wizard .fit-3 .boost-row { grid-template-columns: 1fr max-content; gap: var(--vg-space-1) var(--vg-space-4); margin-top: var(--vg-space-1); }
+#wizard .fit-3 .boost-row > canvas { display: none; }
+#wizard .fit-4 .set-shows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--vg-space-6); }
+#wizard .fit-4 .set-shows > b, #wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
+#wizard .fit-4 .boost-row small { display: none; }
+#wizard .fit-3 .set-next { margin-top: var(--vg-space-2); padding: var(--vg-space-2) var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+#wizard .fit-3 .warn-box { margin-top: var(--vg-space-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .vrow { display: flex; align-items: center; gap: 8px; }
 .vrow.left { flex-direction: row-reverse; }
 .vrow > .readout { margin: 0; }
@@ -1305,6 +1318,7 @@ body:not(.editing) #link-note, #link-note[hidden] { display: none; }
 body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
 #stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
 body.link-hidden:not(.editing) #stage { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
+body.no-inputs:not(.editing) #stage { visibility: hidden !important; }   /* Input Overlays off: the editor still shows them */
 body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
 @media (prefers-reduced-motion: reduce) { #stage, body.link-hidden:not(.editing) #stage { transition: none; } }
 .link-bind { display: grid; gap: var(--vg-space-1); padding: var(--vg-space-2) 0; border-top: 1px solid var(--vg-line-subtle); }
@@ -2424,7 +2438,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "hullShield", "hullPlace"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "hullShield", "hullPlace"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2591,10 +2605,11 @@ const SETTINGS_CHECK = {
   centerLines: v => boolOr(v, DEF.centerLines), margin: v => inRange(v, 0, 200) ?? DEF.margin, fps: v => oneOf(+v, [30, 60]) ?? DEF.fps,
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
+  inputOverlays: optBool,   // Input Overlays (inputsApply), for every profile; unset reads as on: only the pilot's Off hides the widgets in flight
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
-  speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, and 1.25
-  hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too
+  speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
+  hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["bar", "ship", "hud"]),   // where it is: the bar (unset reads as this), beside the ship diagram, by the crosshair
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
@@ -3414,7 +3429,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
-  if (!pr.template) profile.settings.boostGlow ??= true;   // on for a new setup, with its switch on You're Set
+  if (!pr.template) for (const k of ["boostGlow", "speedWall", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -6558,7 +6573,7 @@ function rebuildAll() {
   hasInputs = profile.widgets.some(w => w.type !== "label");
   mouseWidgets();
   if (IN_GAME) { inGameKeys(); inGameMouse(); } else { linkSendWatch(); linkSendMouse(); }   // as mouseAsk
-  linkSendQuantum(); linkSendMotion(); linkSendCondition(); wall.src = null;
+  linkSendQuantum(); linkSendMotion(); linkSendCondition(); wall.src = null; inputsApply();
   queueCrisp(); wake(true); queueFab();
 }
 // ---------- moving a layout between screen shapes ----------
@@ -7082,8 +7097,46 @@ function boostPaint(g, a, accent, phase) {
 }
 // A held keycap's way: the direction its flight job pushes. A key without a flight job never glows.
 const boostKeyWay = w => { const m = w.key && w.job && /(Left|Right|Up|Down|Forward|Back)$/.exec(w.job); return m ? { Left: [-1, 0], Right: [1, 0], Up: [0, -1], Forward: [0, -1], Down: [0, 1], Back: [0, 1] }[m[1]] : null; };
+// The overlays a pilot can turn on and off (AdobeWan, 2026-12-28: "Input Overlays, Status Overlays, Speed Wall Indicators - we
+// want it easy to toggle these elements on. For now group them in the step where the Quantum and Boost glow toggles are and
+// default them to on"): one list on You're Set, and the same rows, with their options, in the Theme window under In Flight.
+// setup: You're Set's short version, one line each, with one note about Ship Detection for all.
+const OVERLAY_HINT = { inputs: "Your sticks, throttle, pedals, keys and mouse.", hull: "Your ship's hull and shield, in percent.", wall: "The screen's edge warns at your ship's top speed.", quantum: "A tunnel and the time to arrival, in Quantum.", boost: "What you push glows while your ship boosts." };
+const overlayRows = setup => [inputsRow(setup), hullRow(setup), wallRow(setup), quantumRow(setup), boostRow(setup)];
+// You're Set keeps every switch and Next in view: what is only a picture goes first, one step at a time, until it all fits.
+function setFit() {
+  const mid = wiz && wiz.kind === "set" && $("#wizard .wiz-mid"); if (!mid) return;
+  const pic = mid.querySelector(".set-pic"), shape = () => { if (pic) pic.querySelector("svg").setAttribute("viewBox", pic.dataset[mid.classList.contains("fit-1") ? "strip" : "full"]); };
+  mid.classList.remove("fit-1", "fit-2", "fit-3", "fit-4"); shape();
+  for (const c of ["fit-1", "fit-2", "fit-3", "fit-4"]) if (mid.scrollHeight > mid.clientHeight + 1) { mid.classList.add(c); shape(); }
+}
+function overlayList() {
+  return el("div", { class: "set-shows", role: "group", "aria-labelledby": "set-shows-title" }, el("b", { id: "set-shows-title" }, "Show Over Your Game"),
+    linkOn() ? null : el("small", {}, "All but Input Overlays need Ship Detection, in Settings."), ...overlayRows(true));
+}
+// A small still picture for a switch: lit when on.
+function overlayPic(draw) {
+  const c = makeCanvas(136, 48), g = c._g; c.setAttribute("aria-hidden", "true");
+  c._paint = on => { g.clearRect(0, 0, 136, 48); draw(g, on); }; return c;
+}
+const picSticksDim = g => { g.globalAlpha = 0.2; picSticks(g); g.globalAlpha = 1; };
+const picSticks = g => {
+  const accent = profile.settings.accent, ink = profile.settings.text;
+  for (const [x, dx, dy] of [[24, 8, -8], [112, -8, 4]]) { g.fillStyle = hexA(ink, 0.2); g.fillRect(x - 18, 23.5, 36, 1); g.fillRect(x - 0.5, 6, 1, 36); g.fillStyle = accent; g.beginPath(); g.arc(x + dx, 24 + dy, 4, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = hexA(ink, 0.2); g.fillRect(48, 20, 40, 8); g.fillStyle = accent; g.fillRect(48, 20, 24, 8);
+};
+// Input Overlays: every widget of the layout. Off hides them in flight only; what they read still runs the Speed Wall.
+const inputsOn = () => profile.settings.inputOverlays !== false, inputsHidden = () => !inputsOn() && !editing;
+function inputsApply() { document.body.classList.toggle("no-inputs", !inputsOn()); wake(true); }
+function inputsRow(setup) {
+  const c = setup ? overlayPic((g, on) => { g.globalAlpha = on ? 1 : 0.2; picSticks(g); g.globalAlpha = 1; }) : null, hint = el("small", {});
+  const obj = { get v() { return inputsOn() ? "on" : "off"; }, set v(x) { profile.settings.inputOverlays = x === "on"; inputsApply(); } };
+  const paint = () => { if (c) c._paint(inputsOn()); hint.textContent = setup ? OVERLAY_HINT.inputs : OVERLAY_HINT.inputs + (inputsOn() ? "" : " Hidden in flight. The editor still shows them."); };
+  const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Input Overlays"); paint();
+  return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Input Overlays"), hint), tiles);
+}
 // The switch, on You're Set and in the Theme window, with a small picture of what it does: a stick and a throttle pushed.
-function boostRow() {
+function boostRow(setup) {
   const S = 48, c = makeCanvas(136, S), f = makeCanvas(136, S), g = c._g, t0 = performance.now(), hint = el("small", {});
   const obj = { get v() { return profile.settings.boostGlow === true ? "on" : "off"; }, set v(x) { profile.settings.boostGlow = x === "on"; boostTick(); } };
   const draw = () => {
@@ -7097,7 +7150,7 @@ function boostRow() {
     return on && !REDUCED_MOTION;
   };
   const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.offsetWidth && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
-  const paint = () => { hint.textContent = "While your ship boosts, energy runs along whatever you are pushing." + (linkOn() ? "" : " Needs Ship Detection, in Settings."); draw(); run(); };
+  const paint = () => { hint.textContent = setup ? OVERLAY_HINT.boost : "While your ship boosts, energy runs along whatever you are pushing." + (!linkOn() ? " Needs Ship Detection, in Settings." : inputsOn() ? "" : " Input Overlays is off, so nothing shows it."); draw(); run(); };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Boost Glow");
   c.setAttribute("aria-hidden", "true"); paint();
   return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Boost Glow"), hint), tiles);
@@ -7603,8 +7656,8 @@ function quantumPreview() {
   };
   quantum.demo = setInterval(step, 50); step();
 }
-// The switch, beside Boost Glow's, with a small picture of it. preview: where the layout can be seen behind it.
-function quantumRow(preview) {
+// The switch, beside Boost Glow's, with a small picture of it. In the Theme window the layout can be seen behind it, so it has a preview.
+function quantumRow(setup) {
   const W = 136, H = 48, c = makeCanvas(W, H), g = c._g, hint = el("small", {});
   const obj = { get v() { return quantumOn() ? "on" : "off"; }, set v(x) { profile.settings.quantumTravel = x === "on"; linkSendQuantum(); quantumRun(); } };
   const ship = shipOf(activeLayout()), art = quantumArt.style(ship ? ship.theme : (profile.widgets.find(w => w.theme) || {}).theme, profile.settings.accent), t0 = performance.now();
@@ -7616,13 +7669,13 @@ function quantumRow(preview) {
   };
   const run = () => { if (c._t) return; const step = () => { c._t = 0; if (c.offsetWidth && draw()) c._t = setTimeout(step, BOOST_FRAME); }; c._t = setTimeout(step); };
   const paint = () => {
-    hint.textContent = "In Quantum, a tunnel in your ship maker's style takes your widgets' place, with the time to arrival."
+    hint.textContent = setup ? OVERLAY_HINT.quantum : "In Quantum, a tunnel in your ship maker's style takes your widgets' place, with the time to arrival."
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && obj.v === "on" && !quantum.told ? " Needs the newest Stay On Target Link." : "");
     draw(); run();
   };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Quantum Travel");
   c.setAttribute("aria-hidden", "true"); paint();
-  return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Quantum Travel"), hint), tiles, preview ? el("button", { type: "button", class: "wide", "data-k": "quantum-preview", onclick: quantumPreview }, "Preview a Jump") : null);
+  return el("div", { class: "boost-row" }, c, el("div", {}, el("b", {}, "Quantum Travel"), hint), tiles, !setup ? el("button", { type: "button", class: "wide", "data-k": "quantum-preview", onclick: quantumPreview }, "Preview a Jump") : null);
 }
 // Speed Wall (AdobeWan, 2026-12-27, from an idea by Yie: "We want a visual indicator on the edge of the screen ... when you are
 // 'slamming' the wall we want an indicator that says 'Wall' and blinks"). A ship stops gaining speed in a direction at some
@@ -7844,18 +7897,23 @@ function wallDemo(t) {
   const hit = wall.demo.at + i * EACH + UP, off = u > EACH - .3;
   return [{ dir, w: u < UP ? Math.max(.02, u / UP * .98) : 1, wall: u >= UP, wallAt: hit, off: off ? hit + EACH - UP - .3 : null, a: off ? clamp((EACH - u) / .3, 0, 1) : 1 }];
 }
-// The switch, in the Theme window under Quantum Travel's.
-function wallRow() {
+// The switch, on You're Set and in the Theme window; the limit and the preview only in the Theme window.
+function wallRow(setup) {
+  const c = setup ? overlayPic((g, on) => {
+    const wall = vgToken("--vg-alert-wall"), glow = g.createLinearGradient(132, 0, 100, 0); picSticksDim(g); if (!on) return;
+    glow.addColorStop(0, hexA(wall, 0.6)); glow.addColorStop(1, hexA(wall, 0)); g.fillStyle = glow; g.fillRect(100, 8, 32, 32); g.fillStyle = wall; g.fillRect(128, 8, 4, 32);
+  }) : null;
   const hint = el("small", {}), obj = { get v() { return wallOn() ? "on" : "off"; }, set v(x) { profile.settings.speedWall = x === "on"; linkSendMotion(); if (!wallOn() && !wall.demo) wallReset(); } };
   const lim = { get v() { return String(wallLimit()); }, set v(x) { profile.settings.speedWallG = +x; } };
   const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
   const paint = () => {
-    limits.hidden = !wallOn();
-    hint.textContent = "In space, the edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL."
+    limits.hidden = !wallOn(); if (c) c._paint(wallOn());
+    hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL."
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && !wall.told ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
   };
-  const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall"); paint();
-  return el("div", { class: "boost-row" }, el("div", {}, el("b", {}, "Speed Wall"), hint), tiles, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
+  const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall Indicators"); paint();
+  const name = el("div", {}, el("b", {}, "Speed Wall Indicators"), hint);
+  return setup ? el("div", { class: "boost-row" }, c, name, tiles) : el("div", { class: "boost-row" }, name, tiles, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
 }
 // Hull and Shield (AdobeWan, 2026-12-27: "It is high value to a pilot to know how much Hull and Shield their ship has, with a
 // percentage"). Hull is always green and Shield always blue, on every maker. From half down, each blends from yellow (50%)
@@ -7890,7 +7948,7 @@ function hullBuild(place, four) {
 }
 function hullPaint() {
   const real = hull.shield != null || hull.health != null, h = real ? hull : HULL_SAMPLE;
-  if (!hullOn() || quantum.away || !(real || editing)) { if (hull.el) { hull.el.hidden = true; hull.was = {}; } return; }   // in Quantum the tunnel stands in for every widget
+  if (!hullOn() || quantum.away || !(real || editing && linkOn())) { if (hull.el) { hull.el.hidden = true; hull.was = {}; } return; }   // in Quantum the tunnel stands in for every widget
   if (!hull.el) { hull.el = el("div", { id: "hull", "aria-hidden": "true" }); $("#stage").after(hull.el); }
   const place = hullPlace(), four = place === "ship" && h.faces.length === 4, sig = place + four, e = hull.el;
   if (hull.built !== sig) { hullBuild(place, four); hull.built = sig; }
@@ -7914,18 +7972,21 @@ function hullPaint() {
   e.hidden = false;
 }
 // Its switch, with where it goes under it once it is on.
-function hullRow() {
+function hullRow(setup) {
+  const c = setup ? overlayPic((g, on) => { for (const [x, k, w] of [[16, "green-300", 40], [72, "blue-400", 32]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(x, 22, 48, 4); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(x, 22, w, 4); } } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { s.hullShield = x === "on"; linkSendCondition(); hullPaint(); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); } };
   const where = el("div", { class: "wide" }), paint = () => {
-    hint.textContent = "Your ship's hull and shield, in percent, over the game."
+    if (c) c._paint(hullOn());
+    hint.textContent = setup ? OVERLAY_HINT.hull : "Your ship's hull and shield, in percent, over the game."
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && hullOn() && !hull.told ? " Needs the newest Stay On Target Link." : "");
     note.textContent = HULL_PLACES.find(o => o[0] === hullPlace())[2]; where.hidden = !hullOn();
   };
-  where.append(el("div", { class: "hull-place" }, "Position", tilesIn(place, "v", HULL_PLACES, paint, "Hull and Shield Position")), note);
-  const tiles = tilesIn(on, "v", [["on", "On"], ["off", "Off"]], paint, "Hull and Shield"); paint();
-  return el("div", { class: "boost-row" }, el("div", {}, el("b", {}, "Hull and Shield"), hint), tiles, where);
+  where.append(el("div", { class: "hull-place" }, "Position", tilesIn(place, "v", HULL_PLACES, paint, "Status Overlays Position")), note);
+  const tiles = tilesIn(on, "v", [["on", "On"], ["off", "Off"]], paint, "Status Overlays"); paint();
+  const name = el("div", {}, el("b", {}, "Status Overlays"), hint);
+  return setup ? el("div", { class: "boost-row" }, c, name, tiles) : el("div", { class: "boost-row" }, name, tiles, where);
 }
 // Called only when the widget's input (or the visible heatmap) changed.
 function drawWidget(w, rt, pad) {
@@ -8274,7 +8335,7 @@ function frame(now, timed) {
         if (changed) movedAt = now;
         if (changed || heatDue) heatCredit(w, rt, pad);
         rt.dirty = changed || heatDue || all;
-        if (rt.dirty && !quantum.away) drawWidget(w, rt, pad);   // in Quantum the tunnel stands in for them
+        if (rt.dirty && !quantum.away && !inputsHidden()) drawWidget(w, rt, pad);   // in Quantum the tunnel stands in for them
         if (rt.dirty && rt.dropOn && rt.fringe) holoFringe(rt, rt.dropDx);   // a dropout's color split follows the new frame
       } catch (err) { drawFailed(rt, w, err); }   // one broken widget leaves the others drawing
     }
@@ -9065,7 +9126,7 @@ function setEditing(on) {
   queueSnap();   // windows appear and move: back onto whole pixels
   const leaving = editing && !on, opening = on && !editing;
   editing = on;
-  document.body.classList.toggle("editing", on);
+  document.body.classList.toggle("editing", on); if (!inputsOn()) wake(true);   // they weren't drawn while hidden
   $("#edit-switch").checked = on;
   if (!on) { clearStage(); closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
   else { setTimeout(checkCarryover, 0); offerGameBinds(); if (document.readyState === "complete") tellSetAside(); }   // before that, the load event tells
@@ -11373,7 +11434,7 @@ function renderThemeWin() {
   grid("Featured", FEATURED_THEMES);
   grid("Ship Manufacturer", MFG_THEMES);
   body.append(el("div", { class: "fam", role: "presentation" }, "Values"), valuesSwitch("theme"), keyStyleRow());
-  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "In Flight"), boostRow(), quantumRow(true), wallRow(), hullRow());
+  if (inputs.length) body.append(el("div", { class: "fam", role: "presentation" }, "In Flight"), ...overlayRows(false));
   body.append(el("div", { class: "tw-name", role: "status" }, el("b", {}, !ws.length ? "No widgets yet" : cur ? cur.title || cur.name : "Custom colors"),
     el("small", {}, all ? "on every widget" : sel.length === 1 ? "on " + (sel[0].label || sel[0].type) : `on ${sel.length} widgets`)));
   body.append(el("div", { class: "tw-foot" }, el("button", { type: "button", "data-k": "edit", title: "Open the Style tab's Colors for these widgets", onclick: editThemeColors }, "Edit Colors")));
@@ -11433,7 +11494,7 @@ function editThemeColors() {
     themeWin.y = r.top + (e.key === "ArrowUp" ? -st : e.key === "ArrowDown" ? st : 0);
     placeThemeWin(); saveThemeWin();
   });
-  window.addEventListener("resize", () => { fitToolbar(); placeThemeWin(); closeBgMenu(); if ($("#tour").classList.contains("open")) placeTour(); });
+  window.addEventListener("resize", () => { setFit(); fitToolbar(); placeThemeWin(); closeBgMenu(); if ($("#tour").classList.contains("open")) placeTour(); });
 }
 
 // ---------- Cockpit background menu ----------
@@ -11758,15 +11819,15 @@ function renderWiz() {
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
       + (wiz.waiting ? "" : wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
     if (wiz.waiting) b.append(el("p", { class: "lead", id: "wiz-waiting", role: "status" }, followLine()));
-    if (pr && !(notLive && innerHeight < 720)) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out. In a small window the words come first
+    if (pr) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out. setFit picks the shape
       const look = activeLayout().look || SHIP_LOOK_DEFAULT, have = lookHave(), all = shipLookWidgets(pr, look, have), at = lookRoles(all), mine = all.filter(w => LOOK_SPOTS.some(k => have[k] && at[k] === w)), show = mine.length ? mine : all;   // the pilot's own set
       const pic = el("div", { class: "set-pic" }, lookPreview(pr, look, show)), bs = show.map(w => w._b);
       const x = Math.min(...bs.map(o => o.x)), r = Math.max(...bs.map(o => o.x + o.w)), y = Math.min(...bs.map(o => o.y)), bot = Math.max(...bs.map(o => o.y + o.h));
-      const shape = innerHeight < 720 ? 27 / 4 : 8 / 3, w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * shape)), h = w / shape;   // a strip in a small window
-      pic.querySelector("svg").setAttribute("viewBox", [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "));
+      const box = shape => { const w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * shape)), h = w / shape; return [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "); };
+      Object.assign(pic.dataset, { full: box(8 / 3), strip: box(27 / 4) });
       b.append(pic);
     }
-    b.append(boostRow(), quantumRow());
+    b.append(overlayList());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
@@ -11929,7 +11990,7 @@ function renderWiz() {
   // Everything between the heading and the buttons scrolls; those two stay.
   const foot = b.querySelector(":scope > .actions"), mid = el("div", { class: "wiz-mid" }), title = $("#wiz-title");
   while (title.nextSibling && title.nextSibling !== foot) mid.append(title.nextSibling);
-  title.after(mid);
+  title.after(mid); setFit();
   placeWiz();
   // A new step starts at its top, not where the last one was scrolled to.
   const view = [wiz.kind, wiz.stage, wiz.step].join("|"); if (b._view !== view) b.scrollTop = 0;
@@ -13457,7 +13518,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Hull and Shield on, your ship's hull and shield, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Status Overlays on, your ship's hull and shield, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -13465,7 +13526,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Hull and Shield on, your ship's hull and shield, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Status Overlays on, your ship's hull and shield, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -13477,7 +13538,7 @@ async function linkSetSource(x) {
 // Said with Let Telemetry Pick My Ship on Pick Your Ship, so going on with it is the yes: the same things the dialog above says.
 const LINK_NEEDS = IN_GAME ? "Each ship you sit in loads its own layout. Stay On Target Link is built in, so there is nothing to start."
   : "Each ship you sit in loads its own layout. Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html.";
-const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Hull and Shield on, your ship's hull and shield, from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
+const LINK_READS = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed and Gs and, with Status Overlays on, your ship's hull and shield, from the game on this PC, and only the keys your key widgets show while you fly, plus, for Pitch / Yaw, how far the mouse moves in the game and the keys that change what it does. `
   + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Needs Game Telemetry set to Yes in the game's options. Turn it off any time in Settings \u203a Ship Detection. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).

@@ -64,13 +64,13 @@ test("off to begin with: Link isn't asked and nothing is drawn; the switch asks,
   expect(await page.evaluate(() => [wallOn(), wallLimit()])).toEqual([false, 1.25]);
   l.say(300, 14); await page.waitForTimeout(200); expect(l.asked).toEqual([]); expect((await signs(page)).panes).toBe(0);
   await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
-  const row = page.locator("#theme-win .boost-row", { hasText: "Speed Wall" }), red = page.locator("#theme-win").getByRole("group", { name: "Red Below" });
+  const row = page.locator("#theme-win .boost-row", { hasText: "Speed Wall Indicators" }), red = page.locator("#theme-win").getByRole("group", { name: "Red Below" });
   await expect(red).toBeHidden();
-  await row.getByRole("group", { name: "Speed Wall" }).getByRole("button", { name: "On", exact: true }).click(); await expect.poll(() => l.asked).toEqual([true]);
+  await row.getByRole("group", { name: "Speed Wall Indicators" }).getByRole("button", { name: "On", exact: true }).click(); await expect.poll(() => l.asked).toEqual([true]);
   await expect(red.getByRole("button", { name: "1.25 G" })).toHaveAttribute("aria-pressed", "true");
   await red.getByRole("button", { name: "3.5 G" }).click(); await expect.poll(async () => { const s = (await app.profile()).settings; return [s.speedWall, s.speedWallG]; }).toEqual([true, 3.5]);
   expect(await page.evaluate(() => ["speedWall", "speedWallG"].every(k => SHARED_SETTINGS.includes(k)))).toBe(true);
-  await row.getByRole("group", { name: "Speed Wall" }).getByRole("button", { name: "Off", exact: true }).click(); await expect.poll(() => l.asked).toEqual([true, false]);
+  await row.getByRole("group", { name: "Speed Wall Indicators" }).getByRole("button", { name: "Off", exact: true }).click(); await expect.poll(() => l.asked).toEqual([true, false]);
 });
 
 test("in flight: the held key's edge warns, says WALL, and it all goes when the pilot lets go, lands, edits or loses Link", async ({ app, page }) => {

@@ -138,7 +138,7 @@ test("every position is on the screen and scales with it, whatever the editor's 
 
 test("the switch and Position are in the Theme window, kept and shared, with a sample to place it by", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({}) }); await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
-  const row = page.locator("#theme-win .boost-row", { hasText: "Hull and Shield" }), tile = n => row.getByRole("button", { name: n, exact: true });
+  const row = page.locator("#theme-win .boost-row", { hasText: "Status Overlays" }), tile = n => row.getByRole("button", { name: n, exact: true });
   await expect(tile("Off")).toHaveAttribute("aria-pressed", "true"); await expect(tile("Bar")).toBeHidden(); expect(await seen(page)).toBeNull();
   await tile("On").click(); await expect.poll(() => l.asked).toEqual([true]); await shows(page, { hull: "84%", shield: "62%" });
   await expect(tile("Bar")).toHaveAttribute("aria-pressed", "true"); await tile("Crosshair").click(); await expect(page.locator("#hull")).toHaveClass("at-hud");

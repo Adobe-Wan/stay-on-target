@@ -14,11 +14,11 @@ Most people need **one** file. Windows 10 or 11.
 
 ## New in 3.1
 
-These read the game's telemetry, so they need [Ship Detection](https://github.com/Adobe-Wan/stay-on-target/blob/main/docs/guide/ship-detection.md) on. Their switches are in the **Theme** window, under **In Flight**.
+**Choose your overlays.** The last step of setup lists what shows over your game: Input Overlays, Status Overlays, Speed Wall Indicators, Quantum Travel and Boost Glow. All are on in a new setup. In layouts you already have, turn the new ones on in the **Theme** window, under **In Flight**. All but Input Overlays need [Ship Detection](https://github.com/Adobe-Wan/stay-on-target/blob/main/docs/guide/ship-detection.md) on.
 
-**Speed Wall (first version, off until you turn it on).** The edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, then orange, then red and **WALL**. **Red Below** sets how soon it turns red. From an idea by Yie.
+**Speed Wall Indicators (first version).** The edge of the screen warns you as your ship runs out of acceleration the way you push: yellow, then orange, then red and **WALL**. **Red Below** sets how soon it turns red. From an idea by Yie.
 
-**Hull and Shield (first version, off until you turn it on).** Your ship's hull in green and shield in blue, with percentages, in the same colors on every ship. Below half, each turns yellow, orange, then red. **Position** puts it in one bar under the crosshair, beside the ship diagram, or by the crosshair.
+**Status Overlays (first version).** Your ship's hull in green and shield in blue, with percentages, in the same colors on every ship. Below half, each turns yellow, orange, then red. **Position** puts it in one bar under the crosshair, beside the ship diagram, or by the crosshair.
 
 **Quantum Travel.** A circle in your ship maker's style draws itself while you calibrate, then a tunnel takes your sticks' place, with the time to arrival. It is on, in saved layouts too: turn it off in the Theme window.
 
@@ -42,9 +42,9 @@ Your profiles, layouts and settings carry over.
 
 ## Known issues
 
-- Speed Wall was checked against one flight video and a simulated game. When it turns red may need tuning, so tell us your ship and which direction was early or late.
+- Speed Wall Indicators is a first version. When it turns red may need tuning, so tell us your ship and which direction was early or late.
 - Speed Wall stays quiet in an atmosphere, and covers only the strafes and throttle your layout shows.
-- Hull and Shield is new and was tested with a simulated game only. It shows what the game reports, which has no armor. Its places are measured on a 16:9 screen, so tell us if it covers something on yours.
+- Status Overlays is a first version. It shows what the game reports, which has no armor. Its places are measured on a 16:9 screen, so tell us if it covers something on yours.
 - ShadowPlay, or a Discord stream of the game window, will likely leave In-Game out. Use the OBS version to stream.
 - OBS shows at most four game controllers.
 
