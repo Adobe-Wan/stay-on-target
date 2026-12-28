@@ -326,6 +326,8 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-w { height: 16px; font: var(--vg-weight-semibold) var(--hs-xs)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); }
 #hull .hs-t { position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
 #hull .hs-t i { position: absolute; left: 0; top: 0; bottom: 0; }
+/* Each bar's full length is outlined in its own color, so an empty one reads as long as a full one. */
+#hull .hs-t::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--hs-base); opacity: var(--vg-gauge-mark-alpha); }
 #hull .hs-lit { background: var(--hs-alert, var(--hs-base)); }
 /* The last hit in white: it waits, then closes on what is left. Repairs and recharging show at once. */
 #hull .hs-hit { background: var(--vg-text-1); transition: width var(--vg-duration-longer) var(--vg-ease-out) var(--vg-duration-long); }
@@ -337,6 +339,7 @@ body.quantum-moves #stage { transition: none; }
 #hull.at-bar .hs-part { flex: 1 1 0; min-width: 0; }
 #hull.at-bar .hs-l { display: flex; gap: 4px; }
 #hull.at-bar .hs-shield .hs-l { flex-direction: row-reverse; }
+#hull.at-bar .hs-shield .hs-n { margin-right: calc(var(--vg-tracking-button) * -1); }   /* the space after its last letter: both names end where their bar does */
 #hull.at-hud .hs-l { display: flex; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
@@ -625,8 +628,9 @@ body.zone-draw #zone-bar { display: flex; }
 #zone-bar span { max-width: 28rem; }
 #marquee { position: fixed; display: none; border: 1px solid var(--vg-accent-default); background: var(--vg-accent-soft); pointer-events: none; z-index: 15; }
 body.editing .widget { cursor: move; }
-body.editing .widget:hover { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
-body.editing .widget.selected { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
+body.editing #hull { cursor: move; pointer-events: auto; z-index: 1; }
+body.editing .widget:hover, body.editing #hull:hover, body.editing #hull.layer-hover { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
+body.editing .widget.selected, body.editing #hull.selected { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
 /* A widget with an input area (grid, bar, dial) is framed around that, not around its name and values. */
 body.editing .widget.has-input:hover, body.editing .widget.has-input.selected { outline: none; }
 body.editing.zones-on .widget.has-input.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); }   /* covering a zone is about the whole widget, name and values included */
@@ -2438,7 +2442,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "hullShield", "hullPlace"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "hullShield", "hullPlace", "hullAt"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2611,6 +2615,10 @@ const SETTINGS_CHECK = {
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["bar", "ship", "hud"]),   // where it is: the bar (unset reads as this), beside the ship diagram, by the crosshair
+  hullAt: v => {   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
+    const out = {}; if (isObj(v)) for (const k of ["bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
+    return Object.keys(out).length ? out : undefined;
+  },
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -5971,6 +5979,7 @@ function applyPerspective(root, w) {
 // size: the widget's {w, h} when the caller already knows it (a drag, a batch rebuild), so the handles don't have
 // to measure right after the position write, which would force a layout.
 function positionWidget(w, size) {
+  if (w === hullItem) { placeResize(); return; }   // it drew itself as x and y were set
   const rt = runtime[w.id]; if (!rt || !rt.root) return;
   if (selected.size === 1 && selected.has(w.id)) placeResize(size);
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
@@ -6549,7 +6558,7 @@ function syncMotionRate() {
 
 // A widget that was replaced or removed can't stay selected: the panel and the shortcuts read the selection as widgets.
 function pruneSelection() {
-  const n = selected.size; for (const id of selected) if (!profile.widgets.some(w => w.id === id)) selected.delete(id);
+  const n = selected.size; for (const id of selected) if (id === HULL_ID ? !hullShows() : !profile.widgets.some(w => w.id === id)) selected.delete(id);
   if (selected.size < n && (panelMode === "multi" || panelMode === "widget")) panelMode = selected.size > 1 ? "multi" : selected.size ? "widget" : "home";
 }
 function rebuildAll() {
@@ -7923,7 +7932,34 @@ const hull = { shield: null, faces: [], health: null, mode: "", told: false, el:
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
 const HULL_PLACES = [["bar", "Bar", "One bar under the crosshair: Hull on the left, Shield on the right."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
-const HULL_AT = { bar: [856, 648], ship: [352, 124], hud: [1308, 598] };
+// Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
+// radars"): the bar ends above the Gladius's radar, the highest one. The ships that don't fit have their own spot in HULL_FIT.
+const HULL_AT = { bar: [860, 608], ship: [352, 124], hud: [1308, 598] };
+const HULL_FIT = {
+  "ship-anvil-paladin": { bar: [860, 664] },           // its crosshair sits lower, at 612
+  "ship-esperia-talon": { bar: [860, 500] },           // its crosshair sits higher, and its switches (CPLD, VTOL) are at 608
+  "ship-crusader-c2-hercules": { hud: [502, 598] },    // the radar is right of the crosshair: the numbers go left, mirrored
+  "ship-drake-pitbull": { hud: [502, 598] }
+};
+// The ship the pilot sits in; while editing, the one whose cockpit the layout is for.
+function hullShip() { const seat = shipForSeat(link.seat), own = shipOf(activeLayout()); return editing ? own || seat : seat || own; }
+// In Edit Mode it is picked, dragged, snapped, nudged and resized like a widget (AdobeWan, 2026-12-28: "Make them also editable
+// elements like the inputs, so I could move them myself"). It isn't in profile.widgets: there is one, for every profile, and it
+// has no input. hullItem stands in for a widget wherever the editor moves one; x and y are canvas pixels, as a widget's are.
+const HULL_ID = "@hull";   // no widget can have it (ID_RE)
+const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
+const hullSpot = () => { const p = hullPlace(), ship = hullShip(), [x, y] = (ship && HULL_FIT[ship.id] || {})[p] || HULL_AT[p]; return { x, y, size: 1, ...(profile.settings.hullAt || {})[p] }; };
+function hullMove(to) { const round = v => Math.round(v * 100) / 100, o = { ...hullSpot(), ...to }; profile.settings.hullAt = { ...profile.settings.hullAt, [hullPlace()]: { x: round(o.x), y: round(o.y), size: round(o.size) } }; hullPaint(); }
+function hullReset() { const at = { ...profile.settings.hullAt }; delete at[hullPlace()]; if (Object.keys(at).length) profile.settings.hullAt = at; else delete profile.settings.hullAt; hullPaint(); }
+const hullItem = { id: HULL_ID, type: "hull", label: "Hull and Shield",
+  get x() { return (innerWidth / 2 + (hullSpot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }); },
+  get y() { return (innerHeight / 2 + (hullSpot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }); },
+  get size() { return hullSpot().size; }, set size(v) { const o = hullSpot(), e = hull.el, half = (v - o.size) / 2; hullMove({ x: o.x - (e ? e.offsetWidth : 0) * half, y: o.y - (e ? e.offsetHeight : 0) * half, size: v }); } };   // around its center
+const hullReal = () => hull.shield != null || hull.health != null, hullShows = () => hullOn() && !quantum.away && (hullReal() || editing && linkOn());
+function hullBox() {
+  const e = hull.el, k = hullScale() * hullSpot().size / overlayScale(), w = e ? e.offsetWidth : 0, h = e ? e.offsetHeight : 0;
+  return { x: hullItem.x, y: hullItem.y, w: w * k, h: (h + (hullPlace() === "ship" ? w * Math.tan(4 * Math.PI / 180) : 0)) * k };   // its slant reaches lower at the right
+}
 const HULL_FACES = ["Front", "Back", "Left", "Right"];
 const hullOn = () => profile.settings.hullShield === true, hullPlace = () => profile.settings.hullPlace || "bar";
 const hullColors = ["--vg-alert-wall", "--vg-alert-close", "--vg-alert-near"].map(n => vgToken(n).match(/\w\w/g).map(h => parseInt(h, 16)));
@@ -7947,14 +7983,17 @@ function hullBuild(place, four) {
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
 }
 function hullPaint() {
-  const real = hull.shield != null || hull.health != null, h = real ? hull : HULL_SAMPLE;
-  if (!hullOn() || quantum.away || !(real || editing && linkOn())) { if (hull.el) { hull.el.hidden = true; hull.was = {}; } return; }   // in Quantum the tunnel stands in for every widget
-  if (!hull.el) { hull.el = el("div", { id: "hull", "aria-hidden": "true" }); $("#stage").after(hull.el); }
+  const h = hullReal() ? hull : HULL_SAMPLE, shows = hullShows();
+  if (hull.shown !== shows) { hull.shown = shows; if (editing) queueLayers(); }
+  if (!shows) { if (hull.el) { hull.el.hidden = true; hull.was = {}; } return; }   // in Quantum the tunnel stands in for every widget
+  if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
+  // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
+  const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
   const place = hullPlace(), four = place === "ship" && h.faces.length === 4, sig = place + four, e = hull.el;
   if (hull.built !== sig) { hullBuild(place, four); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
-  const k = Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H), [x, y] = HULL_AT[place];
-  e.style.transform = `translate(${innerWidth / 2 + (x - DESIGN_W / 2) * k}px, ${innerHeight / 2 + (y - DESIGN_H / 2) * k}px) scale(${k})` + (place === "ship" ? " skewY(4deg)" : "");
+  const sc = overlayScale();
+  e.style.transform = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : "");
   e.style.setProperty("--hs-rem", 1 / uiScale());
   const nav = h.mode === "nav";   // shields are down on purpose there: no alarm
   const set = (id, v, quiet) => {
@@ -7969,19 +8008,27 @@ function hullPaint() {
   set("hull", h.health); set("shield", h.shield, nav);
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
   e.classList.toggle("calm", (h.health == null || h.health >= 1) && (h.shield == null || h.shield >= 1 || nav));
+  e.classList.toggle("selected", selected.has(HULL_ID));
   e.hidden = false;
+}
+// The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.
+function renderHullPanel(p) {
+  const row = el("div", { class: "place-row" }, el("span", { class: "hint small", "aria-hidden": "true" }, "Place")); placeRow(row);
+  p.append(el("div", { class: "p-head" }, el("h3", {}, hullItem.label), el("div", { class: "hint small" }, "One place for all your profiles. Its colors stay the same on every ship."), row));
+  positionSection(p, [hullItem]);
+  p.append(el("div", { class: "actions" }, el("button", { onclick: () => { hullReset(); save(); syncSelectionClasses(); renderPanel(); } }, "Reset Position and Size")));
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
   const c = setup ? overlayPic((g, on) => { for (const [x, k, w] of [[16, "green-300", 40], [72, "blue-400", 32]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(x, 22, 48, 4); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(x, 22, w, 4); } } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
-  const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { s.hullShield = x === "on"; linkSendCondition(); hullPaint(); } };
-  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); } };
+  const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
+  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
   const where = el("div", { class: "wide" }), paint = () => {
     if (c) c._paint(hullOn());
     hint.textContent = setup ? OVERLAY_HINT.hull : "Your ship's hull and shield, in percent, over the game."
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && hullOn() && !hull.told ? " Needs the newest Stay On Target Link." : "");
-    note.textContent = HULL_PLACES.find(o => o[0] === hullPlace())[2]; where.hidden = !hullOn();
+    note.textContent = HULL_PLACES.find(o => o[0] === hullPlace())[2] + " Drag it on the screen to move it."; where.hidden = !hullOn();
   };
   where.append(el("div", { class: "hull-place" }, "Position", tilesIn(place, "v", HULL_PLACES, paint, "Status Overlays Position")), note);
   const tiles = tilesIn(on, "v", [["on", "On"], ["off", "Off"]], paint, "Status Overlays"); paint();
@@ -8413,13 +8460,13 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length 
 
 // ---------- selection ----------
 function setSelection(ids, mode) {
-  selected.clear(); for (const id of ids) selected.add(id);
+  selected.clear(); for (const id of ids) if (id !== HULL_ID || ids.length === 1) selected.add(id);   // Hull and Shield is picked on its own: what several widgets share isn't for it
   panelMode = mode || (selected.size > 1 ? "multi" : selected.size === 1 ? "widget" : "home");
   syncSelectionClasses(); renderPanel();
 }
 // The corner handles follow the single selected widget's input area (its box, for a key, button or label); hidden otherwise.
 function placeResize(size) {
-  const r = $("#resize"), ws = selectedWidgets(), w = ws.length === 1 ? ws[0] : null;
+  const r = $("#resize"), ws = selectedItems(), w = ws.length === 1 ? ws[0] : null;
   r.classList.toggle("on", !!w && editing); if (!w) return;
   const inp = !!(runtime[w.id] && runtime[w.id].canvas), b = inp ? inputBox(w) : size ? { x: w.x, y: w.y, w: size.w, h: size.h } : boxOf(w);
   Object.assign(r.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
@@ -8430,8 +8477,10 @@ function syncSelectionClasses() {
   placeResize();
   document.querySelectorAll(".widget").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.id)));
   document.querySelectorAll(".holo-rig").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.for)));   // outlines the base while editing
+  if (hull.el) hull.el.classList.toggle("selected", selected.has(HULL_ID));
 }
 const selectedWidgets = () => profile.widgets.filter(w => selected.has(w.id));
+const selectedItems = () => selected.has(HULL_ID) ? [hullItem] : selectedWidgets();   // what moves and resizes: Hull and Shield too
 // Groups: a click selects every widget in the widget's group; a second click on it picks just that one (as Figma
 // enters a group), so it can still be moved and styled on its own.
 const groupMates = id => { const w = profile.widgets.find(o => o.id === id); return w && w.group ? profile.widgets.filter(o => o.group === w.group).map(o => o.id) : [id]; };
@@ -8497,6 +8546,8 @@ function renderLayers() {
   const st = (box.querySelector("[role=listbox]") || box).scrollTop, icons = Object.fromEntries(ADD_ITEMS.map(i => [i.key, i.icon]));
   box.innerHTML = ""; box.append(...[displayStyle(), el("h3", { id: "layers-title" }, "Layers")].filter(Boolean));
   const list = el("div", { role: "listbox", "aria-labelledby": "layers-title", "aria-multiselectable": "true" });
+  if (hullShows()) list.append(el("div", { class: "lrow" + (selected.has(HULL_ID) ? " sel" : ""), role: "option", tabindex: "0", "data-id": HULL_ID, "aria-selected": String(selected.has(HULL_ID)), title: hullItem.label },
+    el("span", { "aria-hidden": "true", style: "display:contents", html: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>' }), el("span", { class: "nm" }, hullItem.label)));
   for (const r of layerList()) {
     if (r.group) {
       const open = !layersClosed.has(r.group), all = r.ms.every(m => selected.has(m.id));
@@ -8565,7 +8616,7 @@ function moveLayers(ids, before) {
 }
 // Bring to Front / Send to Back, for the selection.
 function restack(front) {
-  const ids = [...selected]; if (!ids.length) return;
+  const ids = selectedWidgets().map(w => w.id); if (!ids.length) return;
   const set = new Set(ids), first = profile.widgets.find(w => !set.has(w.id));
   if (!moveLayers(ids, front ? null : first ? first.id : null)) return toast(front ? "Already in front" : "Already at the back");
   toast(front ? "Brought to front" : "Sent to back");
@@ -8592,15 +8643,15 @@ function restack(front) {
     else if (e.key === "F2" && row.dataset.id) { e.preventDefault(); layerRename(row.dataset.id); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); const rows = [...box.querySelectorAll(".lrow")], n = rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); }
   });
-  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
+  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = id === HULL_ID ? { root: hull.el } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
   box.addEventListener("mouseover", e => hover(e, true)); box.addEventListener("mouseout", e => hover(e, false));
   // Drag a row: above another row puts it in front of that widget, below puts it behind.
   const clear = () => box.querySelectorAll(".over-top, .over-bottom").forEach(r => r.classList.remove("over-top", "over-bottom"));
   box.addEventListener("dragstart", e => { const row = e.target.closest(".lrow"); if (!row) return; layerDrag = layerIds(row); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "layer"); });
-  box.addEventListener("dragover", e => { const row = e.target.closest(".lrow"); if (!layerDrag || !row) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
+  box.addEventListener("dragover", e => { const row = e.target.closest(".lrow"); if (!layerDrag || !row || row.dataset.id === HULL_ID) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
   box.addEventListener("dragend", () => { layerDrag = null; clear(); });
   box.addEventListener("drop", e => {
-    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row) return; e.preventDefault();
+    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row || row.dataset.id === HULL_ID) return; e.preventDefault();
     const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2, target = layerIds(row).filter(i => !ids.includes(i)); if (!target.length) return;
     // In the drawing order, "in front of" is "after". The dragged widgets go behind `before`.
     const order = profile.widgets.map(w => w.id).filter(i => !ids.includes(i)), idx = target.map(i => order.indexOf(i));
@@ -8693,6 +8744,7 @@ $("#pick").addEventListener("click", e => { e.stopPropagation(); if (!picking) r
 
 // ---------- geometry, snapping, alignment ----------
 function boxOf(w) {
+  if (w === hullItem) return hullBox();
   const r = runtime[w.id] && runtime[w.id].root;
   return { x: w.x, y: w.y, w: r ? r.offsetWidth : 0, h: r ? r.offsetHeight : 0 };
 }
@@ -8776,7 +8828,7 @@ function drawGuides(guides) {
 
 // Align each selected widget to the selection bounds (2+ selected) or to the screen (1 selected).
 function align(edge) {
-  const ws = selectedWidgets(); if (!ws.length) return;
+  const ws = selectedItems(); if (!ws.length) return;
   const C = canvasSize();
   const toScreen = ws.length === 1, ref = toScreen ? { x: 0, y: 0, w: C.w, h: C.h } : unionBox(ws, ws.map(inputBox));
   for (const w of ws) {
@@ -8852,7 +8904,7 @@ function arrangeGrid(cols, fixedGap) {
 }
 // Move the whole selection as one block to a spot on screen.
 function placeOnScreen(where) {
-  const ws = selectedWidgets(); if (!ws.length) return;
+  const ws = selectedItems(); if (!ws.length) return;
   const C = canvasSize(), m = profile.settings.margin, u = unionBox(ws, ws.map(footprintOf));   // a projector's base counts, so it stays inside the margin
   let tx = u.x, ty = u.y;
   if (where === "center" || where === "bottom-center" || where === "hcenter") tx = (C.w - u.w) / 2;
@@ -8888,8 +8940,9 @@ document.addEventListener("pointerdown", e => {
   // A corner or edge handle: resize. The opposite side stays put; the box can't go smaller than the content.
   const hd = e.target.closest("#resize i");
   if (hd) {
-    const w = selectedWidgets()[0]; if (!w) return;
+    const w = selectedItems()[0]; if (!w) return;
     const b = boxOf(w), rt = runtime[w.id];
+    if (w === hullItem) { sizing = { w, c: hd.dataset.c, b, s0: w.size, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId); return; }
     // What the content needs with no box size set: a corner pulled in past this shrinks the widget itself.
     const keepW = rt.root.style.minWidth, keepH = rt.root.style.minHeight; rt.root.style.minWidth = rt.root.style.minHeight = "";
     const nat = { w: rt.root.offsetWidth, h: rt.root.offsetHeight }; rt.root.style.minWidth = keepW; rt.root.style.minHeight = keepH;
@@ -8898,9 +8951,9 @@ document.addEventListener("pointerdown", e => {
     $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId);
     return;
   }
-  const wEl = e.target.closest(".widget");
+  const wEl = e.target.closest(".widget, #hull");
   if (wEl) {
-    const id = wEl.dataset.id;
+    const id = wEl === hull.el ? HULL_ID : wEl.dataset.id;
     const mates = groupMates(id);
     let enter = null;
     if (e.shiftKey || e.ctrlKey || e.metaKey) {   // a group goes in or out of the selection as one
@@ -8913,11 +8966,11 @@ document.addEventListener("pointerdown", e => {
       setSelection(inside ? [id] : mates);
       if (!inside && mates.length > 1) groupHint();
     } else if (mates.length > 1 && selected.size === mates.length && mates.every(m => selected.has(m))) enter = id;   // on release, unless it moved
-    const ws = selectedWidgets();
+    const ws = selectedItems();
     // Sizes can't change during a move: measure everything once here, so pointermove never forces a layout.
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf);
     drag = { start: ws.map(w => ({ w, x: w.x, y: w.y })), box: unionBox(ws, bs), ext: unionBox(ws, ws.map(footprintOf)), inp: unionBox(ws, ws.map(inputBox)), ids, size: bs.length === 1 ? bs[0] : null,
-      others: profile.widgets.filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
+      others: [...profile.widgets, ...(hullShows() ? [hullItem] : [])].filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
       fab: $("#fab-wrap").getBoundingClientRect(), enter };
     wEl.setPointerCapture(e.pointerId);
     return;
@@ -8930,6 +8983,13 @@ document.addEventListener("pointermove", e => {
     const dx = (e.clientX - z.sx) / z.sc, dy = (e.clientY - z.sy) / z.sc;
     const east = z.c.includes("e"), west = z.c.includes("w"), south = z.c.includes("s"), north = z.c.includes("n");
     const horiz = east || west, vert = north || south;
+    if (w === hullItem) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center)
+      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey, grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
+      const size = clamp(Math.round(z.s0 * (1 + grow) * 20) / 20, 0.5, 2.5), k = size / z.s0; if (size === w.size) return;
+      w.size = size;
+      w.x = z.b.x + z.b.w * (1 - k) * (mid || !horiz ? 0.5 : west ? 1 : 0); w.y = z.b.y + z.b.h * (1 - k) * (mid || !vert ? 0.5 : north ? 1 : 0);
+      placeResize(); return;
+    }
     // Figma's modifiers, with Ctrl standing in for Alt (Alt already turns snapping off here): Shift keeps the
     // proportions, Ctrl resizes from the center. Padding never changes: the box grows around centered content.
     const keep = e.shiftKey, center = e.ctrlKey || e.metaKey;
@@ -9020,6 +9080,7 @@ document.addEventListener("pointermove", e => {
   }
 });
 document.addEventListener("pointerup", () => {
+  if (sizing && sizing.w === hullItem) { sizing = null; $("#resize").classList.remove("busy"); save(); renderPanel(); return; }
   if (sizing) {
     const w = sizing.w, b = boxOf(w); sizing = null; $("#resize").classList.remove("busy");
     w.boxW = Math.round(b.w); w.boxH = Math.round(b.h);   // keep what it actually came to, not a size below the content
@@ -9036,6 +9097,7 @@ document.addEventListener("pointerup", () => {
       const b = e.getBoundingClientRect();
       if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(e.dataset.id);
     });
+    if (!hit.size && hullShows()) { const b = hull.el.getBoundingClientRect(); if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(HULL_ID); }
     marquee = null; setSelection(withGroups([...hit]));
   }
 });
@@ -9072,7 +9134,7 @@ document.addEventListener("keydown", e => {
   else if (mod && e.key === "]" && selected.size) { e.preventDefault(); restack(true); }
   else if (mod && e.key === "[" && selected.size) { e.preventDefault(); restack(false); }
   else if (e.key === "F2" && selected.size === 1 && !mod) { e.preventDefault(); showPanel(); renderLayers(); layerRename([...selected][0]); }
-  else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && selected.size) { e.preventDefault(); const b = runtime[[...selected][0]].root.getBoundingClientRect(); openCtx(b.left + b.width / 2, b.top + b.height / 2); }
+  else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && selectedWidgets().length) { e.preventDefault(); const b = runtime[[...selected][0]].root.getBoundingClientRect(); openCtx(b.left + b.width / 2, b.top + b.height / 2); }
   else if (e.key === "Escape") {
     // One step back at a time: the Theme window, then the selection, then a focused toolbar or panel control
     // (so the single-key shortcuts work again), and only from the bare canvas, Edit Mode itself.
@@ -9094,7 +9156,7 @@ document.addEventListener("keydown", e => {
     const step = e.shiftKey ? 10 : 1;
     const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
     const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
-    moveWidgets(selectedWidgets(), dx, dy); save(); renderPanel();
+    moveWidgets(selectedItems(), dx, dy); save(); renderPanel();
   }
 });
 document.addEventListener("dblclick", e => { if (!editing && !e.target.closest("#ui, #welcome, #help, #wizard, #save-copy, #enter-edit, #empty-edit, #tour")) setEditing(true); });
@@ -9186,6 +9248,7 @@ function resetHeat() {
   wake(true); toast("Heatmap reset");
 }
 function deleteSelected() {
+  if (selected.has(HULL_ID)) { profile.settings.hullShield = false; linkSendCondition(); save(); hullPaint(); setSelection([]); return toast("Status Overlays off. Turn them on again in Theme, under In Flight.", 5000); }
   const gone = selectedWidgets(); if (!gone.length) return;
   profile.widgets = profile.widgets.filter(w => !selected.has(w.id)); pruneGroups(profile.widgets);
   for (const id of selected) delete runtime[id];
@@ -9193,6 +9256,7 @@ function deleteSelected() {
   toast(gone.length === 1 ? `Removed ${gone[0].label || "the widget"}. Ctrl+Z brings it back.` : `Removed ${gone.length} widgets. Ctrl+Z brings them back.`);
 }
 function duplicateSelected() {
+  if (selected.has(HULL_ID)) return toast("There is one Hull and Shield.");
   if (!roomForWidgets(selected.size)) return;
   const regroup = Object.create(null);   // copies of a group's widgets form a new group of their own
   const copies = selectedWidgets().map(w => ({ ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE, ...(w.group ? { group: regroup[w.group] ||= uid() } : {}) }));
@@ -10913,6 +10977,7 @@ const centerAnchors = new WeakMap();
 // Reads and writes don't interleave: the anchors are measured in one layout, the rebuilt boxes in another, then the
 // positions are written. The caller saves, after this has moved the widgets.
 function refreshKeepingCenters(ws) {
+  if (ws[0] === hullItem) return syncPositionFields(ws);   // its size keeps the center by itself
   const anchors = ws.map(w => {
     const a = centerAnchors.get(w);
     if (a && a.x === w.x && a.y === w.y) return a;
@@ -10979,7 +11044,7 @@ function panelFoot(p, removeLabel, removeName = removeLabel) {
     el("button", { class: "danger", onclick: deleteSelected, title: "Remove (Delete)", "aria-label": removeName }, removeLabel)));
 }
 // Keeps the X / Y boxes in the side panel current when a widget moves without the panel being rebuilt.
-function syncPositionFields(ws, bs) {
+function syncPositionFields(ws, bs = ws.map(boxOf)) {
   if (!ws.length) return;
   const ub = unionBox(ws, bs);
   for (const n of document.querySelectorAll("#ui input[data-pos]")) if (document.activeElement !== n) { n.value = Math.round(ub[n.dataset.pos]); n.dispatchEvent(new Event("input")); }
@@ -11240,6 +11305,7 @@ function renderPanelView(p) {
   closeColorPop(); clearInterval(devTimer); devTimer = 0; famNow = null; tabbed = false;
   p.innerHTML = "";
   if (!editing) return;
+  if (panelMode === "widget" && selected.has(HULL_ID)) return renderHullPanel(p);
   if (panelMode === "widget" && selected.size === 1) return renderWidgetPanel(p);
   if (panelMode === "multi" && selected.size > 1) return renderMultiPanel(p);
   if (panelMode === "settings") return renderSettingsPanel(p);
@@ -11463,7 +11529,7 @@ function hudDoDont() {
 }
 // Edit Colors: the single colors live in the widget panel's Style tab, so open it there for the widgets in scope.
 function editThemeColors() {
-  const ids = themeWin.scope === "sel" && selected.size ? [...selected] : profile.widgets.filter(w => w.type !== "label").map(w => w.id);
+  const ids = themeWin.scope === "sel" && selectedWidgets().length ? [...selected] : profile.widgets.filter(w => w.type !== "label").map(w => w.id);
   if (!ids.length) return toast("Add a widget first");
   secOpen("theme", false); secState.theme = true; try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch (e) {}
   showPanel();
@@ -13333,7 +13399,7 @@ function linkSeat(seat, gone) {
   const same = JSON.stringify(seat) === JSON.stringify(link.seat);
   if (same && !gone) return;
   mouseSeat(seat);
-  link.seat = seat; clearTimeout(link.settleT);
+  link.seat = seat; clearTimeout(link.settleT); hullPaint();   // another ship may have another spot for Hull and Shield
   if (!seat) { link.decided = null; if (gone) linkSetHidden(false); syncLinkUi(); return; }   // no game: never leave the overlay hidden
   if (link.paused) { syncLinkUi(); return; }
   const d = linkDecide(seat, linkCfg); if (!d) return;
