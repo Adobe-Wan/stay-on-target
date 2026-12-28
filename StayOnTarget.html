@@ -316,7 +316,10 @@ body.quantum-moves #stage { transition: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .wall-at[hidden] { display: none; }
 #theme-win .wall-at { grid-column: 1 / -1; grid-row: 3; margin-top: var(--vg-space-1); }
-#theme-win .wall-at ~ .wide { grid-row: 4; }
+#theme-win .wall-at { flex-wrap: wrap; row-gap: var(--vg-space-1); }
+#theme-win .wall-at > small { flex: 1 0 100%; }
+#theme-win .wall-at ~ .wall-at { grid-row: 4; }
+#theme-win .wall-at ~ .wide { grid-row: 5; }
 /* Hull and Shield (hullPaint): laid out on a 1920 x 1080 screen and scaled with it; its boxes never change size. --hs-rem
    takes the editor's own text size back out, since this is read beside the game's HUD. */
 #hull { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; color: var(--vg-text-1); text-shadow: var(--vg-shadow-legible); white-space: nowrap; --hs-sm: calc(var(--vg-text-sm) * var(--hs-rem)); --hs-xl: calc(var(--vg-text-xl) * var(--hs-rem)); --hs-xs: calc(var(--vg-text-xs) * var(--hs-rem)); }
@@ -2491,7 +2494,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "hullShield", "hullPlace", "hullAt"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2661,6 +2664,7 @@ const SETTINGS_CHECK = {
   inputOverlays: optBool,   // Input Overlays (inputsApply), for every profile; unset reads as on: only the pilot's Off hides the widgets in flight
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
+  speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so a saved layout warns as it did. Setup turns it on
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["bar", "ship", "hud"]),   // where it is: the bar (unset reads as this), beside the ship diagram, by the crosshair
@@ -3486,7 +3490,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
-  if (!pr.template) for (const k of ["boostGlow", "speedWall", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
+  if (!pr.template) for (const k of ["boostGlow", "speedWall", "speedWallEarly", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -7796,6 +7800,10 @@ function quantumRow(setup) {
 // Edge Glow took the place of thin lines on 2026-12-28 (AdobeWan: "too subtle at the edges of the periphery ... Some kind of
 // gradient perhaps?", then "make the edge glow the default new speedwall indicator"). It is silent in NAV mode, which is for travel.
 // The rule: "Do it when your Gs are <1.25 and dropping. This may need to be dialed later or configured by the user."
+// Early Warning (AdobeWan, 2026-12-28: "focus on keeping people off of the speed wall for the next iteration", then "Build It With
+// Ease Off") starts sooner. Without boost a ship pushes at full strength until its top speed and then stops dead, so the Gs give
+// no hint: the time left until that speed does. Red is a share of the ship's own full push, not a fixed number of Gs, and from
+// orange the words EASE OFF say what to do.
 // The game tells speed and Gs without a direction (Link's "motion" message), so the direction is what the pilot pushes on
 // this layout's own widgets. Three parts: the detector, the drawing, and the loop, which runs only while a direction is
 // held all the way in space or something is still fading.
@@ -7809,31 +7817,46 @@ const WALL = {
   BRAKING: -6,    // m/s per second: slowing down more than this is braking, which also makes the Gs fall
   SLOW: 25,       // m/s: slower than this nothing is a wall (engines off, just undocked)
   STRONG: 5,      // Gs: a direction with less push than this has its limit scaled down, or a freighter would always be at its wall
-  LEAVE: 1.4      // red lets go above this many times the limit
+  LEAVE: 1.4,     // red lets go above this many times the limit
+  LEAD: 1,        // Early Warning: s before the top speed that yellow starts, without boost
+  RED: 0.25,      // Early Warning: red below this share of the direction's full push
+  GAIN: 5,        // m/s per second: gaining less speed than this isn't on its way to a wall
+  EASE: 0.4       // EASE OFF comes with orange (0.5) and stays down to here, so it doesn't flicker
+};
+// What Speedwall Lab measured per ship, by the game's class name. top: top speed in m/s without boost, in SCM. push and boost:
+// full push in Gs each way, without and with boost. Only numbers are copied here; the flights and their analysis stay in
+// Speedwall Lab. A ship that isn't here learns its push in flight, as ever, and has no early warning without boost.
+const WALL_SHIPS = {
+  "AEGS_Gladius": {   // measured 2026-10-08, decoupled, game 4.x; Speedwall Lab's gladius-v1-fixture.json, CC BY 4.0
+    top: 225,
+    push: { forward: 13.7, back: 4.24, left: 9.95, right: 9.95, up: 10.02, down: 4.97 },
+    boost: { forward: 21.2, back: 5.96, left: 12.9, right: 12.9, up: 12.99, down: 6.8 }
+  }
 };
 function wallDetector() {
-  let heard = [], key = "", dirs = [], since = 0, peak = 0, ready = false, wall = false, wallAt = -1, w = 0, shown = 0, last = 0, fading = [];
+  let heard = [], key = "", dirs = [], since = 0, peak = 0, ready = false, wall = false, wallAt = -1, w = 0, shown = 0, soon = 0, ease = false, last = 0, fading = [];
   const full = new Map();   // each held direction's full push, learned in flight, with and without boost
   const at = t => { let i = heard.length - 1; while (i > 0 && heard[i].t > t) i--; return heard[i]; };   // Link speaks only when a number changes, so the last one still holds
-  const fade = t => { if (shown > .02) fading.push({ dirs, w: shown, wall, wallAt, off: t, at: wall ? Math.max(t, wallAt + WALL_T.HOLD) : t }); };   // the word stays long enough to be read
+  const fade = t => { if (shown > .02) fading.push({ dirs, w: shown, wall, wallAt, ease, off: t, at: wall ? Math.max(t, wallAt + WALL_T.HOLD) : t }); };   // the word stays long enough to be read
   return {
     full,
-    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = 0; wall = ready = false; fading = []; },
+    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = soon = 0; wall = ready = ease = false; fading = []; },
     hear(t, v, g, boost) { heard.push({ t, v, g, boost }); while (heard.length > 2 && heard[1].t < t - 1) heard.shift(); },
-    // held: the directions pushed all the way. Returns what to draw: { dir, w: 0-1, wall, wallAt, a: how visible }.
-    step(t, held, limit) {
+    // held: the directions pushed all the way. early: null, or Early Warning with what is known of the ship: { top, push, boost },
+    // each may be missing. Returns what to draw: { dir, w: 0-1, wall, wallAt, ease: say EASE OFF, a: how visible }.
+    step(t, held, limit, early = null) {
       const s = heard[heard.length - 1], dt = Math.min(.1, Math.max(0, t - last)); last = t;
       const now = s && held.length ? held.join() + (s.boost ? "+boost" : "") : "";
-      if (now !== key) { fade(t); key = now; dirs = held; since = t; peak = w = shown = 0; ready = wall = false; }
+      if (now !== key) { fade(t); key = now; dirs = held; since = t; peak = w = shown = soon = 0; ready = wall = ease = false; }
       if (key) {
         const was = at(t - WALL.WINDOW), k = 1 / WALL.WINDOW, acc = (s.v - was.v) * k, fall = (s.g - was.g) * k, age = t - since;
         if (age >= WALL.SETTLE + WALL.WINDOW) peak = Math.max(peak, Math.min(was.g, ...heard.filter(h => h.t > t - WALL.WINDOW).map(h => h.g)));
-        let most = Math.max(full.get(key) || 0, peak);
+        let most = Math.max(full.get(key) || early && dirs.length === 1 && (s.boost ? early.boost : early.push)?.[dirs[0]] || 0, peak);
         // Learned too high once, while turning: a steady push that still gains speed is full strength, so it comes down again.
         if (acc > 3 && Math.abs(fall) < most * .05 && s.g < most * WALL.NEAR) most += (s.g - most) * Math.min(1, dt);
         if (most) full.set(key, most);
         ready ||= peak > 0 && peak >= most * WALL.NEAR || age >= WALL.LATE && fall <= most * .05;
-        const lim = limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
+        const lim = early ? most * WALL.RED : limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
         if (!ready || most < .5 || acc < WALL.BRAKING || s.v < WALL.SLOW) { if (wall) { fade(t); shown = 0; } w = 0; wall = false; }
         else {
           if (!wall && s.g < lim && fall <= most * .05) { wall = true; wallAt = t; } else if (wall && s.g > lim * WALL.LEAVE) wall = false;
@@ -7841,11 +7864,17 @@ function wallDetector() {
           if (dirs.length > 1 && !wall) w = 0;   // two at once share one G reading: only the wall itself is sure
           if (had && !wall) { fade(t); shown = 0; }
         }
+        // Without boost: how close the top speed is in time. It eases back slowly, so an uneven reading can't make it flicker.
+        if (early && early.top && !s.boost && s.v >= WALL.SLOW && acc >= WALL.BRAKING) {
+          soon = Math.max(soon - dt / WALL.LEAD, age >= WALL.WINDOW && acc > WALL.GAIN && s.v < early.top ? clamp(1 - (early.top - s.v) / acc / WALL.LEAD, 0, .999) : 0);
+          if (!wall) w = Math.max(w, soon);
+        } else soon = 0;
         shown = wall ? 1 : REDUCED_MOTION ? w : shown + (w - shown) * (1 - Math.exp(-dt * 9));   // glides, so it never trembles
+        ease = !!early && !wall && shown >= (ease ? WALL.EASE : .5);
       }
       const live = [];
-      fading = fading.filter(f => { const a = WALL_T.EXIT ? 1 - (t - f.at) / WALL_T.EXIT : +(t < f.at); if (a <= 0) return false; for (const dir of f.dirs) if (!(wall && dirs.includes(dir))) live.push({ dir, w: f.w, wall: f.wall, wallAt: f.wallAt, off: f.off, a: Math.min(1, a) }); return true; });
-      if (key && shown > .02) for (const dir of dirs) live.push({ dir, w: shown, wall, wallAt, off: null, a: 1 });
+      fading = fading.filter(f => { const a = WALL_T.EXIT ? 1 - (t - f.at) / WALL_T.EXIT : +(t < f.at); if (a <= 0) return false; for (const dir of f.dirs) if (!(wall && dirs.includes(dir))) live.push({ dir, w: f.w, wall: f.wall, wallAt: f.wallAt, ease: f.ease, off: f.off, a: Math.min(1, a) }); return true; });
+      if (key && shown > .02) for (const dir of dirs) live.push({ dir, w: shown, wall, wallAt, ease, off: null, a: 1 });
       return live;
     }
   };
@@ -7859,7 +7888,7 @@ const wallArt = (() => {
   const A = { first: num("track"), soft: num("arc"), full: num("frame"), lit: num("tick-lit") };
   const TRACK = parseFloat(vgToken("--vg-tracking-caps")) * S.text, FONT = `${vgToken("--vg-weight-bold")} ${S.text}px ${vgToken("--vg-font-label")}`;
   const DEEP = S.wash * 4 / 3, LONG = 640, APART = 240;   // the deepest it ever reaches, at the flash; half its length along an edge; the two words at the top and bottom stay this far from the middle, for the game's compass
-  const BAND = .5, CORNER = 1.25;   // forward lights every edge and back four corners, so forward reaches less far in, and back a little more
+  const BAND = .5, CORNER = 1.25;   // forward lights every edge and back four corners, so forward reaches less far in, and back a little more. The sides' panes are S.spill wider than the light, so EASE OFF fits
   const mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, blend = (a, b, k) => a.map((x, i) => mix(x, b[i], k)), ra = (c, a) => `rgba(${c.map(Math.round).join()},${a})`;
   const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
   const color = (w, wall) => wall ? C.wall : w < .5 ? blend(C.near, C.close, w * 2) : blend(C.close, C.wall, w - .5);
@@ -7875,7 +7904,7 @@ const wallArt = (() => {
     const beside = side => { const y = Math.min(LONG, cy); return side === "right" ? [[DEEP - S.inset, y, "right"]] : [[S.inset, y, "left"]]; };
     if (dir === "right" || dir === "left") return [strip(dir, DEEP, LONG, "pool", beside(dir))];
     if (dir === "up" || dir === "down") return [strip(dir, DEEP, LONG, "pool", [-1, 1].map(m => [Math.min(LONG, cx) + m * APART, dir === "up" ? S.inset : DEEP - S.inset, "center"]))];
-    if (dir === "forward") return SIDES.map(side => { const deep = DEEP * BAND; return strip(side, deep, side === "up" || side === "down" ? cx + 1 : cy + 1, "band", side === "right" ? [[deep - S.inset, cy, "right"]] : side === "left" ? [[S.inset, cy, "left"]] : []); });
+    if (dir === "forward") return SIDES.map(side => { const deep = DEEP * BAND + (side === "up" || side === "down" ? 0 : S.spill); return strip(side, deep, side === "up" || side === "down" ? cx + 1 : cy + 1, "band", side === "right" ? [[deep - S.inset, cy, "right"]] : side === "left" ? [[S.inset, cy, "left"]] : []); });
     const d = DEEP * CORNER;
     return [[1, 1], [0, 1], [0, 0], [1, 0]].map(([r, b], i) => ({ x: r ? W - d : 0, y: b ? H - d : 0, w: d, h: d, kind: "corner", turn: i + .5, long: S.wash / 2, edge: [r ? d : 0, b ? d : 0], words: b ? [[r ? d - S.inset : S.inset, d - S.inset, r ? "right" : "left"]] : [] }));
   }
@@ -7912,10 +7941,11 @@ const wallArt = (() => {
     }
     if (wall && !still) sparks(c, pane, s, t, Math.round(s.wallAt * 1000) + pane.x + pane.y);
     c.restore();
-    if (wall && (still || calm > 0 || age % WALL_T.BLINK < WALL_T.BLINK * .6)) for (const [x, y, side] of pane.words) {
+    const word = wall ? still || calm > 0 || age % WALL_T.BLINK < WALL_T.BLINK * .6 ? "WALL" : "" : s.ease ? "EASE OFF" : "";   // only WALL blinks
+    if (word) for (const [x, y, side] of pane.words) {
       c.font = FONT; c.letterSpacing = TRACK + "px"; c.textBaseline = "middle"; c.globalAlpha = s.a * mix(1, A.lit, calm);
-      const long = c.measureText("WALL").width - TRACK, X = Math.round(side === "right" ? x - long : side === "left" ? x : x - long / 2);
-      c.shadowColor = HALO; c.shadowBlur = S.keel * zoom; c.lineWidth = S.keel; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText("WALL", X, Math.round(y)); c.shadowBlur = 0; c.fillStyle = ra(C.hot, 1); c.fillText("WALL", X, Math.round(y));
+      const long = c.measureText(word).width - TRACK, X = Math.round(side === "right" ? x - long : side === "left" ? x : x - long / 2);
+      c.shadowColor = HALO; c.shadowBlur = S.keel * zoom; c.lineWidth = S.keel; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText(word, X, Math.round(y)); c.shadowBlur = 0; c.fillStyle = ra(C.hot, 1); c.fillText(word, X, Math.round(y));
     }
     c.restore();
   }
@@ -7926,6 +7956,9 @@ const wallArt = (() => {
 const wall = { det: wallDetector(), heard: false, fly: false, told: false, mode: null, cls: "", held: [], src: null, timer: 0, els: [], demo: null };
 const wallOn = () => profile.settings.speedWall === true;
 const wallLimit = () => WALL.LIMITS.includes(profile.settings.speedWallG) ? profile.settings.speedWallG : WALL.LIMITS[0];
+const wallEarly = () => profile.settings.speedWallEarly === true;
+// The top speed counts only in SCM: NAV has another, and an older Link doesn't tell the mode.
+const wallKnown = () => { if (!wallEarly()) return null; const ship = Object.hasOwn(WALL_SHIPS, wall.cls) ? WALL_SHIPS[wall.cls] : {}; return { ...ship, top: wall.mode === "scm" ? ship.top : 0 }; };
 const wallShows = () => (wall.demo ? editing : wallOn() && !editing && wall.fly) && !loopPaused();
 // One message from Link, read with care. told: this Link answers, so it can. mode: the ship's "scm", "nav", "stealth" or "".
 function wallMessage(m) {
@@ -7960,7 +7993,7 @@ function wallReset() {
 // Thirty draws a second, as Boost Glow, and only while there is something to show; else it only watches the held direction.
 function wallTick() {
   wall.timer = 0; if (!wallShows()) return wallReset();
-  const t = performance.now() / 1000, live = wall.demo ? wallDemo(t - wall.demo.at) : wall.det.step(t, wall.held, wallLimit());
+  const t = performance.now() / 1000, live = wall.demo ? wallDemo(t - wall.demo.at) : wall.det.step(t, wall.held, wallLimit(), wallKnown());
   if (!live) return wallReset();
   wallDraw(live, t);
   if (wall.demo || wall.held.length || live.length) wall.timer = setTimeout(wallTick, live.length || wall.demo ? BOOST_FRAME : 50);
@@ -7989,7 +8022,7 @@ function wallPreview() { wallReset(); wall.demo = { at: performance.now() / 1000
 function wallDemo(t) {
   const EACH = 2.4, UP = 1.2, i = Math.floor(t / EACH), u = t - i * EACH, dir = WALL_TURNS[i]; if (!dir) return null;
   const hit = wall.demo.at + i * EACH + UP, off = u > EACH - .3;
-  return [{ dir, w: u < UP ? Math.max(.02, u / UP * .98) : 1, wall: u >= UP, wallAt: hit, off: off ? hit + EACH - UP - .3 : null, a: off ? clamp((EACH - u) / .3, 0, 1) : 1 }];
+  return [{ dir, w: u < UP ? Math.max(.02, u / UP * .98) : 1, wall: u >= UP, wallAt: hit, ease: wallEarly() && u >= UP / 2, off: off ? hit + EACH - UP - .3 : null, a: off ? clamp((EACH - u) / .3, 0, 1) : 1 }];
 }
 // The switch, on You're Set and in the Theme window; the limit and the preview only in the Theme window.
 function wallRow(setup) {
@@ -8000,14 +8033,17 @@ function wallRow(setup) {
   const hint = el("small", {}), obj = { get v() { return wallOn() ? "on" : "off"; }, set v(x) { profile.settings.speedWall = x === "on"; linkSendMotion(); if (!wallOn() && !wall.demo) wallReset(); } };
   const lim = { get v() { return String(wallLimit()); }, set v(x) { profile.settings.speedWallG = +x; } };
   const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
+  const soon = { get v() { return wallEarly() ? "on" : "off"; }, set v(x) { profile.settings.speedWallEarly = x === "on"; } }, soonHint = el("small", {});
+  const early = el("div", { class: "wall-at" }, el("span", {}, "Early Warning"), tilesIn(soon, "v", [["on", "On"], ["off", "Off"]], () => paint(), "Early Warning"), soonHint);
   const paint = () => {
-    limits.hidden = !wallOn(); if (c) c._paint(wallOn());
+    early.hidden = !wallOn(); limits.hidden = !wallOn() || wallEarly(); if (c) c._paint(wallOn());
+    soonHint.textContent = "Warns sooner and says EASE OFF." + (Object.hasOwn(WALL_SHIPS, wall.cls) ? "" : " Without boost, only in the Gladius so far.");
     hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen glows as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL. Quiet in NAV mode."
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && (!wall.told || wall.mode === null) ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
   };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall Indicators"); paint();
   const name = el("div", {}, el("b", {}, "Speed Wall Indicators"), hint);
-  return setup ? el("div", { class: "boost-row" }, c, name, tiles) : el("div", { class: "boost-row" }, name, tiles, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
+  return setup ? el("div", { class: "boost-row" }, c, name, tiles) : el("div", { class: "boost-row" }, name, tiles, early, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
 }
 // Hull and Shield (AdobeWan, 2026-12-27: "It is high value to a pilot to know how much Hull and Shield their ship has, with a
 // percentage"). Hull is always green and Shield always blue, on every maker. From half down, each blends from yellow (50%)

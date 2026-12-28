@@ -23,15 +23,15 @@ const signs = page => page.evaluate(() => {
   return { panes: lit.length, drawn: lit.length > 0 && lit.every(l => l.n > 0), boxes: lit };
 });
 // Flies the detector alone: legs of [directions, seconds, Gs from, Gs to, speed from, speed to]. Returns each change as "right yellow".
-const fly = (page, legs, { limit = 1.25, boost = false } = {}) => page.evaluate(([legs, limit, boost]) => {
+const fly = (page, legs, { limit = 1.25, boost = false, early = null } = {}) => page.evaluate(([legs, limit, boost, early]) => {
   const d = wallDetector(), out = []; let t = 10, was = "";
   for (const [dirs, secs, g0, g1, v0, v1] of legs) for (let i = 0, n = Math.round(secs * 60); i < n; i++, t += 1 / 60) {
     const k = i / n; if (i % 3 === 0) d.hear(t, v0 + (v1 - v0) * k, g0 + (g1 - g0) * k, boost);
-    const now = d.step(t, dirs, limit).filter(s => s.off == null).map(s => s.dir + " " + (s.wall ? "WALL" : s.w < .5 ? "yellow" : "orange")).join("+");
+    const now = d.step(t, dirs, limit, early).filter(s => s.off == null).map(s => s.dir + " " + (s.wall ? "WALL" : s.w < .5 ? "yellow" : "orange") + (s.ease ? " EASE OFF" : "")).join("+");
     if (now !== was) { if (now) out.push(now); was = now; }
   }
   return out;
-}, [legs, limit, boost]);
+}, [legs, limit, boost, early]);
 
 test("yellow, orange, then WALL as the Gs fall below 1.25; a higher limit turns red sooner", async ({ app, page }) => {
   await app.open({ profile: V() });
@@ -57,6 +57,38 @@ test("letting go and pushing again at the wall says so; a weak ship isn't always
   expect(await fly(page, [[["up"], 6, 1, 1, 30, 90]]), "a freighter pushing with 1 G").toEqual([]);
   expect(await fly(page, [[["up"], 4, 1, 1, 30, 70], [["up"], 2, 1, 0, 70, 80]])).toContain("up WALL");
   expect(await fly(page, [[["forward", "right"], 2, 24, 24, 0, 400], [["forward", "right"], 2, 24, 0.4, 400, 600]])).toEqual(["forward WALL+right WALL"]);
+});
+
+// AdobeWan, 2026-12-28: "focus on keeping people off of the speed wall for the next iteration", then "Build It With Ease Off".
+test("Early Warning: without boost it warns before the top speed, with boost red is a quarter of the ship's push", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  const glad = await page.evaluate(() => WALL_SHIPS.AEGS_Gladius), scm = [[["up"], 2.3, 10, 10, 0, 225], [["up"], 1, 0, 0, 225, 225]], before = scm.slice(0, 1);   // as measured: full push to 225 m/s, then nothing
+  expect(await fly(page, before), "today the Gs give no hint").toEqual([]); expect(await fly(page, scm)).toEqual(["up WALL"]);
+  expect(await fly(page, before, { early: glad })).toEqual(["up yellow", "up orange EASE OFF"]);
+  expect((await fly(page, scm, { early: glad })).at(-1)).toBe("up WALL");
+  expect(await fly(page, [[["up"], 1.2, 10, 10, 0, 118]], { early: glad }), "more than a second away").toEqual([]);
+  expect(await fly(page, [[["left"], 4, 10, 10, 225, 225]], { early: glad }), "turning at top speed gains none").toEqual([]);
+  expect(await fly(page, [[["up"], .8, 10, 10, 150, 222]], { early: glad }), "a push that starts close to it").toContain("up orange EASE OFF");
+  expect(await fly(page, before, { early: {} }), "a ship without data").toEqual([]);
+  const boosted = [[["forward"], 1.5, 21, 21, 0, 310], [["forward"], 2, 21, 4, 310, 490]];
+  expect((await fly(page, boosted, { boost: true })).at(-1)).toBe("forward orange"); expect((await fly(page, boosted, { boost: true, early: {} })).at(-1), "learned in flight").toBe("forward WALL");
+  expect(await fly(page, [[["forward"], 1.5, 7, 2, 460, 505]], { boost: true, early: glad }), "known from the start").toContain("forward WALL");
+});
+
+test("Early Warning has its own switch, off in a saved layout; it takes Red Below's place, and its ship data counts in SCM only", async ({ app, page }) => {
+  await app.open({ profile: V(), storage: detect });
+  expect(await page.evaluate(() => [wallEarly(), wallKnown(), SHARED_SETTINGS.includes("speedWallEarly")])).toEqual([false, null, true]);
+  await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
+  const early = page.locator("#theme-win").getByRole("group", { name: "Early Warning" }), red = page.locator("#theme-win").getByRole("group", { name: "Red Below" });
+  await expect(red).toBeVisible(); await early.getByRole("button", { name: "On", exact: true }).click(); await expect(red).toBeHidden();
+  await expect.poll(async () => (await app.profile()).settings.speedWallEarly).toBe(true);
+  expect(await page.evaluate(() => [["AEGS_Gladius", "scm"], ["AEGS_Gladius", "nav"], ["AEGS_Gladius", null], ["ANVL_Arrow", "scm"], ["constructor", "scm"]].map(([cls, mode]) => { wall.cls = cls; wall.mode = mode; const k = wallKnown(); return [k.top || 0, !!k.push]; }))).toEqual([[225, true], [0, true], [0, true], [0, false], [0, false]]);
+  const px = await page.evaluate(() => [false, true].map(ease => { wallDraw([{ dir: "right", w: .7, wall: false, wallAt: -1, ease, off: null, a: 1 }], 1); const c = wall.els[0], d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 180) n++; wallDraw([], 0); return n; }));
+  expect(px[0], "the glow alone").toBe(0); expect(px[1], "the words").toBeGreaterThan(100);
+  const cut = await page.evaluate(() => ["right", "left", "up", "down", "forward", "back"].flatMap(dir => wallArt.panes(dir, 1920, 1080).flatMap((p, i) => {   // letters that touch the end of their pane are cut off
+    const cv = document.createElement("canvas"); cv.width = p.w; cv.height = p.h; const c = cv.getContext("2d"); wallArt.paint(c, p, { dir, w: .7, wall: false, wallAt: -1, ease: true, off: null, a: 1 }, 1, 1, true);
+    const d = c.getImageData(0, 0, p.w, p.h).data, lit = x => { for (let y = 0; y < p.h; y++) { const k = (y * Math.ceil(p.w) + x) * 4; if (d[k + 3] > 200 && d[k + 2] > 180) return true; } return false; }; return lit(0) || lit(Math.floor(p.w) - 1) ? [dir + i] : []; })));
+  expect(cut).toEqual([]);
 });
 
 test("off to begin with: Link isn't asked and nothing is drawn; the switch asks, and off stops at once", async ({ app, page }) => {
