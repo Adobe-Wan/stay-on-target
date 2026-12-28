@@ -71,7 +71,7 @@ test("an emitter moved by hand comes back where the pilot put it, after X, Minim
   await page.evaluate(() => { for (const w of profile.widgets) aimBaseAt(w, 900, 800); saveStep(); });
   await page.keyboard.press("x");
   expect(await bases(page)).toEqual([null, null, null, null]);   // Instrument Panel has no beams
-  await page.reload();
+  await app.reload("?edit");
   await page.evaluate(() => document.activeElement.blur());
   await page.keyboard.press("x");
   expect(await bases(page)).toEqual(HAND);
