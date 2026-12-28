@@ -45,7 +45,7 @@ test("Pick Your Ship: Back returns to Check Your Controls, Arrange My Own goes o
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
   await expect(page.locator("#ships-steps [aria-current]")).toHaveText("Pick Your Ship");
-  await expect(page.locator("#ships [data-setup]:visible")).toHaveText(["Let Telemetry Pick My Ship", "Arrange My Own", "Back"]);
+  await expect(page.locator("#ships [data-setup]:visible")).toHaveText(["Let Telemetry Pick My Ship", "Pick a Ship Myself", "Arrange My Own", "Back"]);
   await expect(page.locator("#ships [data-ships=close]")).toBeHidden();
   await page.click("#ships [data-setup=back]");
   await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
@@ -66,11 +66,13 @@ test("Let Telemetry Pick is the first choice and already picked, says it needs L
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await expect(follow).toBeFocused();
   await expect(page.locator("#ships-follow-needs")).toContainText("Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe");
-  expect(await page.evaluate(() => document.querySelector("#ships-setup").getBoundingClientRect().bottom <= document.querySelector("#ships-find").getBoundingClientRect().top)).toBe(true);
+  await expect(page.locator("#ships-find")).toBeHidden(); await expect(page.locator("#ships-list")).toBeHidden();   // no ships until the pilot picks
   await expect(next).toContainText("Next"); await expect(next).toBeEnabled();
+  await page.click("#ships [data-setup=hand]");
+  await expect(page.locator("#ships [data-setup=hand]")).toHaveAttribute("aria-pressed", "true"); await expect(next).toBeDisabled();
   await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await expect(follow).toHaveAttribute("aria-pressed", "false"); await expect(next).toContainText("Place Layout");
-  await page.click("#ships-follow-needs");   // anywhere on the card
+  await page.click("#ships-follow-does");   // anywhere on the card
   await expect(follow).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('#ships-list [aria-pressed="true"]')).toHaveCount(0);
   expect(await page.evaluate(() => linkOn()), "picked is not yet the yes").toBe(false);
@@ -80,14 +82,17 @@ test("Let Telemetry Pick is the first choice and already picked, says it needs L
   await expect(follow).toHaveAttribute("aria-pressed", "false");   // here for a ship
 });
 
-test("Let Telemetry Pick: what is read is said beside its button, and nothing connects before the press", async ({ app, page }) => {
+test("Let Telemetry Pick: what is read is said on its card, in short and in full behind What It Reads, and nothing connects before the press", async ({ app, page }) => {
   let opened = 0; await page.routeWebSocket(LINK, () => { opened++; });
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
   const says = page.locator("#ships-follow-reads");
-  await expect(says).toBeVisible();
-  for (const t of ["only the ship's name, your seat, whether the ship is landed or boosting", "with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)", "only the keys your key widgets show", "Nothing leaves your PC", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
-  await expect(page.locator("#ships [data-setup=follow]")).toHaveAttribute("aria-describedby", /ships-follow-reads/);
+  for (const t of ["flight data from the game", "keys and mouse your widgets show", "Nothing leaves your PC", "nothing is saved"]) await expect(page.locator("#ships-follow-sum")).toContainText(t);
+  await expect(page.locator("#ships-follow-sum")).toBeVisible(); await expect(says).toBeHidden();
+  const more = page.locator("#ships-follow-more"); await more.click();
+  await expect(more).toHaveAttribute("aria-expanded", "true"); await expect(says).toBeVisible();
+  for (const t of ["ship's name, your seat, and whether the ship is landed or boosting", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)", "Your speed, Gs and master mode (SCM, NAV or stealth)", "hull, shield and master mode", "Only the keys your key widgets show", "How far the mouse moves", "never presses anything", "Settings \u203a Ship Detection", "not endorsed", "GitHub Issues"]) await expect(says).toContainText(t);
+  await expect(page.locator("#ships [data-setup=follow]")).toHaveAttribute("aria-describedby", /ships-follow-sum/);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => linkOn())).toBe(false);
   expect(opened).toBe(0);
@@ -206,4 +211,42 @@ test("Let Telemetry Pick: a seat with no ship layout is said on You're Set, and 
   l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "XXXX_Made_Up", name: "Made Up", maker: "Nobody", vtype: "spaceship" }));
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
   await expect(page.locator("#wiz-waiting")).toContainText("The Made Up has no ship layout yet, so this one stays on. Ship Layouts (S)");
+});
+
+// AdobeWan, 2026-12-28: "The default selection does not clearly read is the default ... Should the manufacturers be
+// collapsed?" Two cards, and the makers in a list with one maker's ships beside it.
+test("Pick a Ship Myself: makers on the left, that maker's ships on the right, and the window keeps its size", async ({ app, page }) => {
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  await page.click("#ships-hand-does");   // anywhere on the card
+  const makers = page.locator("#ships-makers button"), shown = page.locator("#ships-list [data-ship-pick]"), size = () => page.locator("#ships .dialog").evaluate(d => d.offsetHeight);
+  await expect(makers).toHaveCount(await page.evaluate(() => new Set(SHIP_TEMPLATES.map(t => t.theme)).size));
+  const tall = await size(); let all = 0;
+  for (const m of await makers.all()) {
+    await m.click(); await expect(page.locator("#ships-makers [aria-pressed=true]")).toHaveCount(1);
+    const n = await shown.count(); expect(await m.locator("em").innerText()).toBe(String(n)); all += n;
+    expect(await size()).toBe(tall);
+  }
+  expect(all, "every ship is under a maker").toBe(await page.evaluate(() => SHIP_TEMPLATES.length));
+  // From the keyboard: one tab stop, arrows move from maker to maker.
+  await expect(page.locator("#ships-makers [tabindex='0']")).toHaveCount(1);
+  await page.keyboard.press("Home"); await expect(makers.first()).toBeFocused(); await expect(makers.first()).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ArrowDown"); await expect(makers.nth(1)).toBeFocused();
+  // A search looks through every maker; a press on a maker ends it.
+  await page.fill("#ships-find", "cutlass"); await expect(shown).toHaveCount(1); await shown.click();
+  await expect(page.locator("#ships-count")).toHaveText("Picked: Drake Cutlass");
+  await expect(page.locator("#ships-makers button:enabled")).toHaveCount(1);
+  await page.click("#ships [data-ship-maker=drake]"); await expect(page.locator("#ships-find")).toHaveValue("");
+  await expect(page.locator('#ships-list [aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator("#ships [data-ships=next]")).toBeEnabled();
+});
+
+test("Pick Your Ship: Back and Next stay in reach with What It Reads open in a small window", async ({ app, page }) => {
+  await page.setViewportSize({ width: 800, height: 600 });
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page); await page.click("#ships-follow-more");
+  await expect(page.locator("#ships [data-ships=next]")).toBeInViewport({ ratio: 1 });
+  await page.click("#ships [data-setup=hand]");
+  await expect(page.locator("#ships [data-ships=next]")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator("#ships-list [data-ship-pick]").first()).toBeInViewport();
 });

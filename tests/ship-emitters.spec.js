@@ -14,6 +14,8 @@ const RADARS = {
   "RSI Mantis": [960, 905, 200, 125],
   "RSI Perseus": [960, 913, 183, 125],
   "Aegis Gladius": [960, 718, 120, 62],
+  "Aegis Vanguard Harbinger": [957, 788, 82, 42],   // measured 2026-12-28 on the cockpit picture, as the Ares's
+  "Crusader Ares Star Fighter": [960, 837, 92, 62],
   "Mirai Guardian": [960, 838, 167, 133],
   "Crusader Intrepid": [960, 688, 110, 42],
   "MISC Starlancer Max": [960, 738, 110, 58],
@@ -150,10 +152,41 @@ test("every Projection beam starts at a named part of the cockpit or below the s
       if (L.lit && L.lit.y === y) continue;
       if (ev && ev[1] === y) continue;
       if (real && L.em.at[1] === y) continue;
+      if (L.lens && L.lens[1] === y) continue;
       bad.push(`${s.name}: the beam to ${w.label} starts at ${w.aim.map(Math.round).join(", ")}, which the ship does not name`);
     }
   }
   expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-28: "on the gladius they come up from the bottom now instead of from the radar", then "they should
+// have been able to 'emit' from the same place that the beams that make up the radar emit from, so they would look like
+// part of the cockpit". A distance limit had dropped the lens on these three; the rows sit 53 to 118 px under it.
+test("the Gladius, Vanguard and Ares are lit from the lens their radar is projected from, every beam from that one point", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = Object.fromEntries((await page.evaluate(SHIPS_LIT)).map(s => [s.name, s]));
+  for (const [name, lens] of [["Aegis Gladius", [959, 862]], ["Aegis Vanguard Harbinger", [957, 858]], ["Crusader Ares Star Fighter", [960, 943]]])
+    expect(ships[name].beams.map(w => w.aim), name).toEqual([lens, lens, lens, lens]);
+});
+
+// AdobeWan, 2026-12-28, the Hornet: "distracting and messy when you can't see the ship's dash", "natural projector beams
+// that are subtle based on the in-game projectors"; they picked the wide soft haze.
+test("a ship lit from its own emitter gets the soft haze, no lines, wedge or dot; the strips and the bottom edge keep their rays, and so does a saved layout", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const modes = await page.evaluate(() => Object.fromEntries(SHIP_TEMPLATES.map(pr => [pr.name, [...new Set(shipLookWidgets(pr, "proj").filter(w => w._aim).map(w => w.holo.rayMode))].join()])));
+  expect(Object.keys(modes).filter(n => modes[n] === "haze").sort()).toEqual(["Aegis Gladius", "Aegis Sabre Raven EX", "Aegis Vanguard Harbinger", "Anvil Arrow", "Anvil F7A Hornet Mk II",
+    "Crusader Ares Star Fighter", "Esperia Talon", "Kruger L-22 Alpha Wolf", "MISC Freelancer", "Origin 125a", "Origin 325a", "Origin M80", "RSI Scorpius"]);
+  expect([modes["MISC Hull B"], modes["Origin 600i"]]).toEqual(["edge", "edge"]);
+  const rigs = () => page.evaluate(() => [...document.querySelectorAll(".holo-rig")].map(r => { const h = r.querySelector(".holo-haze"), seen = s => getComputedStyle(r.querySelector(s)).display !== "none";
+    return { haze: !!h && getComputedStyle(h).backgroundImage.startsWith("conic-gradient"), lines: r.querySelectorAll("line").length, cone: seen(".holo-cone"), base: seen(".holo-base") }; }));
+  await page.evaluate(() => { closeWelcome(); addPreset("ship-anvil-f7a-hornet-mk-ii", { look: "proj" }); });
+  expect(await rigs()).toEqual(Array(4).fill({ haze: true, lines: 0, cone: false, base: false }));
+  await app.reload();
+  expect(await rigs()).toEqual(Array(4).fill({ haze: true, lines: 0, cone: false, base: false }));
+  // Hornet layouts saved before the haze: Near Edge rays and a cone, still drawn
+  await page.evaluate(() => { for (const w of profile.widgets) w.holo.rayMode = "edge"; saveStep(); });
+  await app.reload();
+  for (const r of await rigs()) { expect(r.haze).toBe(false); expect(r.lines).toBeGreaterThan(0); expect(r.cone).toBe(true); }
 });
 
 // AdobeWan, 2026-12-21, by ship: these lose the beams that crossed a radar or a screen, or take them from the lit parts
@@ -168,7 +201,7 @@ test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 
   expect(aims("RSI Perseus")).toEqual([]);   // its row sits on the crossbar above the radar
   expect(aims("MISC Starlancer Max")).toEqual([888, 888, 888, 888]);   // the lit yellow strip on the dash
   expect(aims("MISC Hull B")).toEqual([868, 868, 868, 868]);
-  expect(aims("Origin 325a")).toEqual([683, 683, 683, 683]);   // the amber lamp on the frame over the row
+  expect(aims("Origin 325a")).toEqual([722, 722, 722, 722]);   // the amber lamp on the frame over the row, where its cockpit picture shows it
   // Later still, on the window sheets: the Buccaneer back up on its dash panel, smaller, and the Archimedes between its
   // 0 m/s and AB readouts. Both sit on the dash, so no beam.
   expect(aims("Drake Buccaneer")).toEqual([]);

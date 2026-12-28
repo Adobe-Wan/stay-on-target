@@ -121,7 +121,6 @@ mod win {
             return;
         }
         let mut buf = vec![0u64; 2048];   // 16 KB: some 300 reports a read, 8-byte aligned as Windows asks
-        let mut front = Front::default();
         loop {
             feed.wait_wanted();
             if !register(RIDEV_INPUTSINK, hwnd) {
@@ -132,7 +131,7 @@ mod win {
             while feed.wanted() {
                 pump();
                 drain(&mut buf, &mut sum);
-                if let Some(m) = sum.take(front.is_game()) {
+                if let Some(m) = sum.take(crate::front::game_in_front()) {
                     let _ = feed.moves.send(m);
                 }
                 std::thread::sleep(POLL);
@@ -166,26 +165,6 @@ mod win {
                 }
                 p = p.add((r.header.dwSize as usize).next_multiple_of(8));   // NEXTRAWINPUTBLOCK
             }
-        }
-    }
-
-    /// Whether the window in front is the game's. Looked up again only when another window comes to the front.
-    #[derive(Default)]
-    struct Front {
-        hwnd: isize,
-        game: bool,
-    }
-
-    impl Front {
-        unsafe fn is_game(&mut self) -> bool {
-            let h = GetForegroundWindow();
-            if h as isize != self.hwnd {
-                self.hwnd = h as isize;
-                let mut pid = 0;
-                GetWindowThreadProcessId(h, &mut pid);
-                self.game = pid != 0 && crate::passphrase::is_game(pid);
-            }
-            self.game
         }
     }
 }

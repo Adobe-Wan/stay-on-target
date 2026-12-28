@@ -33,7 +33,7 @@ test("HOSAS: the review's Next opens Pick Your Ship; a ship layout takes the fou
   const before = await page.evaluate(() => Object.fromEntries(Object.entries(lookRoles(profile.widgets)).map(([k, w]) => [k, w && JSON.stringify([w.match, w.axes])])));
   await page.click('#wizard [data-fork="next"]');
   await expect(page.locator("#ships")).toHaveClass(/open/);
-  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await expect(page.locator("#ships [data-ships=next]")).toContainText("Place Layout");   // no Look or Place step: Instrument Panel, in this profile
   await page.keyboard.press("e");
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
@@ -52,7 +52,7 @@ test("WASD + mouse as keycaps: the mouse flies the ship layout's Pitch / Yaw spo
   await expect.poll(() => page.evaluate(() => keyStyleOf(profile.widgets))).toBe("caps");
   await expect(page.locator("#wiz-review li")).toHaveCount(9);
   await page.click('#wizard [data-fork="next"]');
-  await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]');
   await page.click("#ships [data-ships=next]");
   await expect(page.locator("#ships")).not.toHaveClass(/open/);
   const got = await page.evaluate(() => {

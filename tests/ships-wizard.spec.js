@@ -318,3 +318,20 @@ test.describe("large text in a small window", () => {
     await expect(page.locator("#ships [data-ships=next]")).toBeInViewport({ ratio: 1 });
   });
 });
+
+// AdobeWan, 2026-12-28, of the browser's broken-image icon stretched over You're Set: "where the heck is the image on this
+// window coming from?" In-Game and the Lite download have no cockpit screenshots, so the map stands alone there.
+for (const missing of [true, false]) test(`the cockpit picture on the Look cards and You're Set: ${missing ? "no screenshot, no broken image" : "the screenshot, once it has loaded"}`, async ({ app, page }) => {
+  if (missing) await page.route(/\/Ships\/[^/]+\.jpg$/, r => r.abort());
+  await app.open({ profile: empty(), query: "?edit" });
+  const shots = where => page.evaluate(q => [...document.querySelectorAll(q + " svg image")].map(i => i.getAttribute("visibility") || "shown"), where);
+  await page.evaluate(() => { closeWelcome(); openShips(); });
+  await page.click('#ships-list [data-ship-pick="ship-aegis-avenger-titan"]');
+  await next(page);
+  await expect(page.locator("#ships-step .looks svg")).toHaveCount(3);
+  await expect.poll(() => shots("#ships-step")).toEqual(missing ? [] : ["shown", "shown", "shown"]);
+  await page.evaluate(() => { closeShips(); setupToShip(); setupPlace(SHIP_TEMPLATES.find(t => t.id === "ship-aegis-avenger-titan"), true); });
+  await expect(page.locator("#wiz-title")).toContainText("Avenger");
+  await expect(page.locator(".set-pic svg rect").nth(1)).toBeAttached();
+  await expect.poll(() => shots(".set-pic")).toEqual(missing ? [] : ["shown"]);
+});

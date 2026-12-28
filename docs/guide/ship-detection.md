@@ -64,14 +64,15 @@ It is on until you turn it off, also in layouts you made before it came. The swi
 
 Every ship runs out of acceleration at some speed, and it differs by direction. Speed Wall shows that at the edge of the screen for the way you are pushing.
 
-- **Getting close:** a thin line fills, first yellow, then orange. Right, left, up and down each have their own edge. Forward is the four corners, and back is four broken corners.
-- **At the wall:** the line turns red and thick, throws a few sparks, and **WALL** blinks beside it.
+- **Getting close:** a soft glow grows in from the edge, first yellow, then orange. Right, left, up and down each have their own edge. Forward lights all four edges, and back lights the four corners.
+- **At the wall:** the glow turns red and flashes once, with a few sparks, and **WALL** blinks. If you keep pushing, it settles to a quieter glow after a second.
 
 Its switch is **Speed Wall Indicators**. In the **Theme** window, **Red Below** sets how few Gs count as the wall: 1.25 G is close to a full stop in acceleration, and 2.5 G or 3.5 G turn red sooner. **Preview the Speed Wall** plays all six without the game.
 
 Good to know:
 
 - It works in space only. In an atmosphere, landed or in Quantum it stays quiet.
+- It is silent in NAV mode, so it leaves you alone on a trip. In SCM it is on. This needs the newest Stay On Target Link or Stay On Target In-Game.
 - It knows which way you push from your layout, so it covers only the strafes and throttle your layout shows. Push nearly all the way for it to count.
 - It learns each ship's strength as you fly: push a direction for a second and it knows. Without boost a ship stops gaining speed all at once, so red can come with no yellow first.
 - Pushing two directions at once shows only the red.
@@ -87,7 +88,9 @@ Its switch is **Status Overlays**. In the **Theme** window, **Position** says wh
 
 - **Bar:** one bar under the crosshair, Hull on the left and Shield on the right.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
-- **Crosshair:** two numbers to the right of the crosshair.
+- **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
+
+It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. Your spot counts for all your profiles and ships. **Reset Position and Size** puts it back.
 
 It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. The places are measured on a 16:9 screen.
 
@@ -103,9 +106,9 @@ Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
-- with **Speed Wall** on: your speed and Gs, while you fly in space
+- with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
 - with **Status Overlays** on: your ship's hull, its shield, each shield face and its master mode (SCM, NAV or stealth)
-- the up and down of the keys your widgets show. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
+- the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
-Nothing goes on the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).
+Link sends nothing over the internet, and Stay On Target never presses anything in the game. More in [Privacy](privacy.md).

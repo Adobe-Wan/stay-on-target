@@ -1,5 +1,5 @@
 //! The overlay's side: a WebSocket on this PC only (127.0.0.1 and ::1). It refuses pages from websites (an `http:` or
-//! `https:` origin other than OBS's local-file `http://absolute`), holds at most a few overlays, takes small messages only, and sends each overlay a message only
+//! `https:` origin other than OBS's local-file `http://absolute`, or `null` without the key from [`crate::page_key`]), holds at most a few overlays, takes small messages only, and sends each overlay a message only
 //! when the link status or the seat changes.
 
 use std::net::{Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -48,6 +48,13 @@ pub async fn serve(hub: Arc<Hub>, listeners: Vec<TcpListener>) {
     }
 }
 
+/// Whether this page may connect: `null` only with the key from [`crate::page_key`], because a sandboxed frame on any
+/// website says `null` too.
+fn admits(origin: Option<&str>, query: Option<&str>, key: Option<&String>) -> bool {
+    let null = origin.is_some() && !keys_ok(origin);
+    origin_ok(origin) && (!null || key.is_some_and(|k| query.and_then(|q| q.strip_prefix("key=")) == Some(k.as_str())))
+}
+
 /// An `Origin` the overlay can have: none, `null` or `file://` (a page opened from a file in a browser), or
 /// `http://absolute`, which is how an OBS Browser source with "Local file" ticked serves the page.
 pub fn origin_ok(origin: Option<&str>) -> bool {
@@ -77,7 +84,7 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     let mut keys = false;
     let check = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
         let origin = req.headers().get("origin").and_then(|v| v.to_str().ok());
-        if origin_ok(origin) {
+        if admits(origin, req.uri().query(), hub.page_key.get()) {
             keys = keys_ok(origin);
             bindings = req.uri().path() == BINDINGS_PATH;
             Ok(resp)
@@ -296,6 +303,18 @@ mod tests {
         assert!(!origin_ok(Some("https://example.com")));
         assert!(!origin_ok(Some("http://localhost:8080")));
         assert!(!origin_ok(Some("chrome-extension://abc")));
+    }
+    #[test]
+    fn a_null_origin_needs_the_key() {
+        let k = "abc123".to_string();
+        assert!(!admits(Some("null"), None, Some(&k)));
+        assert!(!admits(Some("null"), Some("key="), Some(&k)));
+        assert!(!admits(Some("null"), Some("key=abc124"), Some(&k)));
+        assert!(!admits(Some("null"), Some("key="), None), "no key made: no such page");
+        assert!(admits(Some("null"), Some("key=abc123"), Some(&k)));
+        assert!(!admits(Some("https://example.com"), Some("key=abc123"), Some(&k)));
+        assert!(admits(Some("http://absolute"), None, None));
+        assert!(admits(None, None, None));
     }
     #[test]
     fn a_page_that_may_be_a_website_gets_no_keys() {

@@ -1,10 +1,11 @@
-//! What the overlay is told about how the ship moves, for the speed wall warning: its speed, its Gs and whether it is
-//! boosting. Only while the pilot flies in space: landed, in an atmosphere, in Quantum or out of the pilot seat the
+//! What the overlay is told about how the ship moves, for the speed wall warning: its speed, its Gs, whether it is
+//! boosting and its master mode. Only while the pilot flies in space: landed, in an atmosphere, in Quantum or out of the pilot seat the
 //! overlay hears once that there is nothing to say.
 
 use sc_telemetry_proto::v1::{QuantumTravelState, TelemetryStreamResponse};
 use serde_json::{json, Value};
 
+use crate::condition::mode_name;
 use crate::seat::Seat;
 
 /// Compared frame to frame, so the overlay hears only changes: speed in tenths of a meter per second, Gs in hundredths.
@@ -15,6 +16,8 @@ pub struct Motion {
     pub speed: u32,
     pub g: u32,
     pub boost: bool,
+    /// "scm", "nav", "stealth" or "" (the game didn't say). The overlay keeps quiet in NAV.
+    pub mode: &'static str,
 }
 
 /// kg/m³. Thinner than this the ship flies as in space.
@@ -34,12 +37,12 @@ impl Motion {
         if quantum || i.atmospheric_density > THIN_AIR || !g.is_finite() || !i.speed.is_finite() {
             return Motion::default();
         }
-        Motion { flying: true, speed: (i.speed.abs() * 10.0).round() as u32, g: (g * 100.0).round() as u32, boost: seat.boost }
+        Motion { flying: true, speed: (i.speed.abs() * 10.0).round() as u32, g: (g * 100.0).round() as u32, boost: seat.boost, mode: mode_name(v) }
     }
 
     /// The message the overlay reads (protocol version 1).
     pub fn message(&self) -> Value {
-        json!({ "t": "motion", "fly": self.flying, "v": f64::from(self.speed) / 10.0, "g": f64::from(self.g) / 100.0, "boost": self.boost })
+        json!({ "t": "motion", "fly": self.flying, "v": f64::from(self.speed) / 10.0, "g": f64::from(self.g) / 100.0, "boost": self.boost, "mode": self.mode })
     }
 }
 
@@ -61,7 +64,17 @@ mod tests {
     #[test]
     fn a_pilot_in_space_gets_speed_gs_and_boost() {
         let m = Motion::from_frame(&frame(ActorCrewRole::Pilot, 523.44, Some(-1.254), |_| {}));
-        assert_eq!(m.message(), json!({ "t": "motion", "fly": true, "v": 523.4, "g": 1.25, "boost": true }));
+        assert_eq!(m.message(), json!({ "t": "motion", "fly": true, "v": 523.4, "g": 1.25, "boost": true, "mode": "" }));
+    }
+
+    #[test]
+    fn it_says_when_the_ship_is_in_nav() {
+        let m = Motion::from_frame(&frame(ActorCrewRole::Pilot, 900.0, Some(0.0), |v| {
+            let mut mode = VehicleMasterModeState::default();
+            mode.set_mode(VehicleMasterMode::Navigation);
+            v.master_mode = Some(mode);
+        }));
+        assert_eq!((m.flying, m.mode), (true, "nav"));
     }
 
     #[test]

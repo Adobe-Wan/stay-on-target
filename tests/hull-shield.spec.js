@@ -147,3 +147,166 @@ test("the switch and Position are in the Theme window, kept and shared, with a s
   await page.evaluate(() => setEditing(false)); expect(await seen(page), "the sample never goes on stream").toBeNull();
   await page.evaluate(() => { profile.settings.hullPlace = "nowhere"; save(); }); expect(await page.evaluate(() => normalize({ ver: 3, widgets: [], settings: { hullPlace: "nowhere", hullShield: "yes" } }).settings.hullPlace)).toBeUndefined();
 });
+
+// AdobeWan, 2026-12-28: "The Hull and Shield bars are not horizontally centered by default and they appear to be like..different
+// sizes?" It sat 4 px left (8 px in 4K). The earlier tests compared the bar with itself on other screens, never with the crosshair.
+test("the bar is centered on the crosshair, and both halves are the same size and mirror each other", async ({ app, page }) => {
+  await link(page); await open(app, page, { profile: V() });
+  for (const [width, height] of [[1920, 1080], [2560, 1440], [3840, 2160], [3440, 1440], [1280, 720]]) {
+    await page.setViewportSize({ width, height }); await app.frames(3);
+    for (const [h, s] of [[1, 1], [0.97, 0], [0, 0.5]]) {
+      const b = await page.evaluate(([h, s]) => { hull.health = h; hull.shield = s; hull.faces = [s]; hullPaint(); return ["hull", "shield"].map(k => { const r = document.querySelector(`#hull .hs-${k} .hs-t`).getBoundingClientRect(); return { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, w: r.width, h: r.height, y: r.top }; }); }, [h, s]);
+      const at = `${width} x ${height}, Hull ${h}, Shield ${s}`;
+      expect(Math.abs(b[0].l + b[1].r), "outer ends, " + at).toBeLessThan(0.1); expect(Math.abs(b[0].r + b[1].l), "inner ends, " + at).toBeLessThan(0.1);
+      expect(Math.abs(b[0].w - b[1].w), "same width, " + at).toBeLessThan(0.1); expect([b[0].h, b[0].y]).toEqual([b[1].h, b[1].y]);
+    }
+  }
+  // An empty bar is outlined over its whole length in its own color, so it reads as long as a full one.
+  expect(await page.evaluate(() => ["hull", "shield"].map(k => getComputedStyle(document.querySelector(`#hull .hs-${k} .hs-t`), "::after").borderTopColor))).toEqual([GREEN, BLUE]);
+});
+
+// "Make them also editable elements like the inputs, so I could move them myself when this kind of thing happens."
+test.describe("editing it like a widget", () => {
+  const rect = page => page.evaluate(() => { const r = document.querySelector("#hull").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
+  const at = async app => (await app.profile()).settings.hullAt;
+  const start = async (app, page, settings) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, gridSnap: false, ...settings }) });
+    await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" }); return l;
+  };
+  const drag = async (page, from, to, free) => { await page.mouse.move(...from); await page.mouse.down(); if (free) await page.keyboard.down("Alt"); await page.mouse.move(...to, { steps: 4 }); await page.mouse.up(); if (free) await page.keyboard.up("Alt"); };
+
+  test("drag moves it, it snaps to the center, it stays where it was put in flight and in every profile, and Undo brings it back", async ({ app, page }) => {
+    const l = await start(app, page), a = await rect(page);
+    await drag(page, [a.x + 30, a.y + 20], [a.x + 137, a.y + 71], true); const b = await rect(page);
+    expect([b.x - a.x, b.y - a.y, b.w]).toEqual([107, 51, a.w]); await expect.poll(() => at(app)).toEqual({ bar: { x: 967, y: 659, size: 1 } });
+    await expect(page.locator("#hull")).toHaveClass(/selected/); await expect(page.locator("#panel h3").first()).toHaveText("Hull and Shield");
+    await page.waitForTimeout(450);   // two quick drags count as one Undo step (HISTORY_MERGE_MS)
+    await drag(page, [b.x + 30, b.y + 20], [b.x + 30 - 104, b.y + 20]); expect((await rect(page)).x, "3 px off: the guide pulls it to the center").toBe(860);
+    await page.keyboard.press("Control+z"); await expect.poll(async () => (await rect(page)).x).toBe(b.x);
+    await page.evaluate(() => setEditing(false)); l.say({ shield: 0.5, faces: [0.5], health: 0.9 }); await shows(page, { hull: "90%", shield: "50%" }); expect(await rect(page), "the same place in flight").toEqual(b);
+    await page.evaluate(() => newLayout("Second")); expect(await page.evaluate(() => profile.settings.hullAt.bar.x)).toBe(967);
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 967, y: 659, size: 1 });
+  });
+
+  test("arrow keys, X and Y, Size, a corner handle and Reset Position and Size", async ({ app, page }) => {
+    await start(app, page); const a = await rect(page);
+    await page.locator("#layers .lrow", { hasText: "Hull and Shield" }).click(); await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press("ArrowRight"); await page.keyboard.press("Shift+ArrowDown"); expect(await rect(page)).toMatchObject({ x: a.x + 1, y: a.y + 10 });
+    const x = page.locator('#ui input[data-pos="x"]'); await expect(x).toHaveValue("861"); await x.fill("700"); await x.press("Enter"); expect((await rect(page)).x).toBe(700);
+    const b = await rect(page), se = await page.locator('#resize i[data-c="se"]').boundingBox(), c = [se.x + se.width / 2, se.y + se.height / 2];
+    await drag(page, c, [c[0] + 100, c[1]]); const d = await rect(page); expect([d.x, d.y, d.w]).toEqual([b.x, b.y, 300]); expect((await at(app)).bar.size).toBe(1.5);
+    await page.locator("#panel").getByRole("button", { name: "Center horizontally on screen" }).click(); expect((await rect(page)).x + 150).toBe(960);
+    await page.evaluate(() => { hullItem.size = 1; }); const e = await rect(page); expect([e.x, e.w], "Size keeps its center").toEqual([860, 200]);
+    await page.locator("#panel").getByRole("button", { name: "Reset Position and Size" }).click(); expect(await rect(page)).toEqual(a); await expect.poll(() => at(app)).toBeUndefined();
+  });
+
+  test("each Position keeps its own place, it scales with the screen, and a manual overlay scale changes nothing", async ({ app, page }) => {
+    await start(app, page, { hullAt: { bar: { x: 700, y: 500, size: 1.5 }, ship: { x: 100, y: 200, size: 1 }, nope: { x: 1, y: 1 }, hud: { x: "far", y: 2 } } });
+    expect(await page.evaluate(() => Object.keys(profile.settings.hullAt)), "odd entries are dropped").toEqual(["bar", "ship"]);
+    const a = await rect(page); expect([a.x, a.y, a.w]).toEqual([700, 500, 300]);
+    await page.evaluate(() => { profile.settings.scaleMode = "manual"; profile.settings.scale = 1.3; rebuildAll(); }); const m = await rect(page); for (const k of ["x", "y", "w", "h"]) expect(Math.abs(m[k] - a[k]), k).toBeLessThan(0.5);
+    await drag(page, [m.x + 30, m.y + 20], [m.x + 130, m.y + 60], true); const n = await rect(page); expect(Math.abs(n.x - m.x - 100)).toBeLessThan(1.5); expect(Math.abs(n.y - m.y - 40)).toBeLessThan(1.5);
+    await page.evaluate(() => { profile.settings.hullPlace = "ship"; hullPaint(); }); expect((await rect(page)).x).toBeCloseTo(100, 0);
+    await page.evaluate(() => { profile.settings.hullPlace = "hud"; hullPaint(); }); expect((await rect(page)).x).toBeCloseTo(1308, 0);
+  });
+
+  test("it never joins a widget's own actions: groups, colors, duplicate; Delete turns it off and Undo turns it on", async ({ app, page }) => {
+    await start(app, page); const was = await page.evaluate(() => JSON.stringify(profile.widgets)), box = await rect(page);
+    await page.mouse.click(box.x + 30, box.y + 20); await page.keyboard.press("Control+d"); await page.keyboard.press("Control+g"); await page.keyboard.press("Control+]"); await page.keyboard.press("F2"); await page.keyboard.press("Shift+F10");
+    expect(await page.evaluate(() => [...selected])).toEqual(["@hull"]);
+    await page.locator('.widget[data-id="l"]').click({ modifiers: ["Shift"] }); expect(await page.evaluate(() => [...selected])).toEqual(["l"]);
+    await page.mouse.click(box.x + 30, box.y + 20); await page.keyboard.press("Delete"); expect(await seen(page)).toBeNull(); await expect(page.locator("#layers .lrow", { hasText: "Hull and Shield" })).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.stringify(profile.widgets))).toBe(was); expect(await page.evaluate(() => profile.settings.hullShield)).toBe(false);
+    await page.keyboard.press("Control+z"); await shows(page, { hull: "84%", shield: "62%" });
+    await page.evaluate(() => setEditing(false)); expect(await page.evaluate(() => getComputedStyle(document.querySelector("#hull")).pointerEvents), "clicks pass through in flight").toBe("none");
+  });
+});
+
+// AdobeWan, 2026-12-28, from the Hornet: "we likely need a pass on the Hull and Shield Indicators to make sure they do not overlap
+// radars." Every radar near the middle of the screen or beside the crosshair, measured on the ships' cockpit pictures (1920 x 1080):
+// left, top, right, bottom of the disc with its ring of contacts, or of the screen it is on. The ships left out have theirs lower than
+// 700, or at the top of the screen between 640 and 1280 across (Golem, Hammerhead, Prospector, Reliant, Vulture, Fury).
+const RADAR_BOX = {
+  "Aegis Gladius": [835, 645, 1085, 785], "Crusader Intrepid": [850, 650, 1070, 740], "Anvil F7A Hornet Mk II": [855, 668, 1060, 760], "MISC Hull B": [840, 664, 1085, 790],
+  "MISC Starfarer": [835, 664, 1085, 825], "MISC Starlancer Max": [835, 680, 1100, 820], "Origin 85X": [800, 675, 1120, 880], "Origin M50": [855, 680, 1065, 800],
+  "Aegis Reclaimer": [850, 672, 1080, 850], "Esperia Talon": [840, 670, 1085, 790], "RSI Scorpius": [850, 690, 1070, 800], "Mirai Razor": [860, 690, 1060, 790],
+  "Mirai Guardian": [790, 690, 1140, 1000], "Kruger L-22 Alpha Wolf": [860, 690, 1060, 830], "Anvil Paladin": [830, 700, 1090, 830], "Banu Defender": [840, 670, 1080, 890],
+  "Crusader C1 Spirit": [1440, 640, 1800, 790], "Crusader C2 Hercules": [1360, 555, 1570, 690], "Drake Pitbull": [1210, 520, 1415, 725]
+};
+// Where the crosshair is when it isn't at the center of the screen, and how near nothing may come (as in ship-emitters.spec.js).
+const CROSS_Y = { "Aegis Gladius": 527, "Esperia Talon": 427, "Gatac Hyun": 526, "Kruger L-22 Alpha Wolf": 454, "Anvil Paladin": 612 };
+test("no position covers a ship's radar or its crosshair, on any ship", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V() });
+  const got = await page.evaluate(() => {
+    hull.health = 1; hull.shield = 1; hull.faces = [1, 1, 1, 1]; const out = [];
+    for (const t of SHIP_TEMPLATES) { activeLayout().preset = t.id; for (const place of ["bar", "ship", "hud"]) { profile.settings.hullPlace = place; hullPaint(); const r = document.querySelector("#hull").getBoundingClientRect(); out.push([t.name, place, r.left, r.top, r.right, r.bottom]); } }
+    return out;
+  });
+  expect(got.length).toBeGreaterThan(200);
+  for (const name of Object.keys(RADAR_BOX)) expect(got.some(g => g[0] === name), name).toBe(true);
+  const hits = ([l, t, r, b], [L, T, R, B]) => l < R && r > L && t < B && b > T, bad = [];
+  for (const [name, place, ...box] of got) {
+    const cy = CROSS_Y[name] || 540;
+    if (RADAR_BOX[name] && hits(box, RADAR_BOX[name])) bad.push(`${name} ${place} on the radar: ${box.map(Math.round)}`);
+    if (hits(box, [960 - 64, cy - 52, 960 + 64, cy + 52])) bad.push(`${name} ${place} on the crosshair: ${box.map(Math.round)}`);
+    if (place === "bar" && box[3] > 645) if (name !== "Anvil Paladin") bad.push(`${name} bar too low: ${box.map(Math.round)}`);
+  }
+  expect(bad).toEqual([]);
+});
+
+test("it goes by the ship the pilot sits in, and a spot the pilot picked holds on every ship", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V() });
+  const y = () => page.evaluate(() => Math.round(document.querySelector("#hull").getBoundingClientRect().top)), sit = (cls, name, maker) => l.raw({ t: "seat", state: "seated", role: "pilot", cls, name, maker, vtype: "spaceship" });
+  sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(608);
+  sit("ANVL_Paladin", "Paladin", "Anvil Aerospace"); l.say({ shield: 1, health: 1 }); await expect.poll(y).toBe(664);
+  await page.evaluate(() => { profile.settings.hullAt = { bar: { x: 860, y: 300, size: 1 } }; hullPaint(); }); expect(await y()).toBe(300);
+  sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); await page.waitForTimeout(100); expect(await y()).toBe(300);
+});
+
+// AdobeWan, 2026-12-28: "it's still not centered, and the % and label values aren't vertically aligned." The boxes were right; the
+// letters weren't. So this measures the letters: the pixels each part really draws, on the screens pilots have. Windows gives fonts
+// other line heights than Linux does, so the Windows check in .github/workflows/windows.yml runs this too.
+for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 1], ["4K", 3840, 2160, 1], ["4K at 150%", 2560, 1440, 1.5]]) test.describe("drawn on " + screen, () => {
+  test.use({ viewport: { width, height }, deviceScaleFactor });
+  test("names and percents share a line, start and end with their bars, and mirror each other across the crosshair", async ({ app, page }) => {
+    await link(page); await open(app, page, { profile: V({ hullShield: true, background: "solid", bgColor: "#000000" }) });
+    // The pixels one part draws, in screen pixels: left and right from the center of the screen, top and bottom from the top of the readout.
+    const ink = async sel => {
+      const clip = await page.evaluate(sel => {
+        let st = document.querySelector("#only"); if (!st) { st = document.createElement("style"); st.id = "only"; document.head.append(st); }
+        st.textContent = `html, body { background: #000 !important; } body * { visibility: hidden !important; } ${sel}, ${sel} * { visibility: visible !important; } #hull { opacity: 1 !important; outline: none !important; }`;
+        const r = document.querySelector("#hull").getBoundingClientRect(); return { x: Math.floor(r.x) - 8, y: Math.floor(r.y) - 8, width: Math.ceil(r.width) + 16, height: Math.ceil(r.height) + 16 };
+      }, sel);
+      const png = (await page.screenshot({ clip })).toString("base64");
+      const b = await page.evaluate(async png => {
+        const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode();
+        const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data;
+        let l = 1e9, r = -1, t = 1e9, b = -1; for (let i = 0; i < d.length; i += 4) if (Math.max(d[i], d[i + 1], d[i + 2]) > 90) { const x = i / 4 % c.width, y = Math.floor(i / 4 / c.width); l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+        return { l, r, t, b };
+      }, png);
+      const c = (width / 2 - clip.x) * deviceScaleFactor; return { l: b.l - c, r: b.r - c, t: b.t, b: b.b };
+    };
+    const k = height * deviceScaleFactor / 1080, near = (a, b, by, what) => expect(Math.abs(a - b), `${what}: ${a} and ${b}`).toBeLessThanOrEqual(by);
+    // The last two pretend the names' font sits higher or lower on its line, as fonts do from one PC to the next.
+    for (const [edit, v, ascent] of [[false, 1], [false, 0.07], [true, 1], [true, 0.07], [false, 1, "80%"], [false, 1, "125%"]]) {
+      if (ascent) await page.evaluate(async a => {
+        const css = [...document.styleSheets].flatMap(x => [...x.cssRules]).filter(x => x instanceof CSSFontFaceRule && /Barlow/.test(x.cssText)).map(x => x.cssText.replace(/font-family:[^;]+;/, `font-family: "Shifted ${a}"; ascent-override: ${a};`)).join("");
+        document.head.append(Object.assign(document.createElement("style"), { textContent: css }));
+        document.querySelector("#hull").style.setProperty("--vg-font-label", `"Shifted ${a}"`); await Promise.all([...document.fonts].map(f => f.load()));
+      }, ascent);
+      await page.evaluate(([edit, v]) => { setEditing(edit); hullMessage({ health: v, shield: v, faces: [v], mode: "scm" }); }, [edit, v]); await page.waitForTimeout(100);
+      const m = {}; for (const part of ["hull", "shield"]) for (const c of ["n", "v", "t"]) m[part + c] = await ink(`#hull .hs-${part} .hs-${c}`);
+      const at = `${edit ? "editing" : "in flight"}, ${v * 100}%, ascent ${ascent || "as is"}: ${JSON.stringify(m)}`;
+      for (const part of ["hull", "shield"]) near(m[part + "n"].b, m[part + "v"].b, 1, `${part}: name and percent stand on one line, ${at}`);
+      for (const c of ["n", "v", "t"]) near(m["hull" + c].b, m["shield" + c].b, 0, `${c}: both halves at one height, ${at}`);
+      near(-m.hullt.l, m.shieldt.r, 0, `bars mirror, outer, ${at}`); near(-m.hullt.r, m.shieldt.l, 0, `bars mirror, inner, ${at}`);
+      near(m.hulln.l, m.hullt.l, k + 0.5, `HULL starts with its bar, ${at}`); near(m.shieldn.r, m.shieldt.r, k + 0.5, `SHIELD ends with its bar, ${at}`);
+      near(-m.hullv.l, m.shieldv.r, 2 * k, `percents mirror, outer, ${at}`); near(-m.hullv.r, m.shieldv.l, 2 * k, `percents mirror, inner, ${at}`);
+      expect(m.shieldn.l - m.shieldv.r, `a gap between percent and SHIELD, ${at}`).toBeGreaterThanOrEqual(4 * k - 1);
+    }
+    // Center Lines run through the center, not beside it.
+    await page.evaluate(() => { profile.settings.centerLines = true; applySettings(); setEditing(true); });
+    const g = await page.evaluate(() => { const v = document.querySelector("#center-lines .v").getBoundingClientRect(), h = document.querySelector("#center-lines .h").getBoundingClientRect(); return [v.x + v.width / 2 - innerWidth / 2, h.y + h.height / 2 - innerHeight / 2]; });
+    for (const off of g) near(off * deviceScaleFactor, 0, 0.51, "center line");
+  });
+});

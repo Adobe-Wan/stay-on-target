@@ -101,7 +101,7 @@ async function gladiusStorage() {
   if (gladius) return gladius;
   const page = await open({ storage: SEEN(), query: "" });
   await toShips(page);
-  await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
+  await page.locator("#ships [data-setup=hand]").click(); await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
   await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
   await click(page, "Edit My Layout");
   await page.waitForTimeout(800);
@@ -215,7 +215,7 @@ const SHOTS = {
     await page.waitForTimeout(1500);   // cockpit thumbnails load from Background Images for Edit Mode/Ships
     await page.setViewportSize({ width: 1920, height: 900 }); await settle(page);   // fewer rows of ships: the picture stays short
     await dialogJpg(page, "#ships", "setup-5-ships.jpg");
-    await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
+    await page.locator("#ships [data-setup=hand]").click(); await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
     await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
     await page.waitForTimeout(1200);
     await dialogJpg(page, "#wizard", "setup-4-youre-set.jpg");

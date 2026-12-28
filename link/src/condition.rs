@@ -2,7 +2,7 @@
 //!
 //! The game reports no armor (checked against sc-stardeck-plugin 8e7c47f), so none is sent and none is guessed.
 
-use sc_telemetry_proto::v1::{TelemetryStreamResponse, VehicleMasterMode};
+use sc_telemetry_proto::v1::{TelemetryStreamResponse, VehicleMasterMode, VehicleState};
 use serde_json::{json, Value};
 
 /// Compared frame to frame, so the overlay hears only changes, in whole percents. `None` means that the game didn't say,
@@ -33,6 +33,16 @@ fn percent(ratio: f32) -> Option<u8> {
     }
 }
 
+/// The ship's master mode as the overlay reads it.
+pub(crate) fn mode_name(v: &VehicleState) -> &'static str {
+    match v.master_mode.as_ref().map(|m| m.mode()) {
+        Some(VehicleMasterMode::Scm) => "scm",
+        Some(VehicleMasterMode::Navigation) => "nav",
+        Some(VehicleMasterMode::Stealth) => "stealth",
+        _ => "",
+    }
+}
+
 impl Condition {
     /// Empty when the pilot is in no vehicle.
     pub fn from_frame(frame: &TelemetryStreamResponse) -> Condition {
@@ -42,12 +52,7 @@ impl Condition {
             shield: v.shields.as_ref().and_then(|s| percent(s.level)),
             faces: faces.unwrap_or_default(),
             health: v.health.and_then(percent),
-            mode: match v.master_mode.as_ref().map(|m| m.mode()) {
-                Some(VehicleMasterMode::Scm) => "scm",
-                Some(VehicleMasterMode::Navigation) => "nav",
-                Some(VehicleMasterMode::Stealth) => "stealth",
-                _ => "",
-            },
+            mode: mode_name(v),
         }
     }
 
@@ -61,7 +66,7 @@ impl Condition {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_telemetry_proto::v1::{VehicleFrame, VehicleMasterModeState, VehicleShields, VehicleState};
+    use sc_telemetry_proto::v1::{VehicleFrame, VehicleMasterModeState, VehicleShields};
 
     fn frame(v: VehicleState) -> TelemetryStreamResponse {
         TelemetryStreamResponse { vehicle: Some(VehicleFrame { state: Some(v) }), ..Default::default() }

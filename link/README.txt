@@ -21,7 +21,8 @@ What it shares
   whether the ship is landed or boosting.
 - Only with Quantum Travel on in Stay On Target (it is, until you turn it off): how far your ship has calibrated for a
   Quantum jump, the seconds to arrival and what kind of place is ahead (planet, station, surface, asteroids or a marker). Never the place's name.
-- Only with Speed Wall on in Stay On Target: your ship's speed and Gs while you fly in space.
+- Only with Speed Wall on in Stay On Target: your ship's speed, Gs and master mode while
+  you fly in space.
 - Only with Status Overlays on in Stay On Target: your ship's hull, its shield and each
   shield face, in percent, and its master mode (SCM, NAV or stealth).
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
@@ -29,15 +30,17 @@ What it shares
   which is read and never changed. For the mouse, also whether it is on
   pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode.
   No other binding is passed on.
-- The up and down of the keys your widgets show (W, Space ...), only while Ship Detection is on. Never any other
+- The up and down of the keys your widgets show (W, Space ...), only while Ship Detection is on and Star Citizen is
+  the window in front. Never any other
   key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
   normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
 - How far the mouse moves, only if your layout has a Pitch / Yaw widget, only while Star Citizen is in front, and only to the
   same OBS source, with the up and down of your keys for Interact, free look and mouse mode. Never where the pointer
   is, and never a log. Turn it on or off in Settings > Ship Detection > Show Mouse While You Fly.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
-  refuses web pages. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only) and whether it
-  starts with Windows.
+  refuses websites. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only), whether it
+  starts with Windows, and a random key (in %LOCALAPPDATA%\StayOnTarget, and in link-key.js beside StayOnTarget.html). The
+  key lets StayOnTarget.html connect when you open it in a browser. A website can't read it.
 - It never presses anything in the game. It doesn't use the game's Actions.
 
 Set up (once)
