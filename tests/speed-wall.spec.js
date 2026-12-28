@@ -75,12 +75,14 @@ test("Early Warning: without boost it warns before the top speed, with boost red
   expect(await fly(page, [[["forward"], 1.5, 7, 2, 460, 505]], { boost: true, early: glad }), "known from the start").toContain("forward WALL");
 });
 
-test("Early Warning has its own switch, off in a saved layout; it takes Red Below's place, and its ship data counts in SCM only", async ({ app, page }) => {
+// AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have to opt in for?"
+test("Early Warning is off for everyone until its one switch, in Settings under Experimental Features; it takes Red Below's place, and its ship data counts in SCM only", async ({ app, page }) => {
   await app.open({ profile: V(), storage: detect });
   expect(await page.evaluate(() => [wallEarly(), wallKnown(), SHARED_SETTINGS.includes("speedWallEarly")])).toEqual([false, null, true]);
-  await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
-  const early = page.locator("#theme-win").getByRole("group", { name: "Early Warning" }), red = page.locator("#theme-win").getByRole("group", { name: "Red Below" });
-  await expect(red).toBeVisible(); await early.getByRole("button", { name: "On", exact: true }).click(); await expect(red).toBeHidden();
+  await page.evaluate(() => { setEditing(true); toggleThemeWin(true); setSelection([], "settings"); });
+  const early = page.getByRole("checkbox", { name: "Early Warning" }).or(page.getByRole("switch", { name: "Early Warning" })), red = page.locator("#theme-win").getByRole("group", { name: "Red Below" });
+  await expect(early).toHaveCount(1); await expect(page.getByText("Experimental Features", { exact: true })).toBeVisible();
+  await expect(red).toBeVisible(); await page.locator(".trow .lab", { hasText: "Early Warning" }).click(); await expect(red).toBeHidden();
   await expect.poll(async () => (await app.profile()).settings.speedWallEarly).toBe(true);
   expect(await page.evaluate(() => [["AEGS_Gladius", "scm"], ["AEGS_Gladius", "nav"], ["AEGS_Gladius", null], ["ANVL_Arrow", "scm"], ["constructor", "scm"]].map(([cls, mode]) => { wall.cls = cls; wall.mode = mode; const k = wallKnown(); return [k.top || 0, !!k.push]; }))).toEqual([[225, true], [0, true], [0, true], [0, false], [0, false]]);
   const px = await page.evaluate(() => [false, true].map(ease => { wallDraw([{ dir: "right", w: .7, wall: false, wallAt: -1, ease, off: null, a: 1 }], 1); const c = wall.els[0], d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 180) n++; wallDraw([], 0); return n; }));

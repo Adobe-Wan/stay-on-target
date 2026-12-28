@@ -316,10 +316,7 @@ body.quantum-moves #stage { transition: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .wall-at[hidden] { display: none; }
 #theme-win .wall-at { grid-column: 1 / -1; grid-row: 3; margin-top: var(--vg-space-1); }
-#theme-win .wall-at { flex-wrap: wrap; row-gap: var(--vg-space-1); }
-#theme-win .wall-at > small { flex: 1 0 100%; }
-#theme-win .wall-at ~ .wall-at { grid-row: 4; }
-#theme-win .wall-at ~ .wide { grid-row: 5; }
+#theme-win .wall-at ~ .wide { grid-row: 4; }
 /* Hull and Shield (hullPaint): laid out on a 1920 x 1080 screen and scaled with it; its boxes never change size. --hs-rem
    takes the editor's own text size back out, since this is read beside the game's HUD. */
 #hull { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; color: var(--vg-text-1); text-shadow: var(--vg-shadow-legible); white-space: nowrap; --hs-sm: calc(var(--vg-text-sm) * var(--hs-rem)); --hs-xl: calc(var(--vg-text-xl) * var(--hs-rem)); --hs-xs: calc(var(--vg-text-xs) * var(--hs-rem)); }
@@ -2664,7 +2661,7 @@ const SETTINGS_CHECK = {
   inputOverlays: optBool,   // Input Overlays (inputsApply), for every profile; unset reads as on: only the pilot's Off hides the widgets in flight
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
-  speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so a saved layout warns as it did. Setup turns it on
+  speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["bar", "ship", "hud"]),   // where it is: the bar (unset reads as this), beside the ship diagram, by the crosshair
@@ -3490,7 +3487,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   const from = profile.widgets, fromName = activeLayout().name, made0 = profileFor(pr); if (!made0) return;
   const empty = made0 === "empty";
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
-  if (!pr.template) for (const k of ["boostGlow", "speedWall", "speedWallEarly", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
+  if (!pr.template) for (const k of ["boostGlow", "speedWall", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -8033,17 +8030,15 @@ function wallRow(setup) {
   const hint = el("small", {}), obj = { get v() { return wallOn() ? "on" : "off"; }, set v(x) { profile.settings.speedWall = x === "on"; linkSendMotion(); if (!wallOn() && !wall.demo) wallReset(); } };
   const lim = { get v() { return String(wallLimit()); }, set v(x) { profile.settings.speedWallG = +x; } };
   const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
-  const soon = { get v() { return wallEarly() ? "on" : "off"; }, set v(x) { profile.settings.speedWallEarly = x === "on"; } }, soonHint = el("small", {});
-  const early = el("div", { class: "wall-at" }, el("span", {}, "Early Warning"), tilesIn(soon, "v", [["on", "On"], ["off", "Off"]], () => paint(), "Early Warning"), soonHint);
   const paint = () => {
-    early.hidden = !wallOn(); limits.hidden = !wallOn() || wallEarly(); if (c) c._paint(wallOn());
-    soonHint.textContent = "Warns sooner and says EASE OFF." + (Object.hasOwn(WALL_SHIPS, wall.cls) ? "" : " Without boost, only in the Gladius so far.");
+    limits.hidden = !wallOn() || wallEarly(); if (c) c._paint(wallOn());
     hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen glows as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL. Quiet in NAV mode."
+      + (wallOn() && wallEarly() ? " Early Warning, in Settings, decides when it turns red." : "")
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && (!wall.told || wall.mode === null) ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
   };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall Indicators"); paint();
   const name = el("div", {}, el("b", {}, "Speed Wall Indicators"), hint);
-  return setup ? el("div", { class: "boost-row" }, c, name, tiles) : el("div", { class: "boost-row" }, name, tiles, early, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
+  return setup ? el("div", { class: "boost-row" }, c, name, tiles) : el("div", { class: "boost-row" }, name, tiles, limits, el("button", { type: "button", class: "wide", "data-k": "wall-preview", onclick: wallPreview }, "Preview the Speed Wall"));
 }
 // Hull and Shield (AdobeWan, 2026-12-27: "It is high value to a pilot to know how much Hull and Shield their ship has, with a
 // percentage"). Hull is always green and Shield always blue, on every maker. From half down, each blends from yellow (50%)
@@ -13057,6 +13052,15 @@ function fillDevices(body) {
   body.replaceChildren(frag);
 }
 
+// Experimental Features (AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have
+// to opt in for?"): every feature still being tried has its one switch here, off for everyone, new setups too. One that has
+// proven itself moves to where it belongs and keeps its setting's key.
+function renderExperimental(p) {
+  const s = profile.settings, sec = section(p, "Experimental Features", { key: "s-experimental" });
+  sec.append(el("div", { class: "hint small" }, "New ideas to try early. They are off until you turn them on, and may change or go away."));
+  toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
+    "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
+}
 function renderSettingsPanel(p) {
   const s = profile.settings;
   p.append(el("h3", {}, "Settings"));
@@ -13066,6 +13070,7 @@ function renderSettingsPanel(p) {
   scope("Star Citizen");
   renderShipDetection(p);
   if (gameCfg.agreed) renderGameBinds(p);
+  renderExperimental(p);
   scope("Editor");
   const lay = section(p, "Editing", { key: "s-edit" });
   toggleRow(lay, "Center lines", s, "centerLines", applySettings);
