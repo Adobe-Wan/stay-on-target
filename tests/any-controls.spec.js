@@ -387,7 +387,7 @@ test.describe("What Do You Want to Show?", () => {
     await expect.poll(async () => (await widget(page, "Roll")).push).toEqual({ a: ["KeyZ", "KeyC"] });
     expect(await from(page)).toEqual(want);
     await page.evaluate(() => { closeWizard(); save(); }); await page.waitForTimeout(600);
-    await page.reload(); await app.frames(6); l.send(m); await app.frames(6);
+    await app.reload("?edit"); await app.frames(6); l.send(m); await app.frames(6);
     expect(await from(page)).toEqual(want);
   });
 
