@@ -10069,10 +10069,16 @@ function setShipsNext(b, label) {
 // A look's widgets drawn as boxes on the ship's cockpit, for the Look cards.
 function lookPreview(pr, look, ws = shipLookWidgets(pr, look)) {
   const mf = shipFrame(pr), c = (mf && mf.color) || "#5eaefa";
-  // Under the screenshot, the cockpit's keep-clear zones: all that shows in the Lite download, which has no screenshots.
+  // Under the screenshot, the cockpit's keep-clear zones: all that shows in the Lite and In-Game downloads, which have no screenshots.
   const zones = (pr.zones || []).map(z => `<rect x="${z.x * 1920}" y="${z.y * 1080}" width="${z.w * 1920}" height="${z.h * 1080}" rx="12" fill="${hexA(c, 0.08)}" stroke="${hexA(c, 0.35)}" stroke-width="4" stroke-dasharray="16 12"/>`).join("");
   const rects = ws.map(w => `<rect x="${w._b.x}" y="${w._b.y}" width="${w._b.w}" height="${w._b.h}" rx="4" fill="${hexA(c, 0.18)}" stroke="${c}" stroke-width="3"/>`).join("");
-  return el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#05080f"/>${zones}<image href="${encodeURI(shipShot(pr))}" width="1920" height="1080" opacity="0.8"/>${rects}</svg>` });
+  const box = el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#05080f"/>${zones}<image width="1920" height="1080" opacity="0.8" visibility="hidden"/>${rects}</svg>` });
+  // Shown only once it has loaded: for a missing file the browser would draw its broken-image icon, stretched over the
+  // whole picture (AdobeWan, 2026-12-28: "where the heck is the image on this window coming from?").
+  const shot = box.querySelector("image");
+  shot.addEventListener("load", () => shot.removeAttribute("visibility")); shot.addEventListener("error", () => shot.remove());
+  shot.setAttribute("href", encodeURI(shipShot(pr)));
+  return box;
 }
 // Place is asked only when there is a choice: an empty profile simply becomes the ship's.
 const placeSteps = () => !shipsWiz.mine && (shipsWiz.had ?? profile.widgets.length > 0);
