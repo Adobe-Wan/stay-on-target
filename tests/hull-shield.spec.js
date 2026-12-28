@@ -188,6 +188,14 @@ test.describe("editing it like a widget", () => {
     await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => normalize(p).settings.hullAt.bar, saved), "saved, and read back").toEqual({ x: 967, y: 659, size: 1 });
   });
 
+  test("dragged to the center or sent there by the button, it is on the center exactly, with the overlay's own size set by hand too", async ({ app, page }) => {
+    await start(app, page, { scaleMode: "manual", scale: 1.3 }); const off = async () => { const r = await rect(page); return Math.abs(r.x + r.w / 2 - 960); };
+    const a = await rect(page); await drag(page, [a.x + 60, a.y + 20], [a.x + 260, a.y + 90]); expect(await off()).toBeGreaterThan(50);
+    const b = await rect(page); await drag(page, [b.x + 60, b.y + 20], [860 + 62, b.y + 20]); expect(await off(), "dragged").toBeLessThan(0.05);
+    await page.keyboard.press("ArrowRight"); expect(await off()).toBeCloseTo(1.3, 1);
+    await page.locator("#panel").getByRole("button", { name: "Center horizontally on screen" }).click(); expect(await off(), "the button").toBeLessThan(0.05);
+  });
+
   test("arrow keys, X and Y, Size, a corner handle and Reset Position and Size", async ({ app, page }) => {
     await start(app, page); const a = await rect(page);
     await page.locator("#layers .lrow", { hasText: "Hull and Shield" }).click(); await page.evaluate(() => document.activeElement.blur());
@@ -299,7 +307,7 @@ for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 
       const at = `${edit ? "editing" : "in flight"}, ${v * 100}%, ascent ${ascent || "as is"}: ${JSON.stringify(m)}`;
       for (const part of ["hull", "shield"]) near(m[part + "n"].b, m[part + "v"].b, 1, `${part}: name and percent stand on one line, ${at}`);
       for (const c of ["n", "v", "t"]) near(m["hull" + c].b, m["shield" + c].b, 0, `${c}: both halves at one height, ${at}`);
-      near(-m.hullt.l, m.shieldt.r, 0, `bars mirror, outer, ${at}`); near(-m.hullt.r, m.shieldt.l, 0, `bars mirror, inner, ${at}`);
+      near(-m.hullt.l, m.shieldt.r, 0, `bars mirror, outer, ${at}`); near(m.hullt.r, 0, 0, `Hull ends on the center, ${at}`); near(m.shieldt.l, 0, 0, `Shield starts there, no gap, ${at}`);
       near(m.hulln.l, m.hullt.l, k + 0.5, `HULL starts with its bar, ${at}`); near(m.shieldn.r, m.shieldt.r, k + 0.5, `SHIELD ends with its bar, ${at}`);
       near(-m.hullv.l, m.shieldv.r, 2 * k, `percents mirror, outer, ${at}`); near(-m.hullv.r, m.shieldv.l, 2 * k, `percents mirror, inner, ${at}`);
       expect(m.shieldn.l - m.shieldv.r, `a gap between percent and SHIELD, ${at}`).toBeGreaterThanOrEqual(4 * k - 1);

@@ -337,8 +337,10 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-hull { --hs-base: var(--vg-green-300); }
 #hull .hs-shield { --hs-base: var(--vg-blue-400); }
 /* Bar: one health bar in two slots, Hull then Shield. Both drain right to left, so missing Hull is a gap even under a full Shield. */
-#hull.at-bar { width: 200px; display: flex; gap: 4px; }
+#hull.at-bar { width: 200px; display: flex; }   /* one bar: the halves touch at the crosshair (AdobeWan, 2026-12-28: "just have zero spacing between them") */
 #hull.at-bar .hs-part { flex: 1 1 0; min-width: 0; }
+#hull.at-bar .hs-hull .hs-t { clip-path: inset(-8px 0 -8px -8px); }   /* neither half's dark edge falls on the other */
+#hull.at-bar .hs-shield .hs-t { clip-path: inset(-8px -8px -8px 0); }
 #hull.at-bar .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-bar .hs-shield .hs-l { flex-direction: row-reverse; }
 #hull.at-bar .hs-n { width: 52px; }   /* one width for both names, so the two percents mirror each other across the center */
@@ -8853,7 +8855,7 @@ function inputBox(w) {
   const rr = rt.root.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = rr.width / rt.root.offsetWidth || 1;
   return { x: w.x + (cr.left - rr.left) / k, y: w.y + (cr.top - rr.top) / k, w: cr.width / k, h: cr.height / k };
 }
-function moveWidgets(ws, dx, dy) { for (const w of ws) { w.x = Math.round(w.x + dx); w.y = Math.round(w.y + dy); positionWidget(w); } }
+function moveWidgets(ws, dx, dy) { const whole = v => ws[0] === hullItem ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
 
 // Snap a moving box: smart guides first (screen center/edges/safe margin and other
 // widgets' edges and centers), then the grid. Returns the adjusted delta and guide lines.
@@ -8926,7 +8928,8 @@ function align(edge) {
     if (edge === "top") w.y = ref.y + oy;
     if (edge === "vcenter") w.y = ref.y + (ref.h - b.h) / 2 + oy;
     if (edge === "bottom") w.y = ref.y + ref.h - b.h + oy;
-    w.x = Math.round(w.x); w.y = Math.round(w.y); positionWidget(w);
+    if (w !== hullItem) { w.x = Math.round(w.x); w.y = Math.round(w.y); }   // Hull and Shield keeps the exact center: a whole canvas pixel is up to 1.5 screen pixels off when the overlay's size isn't Auto
+    positionWidget(w);
   }
   save();
 }
@@ -9149,7 +9152,8 @@ document.addEventListener("pointermove", e => {
     const free = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
     const r = snapMove(drag.box, rdx, rdy, drag.ids, free, drag.others, drag.ext, drag.inp);
     const dh = $("#drag-hint"); dh.classList.add("open"); dh.classList.toggle("free", free);
-    for (const s of drag.start) { s.w.x = Math.round(s.x + r.dx); s.w.y = Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
+    const met = v => drag.start[0].w === hullItem && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
+    for (const s of drag.start) { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
     drawGuides(r.guides);
     // Dragged under the +: it yields until the drop, then placeFab finds it a spot.
     const b = drag.box, k = drag.sc, at = { left: (b.x + r.dx) * k, right: (b.x + r.dx + b.w) * k, top: (b.y + r.dy) * k, bottom: (b.y + r.dy + b.h) * k };
