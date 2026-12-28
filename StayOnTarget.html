@@ -3678,6 +3678,10 @@ function shipProjBoxes(pr) {
 // Otherwise (AdobeWan, 2026-12-21: "these ones seem sub-optimal since they aren't emitting from a dash"; the crosshair
 // "should be a definite no-no zone"; "If they need to shrink or emit from 'below (off screen)' that is fine"), never a
 // point in mid-air: lit (the ship's look) names where the light comes from instead:
+//   lens: [x, y]  the lens the ship's radar is projected from, at any distance over the group: every beam starts at that
+//                 one point, as the radar's own do (AdobeWan, 2026-12-28, the Gladius: "they should have been able to
+//                 'emit' from the same place that the beams that make up the radar emit from, so they would look like
+//                 part of the cockpit"). Only for a lens outside the radar's disc
 //   lit: { y }    a lit strip or dash edge at y, under or over the group: each widget is lit straight from it
 //   lit: "below"  from below the screen's bottom edge, straight up into each widget
 //   lit: 0        no beam (the space below holds the radar, a screen or the crosshair)
@@ -3687,10 +3691,11 @@ function shipProjBoxes(pr) {
 const LIGHT_REACH = 64, LIT_LOW = 960, LIT_EDGE = 1080;
 function shipLight(b, pr) {
   const ks = ["strafe", "roll", "thr", "flight"], xs = ks.flatMap(k => [b[k][0], b[k][0] + b[k][2]]), ys = ks.flatMap(k => [b[k][1], b[k][1] + b[k][3]]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), far = (pr.look.em || {}).far, lit = pr.look.lit;
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), far = (pr.look.em || {}).far, lit = pr.look.lit, lens = pr.look.lens;
   const reach = ([x, y]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)) <= LIGHT_REACH;
   const below = lit === "below" || (lit === undefined && y1 >= LIT_LOW);
   for (const k of ks) {
+    if (lens) { b.beam[k] = [lens[0], lens[1], 34]; continue; }
     const e = b.beam[k], mid = b[k][0] + b[k][2] / 2;
     if (e && (far || reach(e))) continue;
     if (lit && lit.y != null) b.beam[k] = [mid, lit.y, lit.a ?? 26];   // straight from the ship's lit strip or dash edge
@@ -3954,6 +3959,18 @@ function movedLookWidgets(pr, look) {
 // tilt and Projector. So a swap between them changes only that and touches nothing else (AdobeWan, 2026-12-22: "need to
 // be able to swap between instrument panels and projections more easily"): spots, sizes, colors, names, bindings and
 // removed widgets stay as the pilot left them, and there is nothing to ask. A glass or border opacity the pilot set stays too.
+// A Projector base the pilot moved by hand, which a Display Style switch keeps (AdobeWan, 2026-12-28: "some of my
+// manually configured projector emitter positions got wiped"): Projection's light is put away switched off, base and
+// all, and comes back as it was. Null when the base is where the look (t, its template widget) put it, or where every
+// ship without an emitter in reach had it until 3.1.0: under the widget, at the screen's bottom edge.
+function handLight(w, t) {
+  if (!w.holo) return null;
+  const { on, base } = holoOf(w), rt = runtime[w.id], moved = base.dx || base.dy;
+  if (!moved || !on || !t || !t._b || !rt || !rt.holoBase0) return moved ? w.holo : null;
+  const p = lookSpot(w, t._b), x = w.x + rt.holoBase0.x + base.dx, y = w.y + rt.holoBase0.y + base.dy;
+  const near = (ax, ay) => Math.abs(cockpitX(ax / DESIGN_W) + w.x - p.x - x) <= 2 && Math.abs(cockpitY(ay / DESIGN_H) + w.y - p.y - y) <= 2;
+  return (t._aim && near(t._aim.x, t._aim.y)) || near(t._b.x + t._b.w / 2, LIT_EDGE) ? null : w.holo;
+}
 const swapsInPlace = (a, b) => a !== b && [a || "panel", b].every(k => k === "panel" || k === "proj");
 function relightShipLook(e, pr, look) {
   const have = lookHave(), was = lookRoles(shipLookWidgets(pr, e.look || "panel", have)), now = lookRoles(shipLookWidgets(pr, look, have));
@@ -3962,16 +3979,17 @@ function relightShipLook(e, pr, look) {
     if (same(from[f], to[f]) || (mine && !same(o[f], from[f]))) return;
     if (to[f] === undefined) delete o[f]; else o[f] = JSON.parse(JSON.stringify(to[f]));
   };
+  const mine = Object.fromEntries(ks.map(k => [k, handLight(have[k], was[k])]));
   for (const k of ks) {
     const w = have[k], a = was[k], b = now[k];
-    put(w, a, b, "bgAlpha", true); put(w, a, b, "persp"); put(w, a, b, "holo");
+    put(w, a, b, "bgAlpha", true); put(w, a, b, "persp"); if (mine[k]) w.holo = { ...mine[k], on: look === "proj" }; else put(w, a, b, "holo");
     if (w.frame && a.frame && b.frame) { put(w.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(w.frame, a.frame, b.frame, f); }
   }
   e.look = look;
   refreshWidgets(ks.map(k => have[k]));
   // The rays start at the ship's emitter. A widget the pilot moved carries its light with it, as when it is dragged.
   for (const k of ks) {
-    const w = have[k], aim = now[k]._aim; if (!aim) continue;
+    const w = have[k], aim = now[k]._aim; if (!aim || mine[k]) continue;
     const p = lookSpot(w, now[k]._b);
     aimBaseAt(w, cockpitX(aim.x / DESIGN_W) + w.x - p.x, cockpitY(aim.y / DESIGN_H) + w.y - p.y);
   }
@@ -4049,7 +4067,11 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   const now = lookRoles(fresh);
   for (const k of LOOK_SPOTS) if (old[k] && now[k]) {
     copyBinding(old[k], now[k]);
-    if (was && was[k] && old[k].type === was[k].type) for (const f of LOOK_KEEPS) if (old[k][f] !== undefined && old[k][f] !== was[k][f]) now[k][f] = old[k][f];
+    if (was && was[k] && old[k].type === was[k].type) {
+      for (const f of LOOK_KEEPS) if (old[k][f] !== undefined && old[k][f] !== was[k][f]) now[k][f] = old[k][f];
+      const h = handLight(old[k], was[k]);
+      if (h) { now[k].holo = { ...JSON.parse(JSON.stringify(h)), on: look === "proj" }; aims[fresh.indexOf(now[k])] = null; }
+    }
   }
   // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
   const g = LOOK_SPOTS.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
@@ -4139,11 +4161,11 @@ const SHIP_ZONES = {
 // gauge style). gen: an older cockpit that keeps its own style (a Verseglass Maker Borders generation).
 const SHIP_LOOKS = [
   { id: "ship-aegis-avenger-titan", name: "Aegis Avenger Titan", theme: "aegis", look: {sh: 0.42, pj: {y: 972}} },   // no emitter in reach: its light bar is 250 px away (design spec, 2026-12-18)
-  { id: "ship-aegis-gladius", name: "Aegis Gladius", theme: "aegis", look: {cy: 527, S: 80, sh: 0.41, gs: 1.7, pcols: {lx: 820, rx: 1100, sy: 960, S: 64, ev: [956, 846]}} },
+  { id: "ship-aegis-gladius", name: "Aegis Gladius", theme: "aegis", look: {cy: 527, S: 80, sh: 0.41, gs: 1.7, pcols: {lx: 820, rx: 1100, sy: 960, S: 64}, lens: [959, 862]} },   // the point its radar's own beams rise from, measured in flight on AdobeWan's screenshot (2026-12-28)
   { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {sh: 0.37, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-aegis-reclaimer", name: "Aegis Reclaimer", theme: "aegis", look: {sh: 0.54, row: {y: 1024, S: 48}} },
   { id: "ship-aegis-sabre-raven-ex", name: "Aegis Sabre Raven EX", theme: "aegis", look: {S: 80, sh: 0.35, gs: 1.7, pj: {y: 982, S: 56, compact: 1}, em: {k: "real", at: [960, 948]}} },
-  { id: "ship-aegis-vanguard-harbinger", name: "Aegis Vanguard Harbinger", theme: "aegis", look: {S: 80, sh: 0.62, gs: 1.7, pj: {y: 1000, S: 56}, em: {k: "real", at: [958, 866], a: 0.26}} },
+  { id: "ship-aegis-vanguard-harbinger", name: "Aegis Vanguard Harbinger", theme: "aegis", look: {S: 80, sh: 0.62, gs: 1.7, pj: {y: 1000, S: 56}, lens: [957, 858]} },   // the dome of its radar projector
   { id: "ship-anvil-arrow", name: "Anvil Arrow", theme: "anvil", gen: "legacy", look: {sh: 0.62, gs: 2.5, row: {S: 48, y: 1028, ev: [960, 1004]}} },
   { id: "ship-anvil-f7a-hornet-mk-ii", name: "Anvil F7A Hornet Mk II", theme: "anvil", gen: "legacy", look: {S: 80, sh: 0.26, gs: 2.5, pj: {y: 968}, em: {k: "real", at: [958, 819], a: 0.13, far: 1}} },   // the spec keeps the lens, its light fading within 64 px
   { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {sh: 0.46, row: {y: 992, S: 64, size: 64, sticks: {lx: 688, y: 916}}, lit: "below"} },   // Roll and THR on the lower edge of its screens; the sticks on the dash's edge either side, mirrored (AdobeWan, 2026-12-21)
@@ -4155,7 +4177,7 @@ const SHIP_LOOKS = [
   { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {sh: 0.51, row: {y: 992, S: 64, size: 64, cx: 540}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {sh: 0.62, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-co-nomad", name: "C.O. Nomad", theme: "consolidated", look: {sh: 0.62, row: {y: 1028, S: 48}} },
-  { id: "ship-crusader-ares-star-fighter", name: "Crusader Ares Star Fighter", theme: "crusader", look: {sh: 0.62, row: {y: 1028, S: 48, ev: [965, 930]}} },
+  { id: "ship-crusader-ares-star-fighter", name: "Crusader Ares Star Fighter", theme: "crusader", look: {sh: 0.62, row: {y: 1028, S: 48}, lens: [960, 943]} },   // its radar projector's ring lens
   { id: "ship-crusader-c1-spirit", name: "Crusader C1 Spirit", theme: "crusader", look: {sh: 0.42, row: {y: 920, S: 48}} },
   { id: "ship-crusader-c2-hercules", name: "Crusader C2 Hercules", theme: "crusader", look: {sh: 0.47, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },

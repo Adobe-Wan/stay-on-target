@@ -62,6 +62,32 @@ test("on every ship a swap in place gives the same widgets as placing the ship i
   expect(bad).toEqual([]);
 });
 
+// AdobeWan, 2026-12-28: "some of my manually configured projector emitter positions got wiped".
+const bases = page => page.evaluate(() => profile.widgets.map(w => { const rt = runtime[w.id], b = holoOf(w).base; return holoOf(w).on ? [Math.round(w.x + rt.holoBase0.x + b.dx), Math.round(w.y + rt.holoBase0.y + b.dy)] : null; }));
+test("an emitter moved by hand comes back where the pilot put it, after X, Minimalist and a reload; Reset to Ship Layout puts back the ship's", async ({ app, page }) => {
+  await ship(app, page, "ship-aegis-gladius", "proj");
+  const HAND = Array(4).fill([900, 800]), LENS = Array(4).fill([959, 862]);
+  expect(await bases(page)).toEqual(LENS);
+  await page.evaluate(() => { for (const w of profile.widgets) aimBaseAt(w, 900, 800); saveStep(); });
+  await page.keyboard.press("x");
+  expect(await bases(page)).toEqual([null, null, null, null]);   // Instrument Panel has no beams
+  await page.reload();
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("x");
+  expect(await bases(page)).toEqual(HAND);
+  for (const to of ["minimal", "panel", "proj"]) { await page.click(`[data-look-set="${to}"]`); expect(await look(page)).toBe(to); }
+  expect(await bases(page)).toEqual(HAND);
+  await page.evaluate(() => resetToShipLayout(profile.widgets));
+  expect(await bases(page)).toEqual(LENS);
+});
+
+test("a layout saved while the Gladius was lit from below the screen takes the lens on the next swap: that was the app's spot, not the pilot's", async ({ app, page }) => {
+  await ship(app, page, "ship-aegis-gladius", "proj");
+  await page.evaluate(() => { for (const w of profile.widgets) { const b = boxOf(w); aimBaseAt(w, b.x + b.w / 2, 1080); } saveStep(); });
+  await page.keyboard.press("x"); await page.keyboard.press("x");
+  expect(await bases(page)).toEqual(Array(4).fill([959, 862]));
+});
+
 test("X only acts on a ship layout in Edit Mode, and not while typing; from Minimalist it goes to Instrument Panel", async ({ app, page }) => {
   await app.open({ profile: empty(), query: "?edit" });
   await page.evaluate(() => { closeWelcome(); document.activeElement.blur(); });

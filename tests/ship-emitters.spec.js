@@ -14,6 +14,8 @@ const RADARS = {
   "RSI Mantis": [960, 905, 200, 125],
   "RSI Perseus": [960, 913, 183, 125],
   "Aegis Gladius": [960, 718, 120, 62],
+  "Aegis Vanguard Harbinger": [957, 788, 82, 42],   // measured 2026-12-28 on the cockpit picture, as the Ares's
+  "Crusader Ares Star Fighter": [960, 837, 92, 62],
   "Mirai Guardian": [960, 838, 167, 133],
   "Crusader Intrepid": [960, 688, 110, 42],
   "MISC Starlancer Max": [960, 738, 110, 58],
@@ -150,10 +152,21 @@ test("every Projection beam starts at a named part of the cockpit or below the s
       if (L.lit && L.lit.y === y) continue;
       if (ev && ev[1] === y) continue;
       if (real && L.em.at[1] === y) continue;
+      if (L.lens && L.lens[1] === y) continue;
       bad.push(`${s.name}: the beam to ${w.label} starts at ${w.aim.map(Math.round).join(", ")}, which the ship does not name`);
     }
   }
   expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-28: "on the gladius they come up from the bottom now instead of from the radar", then "they should
+// have been able to 'emit' from the same place that the beams that make up the radar emit from, so they would look like
+// part of the cockpit". A distance limit had dropped the lens on these three; the rows sit 53 to 118 px under it.
+test("the Gladius, Vanguard and Ares are lit from the lens their radar is projected from, every beam from that one point", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const ships = Object.fromEntries((await page.evaluate(SHIPS_LIT)).map(s => [s.name, s]));
+  for (const [name, lens] of [["Aegis Gladius", [959, 862]], ["Aegis Vanguard Harbinger", [957, 858]], ["Crusader Ares Star Fighter", [960, 943]]])
+    expect(ships[name].beams.map(w => w.aim), name).toEqual([lens, lens, lens, lens]);
 });
 
 // AdobeWan, 2026-12-21, by ship: these lose the beams that crossed a radar or a screen, or take them from the lit parts
