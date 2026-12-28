@@ -12,9 +12,10 @@ test("after an update: What's New opens once, its switches work, and Keep My Lay
   await app.open({ profile: layout(), query: "?edit", storage: from("1.14.0") });
   await expect(page.locator("#news")).toBeVisible();
   await expect(page.locator("#news-ver")).toContainText("You had 1.14.0.");
-  expect(await news(page)).toEqual({ switches: ["Speed Wall Indicators", "Status Overlays", "Boost Glow"], rest: ["Check for Updates", "Keys Only in the Game", "Quantum Travel", "Mouse"] });
+  expect(await news(page)).toEqual({ switches: ["Speed Wall Indicators", "Status Overlays", "Boost Glow", "Quantum Travel"], rest: ["Check for Updates", "Keys Only in the Game", "Mouse"] });
   for (const g of ["Speed Wall Indicators", "Status Overlays", "Boost Glow"]) await expect(page.locator(`#news [aria-label="${g}"] [data-v=off]`)).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator("#news [data-news=reset]")).toBeHidden();   // no ship layout, so no standard one to go back to
+  await expect(page.locator("#news [data-news=reset]")).toHaveCount(0);   // no ship layout, so no standard one to go back to
+  await expect(page.locator("#news [data-news=over]")).toHaveText("Start Over");
   await page.click('#news [aria-label="Speed Wall Indicators"] [data-v=on]');
   await page.click("#news [data-news=keep]");
   await expect(page.locator("#news")).toBeHidden();
@@ -22,6 +23,10 @@ test("after an update: What's New opens once, its switches work, and Keep My Lay
   await app.reload("?edit");
   await page.waitForTimeout(200);
   await expect(page.locator("#news")).toBeHidden();   // once per build
+  await page.evaluate(() => openNews("3.2.0"));
+  await page.click("#news [data-news=over]");
+  await expect(page.locator("#welcome")).toBeVisible();   // Start Over: a new setup, and this layout stays where it was
+  expect(await page.evaluate(() => profile.widgets.map(w => w.label))).toEqual(["Old Stick"]);
 });
 
 // Compared by build id: test builds of one version are different builds (AdobeWan's test 3 of Beta 3).

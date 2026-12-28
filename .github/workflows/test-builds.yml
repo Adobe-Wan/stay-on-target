@@ -114,3 +114,8 @@ jobs:
       - name: Run Check for Updates.cmd
         shell: powershell
         run: tests/tools/try-check-for-updates.ps1 -Zips built
+      - name: Update In-Game from inside the app
+        shell: pwsh
+        run: |
+          Expand-Archive built/StayOnTarget-InGame.zip ingame-update
+          node tests/tools/try-ingame-update.js "ingame-update/Stay On Target In-Game"

@@ -13,6 +13,9 @@ path = "src/main.rs"
 
 [dependencies]
 serde_json = "1"
+# Updates the pilot asked for (update.rs): the release zip and its checksum. The download itself is Windows' own WinHTTP.
+sha2 = "0.11"
+zip = { version = "6", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 # Ship and seat from Star Citizen's telemetry: the same reader and socket as Stay On Target Link, run inside this app
 # when Link isn't already running.
 stay-on-target-link = { path = "../link" }
@@ -43,6 +46,7 @@ windows-sys = { version = "0.59", features = [
   "Win32_UI_Input",
   "Win32_UI_Input_XboxController",
   "Win32_Storage_FileSystem",
+  "Win32_Networking_WinHttp",
 ] }
 
 [profile.release]

@@ -11,7 +11,7 @@ test("after an update: Keep My Layout is the filled button, and What's New, then
   await expect(page.locator("#news")).toBeVisible();
   await expect(page.locator("#news [data-news=keep]")).toHaveClass("primary");
   await expect(page.locator("#news [data-news=keep]")).toBeFocused();
-  await expect(page.locator("#news [data-news=reset]")).toHaveClass("");
+  await expect(page.locator("#news [data-news=over]")).toHaveClass("");
   await expect(page.locator("#binds-offer")).toBeHidden();
   await expect(page.locator("#toast")).not.toHaveClass(/show/);
   await page.click("#news [data-news=keep]");
