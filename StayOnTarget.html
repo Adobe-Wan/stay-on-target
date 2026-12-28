@@ -327,7 +327,7 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-v { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-data); color: var(--hs-alert, var(--vg-text-2)); }
 #hull .hs-w { height: 16px; font: var(--vg-weight-semibold) var(--hs-xs)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); }
 /* Dimmed (AdobeWan, 2026-12-28: "it still seems too bright"): see-through while all is well, stronger from half down. */
-#hull .hs-t { opacity: var(--hs-dim, var(--vg-gauge-frame-alpha)); position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
+#hull .hs-t { opacity: var(--hs-dim, var(--vg-gauge-edge-mark-alpha)); position: relative; height: 4px; margin: 4px 0; background: var(--vg-gauge-edge); box-shadow: 0 0 4px var(--vg-gauge-halo); }
 #hull .hs-t i { position: absolute; left: 0; top: 0; bottom: 0; }
 /* Each bar's full length is outlined in its own color, so an empty one reads as long as a full one. */
 #hull .hs-t::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--hs-base); opacity: var(--vg-gauge-mark-alpha); }
@@ -8107,7 +8107,7 @@ function hullPaint() {
     const p = e.querySelector(`[data-part="${id}"]`); p.classList.toggle("none", v == null); if (v == null) { delete hull.was[id]; return; }
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
-    p.style.setProperty("--hs-dim", alert ? "var(--vg-gauge-edge-mark-alpha)" : "initial");
+    p.style.setProperty("--hs-dim", alert ? "1" : "initial");
     p.querySelector(".hs-v").textContent = pct + "%";
     const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); hit.style.width = pct + "%"; hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";

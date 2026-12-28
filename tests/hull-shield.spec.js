@@ -57,7 +57,7 @@ test("from half down each blends yellow, orange, red; the outlines keep their co
     l.say({ shield: v, faces: [v], health: v }); await shows(page, { hull: pct, shield: pct }); const s = await seen(page);
     expect([s.hull.num, s.hull.bar, s.shield.num, s.shield.bar], pct).toEqual(color ? [color, color, color, color] : [WHITE, GREEN, WHITE, BLUE]);
     // AdobeWan, 2026-12-28: "it still seems too bright": the bars are see-through, and stronger only once they are low.
-    expect(await page.evaluate(() => [...document.querySelectorAll("#hull .hs-t")].map(e => +getComputedStyle(e).opacity)), pct).toEqual(color ? [0.78, 0.78] : [0.6, 0.6]);
+    expect(await page.evaluate(() => [...document.querySelectorAll("#hull .hs-t")].map(e => +getComputedStyle(e).opacity)), pct).toEqual(color ? [1, 1] : [0.78, 0.78]);
     expect([s.hull.edge, s.shield.edge, s.hull.name, s.shield.name]).toEqual([GREEN, BLUE, null, null]);
   }
 });
