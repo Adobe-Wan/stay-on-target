@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 #[cfg(windows)]
 use stay_on_target_link::startup_outdated;
-use stay_on_target_link::{bindings, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
+use stay_on_target_link::{bindings, front, page_key, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
 
 struct Args {
     game: String,
@@ -32,12 +32,18 @@ fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + Copy 
     let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|e| e.to_string())?;
     let listeners = rt.block_on(server::bind(port)).map_err(|_| format!("Port {port} is in use by another app."))?;
     let lookup: Lookup = Arc::new(passphrase::lookup);
+    if let Some(key) = page_key::shared() {
+        if let Some(dir) = std::env::current_exe().ok().as_deref().and_then(std::path::Path::parent) {
+            page_key::write_beside_page(dir, &key);
+        }
+        let _ = hub.page_key.set(key);
+    }
     Ok(std::thread::Builder::new()
         .name("link".into())
         .spawn(move || {
             rt.block_on(async move {
                 let mut status = hub.status.subscribe();
-                stay_on_target_link::spawn_all(&hub, listeners, lookup, bindings::Watcher::of_the_game(), key_down);
+                stay_on_target_link::spawn_all(&hub, listeners, lookup, bindings::Watcher::of_the_game(), key_down, front::game_in_front);
                 loop {
                     let s = *status.borrow_and_update();
                     changed(s);

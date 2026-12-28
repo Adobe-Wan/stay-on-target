@@ -191,13 +191,23 @@ async fn shield_and_hull_go_to_the_overlay_that_asked() {
 #[tokio::test]
 async fn a_website_is_refused() {
     let game = MockServer::builder().passphrase("mock").start().await;
-    let (_hub, port) = start(&game, "mock").await;
+    let (hub, port) = start(&game, "mock").await;
     let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
     req.headers_mut().insert("Origin", "https://example.com".parse().unwrap());
     assert!(tokio_tungstenite::connect_async(req).await.is_err());
-    let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
-    req.headers_mut().insert("Origin", "null".parse().unwrap());
-    assert!(tokio_tungstenite::connect_async(req).await.is_ok());
+    // A sandboxed frame on any website says "null", as the pilot's own page opened in a browser does. Only the page knows
+    // the key, on both connections.
+    hub.page_key.set("0123456789abcdef0123456789abcdef".into()).unwrap();
+    let null = |path: &'static str| async move {
+        let mut req = format!("ws://127.0.0.1:{port}{path}").into_client_request().unwrap();
+        req.headers_mut().insert("Origin", "null".parse().unwrap());
+        tokio_tungstenite::connect_async(req).await.is_ok()
+    };
+    assert!(!null("").await);
+    assert!(!null("/bindings").await);
+    assert!(!null("/?key=00000000000000000000000000000000").await);
+    assert!(null("/?key=0123456789abcdef0123456789abcdef").await);
+    assert!(null("/bindings?key=0123456789abcdef0123456789abcdef").await);
 }
 
 #[tokio::test]
@@ -239,7 +249,7 @@ async fn watched_keys_go_to_the_overlay_as_changes_only() {
     let port = listeners[0].local_addr().unwrap().port();
     tokio::spawn(server::serve(hub.clone(), listeners));
     // W follows W_DOWN; S, Space and every other key are always held, to prove only the watched list is reported.
-    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), |vk| if vk == b'W' as u16 { W_DOWN.load(Ordering::Relaxed) } else { vk != 0x20 }));
+    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), |vk| if vk == b'W' as u16 { W_DOWN.load(Ordering::Relaxed) } else { vk != 0x20 }, || true));
     let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
     let _hello = next(&mut ws).await;
     ws.send(Message::Text(r#"{"t":"watch","codes":["KeyW","Space","Bogus"]}"#.into())).await.unwrap();
@@ -306,7 +316,7 @@ async fn whichever_app_hosts_the_port_obs_gets_its_keycaps_and_hotkeys() {
     let t0 = std::time::Instant::now();
     // Space is held; Insert goes down once everything is up.
     stay_on_target_link::spawn_all(&hub, listeners, Arc::new(|| Passphrase::parse("mock").unwrap()), bindings::Watcher::new(Vec::new),
-        move |vk| vk == 0x20 || (vk == 0x2D && t0.elapsed() > Duration::from_secs(1)));
+        move |vk| vk == 0x20 || (vk == 0x2D && t0.elapsed() > Duration::from_secs(1)), || true);
     let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
     req.headers_mut().insert("Origin", "http://absolute".parse().unwrap());
     let (mut ws, _) = tokio_tungstenite::connect_async(req).await.unwrap();
@@ -324,6 +334,36 @@ async fn whichever_app_hosts_the_port_obs_gets_its_keycaps_and_hotkeys() {
     }
 }
 
+// Only while Star Citizen is in front (AdobeWan, 2026-12-28): a key held when another window comes forward is let go, and
+// nothing typed there is read.
+#[tokio::test]
+async fn keys_are_read_only_while_the_game_is_in_front() {
+    use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+    static FRONT: AtomicBool = AtomicBool::new(false);
+    static READS: AtomicUsize = AtomicUsize::new(0);
+    let hub = Hub::new("127.0.0.1:9");
+    let mut states = hub.key_states.subscribe();
+    let mut hotkeys = hub.key_events.subscribe();
+    let held = |_: u16| { READS.fetch_add(1, Ordering::Relaxed); true };
+    let front = || FRONT.load(Ordering::Relaxed);
+    hub.set_watch(1, vec![("KeyW".into(), b'W' as u16)]);
+    *hub.keys.lock().unwrap() = vec![("show".into(), "Insert".into())];
+    hub.status.send_replace(Status::Connected);
+    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), held, front));
+    tokio::spawn(stay_on_target_link::keys::watch(hub.clone(), held, front));
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(READS.load(Ordering::Relaxed), 0, "no key's state is even read");
+    FRONT.store(true, Ordering::Relaxed);
+    assert_eq!(states.recv().await.unwrap(), ("KeyW".to_string(), true));
+    FRONT.store(false, Ordering::Relaxed);
+    assert_eq!(states.recv().await.unwrap(), ("KeyW".to_string(), false));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let reads = READS.load(Ordering::Relaxed);
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(READS.load(Ordering::Relaxed), reads);
+    assert!(states.try_recv().is_err() && hotkeys.try_recv().is_err());
+}
+
 // A sandboxed frame on any website sends Origin: null, as a page opened from a file does, so neither gets keys. OBS
 // sends http://absolute and does.
 #[tokio::test]
@@ -331,10 +371,11 @@ async fn keys_go_to_obs_and_never_to_a_null_origin() {
     let hub = Hub::new("127.0.0.1:9");
     let listeners = server::bind(0).await.unwrap();
     let port = listeners[0].local_addr().unwrap().port();
+    hub.page_key.set("k".into()).unwrap();
     tokio::spawn(server::serve(hub.clone(), listeners));
-    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), |_| true));   // every key held
+    tokio::spawn(stay_on_target_link::keys::watch_display(hub.clone(), |_| true, || true));   // every key held
     let open = |origin: &'static str| async move {
-        let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+        let mut req = format!("ws://127.0.0.1:{port}/?key=k").into_client_request().unwrap();
         req.headers_mut().insert("Origin", origin.parse().unwrap());
         let (mut ws, _) = tokio_tungstenite::connect_async(req).await.unwrap();
         ws.send(Message::Text(r#"{"t":"keys","keys":{"show":"Insert"}}"#.into())).await.unwrap();
@@ -359,9 +400,10 @@ async fn mouse_movement_goes_only_to_an_overlay_that_asks_and_never_to_a_null_or
     let hub = Hub::new("127.0.0.1:1");
     let listeners = server::bind(0).await.unwrap();
     let port = listeners[0].local_addr().unwrap().port();
+    hub.page_key.set("k".into()).unwrap();
     tokio::spawn(server::serve(hub.clone(), listeners));
     let open = |origin: &'static str| async move {
-        let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
+        let mut req = format!("ws://127.0.0.1:{port}/?key=k").into_client_request().unwrap();
         req.headers_mut().insert("origin", origin.parse().unwrap());
         let mut ws = tokio_tungstenite::connect_async(req).await.unwrap().0;
         assert_eq!(next(&mut ws).await["t"], "hello");
