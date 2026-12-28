@@ -149,9 +149,9 @@ body.ingame .obs-only { display: none !important; }   /* Help lines about OBS an
 /* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in the editor. In OBS it only ever
    says that an update is needed, and never while OBS is live (updateHint). */
 #ingame-hint {
-  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(720px, calc(100vw - 32px));
+  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(45rem, calc(100vw - 2rem));
   padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-md); background: var(--vg-surface-glass-menu);
-  color: var(--vg-text-1); font: var(--vg-text-sm)/20px var(--vg-font-ui); text-align: center; pointer-events: none;
+  color: var(--vg-text-1); font: var(--vg-text-sm)/var(--vg-leading-sm) var(--vg-font-ui); text-align: center; pointer-events: none;
   opacity: 0; transition: opacity var(--vg-duration-base) var(--vg-ease-out);
 }
 body:not(.ingame) #ingame-hint { top: calc(var(--vg-space-8) * 3); }   /* clear of the preview chip in a browser */
