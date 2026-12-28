@@ -3,7 +3,26 @@
 // scaled screen. Only on Windows builds.
 use std::{env, fs, path::PathBuf};
 
+/// The build id of the StayOnTarget.html this Link ships beside, computed as the page computes its own (JOI_BUILD): FNV-1a
+/// over its inline scripts up to the one that names it. Link says it to the page, which can then tell a mixed update.
+fn page_build(html: &str) -> String {
+    let html = html.replace("\r\n", "\n");
+    let mut scripts = Vec::new();
+    for part in html.split("<script>").skip(1) {
+        let script = part.split("</script>").next().unwrap();
+        scripts.push(script);
+        if script.contains("const JOI_BUILD") {
+            break;
+        }
+    }
+    let hash = scripts.join("\n").encode_utf16().fold(0x811c_9dc5_u32, |h, c| (h ^ u32::from(c)).wrapping_mul(0x0100_0193));
+    format!("{hash:08x}")[..6].to_owned()
+}
+
 fn main() {
+    let page = "../StayOnTarget.html";
+    println!("cargo:rerun-if-changed={page}");
+    println!("cargo:rustc-env=PAGE_BUILD={}", page_build(&fs::read_to_string(page).expect("StayOnTarget.html beside link/")));
     for f in ["build.rs", "assets/link.ico", "assets/link.manifest"] {
         println!("cargo:rerun-if-changed={f}");
     }

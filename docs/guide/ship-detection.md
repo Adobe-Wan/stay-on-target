@@ -49,6 +49,12 @@ In Quantum your sticks have nothing to show, so a tunnel in your ship maker's st
 
 It is on until you turn it off, also in layouts you made before it came. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
 
+## Update needed
+
+If the overlay and Link come from different downloads, the overlay says so for a few seconds when it opens, and the editor shows **Update Needed**. Quit the old Link from its icon by the clock, then use the overlay and Link from your newest folder. In OBS, also press **Refresh cache of current page** in the source's Properties. In OBS the note stays away while you stream or record. The editor shows it at any time.
+
+Stay On Target never goes online, so it can't tell you about a new release you haven't downloaded.
+
 ## What it shares
 
 Only between the game and the overlay, on your PC:
