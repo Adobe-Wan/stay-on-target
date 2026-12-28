@@ -31,7 +31,11 @@ test("Lite and Full both hold the overlay and Link's exe side by side; only Full
   // The folder a newcomer opens shows what to do and no more, and there is one page to drag onto OBS.
   const dir = test.info().outputPath("unzipped"); execFileSync("unzip", ["-q", path.join(out, "StayOnTarget.zip"), "-d", dir]);
   const app = path.join(dir, "Stay On Target");
-  expect(fs.readdirSync(app).sort()).toEqual(["Background Images for Edit Mode", "START HERE.txt", "StayOnTarget-Link.exe", "StayOnTarget.html", "docs"]);
+  expect(fs.readdirSync(app).sort()).toEqual(["Background Images for Edit Mode", "Check for Updates.cmd", "START HERE.txt", "StayOnTarget-Link.exe", "StayOnTarget.html", "docs"]);
+  // The updater goes out byte for byte: cmd.exe needs its CRLF line endings, and PowerShell 5.1 reads it as plain ASCII.
+  const updater = fs.readFileSync(path.join(app, "Check for Updates.cmd"), "latin1");
+  expect(updater).toBe(fs.readFileSync(path.join(ROOT, "tools/Check for Updates.cmd"), "latin1"));
+  expect(updater).not.toMatch(/[^\r]\n|[^\r\n\x20-\x7E]/);
   expect(fs.readdirSync(path.join(app, "docs")).sort()).toEqual(["Guide.html", "licenses", "link"]);
   expect(lite.filter(f => f.endsWith(".md"))).toEqual([]);
   const ships = zip => zip.filter(n => n.includes("Background Images for Edit Mode/Ships/"));

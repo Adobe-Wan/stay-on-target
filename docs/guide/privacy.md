@@ -4,9 +4,10 @@
 
 ## Privacy
 
-No account, no ads, no tracking of our own, and Stay On Target sends nothing over the internet.
+No account, no ads, no tracking of our own, and Stay On Target stays offline unless you check for updates.
 
 - **The OBS version** is one HTML file that makes no network requests. It connects only to programs on your own PC, and only when you ask: OBS, for **Capture Cockpit**, and Stay On Target Link.
+- **Check for Updates** is a separate file in your folder, and the only part that goes online. It runs only when you double-click it. It asks GitHub for the newest release and, if you say yes, downloads it. GitHub sees your IP address, as when you open its website. Nothing about you, your devices or your layouts is sent.
 - **In-Game and Link** contain nothing that connects to the internet. In-Game draws its page with Microsoft's WebView2, a part of Windows that can [send Microsoft diagnostic data](https://learn.microsoft.com/microsoft-edge/webview2/concepts/data-privacy). Your Windows **Diagnostic data** setting controls the optional part. In-Game and Link read your controllers through Windows, as any game does. They add nothing to Star Citizen, install no driver and never read the game's memory.
 - **Game files:** they read two, and never change them. The telemetry passphrase is for Ship Detection. `actionmaps.xml` is for **Use My Star Citizen Bindings**.
 - **Keys:** they check only the keys your widgets show and the ones you set under **Controls**, and only while Star Citizen is the window in front. What you type in the game's own chat can still light a key your widgets show. In-Game listens for Ctrl+Alt+E and Ctrl+Alt+H at any time. Nothing is logged or sent off your PC.

@@ -67,7 +67,8 @@ What it reads
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
   ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app has nothing
-  that connects to the internet. Microsoft's WebView2, the part of Windows that draws the page, can send Microsoft diagnostic data.
+  that connects to the internet. Only Check for Updates does, when you run it: it asks GitHub for the newest release.
+  Microsoft's WebView2, the part of Windows that draws the page, can send Microsoft diagnostic data.
 
 Checks you can run
 (In the docs folder.)
@@ -75,6 +76,7 @@ Checks you can run
   Intel PresentMon), and asks for your monitor's own refresh counter.
 - Check-Performance.ps1: CPU, memory and GPU of the app and its WebView2 processes while you fly.
 
+Update: double-click Check for Updates in this folder. Your layouts stay.
 Guide with pictures: Guide.html in the docs folder. It needs no internet. The licenses are in docs\licenses.
 Newest version and feedback: https://github.com/Adobe-Wan/stay-on-target
 

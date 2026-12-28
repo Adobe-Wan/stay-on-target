@@ -650,7 +650,7 @@ body.editing .widget.has-input.selected .inp-area { outline: 2px solid var(--vg-
    Editor text size, and every length is a token. Only the editor chrome lives here; the widgets on the stage are
    styled above, so nothing in this block changes what OBS shows. ---------- */
 html { font-size: 16px; }   /* set from JS: grows with the viewport so 4K stays readable */
-#ui, #welcome, #ships, #help, #wizard, #confirm, #save-copy, #obs-dlg, #enter-edit, #empty-edit, #toast, #preview-chip, .cpop {
+#ui, #welcome, #ships, #help, #wizard, #confirm, #news, #save-copy, #obs-dlg, #enter-edit, #empty-edit, #toast, #preview-chip, .cpop {
   font-family: var(--vg-font-ui); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-1); }
 #ui { display: none; }
 body.editing #ui { display: block; }
@@ -1123,6 +1123,21 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #confirm p, #obs-dlg p { color: var(--vg-text-2); margin: 0 0 var(--vg-space-5); }
 #confirm .foot, #obs-dlg .foot { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 #confirm button.danger.solid { background: var(--vg-status-danger); border-color: var(--vg-status-danger); color: var(--vg-text-on-accent); font-weight: var(--vg-weight-semibold); }
+/* What's New, once after an update: the switches of You're Set, then the rest as a list, then what happens to the layout. */
+#news { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); color-scheme: dark; }
+#news.open { display: flex; }
+#news .dialog { width: min(40rem, calc(100vw - 2rem)); padding: var(--vg-space-6) var(--vg-space-8); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
+#news h2 { margin: 0; font-size: var(--vg-text-2xl); line-height: var(--vg-leading-2xl); }
+#news h2:focus { outline: none; }   /* focus starts on the title so a screen reader reads from the top; it is not a control */
+#news h3 { margin: var(--vg-space-4) 0 0; font-size: var(--vg-text-lg); line-height: var(--vg-leading-lg); }
+#news .sub { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+#news .mid { padding-bottom: var(--vg-space-4); }
+#news dl { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-2) 0 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+#news dt { font-weight: var(--vg-weight-semibold); }
+#news dd { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+#news .foot p { margin: 0 0 var(--vg-space-4); }
+#news .foot .btns { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
+@media (max-width: 36rem) { #news .boost-row > canvas { display: none; } #news .boost-row { grid-template-columns: 1fr max-content; } }
 #confirm button.danger.solid:hover { filter: brightness(1.08); color: var(--vg-text-on-accent); }
 #save-copy { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); color-scheme: dark; }
 #save-copy.open { display: flex; }
@@ -1837,6 +1852,13 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <h2 id="confirm-title"></h2>
     <p id="confirm-body"></p>
     <div class="foot"><button data-confirm="no">Cancel</button><button class="danger solid" data-confirm="yes"></button></div>
+  </div>
+</div>
+<div id="news" role="dialog" aria-modal="true" aria-labelledby="news-title">
+  <div class="dialog paper pinned">
+    <div class="head"><h2 id="news-title" tabindex="-1">What's New</h2><p class="sub" id="news-ver"></p></div>
+    <div class="mid" id="news-mid"></div>
+    <div class="foot"><p class="sub" id="news-layout"></p><div class="btns"><button data-news="reset">Reset My Layout</button><button class="primary" data-news="keep">Keep My Layout</button></div></div>
   </div>
 </div>
 <div id="link-note" class="paper" role="status" hidden></div>
@@ -4944,7 +4966,7 @@ const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(toBin
 function tellBindLeft() {
   if (!bindLeft || !editing) return;
   const at = bindLeft, todo = profile.widgets.some(toBind); bindLeft = "";
-  if (wiz || ["#welcome", "#ships", "#help", "#confirm"].some(q => $(q).classList.contains("open"))) return;
+  if (wiz || ["#welcome", "#ships", "#help", "#confirm", "#news"].some(q => $(q).classList.contains("open"))) return;
   if (at === "start") {
     gameStop();   // it was read only for the setup that was closed
     if (profile.widgets.length) return pointTo("#profile-btn", "Setup was closed before it changed anything. Profiles \u203a + New From Template starts it again.", false);
@@ -8790,7 +8812,7 @@ function openCtx(x, y, hit) {
   m.querySelector("button").focus();
 }
 document.addEventListener("contextmenu", e => {
-  if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #obs-dlg")) return;
+  if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #news, #obs-dlg")) return;
   // A resize handle belongs to the one selected widget; on a slim bar the handles cover most of it.
   const rz = e.target.closest("#resize") && selected.size === 1 ? runtime[[...selected][0]] : null;
   const wEl = e.target.closest("#stage .widget") || (rz && rz.root), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
@@ -9025,7 +9047,7 @@ function placeOnScreen(where) {
 let drag = null, marquee = null, sizing = null, baseDrag = null;
 document.addEventListener("pointerdown", e => {
   if (!editing || e.button !== 0) return;
-  if (e.target.closest("#ui, #welcome, #help, #wizard, #confirm, #save-copy, #obs-dlg, #ships, #enter-edit, #empty-edit, #tour")) return;
+  if (e.target.closest("#ui, #welcome, #help, #wizard, #confirm, #news, #save-copy, #obs-dlg, #ships, #enter-edit, #empty-edit, #tour")) return;
   if (zoneDraw) { zoneDown(e); return; }
   // A projector base: drag it where you like. It moves with its widget's offset (holo.base.dx / dy), so presets,
   // undo and Project from One Base keep working. With several projector widgets selected, they all follow.
@@ -9217,6 +9239,7 @@ document.addEventListener("keydown", e => {
   // A dialog that is open but does not hold focus (its focus is deferred a tick; the scrim was clicked) still closes
   // on Escape; with focus inside, the dialog's own handler takes the key first.
   if ($("#tour").classList.contains("open")) { if (e.key === "Escape") endTour(); return; }
+  if ($("#news").classList.contains("open")) { if (e.key === "Escape") closeNews(); return; }
   const dialogOpen = $("#welcome").classList.contains("open") || $("#help").classList.contains("open") || $("#ships").classList.contains("open") || !!wiz;
   if (dialogOpen) { if (e.key === "Escape") { if (wiz) closeWizard(); else if ($("#help").classList.contains("open")) closeHelp(); else if ($("#ships").classList.contains("open")) closeShips(); else closeWelcome(); } return; }
   if (e.target.closest("#fab-menu, .tsel, #bg-menu")) return;   // the + menu and theme dropdown handle their own keys
@@ -9290,7 +9313,7 @@ function clearStage() {
   setupStart = null;
   if (shipsWiz.setup && $("#ships").classList.contains("open")) leftSetup("ship");   // said when the editor opens again
   closeShips(false); endPick(); closeCtx(); closeColorPop();
-  for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
+  for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#news", "[data-news=keep]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
   $("#toast").classList.remove("show");
 }
 function setEditing(on) {
@@ -10370,7 +10393,7 @@ function placeShip(pr, look, place) {
   // hidden. Show Keep-Clear Zones, in the menu beside Capture Cockpit, shows them.
   setZonesShown(false);
   e.preset = pr.id; e.look = look;
-  if (place !== "new" && was && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
+  if (place !== "new" && was && was !== pr && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   old.fit = fill;
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
   if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
@@ -10581,7 +10604,7 @@ function trapTab(e, box, sel = "button") {
 // back in instead of walking the editor behind it.
 document.addEventListener("keydown", e => {
   if (e.key !== "Tab" || (document.activeElement && document.activeElement !== document.body)) return;
-  const d = ["#confirm", "#welcome", "#wizard", "#ships"].map(q => $(q)).find(o => o.classList.contains("open")); if (!d) return;
+  const d = ["#confirm", "#news", "#welcome", "#wizard", "#ships"].map(q => $(q)).find(o => o.classList.contains("open")); if (!d) return;
   const f = [...d.querySelectorAll("button, input, a[href]")].filter(b => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length); if (!f.length) return;
   e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus();
 }, true);
@@ -10635,25 +10658,71 @@ function confirmDialog({ title, body, ok, cancel = "Cancel", danger = true, safe
 // Updating. Profiles are saved in the browser's storage (inside OBS, OBS's own), not in the HTML file, and that one
 // storage serves every local page whatever folder it is in. So a new build opens the old build's profiles: that is
 // what an update wants, and it is also why OBS's "Refresh cache of current page" never clears them (it reloads the
-// file; it doesn't touch storage). The first time a build opens the editor over a saved layout, it says which build
-// this is and offers a fresh start; nothing is deleted either way. Compared by build id, not version: test builds
-// of one version are different builds (Beta 3 kept Beta 2's version, so it never asked).
+// file; it doesn't touch storage). The first time a build opens the editor over a saved layout, What's New says what
+// the pilot's version didn't have, with a switch for what a saved layout keeps off, and asks about the layout (AdobeWan,
+// 2026-12-28: "they'll be asked if they want to reset their layouts or keep them", "call them out when a user updates").
+// Compared by build id, not version: test builds of one version are different builds.
 const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
-let carryChecked = false;
-// Will checkCarryover ask? Then nothing else speaks up as the editor opens.
+// What to call out, newest first; add to it with each release (RELEASING.md). since: the first version that told pilots
+// about it. row and key: an overlay's switch and its setting. It shows only while the setting was never set: a pilot who
+// set up with it on, or turned it off, already knows it. The rest is a name and one line.
+const NEWS = [
+  { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
+  { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
+  { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
+  { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
+  { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
+  { since: "3.1.0", name: "Quantum Travel", text: "In Quantum, a tunnel takes your widgets' place. Its switch is in the Theme window." },
+  { since: "3.1.0", name: "Mouse", text: "Pitch / Yaw follows your mouse when you fly with it." }
+];
+const newerVersion = (a, b) => { const p = v => String(v).split("-")[0].split(".").map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const newsSince = seen => NEWS.filter(n => newerVersion(n.since, seen) && (!n.key || profile.settings[n.key] === undefined));
+let carryChecked = false, newsBack = null;
+// Will checkCarryover open What's New? Then nothing else speaks up as the editor opens.
 function carryDue() {
   try { return !carryChecked && !firstRun && profile.widgets.length > 0 && localStorage.getItem(SEEN_BUILD_KEY) !== JOI_BUILD; } catch (e) { return false; }
 }
-async function checkCarryover() {
+function checkCarryover() {
   if (carryChecked) return; carryChecked = true;
-  let seen; try { seen = localStorage.getItem(SEEN_BUILD_KEY); localStorage.setItem(SEEN_BUILD_KEY, JOI_BUILD); localStorage.setItem(SEEN_VER_KEY, JOI_VERSION); } catch (e) { return; }
+  let seen, ver; try { seen = localStorage.getItem(SEEN_BUILD_KEY); ver = localStorage.getItem(SEEN_VER_KEY); localStorage.setItem(SEEN_BUILD_KEY, JOI_BUILD); localStorage.setItem(SEEN_VER_KEY, JOI_VERSION); } catch (e) { return; }
   if (seen === JOI_BUILD || firstRun || !profile.widgets.length) return;
-  const n = profile.layouts && profile.layouts.list ? profile.layouts.list.length : 1;
-  const fresh = await confirmDialog({ title: "Stay On Target Was Updated",
-    body: `This is Stay On Target ${JOI_VERSION}, build ${JOI_BUILD}, opened here for the first time. Your ${n > 1 ? `${n} profiles` : "profile"} from the build before came along, because profiles are saved in ${window.obsstudio ? "OBS" : "this browser"}, not in the file. Keep working with ${n > 1 ? "them" : "it"}, or start fresh with a new setup and bind your inputs again. Nothing is deleted: everything stays in Profiles.`,
-    ok: "Start Fresh", cancel: "Keep My Layout", danger: false, safe: true });
-  if (fresh && editing) openWelcome("first");
+  openNews(/^\d+(\.\d+){0,2}/.test(ver || "") ? ver : "0");
 }
+function openNews(seen) {
+  const news = newsSince(seen), rows = news.filter(n => n.row), rest = news.filter(n => !n.row), e = activeLayout(), pr = shipOf(e), full = profile.layouts.list.length >= LAYOUTS_MAX;
+  $("#news-ver").textContent = `Stay On Target was updated to ${JOI_VERSION}, build ${JOI_BUILD}` + (newerVersion(JOI_VERSION, seen) && seen !== "0" ? `. You had ${seen}.` : ".");
+  $("#news-mid").replaceChildren(...[
+    rows.length ? el("div", { class: "set-shows", role: "group", "aria-labelledby": "news-shows" }, el("h3", { id: "news-shows" }, "New Over Your Game"), linkOn() ? null : el("small", {}, "These need Ship Detection, in Settings."), ...rows.map(n => n.row())) : null,
+    rest.length ? el("h3", {}, rows.length ? "Also New" : "New Since Your Last Version") : null,
+    rest.length ? el("dl", {}, ...rest.map(n => el("div", {}, el("dt", {}, n.name), el("dd", {}, n.text)))) : null,
+    news.length ? null : el("p", { class: "sub" }, "Fixes and small improvements. There is nothing new to turn on.")
+  ].filter(Boolean));
+  const reset = $("#news [data-news=reset]"); reset.hidden = !pr; reset.disabled = full;
+  $("#news-layout").textContent = !pr ? "Your profiles came along, just as you left them." :
+    `Your profiles came along. Keep ${e.name} as it is, or put its widgets back in the standard ${shipLabel(pr)} layout. ` +
+    (full ? `To reset, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "Your bindings stay, and a copy of today's layout stays in Profiles.");
+  newsBack = document.activeElement;
+  $("#news").classList.add("open"); $("#news-mid").scrollTop = 0;
+  setTimeout(() => $("#news [data-news=keep]").focus(), 0);   // the safe choice gets focus
+}
+function closeNews() {
+  const d = $("#news"); if (!d.classList.contains("open")) return;
+  d.classList.remove("open"); const to = newsBack; newsBack = null; if (editing) refocus(to);
+}
+// The active ship layout as Stay On Target places it, flown by the same bindings. Today's layout stays in Profiles as a copy.
+function resetMyLayout() {
+  const e = activeLayout(), pr = shipOf(e); if (!pr || !roomForLayout()) return;
+  closeWizard(); stampLayout();
+  const lib = profile.layouts, copy = JSON.parse(JSON.stringify({ ...e, id: uid(), name: uniqueLayoutName(e.name + " Before Reset"), settings: profile.settings, widgets: profile.widgets }));
+  lib.list.splice(lib.list.indexOf(e) + 1, 0, copy);
+  placeShip(pr, LOOK_IDS.includes(e.look) ? e.look : SHIP_LOOK_DEFAULT, "mine");
+  toast(`${e.name} is back to the standard layout, with your bindings. The one you had is ${copy.name}, in Profiles.`, 7000);
+}
+$("#news").addEventListener("click", e => {
+  const act = e.target.closest("[data-news]")?.dataset.news; if (!act && e.target.id !== "news") return;
+  closeNews(); if (act === "reset") resetMyLayout();
+});
+$("#news").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeNews(); } trapTab(e, $("#news")); e.stopPropagation(); });
 async function resetAll() {
   const ok = await confirmDialog({ title: "Reset Everything?",
     body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect. This can't be undone. To keep a copy, cancel and use Profiles first.",
@@ -13232,7 +13301,7 @@ function inGameHint(left) {
 function updateNeeded() {
   if (!link.helper || link.page === JOI_BUILD) return "";
   if (!link.page) return `an older Stay On Target Link is running. Right-click its icon by the clock and choose Quit, then open ${IN_GAME ? "Stay On Target In-Game again" : "the one beside StayOnTarget.html in your newest folder"}.`;
-  return "this overlay and Stay On Target Link come from different downloads. Use both from your newest folder."
+  return "this overlay and Stay On Target Link come from different downloads. Use both from your newest folder, or run Check for Updates in it."
     + (window.obsstudio ? " If you just did, open this source's Properties in OBS and press Refresh cache of current page." : "");
 }
 // Said on the overlay once per page, for a few seconds. In OBS viewers would see it, so only while OBS says that it isn't

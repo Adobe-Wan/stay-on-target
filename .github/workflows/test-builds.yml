@@ -96,7 +96,7 @@ jobs:
           retention-days: 14
 
   try-script:
-    # tools/Get-Test-Build.cmd on real Windows, with the PowerShell that ships with it and the zips built above.
+    # The two scripts pilots double-click, on real Windows, with the PowerShell that ships with it and the zips built above.
     needs: pack
     runs-on: windows-latest
     timeout-minutes: 10
@@ -111,3 +111,6 @@ jobs:
       - name: Run Get-Test-Build.cmd
         shell: powershell
         run: tests/tools/try-get-test-build.ps1 -Zips built
+      - name: Run Check for Updates.cmd
+        shell: powershell
+        run: tests/tools/try-check-for-updates.ps1 -Zips built
