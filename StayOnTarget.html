@@ -1949,7 +1949,6 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <button data-act="profiles" id="profile-btn" title="Switch profiles, start one from a template, share and back up"><span>Profile:</span><b id="profile-name"></b></button>
     <button data-act="review" id="heat-btn" title="Session heatmap and what it says about your flying">Review</button>
     <span id="link-chip" class="link-chip" role="status" title="Ship Detection: what Star Citizen telemetry says now" hidden></span>
-    <button class="primary" data-act="update" id="update-btn" aria-label="Update Available" title="See what a newer Stay On Target brings, and install it" hidden>Update<span class="wide">&nbsp;Available</span></button>
     <span class="divider"></span>
     <button data-act="settings" class="quiet" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h8M18 6h2M4 12h2M12 12h8M4 18h10M20 18h0"/><circle cx="15" cy="6" r="2.5"/><circle cx="9" cy="12" r="2.5"/><circle cx="17" cy="18" r="2.5"/></svg><span>Settings</span></button>
     <button data-act="help" class="quiet" title="Keyboard shortcuts and how-tos (?)" aria-keyshortcuts="?"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1 1-1.1 1.8M12 17h.01"/></svg><span>Help</span></button>
@@ -10784,8 +10783,13 @@ function updateNotice() {
   inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
 }
 function updateShow() {
-  const o = updates.offer, b = $("#update-btn"), was = b.hidden, d = $("#update"), busy = updateBusy(), failed = updates.state === "failed";
-  b.hidden = !o; if (was !== b.hidden) fitToolbar();
+  const o = updates.offer, d = $("#update"), busy = updateBusy(), failed = updates.state === "failed";
+  // In the toolbar, after Review, only while there is an update.
+  if (!o !== !$("#update-btn")) {
+    if (o) $("#link-chip").after(el("button", { class: "primary", "data-act": "update", id: "update-btn", "aria-label": "Update Available", title: "See what a newer Stay On Target brings, and install it" }, "Update", el("span", { class: "wide" }, "\u00a0Available")));
+    else $("#update-btn").remove();
+    fitToolbar();
+  }
   for (const e of document.querySelectorAll(".updates-say")) e.textContent = updatesSay();
   if (!d.classList.contains("open") || !o) return;
   $("#update-say").textContent = failed ? updates.why : updates.state === "applying" ? "Installing. In-Game closes and opens again." : busy ? `Downloading ${o.version}: ${updates.percent}%`

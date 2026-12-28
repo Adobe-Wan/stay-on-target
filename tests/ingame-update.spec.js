@@ -42,6 +42,10 @@ test("a newer version: a note over the game that goes away, then what changed, t
   await expect(page.locator("#ingame-hint")).toHaveText("Update Available: Stay On Target 3.3.0 is out. Press Ctrl+Alt+E to see what's new and install it.");
   await expect(page.locator("#ingame-hint")).toBeHidden();
   await page.evaluate(() => sotInGame.edit(true));
+  for (const width of [1280, 1920]) {   // the toolbar still fits one row with it
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => page.evaluate(() => new Set([...document.querySelectorAll("#toolbar button")].filter(b => b.offsetWidth).map(b => Math.round(b.getBoundingClientRect().top))).size)).toBe(1);
+  }
   await page.click("#update-btn");
   await expect(page.locator("#update-ver")).toContainText("You have 3.1.0.");
   expect(await page.evaluate(() => [...document.querySelectorAll("#update-mid :is(h3, dt, dd)")].map(e => e.textContent))).toEqual(

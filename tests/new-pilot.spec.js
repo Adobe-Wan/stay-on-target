@@ -155,8 +155,7 @@ test.describe("review", () => {
     await open(app, base([stick()]));
     await page.evaluate(() => setEditing(true));
     expect(await page.evaluate(() => [...document.querySelectorAll("#toolbar button")].map(b => (b.getAttribute("aria-label") || b.textContent).replace(/\u00a0/g, " ")))).toEqual(
-      ["Undo", "Redo", "+ Add", "Theme", "Ship Layouts", "Capture Cockpit", "Cockpit background options", "Profile:" + await page.evaluate(() => activeLayout().name), "Review", "Update Available", "Settings", "Help", "Hide Panel"]);
-    await expect(page.locator("#update-btn")).toBeHidden();   // only In-Game shows it, while there is an update
+      ["Undo", "Redo", "+ Add", "Theme", "Ship Layouts", "Capture Cockpit", "Cockpit background options", "Profile:" + await page.evaluate(() => activeLayout().name), "Review", "Settings", "Help", "Hide Panel"]);
     await page.click("#toolbar [data-act=panel]");
     expect(await page.evaluate(() => [document.body.classList.contains("panel-hidden"), document.getElementById("panel-btn").textContent])).toEqual([true, "Show Panel"]);
     await page.click("#toolbar [data-act=add-device]");
