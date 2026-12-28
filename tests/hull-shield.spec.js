@@ -29,7 +29,7 @@ const seen = page => page.evaluate(() => {
 });
 const pcts = async page => { const s = await seen(page); return s && Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.pct])); };
 const shows = (page, want) => expect.poll(() => pcts(page)).toEqual(want);
-const GREEN = "rgb(69, 226, 155)", BLUE = "rgb(94, 174, 250)", WHITE = "rgb(234, 246, 251)", YELLOW = "rgb(255, 224, 74)", ORANGE = "rgb(255, 147, 38)", RED = "rgb(255, 47, 67)";
+const GREEN = "rgb(69, 226, 155)", BLUE = "rgb(94, 174, 250)", WHITE = "rgb(185, 205, 216)", YELLOW = "rgb(255, 224, 74)", ORANGE = "rgb(255, 147, 38)", RED = "rgb(255, 47, 67)";
 
 test("off until the pilot turns it on: a saved layout looks the same and Link isn't asked", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({}) });
@@ -56,6 +56,8 @@ test("from half down each blends yellow, orange, red; the outlines keep their co
   for (const [v, pct, color] of [[0.51, "51%", null], [0.5, "50%", YELLOW], [0.375, "38%", "rgb(255, 186, 56)"], [0.25, "25%", ORANGE], [0.125, "13%", "rgb(255, 97, 53)"], [0, "0%", RED]]) {
     l.say({ shield: v, faces: [v], health: v }); await shows(page, { hull: pct, shield: pct }); const s = await seen(page);
     expect([s.hull.num, s.hull.bar, s.shield.num, s.shield.bar], pct).toEqual(color ? [color, color, color, color] : [WHITE, GREEN, WHITE, BLUE]);
+    // AdobeWan, 2026-12-28: "it still seems too bright": the bars are see-through, and stronger only once they are low.
+    expect(await page.evaluate(() => [...document.querySelectorAll("#hull .hs-t")].map(e => +getComputedStyle(e).opacity)), pct).toEqual(color ? [0.78, 0.78] : [0.6, 0.6]);
     expect([s.hull.edge, s.shield.edge, s.hull.name, s.shield.name]).toEqual([GREEN, BLUE, null, null]);
   }
 });
@@ -282,7 +284,7 @@ for (const [screen, width, height, deviceScaleFactor] of [["1080p", 1920, 1080, 
     const ink = async sel => {
       const clip = await page.evaluate(sel => {
         let st = document.querySelector("#only"); if (!st) { st = document.createElement("style"); st.id = "only"; document.head.append(st); }
-        st.textContent = `html, body { background: #000 !important; } body * { visibility: hidden !important; } ${sel}, ${sel} * { visibility: visible !important; } #hull { opacity: 1 !important; outline: none !important; }`;
+        st.textContent = `html, body { background: #000 !important; } body * { visibility: hidden !important; } ${sel}, ${sel} * { visibility: visible !important; } #hull, #hull .hs-t { opacity: 1 !important; } #hull { outline: none !important; }`;
         const r = document.querySelector("#hull").getBoundingClientRect(); return { x: Math.floor((r.x - 8) / 2) * 2, y: Math.floor((r.y - 8) / 2) * 2, width: Math.ceil(r.width) + 16, height: Math.ceil(r.height) + 16 };
       }, sel);
       const png = (await page.screenshot({ clip })).toString("base64");
