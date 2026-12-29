@@ -386,6 +386,17 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     expect(await page.evaluate(() => { profile.settings.hullPlace = "ship"; delete profile.settings.hullShield; hullFirst(); return hullPlace(); }), "a pick is never changed").toBe("ship");
   });
 
+  // "yes, adjust minimalist" (AdobeWan, 2026-12-29): its marks stand where the arcs would.
+  test("a new setup in Minimalist starts on the bar and follows Display Style, until the pilot picks a position", async ({ app, page }) => {
+    await link(page); await open(app, page, { profile: V() });
+    await page.evaluate(() => { setEditing(true); delete profile.settings.hullShield; delete profile.settings.hullPlace; hullFirst(); profile.settings.hullShield = true; const t = SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"); profile.widgets = []; buildShipLook(t, "panel"); activeLayout().preset = t.id; activeLayout().look = "panel"; closeWizard(); hullPaint(); });
+    const at = () => page.evaluate(() => [hullPlace(), document.querySelector("#hull").className.match(/at-\w+/)[0]]), look = l => page.evaluate(l => setShipLook(l, { force: true }), l);
+    expect(await at()).toEqual(["arcs", "at-arcs"]); await look("minimal"); expect(await at()).toEqual(["bar", "at-bar"]);
+    await page.evaluate(() => save()); await page.reload(); expect((await page.evaluate(() => hullPlace())), "kept after a reload").toBe("bar"); await page.evaluate(() => { setEditing(true); hullPaint(); });
+    await look("proj"); expect(await at()).toEqual(["arcs", "at-arcs"]);
+    await page.evaluate(() => { profile.settings.hullPlace = "arcs"; }); await look("minimal"); expect((await at())[0], "a pick holds").toBe("arcs");
+  });
+
   test("in Edit Mode only its lines and numbers are picked up, not the space around the crosshair", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", gridSnap: false, smartGuides: false }) });
     await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" });

@@ -2760,7 +2760,7 @@ const SETTINGS_CHECK = {
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
-  hullPlace: v => oneOf(v, ["arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
+  hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullAt: v => {   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
     const out = {}; if (isObj(v)) for (const k of ["bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
     return Object.keys(out).length ? out : undefined;
@@ -4281,7 +4281,7 @@ function setShipLook(look, { force = false, keep = !force } = {}) {
   const old = lookHave(), olds = LOOK_SPOTS.map(k => old[k]).filter(Boolean);
   const extras = profile.widgets.filter(w => !olds.includes(w)), plain = !keep || setupUntouched();
   buildShipLook(pr, look, extras, old, keep ? lookRoles(shipLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel", old)) : null);
-  e.look = look; if (plain) stampSetup();
+  e.look = look; if (plain) stampSetup(); hullPaint();   // where it starts depends on the look
   choseLook(look); saveStep(); renderPanel(); if (themeWin.open) renderThemeWin();
   const kept = extras.length ? ` Your ${extras.length} other widget${extras.length > 1 ? "s stay" : " stays"} where ${extras.length > 1 ? "they are" : "it is"}.` : "";
   if (look === "minimal") toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept} ${HUD_OFF_NOTE}`, 12000); else toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept}`);
@@ -8379,10 +8379,14 @@ function hullBox() {
   return { x: hullItem.x, y: hullItem.y, w: w * k, h: (h + (hullPlace() === "ship" ? w * Math.tan(4 * Math.PI / 180) : 0)) * k };   // its slant reaches lower at the right
 }
 const HULL_FACES = ["Front", "Back", "Left", "Right"];
-const hullOn = () => profile.settings.hullShield === true, hullPlace = () => profile.settings.hullPlace || (profile.settings.hullShield == null ? "arcs" : "bar");
+const hullOn = () => profile.settings.hullShield === true, hullPlace = () => {
+  const { hullPlace: p, hullShield: had } = profile.settings;
+  return p && p !== "auto" ? p : p || had == null ? activeLayout().look === "minimal" ? "bar" : "arcs" : "bar";
+};
 // Arcs are where it starts (AdobeWan, 2026-12-29: "both but arcs are the default selection"). A layout that had it on before there were
-// arcs, with no position picked, keeps its bar.
-function hullFirst() { if (profile.settings.hullShield == null) profile.settings.hullPlace ??= "arcs"; }
+// arcs, with no position picked, keeps its bar. Minimalist's own marks stand where the arcs would, so there it starts on the bar (AdobeWan,
+// 2026-12-29: "yes, adjust minimalist"): "auto" follows the Display Style until the pilot picks a position.
+function hullFirst() { if (profile.settings.hullShield == null) profile.settings.hullPlace ??= "auto"; }
 const hullColors = ["--vg-alert-wall", "--vg-alert-close", "--vg-alert-near"].map(n => vgToken(n).match(/\w\w/g).map(h => parseInt(h, 16)));
 function hullAlert(v) {   // "" above half: the part keeps its own color
   if (v > 0.5) return "";
@@ -8474,7 +8478,7 @@ function renderHullPanel(p) {
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
-  const c = setup ? overlayPic((g, on) => { g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-300", 0.84], [1, "blue-400", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
+  const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "blue-400"], [26, 56, "green-300"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-300", 0.84], [1, "blue-400", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
