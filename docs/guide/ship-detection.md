@@ -104,7 +104,7 @@ Its switch is **Status Overlays**. In the **Theme** window, **Position** says wh
 
 It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. Your spot counts for all your profiles and ships. **Reset Position and Size** puts it back.
 
-It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
+It needs Ship Detection on, and hides in Quantum while the tunnel is open and in mining and salvage modes, where the game needs the room. Arcs hide while you scan too, because the game's scan readouts sit on them. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
 
 ## Update needed
 
@@ -119,7 +119,7 @@ Only between the game and the overlay, on your PC:
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
-- with **Status Overlays** on: your ship's hull, its shield, each shield face and its master mode (SCM, NAV or stealth)
+- with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth) and whether you are scanning, mining or salvaging
 - the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

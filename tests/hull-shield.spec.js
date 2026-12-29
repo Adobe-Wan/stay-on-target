@@ -152,6 +152,19 @@ test("what the game doesn't say is never drawn as 0, and odd messages are read w
   l.say({ shield: -1, faces: [null], health: {} }); await expect.poll(() => seen(page)).toBeNull();
 });
 
+// "Telemetry will tell us when they enter mining or salvage modes - I would think the health could be hidden for those" (AdobeWan, 2026-12-29).
+test("steps aside in mining and salvage modes; only Arcs, which the scan readouts sit on, hide while scanning", async ({ app, page }) => {
+  const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
+  const both = { hull: "80%", shield: "90%" }, say = work => l.say({ shield: 0.9, health: 0.8, work }), gone = why => expect.poll(() => seen(page), why).toBeNull();
+  for (const place of ["arcs", "sides", "bar", "ship", "hud"]) {
+    await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place);
+    for (const work of ["mine", "salvage"]) { say(""); await shows(page, both); say(work); await gone(`${place}, ${work}`); }
+    say("scan"); if (place === "arcs") await gone("arcs, scan"); else await shows(page, both);
+  }
+  say("mine"); await gone("back in mining"); await page.evaluate(() => setEditing(true)); await shows(page, both);   // Edit Mode shows it, to be placed
+  await page.evaluate(() => setEditing(false)); await gone("in flight again"); l.say({ shield: 0.9, health: 0.8 }); await shows(page, both);   // an older Link doesn't say
+});
+
 test("NAV mode: a shield that is down raises no alarm", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "ship" }) });
   l.say({ shield: 0, faces: [0], health: 1, mode: "nav" }); await shows(page, { hull: "100%", shield: "0%" });
