@@ -12,7 +12,7 @@ Stay on the Dash follows the angles that [OpenTrack](https://github.com/opentrac
 |---|---|---|
 | **Beam Eye Tracker** | Should work. Not tried with a real Beam yet | [Through OpenTrack](#beam-eye-tracker) |
 | **Tobii Eye Tracker 5** | Yes, flown on one PC | [Through Tobii Game Hub and OpenTrack](#tobii-eye-tracker) |
-| **TrackIR** | No | [Why, and what you can do](#trackir) |
+| **TrackIR** | No. With a webcam as well, it should work; not tried | [Why, and what you can do](#trackir) |
 | A webcam or another tracker OpenTrack lists | Should work. Not tried | As Beam, from step 4, with your own **Input** |
 
 Free look, zoom and leaning move your view without turning your head, so the widgets don't follow those.
@@ -100,9 +100,22 @@ Star Citizen can read a Tobii by itself. Stay on the Dash can't follow that: the
 
 ## TrackIR
 
-**Stay on the Dash doesn't work with TrackIR today.** TrackIR's software sends your head straight to Star Citizen, and leaves nothing on your PC for Stay On Target to read. OpenTrack can't take a TrackIR camera as its input either, as its maintainer has said.
+**Stay on the Dash doesn't work with TrackIR today.** TrackIR hands your head's angles to games through its own interface. Using that needs its maker's agreement, as far as we know, and it may serve only one program at a time, which would be the game. OpenTrack can't take a TrackIR camera as its input either: [its maintainer says](https://github.com/opentrack/opentrack/discussions/1422) it won't support one.
 
-Leave **Stay on the Dash** off: everything else in Stay On Target works as before. If you fly TrackIR and want this, [tell us](https://github.com/Adobe-Wan/stay-on-target/issues), so we know how many pilots need it.
+You can leave **Stay on the Dash** off: everything else in Stay On Target works as before.
+
+### If you also have a webcam
+
+OpenTrack can follow your face with a normal webcam, and Stay on the Dash follows OpenTrack. **Nobody has tried this with Stay On Target yet.** Your webcam does the tracking then, not your TrackIR.
+
+1. Close TrackIR's software, so that only one program sends your head to the game.
+2. In OpenTrack, set **Input** to **NeuralNet Tracker**. Open its settings beside it and pick your webcam.
+3. Set **Output** to **freetrack 2.0 Enhanced**.
+4. Go on with [Beam's steps](#hand-the-game-to-opentrack) from step 5: leaning and tilt off, **Start**, the game's **Source** on **TrackIR** (that is what the game calls OpenTrack too), the two keys, and Stay on the Dash.
+
+**Go back:** turn **Stay on the Dash** off, close OpenTrack and start TrackIR's software again.
+
+If you fly TrackIR and want this, [tell us](https://github.com/Adobe-Wan/stay-on-target/issues), so we know how many pilots need it.
 
 ## Show it on stream
 

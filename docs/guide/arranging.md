@@ -21,7 +21,7 @@ Click any slider's number to type a value. Grid size, snapping and the center li
 <!-- obs-only -->
 ## Capture your cockpit
 
-In the OBS version, **Capture Cockpit** (or **C**) puts a picture of your game behind the editor. Viewers never see it. In-Game doesn't need it: you edit over the live game.
+In the OBS version, **Capture Cockpit** (or **C**) puts a picture of your game behind the editor. It shows only in Edit Mode. If you edit while you're live, viewers see the editor and this picture. In-Game doesn't need it: you edit over the live game.
 
 The first time, choose how:
 
