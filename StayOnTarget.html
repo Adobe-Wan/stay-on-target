@@ -2595,7 +2595,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2776,6 +2776,7 @@ const SETTINGS_CHECK = {
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
+  hullAsked: optBool,   // the pilot has said where a move counts (hullAsk)
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
   viewUp: v => numRange(-VIEW_UP_MAX, VIEW_UP_MAX)(v) || undefined,   // Cockpit Height, in px of a 1080 px screen, up is positive
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
@@ -8383,13 +8384,28 @@ const hullKeep = (key, p, at) => { const o = { ...profile.settings[key] }; if (a
 const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
 const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size } : { x, y, size }; };
 function hullPut(key, to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; hullKeep(key, p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); }
-function hullMove(to) { const was = hullOwned() || hullShared(); hullPut(hullOwned() ? "hullOwn" : "hullAt", to); hullPaint(); if (!was && editing) queueLayers(); }
+function hullMove(to) {
+  const was = hullOwned() || hullShared(), asked = profile.settings.hullAsked;
+  hullPut(hullOwned() || !asked ? "hullOwn" : "hullAt", to); hullPaint(); if (!was && editing) queueLayers();
+  if (!asked) { clearTimeout(hullAsk.t); hullAsk.t = setTimeout(hullAsk, HULL_ASK_MS); }
+}
 function hullReset() { hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers(); }
 // Between the two: its spot goes along, so nothing moves on the screen. For this profile alone that also pins a spot it never moved.
 function hullOnly(one) {
-  const p = hullPlace(), at = hullOwned(); if (one === !!at) return;
+  profile.settings.hullAsked = true; const p = hullPlace(), at = hullOwned(); if (one === !!at) return;
   if (one) hullPut("hullOwn"); else { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); }
   hullPaint(); queueLayers(); toast(one ? "Hull and Shield now has its own spot in this profile." : "This spot now counts in every profile without its own. Ctrl+Z undoes it.", 4000);
+}
+// The first move asks, once the hand has left it (AdobeWan, 2026-12-29: "Groups and the pop-up"). Until the answer it counts in this profile only, so
+// no other one changes unasked. The answer joins that move's Undo step.
+const HULL_ASK_MS = 700;
+async function hullAsk() {
+  const open = () => editing && !profile.settings.hullAsked && hullOwned(); if (!open()) return;
+  if (editorBusy()) { hullAsk.t = setTimeout(hullAsk, HULL_ASK_MS); return; }
+  const all = await confirmDialog({ title: "Move It in One Profile or All?", body: "Hull and Shield's new spot and size can count in this profile only, or in every profile. Layers shows which, and you can drag it from one to the other later.", ok: "All Profiles", cancel: "This Profile", danger: false, safe: true });
+  if (!open()) return;
+  if (all) hullOnly(false); else profile.settings.hullAsked = true;
+  hist.at = performance.now(); save(); syncSelectionClasses(); queueLayers(); renderPanel();
 }
 const hullItem = { id: HULL_ID, type: "hull", label: "Hull and Shield",
   get x() { return (innerWidth / 2 + (hullSpot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }); },
@@ -11090,7 +11106,7 @@ const NEWS = [
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
   { since: "3.3.0", name: "Hull and Shield Around Your Crosshair", text: "Status Overlays has two new positions, Arcs and Sides, clear of the Advanced HUD. Pick one under Position, in Theme under In Flight." },
-  { since: "3.3.0", name: "Hull and Shield in Layers", text: "Under All Profiles, one spot counts everywhere. Drag it under a profile's name to give that profile its own." },
+  { since: "3.3.0", name: "Hull and Shield in Layers", text: "The first time you move it, choose this profile or all of them. Layers shows which, and dragging it there changes it." },
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. The first is Early Warning, for Speed Wall Indicators. They are off until you turn them on." },
