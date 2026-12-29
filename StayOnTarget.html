@@ -9775,7 +9775,7 @@ document.addEventListener("keydown", e => {
   if (zoneDraw && e.key !== "Escape" && !(mod && (k === "z" || k === "y"))) return;
   // Single-key shortcuts act only with nothing focused (WCAG 2.1.4): on a focused button, E or Escape belongs to it.
   const onCanvas = e.target === document.body || e.target === document.documentElement || !!e.target.closest("#stage");
-  if (onCanvas && !mod && !e.altKey && k === "e") setEditing(!editing);
+  if (onCanvas && !mod && !e.altKey && k === "e") { if (!IN_GAME || editing) setEditing(!editing); }   // In-Game it only closes: Ctrl+Alt+E, heard by the app, opens
   else if (onCanvas && !mod && !e.altKey && k === "h") toggleHeat();
   else if (onCanvas && !mod && !e.altKey && k === "r") resetHeat();
   else if (!editing) return;

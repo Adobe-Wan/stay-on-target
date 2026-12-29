@@ -310,6 +310,17 @@ test("in-game: hidden by Ship Detection, the app is asked for button changes onl
   expect(await quiet()).toEqual([true, false, true, false]);
 });
 
+// On Windows Ctrl+Alt+E now and then reached the page as a plain E as well, and the editor opened again right after it closed.
+test("E closes the editor in-game and never opens it", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: VALID });
+  await page.keyboard.press("e");
+  await expect(page.locator("body")).not.toHaveClass(/editing/);
+  await page.evaluate(() => sotInGame.edit(true));
+  await page.keyboard.press("e");
+  await expect(page.locator("body")).not.toHaveClass(/editing/);
+});
+
 // AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus". The app watches the windows and hides its own
 // (ingame/src/lib.rs, Away; Check-ClickThrough.ps1 tries it on Windows); the page says when that is wanted.
 test("Hide Outside Star Citizen: off until turned on, and a note the pilot should read holds it", async ({ app, page }) => {

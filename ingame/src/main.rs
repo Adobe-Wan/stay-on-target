@@ -59,6 +59,10 @@ mod app {
     const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion \
         --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
 
+    /// Ctrl+Alt+E can reach the page as a plain E, which closes the editor there, just before the hotkey is seen here. A hotkey
+    /// this soon after is that same press, and must not open the editor again.
+    const SAME_PRESS: Duration = Duration::from_millis(400);
+
     enum Ev {
         Page(FromPage),
         Hotkey(Action),
@@ -91,14 +95,6 @@ mod app {
 
     fn message(text: &str) {
         unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Stay On Target In-Game").as_ptr(), MB_OK | MB_ICONINFORMATION) };
-    }
-
-    fn dbg(t: String) { // DEBUG
-        use std::io::Write;
-        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::env::temp_dir().join("sot-debug.log")) {
-            let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() % 1000000;
-            let _ = writeln!(f, "{ms} {t} front={:?}", unsafe { GetForegroundWindow() });
-        }
     }
 
     fn key_down(vk: u16) -> bool {
@@ -165,12 +161,10 @@ mod app {
                 let (mut away, t0) = (Away::default(), Instant::now());
                 loop {
                     for a in chords.poll(key_down) {
-                        dbg(format!("chord {a:?}"));
                         let _ = proxy.send_event(Ev::Hotkey(a));
                     }
                     let here = !follow.on.load(Ordering::Relaxed) || follow.editing.load(Ordering::Relaxed) || front::game_in_front();
                     if let Some(on) = away.poll(here, t0.elapsed()) {
-                        dbg(format!("away {on}"));
                         let _ = proxy.send_event(Ev::Away(on));
                     }
                     let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
@@ -392,6 +386,8 @@ mod app {
         monitors: Vec<MonitorHandle>,
         monitor: usize,
         editing: bool,
+        /// When the page last closed the editor itself.
+        page_closed: Option<Instant>,
         /// The pilot hid it: Ctrl+Alt+H or the tray.
         hidden: bool,
         /// Hidden until Star Citizen is in front again.
@@ -479,7 +475,6 @@ mod app {
 
         /// Opens or closes the editor. `from_page`: the page already did it (its own switch, E, Done, first setup).
         fn set_edit(&mut self, on: bool, from_page: bool) {
-            dbg(format!("set_edit {on} page={from_page} was={} hidden={} away={} me={:?}", self.editing, self.hidden, self.away, self.hwnd()));
             if self.editing == on {
                 return;
             }
@@ -488,6 +483,7 @@ mod app {
                 self.set_away(false);
             }
             self.editing = on;
+            self.page_closed = (from_page && !on).then(Instant::now);
             self.follow.editing.store(on, Ordering::Relaxed);
             self.look(None);
             self.sync_active();
@@ -540,7 +536,6 @@ mod app {
                 return;
             }
             self.gone = on;
-            dbg(format!("gone {on}"));
             self.look(None);
             self.sync_active();
             self.visible.store(!on, Ordering::Relaxed);
@@ -671,14 +666,18 @@ mod app {
                         self.eval("window.sotInGame&&sotInGame.edit(true)");
                     }
                 }
-                Ev::Hotkey(Action::Edit) => self.set_edit(!self.editing, false),
+                Ev::Hotkey(Action::Edit) => {
+                    if !self.page_closed.take().is_some_and(|t| t.elapsed() < SAME_PRESS) {
+                        self.set_edit(!self.editing, false);
+                    }
+                }
                 // Nothing would be seen to change while the pilot is in another program, so there it does nothing.
                 Ev::Hotkey(Action::Hide) => {
                     if !self.away {
                         self.set_hidden(!self.hidden);
                     }
                 }
-                Ev::Page(FromPage::Away(on)) => { dbg(format!("page away {on}")); self.follow.on.store(on, Ordering::Relaxed) }
+                Ev::Page(FromPage::Away(on)) => self.follow.on.store(on, Ordering::Relaxed),
                 // One that was sent just before the editor opened is late.
                 Ev::Away(on) => self.set_away(on && !self.editing),
                 Ev::Keys(k) => {
@@ -892,7 +891,7 @@ mod app {
         mouse::start(feed.clone());
         start_mouse(proxy.clone(), &feed);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, away: false, gone: false, follow, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, page_closed: None, hidden: false, away: false, gone: false, follow, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {

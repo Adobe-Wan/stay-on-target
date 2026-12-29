@@ -97,6 +97,7 @@ try {
   [Win]::Keys($chord); Wait 2500; Check "Editor open (Ctrl+Alt+E)" $false
   [Win]::Keys($chord); Wait 1500; Check "Editor closed (Ctrl+Alt+E)" $true
   [Win]::Keys($chord); Wait 2500; [Win]::Keys($e); Wait 1500; Check "Editor closed from the page (E)" $true
+  [Win]::Keys($chord); Wait 2500; [Win]::Keys($e); [Win]::Keys($chord); Wait 2000; Check "Closed by E and Ctrl+Alt+E in one press" $true
   [Win]::Keys($chord); Wait 2500; [Win]::Keys($e); Wait 1500; [Win]::Keys($chord); Wait 2500; Check "Editor open again after that (Ctrl+Alt+E)" $false
   [Win]::Keys($chord); Wait 1500
   [Win]::Keys($hide); Wait 800; [Win]::Keys($hide); Wait 1500; Check "Hidden and shown again (Ctrl+Alt+H)" $true
@@ -114,9 +115,6 @@ try {
   Check "Hidden, no game" $true
   Start-Game; See "The game in front" $true
   Stop-Game; Wait 1500; See "The game closed, another program in front" $false
-  $log = Join-Path ([IO.Path]::GetTempPath()) "sot-debug.log"; Write-Host "== DEBUG before"; Get-Content $log | Out-Host; Clear-Content $log
-  foreach ($i in 1..4) { [Win]::Keys($chord); Wait 2500; See "DEBUG open $i" $true; [Win]::Keys($chord); Wait 2000; See "DEBUG closed $i" $false; Write-Host "== log"; Get-Content $log | Out-Host; Clear-Content $log }
-  Write-Host ([Win]::Tree($app.Id))
   [Win]::Keys($chord); Wait 2500; See "Editor opened while hidden" $true
   [Win]::Keys($chord); Wait 2000; See "Editor closed again, no game" $false
   Start-Game; [Win]::Keys($chord); Wait 2500; See "Editor open over the game" $true
@@ -126,5 +124,5 @@ try {
   See "Editor closed, the game in front" $true
   [Win]::Keys($hide); Wait 1000; See "Hidden by Ctrl+Alt+H, the game in front" $false
   [Win]::Keys($hide); Wait 1000; See "Shown again by Ctrl+Alt+H" $true
-} finally { if (Test-Path "$env:TEMP\sot-debug.log") { Write-Host "== DEBUG end"; Get-Content "$env:TEMP\sot-debug.log" | Out-Host }; Stop-Game; if (-not $app.HasExited) { $app.Kill() }; $form.Close(); Remove-Item $profileJs -ErrorAction SilentlyContinue }
+} finally { Stop-Game; if (-not $app.HasExited) { $app.Kill() }; $form.Close(); Remove-Item $profileJs -ErrorAction SilentlyContinue }
 if ($script:bad) { throw "$($script:bad) click-through checks failed" }
