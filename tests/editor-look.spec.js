@@ -97,6 +97,20 @@ test.describe("editor look", () => {
     expect([...new Set(seen.map(n => n.style))], "one note style").toHaveLength(1);
   });
 
+  test("dialogs keep the same gaps: a note 4 px under its control, the buttons 16 px under what is above them", async ({ app, page }) => {
+    await app.open({ profile: VALID, query: "?edit" });
+    await page.evaluate(() => { profile.settings.uiScale = 1; applySettings(); });
+    const gap = (above, below) => page.evaluate(([a, b]) => document.querySelector(b).getBoundingClientRect().top - document.querySelector(a).getBoundingClientRect().bottom, [above, below]);
+    await page.evaluate(() => { confirmDialog({ title: "Delete This Profile?", body: "It goes for good.", ok: "Delete Profile" }); });
+    expect(await gap("#confirm-body", "#confirm .foot"), "confirm").toBe(16);
+    await page.keyboard.press("Escape"); await page.evaluate(() => copyDialog("profile.js", "text"));
+    expect(await gap("#save-copy-text", "#save-copy-status"), "the note under the file's text").toBe(4);
+    expect(await gap("#save-copy-status", "#save-copy .foot"), "save a copy").toBe(16);
+    await page.click("#save-copy [data-copy=close]");
+    await page.evaluate(() => { updates.offer = { version: "9.0.0", have: "3.2.0", size: 1e6, notes: [] }; openUpdate(); });
+    expect(await gap("#update-say", "#update .btns"), "update").toBe(16);
+  });
+
   test("the editor's own spacing and type sit on the 4 px grid", () => {
     const css = require("fs").readFileSync(require("./fixtures/app").APP_PATH, "utf8").split("\n"), from = css.findIndex(l => l.startsWith("html { font-size: 16px; }")), to = css.findIndex((l, i) => i > from && l.startsWith("</style>"));
     expect(from).toBeGreaterThan(0); expect(to).toBeGreaterThan(from);

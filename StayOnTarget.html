@@ -1124,7 +1124,7 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #confirm.open, #obs-dlg.open { display: flex; }
 #confirm .dialog, #obs-dlg .dialog { width: min(30rem, calc(100vw - 2rem)); padding: var(--vg-space-6); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 #confirm h2, #obs-dlg h2 { margin: 0 0 var(--vg-space-2); font-size: var(--vg-text-xl); line-height: var(--vg-leading-xl); font-weight: var(--vg-weight-semibold); }
-#confirm p, #obs-dlg p { color: var(--vg-text-2); margin: 0 0 var(--vg-space-5); }
+#confirm p, #obs-dlg p { color: var(--vg-text-2); margin: 0 0 var(--vg-space-4); }   /* every dialog: space-4 above its buttons, as Verseglass's Dialog */
 #confirm .foot, #obs-dlg .foot { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 #confirm button.danger.solid { background: var(--vg-status-danger); border-color: var(--vg-status-danger); color: var(--vg-text-on-accent); font-weight: var(--vg-weight-semibold); }
 /* What's New, once after an update: the switches of You're Set, then the rest as a list, then what happens to the layout. */
@@ -1155,9 +1155,9 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #save-copy .dialog { width: min(36rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow: auto; padding: var(--vg-space-6); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
 #save-copy h2 { margin: 0 0 var(--vg-space-2); font-size: var(--vg-text-xl); line-height: var(--vg-leading-xl); font-weight: var(--vg-weight-semibold); }
 #save-copy ol { color: var(--vg-text-2); margin: 0 0 var(--vg-space-3); padding-left: var(--vg-space-6); }
-#save-copy textarea { width: 100%; height: 9rem; box-sizing: border-box; resize: vertical; font: var(--vg-weight-regular) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-data);
+#save-copy textarea { display: block; width: 100%; height: 9rem; box-sizing: border-box; resize: vertical; font: var(--vg-weight-regular) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-data);
   color: var(--vg-text-1); background: var(--vg-navy-950); border: 1px solid var(--vg-line-control); border-radius: var(--vg-radius-sm); padding: var(--vg-space-2) var(--vg-space-3); }
-#save-copy p { min-height: 1.5em; margin: var(--vg-space-2) 0 var(--vg-space-3); color: var(--vg-text-accent); }
+#save-copy p { min-height: 1.5em; margin: var(--vg-space-1) 0 var(--vg-space-4); color: var(--vg-text-accent); }
 #save-copy .foot { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 #obs-dlg .fields { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); margin: 0 0 var(--vg-space-3); }
 #obs-dlg #obs-source-row { display: contents; }
