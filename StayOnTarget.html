@@ -355,7 +355,7 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-frame svg { display: block; overflow: visible; }
 #hull .hs-frame[data-style="slant-bar"] ~ .hs-part { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
 /* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward, each percent over its line. */
-#hull.at-arcs { width: 304px; height: 224px; }
+#hull.at-arcs { width: 304px; height: 216px; }
 #hull.at-sides { width: 976px; height: 208px; }
 #hull .hs-line { position: absolute; inset: 0; }
 #hull .hs-line svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
@@ -8331,7 +8331,7 @@ const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull"
 const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 454, "ship-anvil-paladin": 612 };
 // The Hercules's radar reaches Shield's side bar: both bars go up, off it.
 const HULL_SIDES_UP = { "ship-crusader-c2-hercules": 72 };
-const HULL_BOX = { arcs: [304, 224], sides: [976, 208] };
+const HULL_BOX = { arcs: [304, 216], sides: [976, 208] };
 // The bar sits on the dash, so its bottom edge goes with the cockpit (viewNow), still above the score tally. Beside the ship
 // layout's own widgets it moves as they do, and never onto them.
 const HULL_BAR_H = 36;
@@ -8423,9 +8423,11 @@ function hullFrame({ ship, hand }, BW = 176, BH = 36) {
   return `<div class="hs-frame" data-style="${k}" style="left:${36 + out}px;top:${out}px">${svg}</div>`;
 }
 // One upright gauge of Arcs or Sides, drawn from its lower end up, 100 long whatever its shape, with a cut between its segments.
+// The arcs are parallel to the game's NAV ring (AdobeWan, 2026-12-29: "can we make the arcs more parallel"). Each half of that ring is a circle of
+// 152.5 px whose middle is 8 px out from the crosshair on its own side, the same in four screenshots from a Field of View of 85 to 116.
 function hullPath(place, k) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = 148, A = 36 * Math.PI / 180;
-  const at = (v, r = 0) => arcs ? [side * (R + r) * Math.cos((2 * v - 1) * A), -(R + r) * Math.sin((2 * v - 1) * A)] : [side * 468 + r, 80 - 160 * v], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = 140, OUT = 8, A = 36 * Math.PI / 180;
+  const at = (v, r = 0) => arcs ? [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)] : [side * 468 + r, 80 - 160 * v], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
   const d = "M" + p(0) + (arcs ? `A${R} ${R} 0 0 ${side < 0 ? 1 : 0} ` : "L") + p(1), half = arcs ? 3 : 4, line = c => `<path class="${c}" d="${d}" pathLength="100"/>`;
   const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
   const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-halo")}${line("hs-gone")}${line("hs-hit up")}${line("hs-under")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}</svg>` });
