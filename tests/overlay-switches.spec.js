@@ -12,7 +12,7 @@ async function toSet(app, page) {
 const on = page => page.evaluate(() => [inputsOn(), hullOn(), wallOn(), quantumOn(), profile.settings.boostGlow === true]);
 
 test("a new setup has all five on, in one list on You're Set, each with its own switch; an Off holds in the next setup", async ({ app, page }) => {
-  await toSet(app, page); expect(await on(page)).toEqual([true, true, true, true, true]);
+  await toSet(app, page); expect(await on(page)).toEqual([true, true, true, true, true]); expect(await page.evaluate(() => wallEarly()), "an experimental feature is never on by itself").toBe(false);
   await expect(page.locator("#wizard .set-shows .boost-row b")).toHaveText(NAMES);
   for (const n of NAMES) { await expect(tile(page, "#wizard", n, "On")).toHaveAttribute("aria-pressed", "true"); await tile(page, "#wizard", n, "Off").click(); }
   expect(await on(page)).toEqual([false, false, false, false, false]);

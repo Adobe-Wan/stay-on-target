@@ -69,6 +69,16 @@ Every ship runs out of acceleration at some speed, and it differs by direction. 
 
 Its switch is **Speed Wall Indicators**. In the **Theme** window, **Red Below** sets how few Gs count as the wall: 1.25 G is close to a full stop in acceleration, and 2.5 G or 3.5 G turn red sooner. **Preview the Speed Wall** plays all six without the game.
 
+### Early Warning (Experimental)
+
+Turn it on in **Settings** under **Experimental Features**, with Speed Wall Indicators on. It warns sooner, so you can stay off the wall:
+
+- **Without boost,** a ship pushes at full strength until its top speed and then stops dead. The glow counts down to that speed instead, from about a second before. This needs the ship's top speed, which only the Gladius has so far, and it works in SCM mode.
+- **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
+- **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
+
+Experimental features are off until you turn them on, and may change or go away.
+
 Good to know:
 
 - It works in space only. In an atmosphere, landed or in Quantum it stays quiet.
