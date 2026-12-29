@@ -61,6 +61,7 @@ All from AdobeWan unless marked.
 **Look: Verseglass**
 
 - The editor uses the Verseglass design system: dark, blue-leaning frosted glass, WCAG AA contrast. Use its tokens (`--vg-*`); do not add one-off colors or sizes. (2026-10-24)
+- The border across a cut corner is as strong as the straight edges, at every display scaling (AdobeWan, 2026-12-29: "the corners still look like they lack border"). Draw it as a filled band under the clip, never as a rotated 1px line.
 - The same goes for everything we design, on the overlay too: "Be sure the colors and everything are tied to verseglass tokens. That should be a global requirement. If we design something that verseglass can't do- we have the conversation as to whether to add it." So a design Verseglass can't express is a question for AdobeWan first, not a one-off value. A saved layout still looks the same after an update. (2026-12-27)
 - Where the overlay's values live: a maker's colors are written once, in the Verseglass makers block of `StayOnTarget.html` (`Verseglass.maker`); the Color Themes and the editor's accent read them there. How strongly each part of a widget shows is a `--vg-gauge-*`, `--vg-bevel-*`, `--vg-key-*` or `--vg-heat-*` token, the same for every maker. To change one, change Verseglass first, then paste its block again. (2026-12-27)
 - **Base 4**: every space, radius, size, font size and line box is a multiple of 4 px. Strokes (1 px lines, 2 px rails) are the only exception. (2026-10-24)
