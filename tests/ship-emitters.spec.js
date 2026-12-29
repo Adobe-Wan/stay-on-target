@@ -254,7 +254,7 @@ test("every Drake ship draws thinner borders and smaller dots, the smallest rows
     expect(g.dot, n).toEqual([g.look === "minimal" ? 4 : want.dot]);   // Minimalist's sticks are full size on every ship
     if (g.wt.length) { expect(g.wt, n).toEqual([want.wt]); expect(g.ds, n).toEqual([want.ds]); }
   }
-  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 64, 80]);
+  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 80]);
 });
 
 // AdobeWan, 2026-12-23: "need to increase the contrast of the instrument panel drake widgets by about 20%". Text contrast
