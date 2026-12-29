@@ -416,15 +416,29 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     for (const g of gaps) expect(Math.abs(g - 12.5), gaps.map(g => g.toFixed(1)).join(", ")).toBeLessThan(0.5);
   });
 
-  // "there is a slight angle to the advanced hud" (AdobeWan, 2026-12-29, on the L-21, whose crosshair is 88 px above the middle). The expected
-  // points are where a flat ring, upright in front of the ship, lands on a screen 805.5 px away: 1.1% wider at its top end, narrower at its bottom.
-  test("on a ship with a high crosshair the arcs lean as the game's ring does, and fill and cuts stay together", async ({ app, page }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 0.5 }); await shows(page, { hull: "50%", shield: "100%" });
-    const got = await page.evaluate(() => { activeLayout().preset = "ship-kruger-l-22-alpha-wolf"; hullPaint(); return ["hull", "shield"].map(k => { const p = document.querySelector(`#hull .hs-${k} .hs-gone`), m = p.getScreenCTM(), n = p.getTotalLength(), at = t => { const q = p.getPointAtLength(n * t).matrixTransform(m); return [q.x - 960, q.y - 452]; }, c = document.querySelector(`#hull .hs-${k} .hs-cuts`).getBBox(); return { top: at(1), mid: at(0.5), bottom: at(0), cuts: c.y + c.height / 2 }; }); });
-    const [a, b] = got; near(b.top[0], 123.4, "top"); near(b.bottom[0], 120.6, "bottom"); near(b.top[1], -84.2, "top end's height"); near(b.bottom[1], 82.4, "bottom end's height");
-    for (const k of ["top", "mid", "bottom"]) near(a[k][0], -b[k][0], "mirrored, " + k);
-    const cut = await page.evaluate(() => { const d = document.querySelector("#hull .hs-hull .hs-cuts").getAttribute("d").split("M")[5].split("L").map(q => q.split(" ").map(Number)); const p = document.querySelector("#hull .hs-hull .hs-lit"), q = p.getPointAtLength(p.getTotalLength() / 2); return Math.hypot((d[0][0] + d[1][0]) / 2 - q.x, (d[0][1] + d[1][1]) / 2 - q.y); });
-    expect(cut, "the fifth cut is where 50% ends").toBeLessThan(0.1);
+  // "these are not symmetrical. Our UI elements should be polished and professional, ready for large scale release and scrutiny" (AdobeWan, 2026-12-29).
+  // Measured against the crosshair's own lines, not against each other's boxes: left to right, top to bottom, and each sign on its arc's line.
+  test("Arcs and Sides are symmetrical left to right and top to bottom, on every ship, and the signs sit on their line", async ({ app, page }) => {
+    const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    for (const [width, height] of [[1920, 1080], [3840, 2160]]) {
+      await page.setViewportSize({ width, height });
+      const bad = await page.evaluate(() => {
+        const bad = [], z = innerHeight / 1080, X = innerWidth / 2, ids = [null, ...SHIP_TEMPLATES.map(t => t.id)];
+        for (const id of ids) for (const place of ["arcs", "sides"]) {
+          activeLayout().preset = id || SAFE_SHIPS[0].id; profile.settings.hullPlace = place; hullPaint(); const ship = shipOf(activeLayout()), Y = innerHeight / 2 + (hullCross(ship) - (place === "sides" && ship && HULL_SIDES_UP[ship.id] || 0) - 540) * z;
+          const [h, s] = ["hull", "shield"].map(k => { const e = document.querySelector(`#hull .hs-${k} .hs-gone`), m = e.getScreenCTM(), n = e.getTotalLength(), b = document.querySelector(`#hull .hs-${k} .hs-sign`).getBoundingClientRect(), v = document.querySelector(`#hull .hs-${k} .hs-v`).getBoundingClientRect(), c = [(b.left + b.right) / 2 - X, (b.top + b.bottom) / 2 - Y];
+            return { line: [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1].map(t => { const q = e.getPointAtLength(n * t).matrixTransform(m); return [q.x - X, q.y - Y]; }), sign: [...c, b.width, b.height], v: [(v.left + v.right) / 2 - X, v.top - Y] }; });
+          const say = (what, a, b) => { if (Math.abs(a - b) > 0.1) bad.push(`${id} ${place} ${what}: ${a.toFixed(2)} and ${b.toFixed(2)}`); };
+          h.line.forEach(([x, y], i) => { say("left to right", -x, s.line[i][0]); say("level", y, s.line[i][1]); });
+          for (const p of [h, s]) p.line.forEach(([x, y], i) => { const [x2, y2] = p.line[8 - i]; say("top to bottom", x, x2); say("above and below", y, -y2); });
+          say("signs", -h.sign[0], s.sign[0]); for (const i of [1, 2, 3]) say("signs' height or size", h.sign[i], s.sign[i]); say("percents", -h.v[0], s.v[0]); say("percents level", h.v[1], s.v[1]);
+          const [out, r] = place === "arcs" ? [8, 140] : [320, 160]; say("the sign is on the arc's line", Math.hypot(s.sign[0] - out * z * viewK(), s.sign[1]), r * z * viewK());
+        }
+        function viewK() { return viewNow()?.s ?? 1; }
+        return bad;
+      });
+      expect(bad.slice(0, 8), `${width} x ${height}`).toEqual([]);
+    }
   });
 
   // "a blue shield icon on the bottom right and a green health sign on the bottom left? semi-overlapping but not making the 1-5% range ambiguous, Right now
