@@ -14500,9 +14500,12 @@ function linkSetBind(a, b) {
 // off at 1080p), so where a point of the screen goes is K R K^-1: the pilot's Field of View, and the angles OpenTrack gives
 // the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays: Quantum Travel,
 // Speed Wall Indicators and Status Overlays are outside the stage.
-// The game shows an angle later than this page could, so the page waits (Timing). 58 ms was measured beside a plain Windows
-// overlay; 40 leaves some of that for this page's own way to the screen, and is an estimate until it is measured in flight.
-const DASH_LATE = 40, DASH_LATE_MAX = 120, DASH_EASE = 460;   // ms; the ease is --vg-duration-long
+// The game shows an angle later than this page could, so the page waits (Timing). In AdobeWan's first flight (2026-12-28) the
+// widgets were some 25 ms ahead of the dash at 40, so it starts at 65.
+// DASH_TILT: the game turns the head around an axis that leans back this far (degrees), as a neck does in a reclined seat, so the
+// dash also rolls a little on the screen in a turn. Fitted on two recordings of one cockpit: 5.6 and 7.7. Without it the widgets
+// were 4 degrees askew at 30 degrees to the side.
+const DASH_TILT = 7, DASH_LATE = 65, DASH_LATE_MAX = 120, DASH_EASE = 460;   // ms; the ease is --vg-duration-long
 // at: the turn, put before the stage's own transform. buf: [when, yaw, pitch, roll], newest last, by the app's clock; skew: this
 // page's clock less that one. on: head tracking is on in the game, as far as its key tells. part: 1 on the dash, 0 flat on the screen.
 const dash = { at: "", buf: [], skew: null, live: false, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false };
@@ -14542,18 +14545,20 @@ function dashAngle(now) {
 // roll follows OpenTrack's own header and is not measured: AdobeWan's tracker gave none).
 function dashMatrix([yaw, pitch, roll]) {
   if (Math.abs(yaw) < 0.002 && Math.abs(pitch) < 0.002 && Math.abs(roll) < 0.002) return "";
-  const [y, p, r] = [yaw, pitch, roll].map(d => d * Math.PI / 180), [cy, sy, cp, sp, cr, sr] = [Math.cos(y), Math.sin(y), Math.cos(p), Math.sin(p), Math.cos(r), Math.sin(r)];
+  const [y, p, r, t] = [yaw, pitch - DASH_TILT, roll, DASH_TILT].map(d => d * Math.PI / 180), [cy, sy, cp, sp, cr, sr, ct, st] = [y, p, r, t].flatMap(a => [Math.cos(a), Math.sin(a)]);
   const f = innerHeight / 2 / halfTan(Math.max(profile.settings.viewFov || FOV_REF, FOV_FLOOR)), cx = innerWidth / 2, cz = innerHeight / 2;
-  // Rz(roll) Rx(pitch) Ry(yaw), y down, z ahead.
-  const a = [cy, 0, sy], b = [sp * sy, cp, -sp * cy], w = [-cp * sy, sp, cp * cy], u = a.map((v, i) => cr * v - sr * b[i]), v = a.map((q, i) => sr * q + cr * b[i]);
+  // Rz(roll) Rx(pitch - tilt) Ry(yaw) Rx(tilt), y down, z ahead.
+  const [a, b, w] = [[cy, 0, sy], [sp * sy, cp, -sp * cy], [-cp * sy, sp, cp * cy]].map(([i, j, k]) => [i, j * ct + k * st, k * ct - j * st]), u = a.map((v, i) => cr * v - sr * b[i]), v = a.map((q, i) => sr * q + cr * b[i]);
   const m = [u[0], v[0], 0, w[0] / f, u[1], v[1], 0, w[1] / f, 0, 0, 1, 0, u[2] * f, v[2] * f, 0, w[2]];
   return `translate(${cx}px, ${cz}px) matrix3d(${m.map(n => +n.toFixed(9)).join(", ")}) translate(${-cx}px, ${-cz}px) `;
 }
 function dashRun() { if (!dash.raf && (dashTurns() || dash.part)) { dash.last = 0; dash.raf = requestAnimationFrame(dashFrame); } }
 function dashFrame(now) {
   dash.raf = 0;
-  const cap = profile.settings.fps === 30 ? 30 : 60;   // no more frames than the widgets get (frame)
-  if (dash.last && now - dash.last < 1000 / cap - 2) { dash.raf = requestAnimationFrame(dashFrame); return; }
+  // The game's view moves on every frame of its own, so 60 a second made the widgets lag and jump on a faster screen (AdobeWan's first flight).
+  // Up to 120 or so: only the layer moves, nothing is drawn again. A pilot who set 30 keeps 30.
+  const cap = profile.settings.fps === 30 ? 30 : 120;
+  if (dash.last && now - dash.last < 1000 / cap - 3) { dash.raf = requestAnimationFrame(dashFrame); return; }
   const turns = dashTurns(), step = dash.last ? Math.min(100, now - dash.last) / DASH_EASE : 0; dash.last = now;
   dash.part = editing || !dashWanted() ? 0 : clamp(dash.part + (turns ? step : -step), 0, 1);
   if (turns) dash.angle = dashAngle(now);

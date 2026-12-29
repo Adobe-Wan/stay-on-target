@@ -33,12 +33,13 @@ test("on, every point goes where a camera turned that far shows it; a tracker th
     await look(page, pose);
     await expect.poll(() => page.evaluate(() => dash.part === 1 && dash.angle.join())).toBe(pose.join());
     await page.waitForTimeout(50);
-    // Worked out here on its own: FOV 100, yaw to the left, pitch down and roll to the left are positive.
+    // Worked out here on its own: FOV 100, yaw to the left, pitch down and roll to the left are positive; the neck leans back 7 degrees.
     const off = await page.evaluate(pose => {
       const f = innerWidth / 2 / Math.tan(50 * Math.PI / 180), [y, p, r] = pose.map(d => d * Math.PI / 180), m = new DOMMatrix(document.querySelector("#stage").style.transform), k = overlayScale();
       return Math.max(...[[300, 900], [960, 800], [1500, 1000]].map(([X, Y]) => {
         let [x, v, z] = [(X * k - innerWidth / 2) / f, (Y * k - innerHeight / 2) / f, 1];
-        [x, z] = [x * Math.cos(y) + z * Math.sin(y), z * Math.cos(y) - x * Math.sin(y)];
+        const lean = d => { const t = d * Math.PI / 180; [v, z] = [v * Math.cos(t) - z * Math.sin(t), v * Math.sin(t) + z * Math.cos(t)]; };
+        lean(7); [x, z] = [x * Math.cos(y) + z * Math.sin(y), z * Math.cos(y) - x * Math.sin(y)]; lean(-7);
         [v, z] = [v * Math.cos(p) - z * Math.sin(p), v * Math.sin(p) + z * Math.cos(p)];
         [x, v] = [x * Math.cos(r) - v * Math.sin(r), x * Math.sin(r) + v * Math.cos(r)];
         const q = m.transformPoint(new DOMPoint(X, Y));
@@ -73,9 +74,11 @@ test("looking left moves the dash to the right, as far as the pilot's Field of V
   const far = () => page.evaluate(() => { const k = overlayScale(), q = new DOMMatrix(document.querySelector("#stage").style.transform).transformPoint(new DOMPoint(innerWidth / 2 / k, innerHeight / 2 / k)); return q.x / q.w - innerWidth / 2; });
   const tan = d => Math.tan(d * Math.PI / 180), { width, height } = page.viewportSize();
   await look(page, [10, 0, 0]);
-  await expect.poll(far).toBeCloseTo(width / 2 / tan(50) * tan(10), 1);
+  // Around a neck that leans back 7 degrees.
+  const s = Math.sin(7 * Math.PI / 180) ** 2, turn = Math.sin(Math.PI / 18) * Math.cos(7 * Math.PI / 180) / (Math.cos(Math.PI / 18) * (1 - s) + s);
+  await expect.poll(far).toBeCloseTo(width / 2 / tan(50) * turn, 1);
   await page.evaluate(() => { profile.settings.viewFov = 60; });
-  await expect.poll(far).toBeCloseTo(height / 2 / tan(30) * tan(10), 1);
+  await expect.poll(far).toBeCloseTo(height / 2 / tan(30) * turn, 1);
 });
 
 test("Timing: a turn shows that much later", async ({ app, page }) => {
@@ -133,7 +136,7 @@ test("its one switch is in Settings, under Experimental Features, in In-Game onl
   const sw = page.getByRole("checkbox", { name: "Stay on the Dash" }).or(page.getByRole("switch", { name: "Stay on the Dash" }));
   await expect(sw).toHaveCount(1); await expect(page.getByLabel("Timing", { exact: true })).toHaveCount(0);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();
-  await expect(page.getByRole("slider", { name: "Timing" })).toHaveValue("40");
+  await expect(page.getByRole("slider", { name: "Timing" })).toHaveValue("65");
   await expect(page.locator("#dash-status")).toContainText("OpenTrack isn't running");
   await look(page, [0, 0, 0]); await expect(page.locator("#dash-status")).toContainText("Following your head");
   expect(await asked(page)).toEqual([true]);

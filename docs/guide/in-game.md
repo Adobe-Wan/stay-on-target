@@ -55,14 +55,14 @@ It works with [OpenTrack](https://github.com/opentrack/opentrack), which takes a
 1. In OpenTrack, set **Output** to **freetrack 2.0 Enhanced** and press **Start**. In Star Citizen, set the head tracking source to **TrackIR**.
 2. In OpenTrack's **Options → Shortcuts**, set **Center** to the key or button you like. It recenters the game's view and your widgets together. The game's own recenter key is for everything "except TrackIR", as the game's key list says, so it isn't used here.
 3. In the same place, set **Zero** to the button that turns head tracking on and off. It turns the game's view and your widgets forward together, and back again. Leave head tracking on in Star Citizen and use only this one: the game doesn't say whether its own is on, so two switches can end up opposite.
-4. In Stay On Target's editor, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says whether OpenTrack is running.
-5. Set your **Field of View** in Settings, or follow Star Citizen's.
-6. Fly, and turn your head quickly. If the widgets move before the dash, raise **Timing**. If they trail behind, lower it.
+4. In **Options → Output**, set the source of **X**, **Y** and **Z** to **Disabled**, so the game's view turns but doesn't lean. The widgets don't follow leaning, so with it on they slide off their spot.
+5. In Stay On Target's editor, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says whether OpenTrack is running.
+6. Set your **Field of View** in Settings, or follow Star Citizen's.
+7. Fly, and turn your head quickly. If the widgets move before the dash, raise **Timing**. If they trail behind, lower it.
 
 Good to know:
 
 - **Hull and Shield** turns with the cockpit too.
-- Leaning isn't followed yet. If you lean, the cockpit moves and the widgets don't. To stop the game's view from leaning, set the source of **X**, **Y** and **Z** to **Disabled** in OpenTrack's **Options → Output**.
 - If you do use your Star Citizen key or button that turns head tracking on and off, the widgets count its presses, once your [bindings come from the game](bindings.md#bindings-from-star-citizen). Until then it is Numpad /, the game's own. If they end up opposite, turn **Stay on the Dash** off and on.
 - Free look and zoom move the view without your head, so the widgets don't follow those.
 - Status Overlays, Speed Wall Indicators and Quantum Travel stay fixed to the screen. In Edit Mode nothing turns.
