@@ -561,6 +561,20 @@ test("the bar sits just above the dash, clear of the game's readouts and of our 
   expect(unknown[1], "a ship we have no picture of: clear of the highest radar").toBe(608);
 });
 
+test("a bar parked by the screen's edge in v3.2.0, where it was smaller, is still wholly on the screen", async ({ app, page }) => {
+  // Saved by the corner of the old 144 x 24 box: by the right edge, by the left one, in a corner. One in the open keeps its middle.
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  for (const [x, y, middle] of [[1752, 500], [1776, 1056], [0, 0], [600, 300, 672]]) {
+    await page.unrouteAll(); await link(page);
+    await open(app, page, { profile: V({ hullShield: true, hullPlace: "bar", hullAt: { bar: { x, y, size: 1 } } }) });
+    await page.evaluate(() => { Object.assign(hull, { health: 0.84, shield: 0.62, faces: [0.62], mode: "" }); hullPaint(); });
+    const at = await page.evaluate(() => { const b = [...document.querySelectorAll("#hull .hs-v, #hull .hs-frame svg, #hull .hs-t")].map(e => e.getBoundingClientRect()); return { l: Math.min(...b.map(q => q.left)), r: Math.max(...b.map(q => q.right)), t: Math.min(...b.map(q => q.top)), b: Math.max(...b.map(q => q.bottom)), mid: document.querySelector("#hull .hs-shield .hs-t").getBoundingClientRect() }; });
+    expect(at.l, `saved at ${x}, ${y}`).toBeGreaterThanOrEqual(-1); expect(at.r, `saved at ${x}, ${y}`).toBeLessThanOrEqual(1921);
+    expect(at.t, `saved at ${x}, ${y}`).toBeGreaterThanOrEqual(-1); expect(at.b, `saved at ${x}, ${y}`).toBeLessThanOrEqual(1081);
+    if (middle) expect((at.mid.left + at.mid.right) / 2).toBeCloseTo(middle, 0);
+  }
+});
+
 test("it goes by the ship the pilot sits in, and a spot the pilot picked holds on every ship", async ({ app, page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V() });
   const y = () => page.evaluate(() => Math.round(document.querySelector("#hull").getBoundingClientRect().top)), sit = (cls, name, maker) => l.raw({ t: "seat", state: "seated", role: "pilot", cls, name, maker, vtype: "spaceship" });

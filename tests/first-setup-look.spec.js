@@ -41,6 +41,20 @@ test("the welcome shows where it is in the four screens", async ({ app, page }) 
   await expect(page.locator("#welcome-ships-go")).toHaveCount(0);
 });
 
+// After setup, the toolbar's Ship Layouts is its own window: setup's four steps don't show over it.
+test("Ship Layouts from the toolbar, after setup's Pick Your Ship, shows no setup steps", async ({ app, page }) => {
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  await expect(page.locator("#ships-steps")).toBeVisible();
+  await page.click("#ships [data-setup=own]");
+  await page.locator("#wiz-body .actions button", { hasText: "Edit My Layout" }).click();
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press("s");
+  await expect(page.locator("#ships")).toHaveClass(/open/);
+  await expect(page.locator("#ships [data-ships=close]")).toBeVisible();   // not a setup screen
+  await expect(page.locator("#ships-steps")).toBeHidden();
+});
+
 test("Pick Your Ship: Back returns to Check Your Controls, Arrange My Own goes on to You're Set, nothing turned on", async ({ app, page }) => {
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
@@ -87,7 +101,7 @@ test("Let Telemetry Pick: what is read is said on its card, in short and in full
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
   const says = page.locator("#ships-follow-reads");
-  for (const t of ["flight data from the game", "keys and mouse your widgets show", "Nothing leaves your PC", "nothing is saved"]) await expect(page.locator("#ships-follow-sum")).toContainText(t);
+  for (const t of ["flight data from the game", "keys and mouse your widgets show", "Nothing leaves your PC"]) await expect(page.locator("#ships-follow-sum")).toContainText(t);
   await expect(page.locator("#ships-follow-sum")).toBeVisible(); await expect(says).toBeHidden();
   const more = page.locator("#ships-follow-more"); await more.click();
   await expect(more).toHaveAttribute("aria-expanded", "true"); await expect(says).toBeVisible();
@@ -249,4 +263,11 @@ test("Pick Your Ship: Back and Next stay in reach with What It Reads open in a s
   await page.click("#ships [data-setup=hand]");
   await expect(page.locator("#ships [data-ships=next]")).toBeInViewport({ ratio: 1 });
   await expect(page.locator("#ships-list [data-ship-pick]").first()).toBeInViewport();
+});
+
+test("Pick Your Ship: the picked card's mark is a whole check mark", async ({ app, page }) => {
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  await expect(page.locator("#ships .way .pick[aria-pressed=true]").first()).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#ships .way .pick[aria-pressed=true]"), "::after").clipPath)).toBe("none");   // a button's own ::after is cut to a line across its corner
 });

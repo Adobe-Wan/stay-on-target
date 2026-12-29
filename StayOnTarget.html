@@ -1380,6 +1380,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .hud-dd figure { margin: 0; display: grid; gap: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-2); }
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
 /* Setup's four screens (AdobeWan's yes, 2026-12-24): one line that says where the pilot is, on each of them. */
+.setup-steps[hidden] { display: none; }   /* the toolbar's Ship Layouts is not a setup screen: display: grid would win over hidden */
 .setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--vg-space-2); list-style: none; margin: 0 0 var(--vg-space-4); padding: 0; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); color: var(--vg-text-3); }
 /* A setup screen stands alone: the editor behind it (toolbar, Layers, panel) has nothing a new pilot can use yet. The
    widgets stay, because Bind Inputs points at them. No :has() here or anywhere: an OBS built on Chromium older than 105
@@ -1525,7 +1526,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 /* The mark is centered on the capitals of the name, not on its line box. */
 #ships .way .pick::before { content: ""; position: absolute; left: var(--vg-space-4); top: calc(var(--vg-space-4) + 0.1875rem); box-sizing: border-box; width: var(--vg-size-icon); height: var(--vg-size-icon); border: 1px solid var(--vg-text-2); border-radius: var(--vg-radius-pill); }
 #ships .way .pick[aria-pressed=true]::before { background: var(--vg-accent-default); border-color: var(--vg-accent-default); }
-#ships .way .pick[aria-pressed=true]::after { content: ""; position: absolute; transform-origin: 50% 50%; left: calc(var(--vg-space-4) + 0.4375rem); top: calc(var(--vg-space-4) + 0.4375rem); width: 0.375rem; height: 0.625rem; box-sizing: border-box; border: solid var(--vg-text-on-accent); border-width: 0 var(--vg-size-rail) var(--vg-size-rail) 0; transform: rotate(45deg); }
+#ships .way .pick[aria-pressed=true]::after { content: ""; position: absolute; transform-origin: 50% 50%; left: calc(var(--vg-space-4) + 0.4375rem); top: calc(var(--vg-space-4) + 0.4375rem); width: 0.375rem; height: 0.625rem; box-sizing: border-box; border: solid var(--vg-text-on-accent); border-width: 0 var(--vg-size-rail) var(--vg-size-rail) 0; transform: rotate(45deg); clip-path: none; }   /* not the line across a cut corner, which every button's ::after is: its clip cut the check mark to a slash */
 #ships .way .rec { display: block; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; color: var(--vg-text-accent); }
 #ships .way p { margin: var(--vg-space-1) 0 0; }
 #ships .way .fine { margin-top: var(--vg-space-2); color: var(--vg-text-2); }
@@ -3569,7 +3570,7 @@ const INPUT_KINDS = [
   { id: "throttle", name: "Throttle", hint: "A throttle unit or lever.", icon: '<rect x="8.5" y="3" width="7" height="5" rx="1.5"/><path d="M12 8v9M6 20h12M9 17h6"/>' },
   { id: "pedals", name: "Pedals", hint: "You say what they do when you bind them.", icon: '<path d="M4 20l2-13h4l-1 13zM15 20l-1-13h4l2 13z"/>' },
   { id: "keyboard", name: "Keyboard", hint: "W A S D, Q E, Space and Ctrl. Rebind any key.", icon: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14h8"/>' },
-  { id: "mouse", name: "Mouse", hint: "Pitch and yaw, and both buttons.", icon: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>' },
+  { id: "mouse", name: "Mouse", hint: "Pitch and yaw.", icon: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>' },
   { id: "controller", name: "Controller", hint: "A gamepad with two thumbsticks.", icon: '<rect x="3" y="8" width="18" height="9" rx="4"/><path d="M7 12.5h3M8.5 11v3M15.5 12.5h.01M17.5 11.5h.01"/>' }
 ];
 const newInputSel = () => ({ joystick: 0, throttle: false, pedals: false, keyboard: false, mouse: false, controller: false });
@@ -5554,7 +5555,7 @@ function wizardTick(pads) {
       else if (wiz.dev && !wiz.only && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
       else wizHint(now - det.t0 < DET.HINT_MS ? "" : lead > 0.15 ? "Almost there. Move it all the way to the end."
         : wiz.dev && !wiz.only && !wiz.anyDev && wiz.type === "stick" ? `Nothing is moving on ${devName(wiz.dev)} yet. If this move is on another device, choose It's on Another Device.`
-        : "Nothing is moving yet. Move it all the way, or open Check Devices if it isn't listed.");
+        : "Nothing is moving yet. Move it all the way. If it still isn't seen, close this window and open Check Devices in the panel.");
       return;
     }
     if (now - det.armedAt < DET.GRACE_MS) return;
@@ -8422,8 +8423,17 @@ const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [24, 32] : [0, 0];
 // goes first, and moves of the others never touch it. Layers says which, and whether it was moved (AdobeWan, 2026-12-29: "put the health indicators
 // in the layer UI on an 'All Interfaces' Group", "a user may not remember weeks after the fact that they moved a thing").
 const hullKeep = (key, p, at) => { const o = { ...profile.settings[key] }; if (at) o[p] = at; else delete o[p]; if (Object.keys(o).length) profile.settings[key] = o; else delete profile.settings[key]; };
+// The bar grew after v3.2.0 (144 x 24 to 248 x 36, on the same middle), so one parked by an edge of the screen there would now be cut off, numbers
+// first. Where the old one was wholly in view the new one is too: its frame starts 36 px into its box, and its numbers end with it.
+function hullSeen(p, at, to) {
+  if (p !== "bar") return to;
+  const w = innerWidth / hullScale() / 2, h = innerHeight / hullScale() / 2, [l, r, t, b] = [DESIGN_W / 2 - w, DESIGN_W / 2 + w, DESIGN_H / 2 - h, DESIGN_H / 2 + h], k = at.size;
+  if (at.x >= l && at.x + 144 * k <= r) to.x = clamp(to.x, l - 36 * k, r - 248 * k);
+  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - 36 * k);
+  return to;
+}
 const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
-const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size } : { x, y, size }; };
+const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y, size }; };
 function hullPut(key, to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; hullKeep(key, p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); }
 function hullMove(to) {
   const was = hullOwned() || hullShared(), asked = profile.settings.hullAsked;
@@ -11231,10 +11241,10 @@ const NEWS = [
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
-  { since: "3.3.0", name: "Hull and Shield Around Your Crosshair", text: "Status Overlays has two new positions, Arcs and Sides, clear of the Advanced HUD. Pick one under Position, in Theme under In Flight." },
+  { since: "3.3.0", name: "Hull and Shield Around Your Crosshair", text: "Status Overlays has two new positions, Arcs and Sides, clear of the Advanced HUD. With it on, pick one under Position, in Theme under In Flight." },
   { since: "3.3.0", name: "Hull and Shield in Layers", text: "The first time you move it, choose this profile or all of them. Layers shows which, and dragging it there changes it." },
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
-  { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
+  { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. With your bindings from the game, its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Let Telemetry Pick My Ship", text: "Picked a ship yourself? The way back to telemetry is now at the top of Ship Layouts." },
   { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators, and Shield Recharge Countdown shows when your shield starts to come back. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
@@ -14521,7 +14531,7 @@ async function linkSetSource(x) {
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
       body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
-        + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
+        + "Nothing leaves your PC, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
     if (!ok) { renderPanel(); return; }
@@ -14531,7 +14541,7 @@ async function linkSetSource(x) {
 }
 // Said on the Let Telemetry Pick My Ship card, so going on with it is the yes: LINK_SUMMARY and LINK_NEEDS always, and behind What It Reads
 // the same things the dialog above says. A change to what is read changes both.
-const LINK_SUMMARY = "Reads flight data from the game, plus the keys and mouse your widgets show. Nothing leaves your PC, and nothing is saved.";
+const LINK_SUMMARY = "Reads flight data from the game, plus the keys and mouse your widgets show. Nothing leaves your PC.";
 const LINK_NEEDS = IN_GAME ? "Needs Game Telemetry set to Yes in the game's options."
   : "Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html. Needs Game Telemetry set to Yes in the game's options.";
 const LINK_READS = [
@@ -14925,7 +14935,7 @@ function gameStatus(s) {
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
 const GAME_OFFER_TEXT = `Your flight bindings and FOV setting come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation, your mouse and head tracking keys (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
-  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
+  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen Bindings and Field of View. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {
