@@ -371,14 +371,14 @@ body.quantum-moves #stage { transition: none; }
 #theme-win .boost-row small, .boost-row .wide { grid-column: 1 / -1; grid-row: 2; }
 .boost-row .wide { grid-row: 3; margin-top: var(--vg-space-1); }
 /* A small window (OBS's Interact): the switches give up their pictures and the cockpit is a strip, so Next is read without scrolling. */
-/* You're Set in a small window (setFit): the cockpit becomes a strip, then goes, then the switches lose their pictures, then their hints. */
+/* You're Set in a small window (setFit): the cockpit becomes a strip, then goes, then the switches lose their pictures, then their hints and heading. */
 #wizard .fit-1 .set-pic svg { max-height: 80px; }
 #wizard .fit-2 .set-pic { display: none; }
 #wizard .fit-3 .boost-row { grid-template-columns: 1fr max-content; gap: var(--vg-space-1) var(--vg-space-4); margin-top: var(--vg-space-1); }
 #wizard .fit-3 .boost-row > canvas { display: none; }
 #wizard .fit-4 .set-shows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--vg-space-6); }
-#wizard .fit-4 .set-shows > b, #wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
-#wizard .fit-4 .boost-row small { display: none; }
+#wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
+#wizard .fit-4 .boost-row small, #wizard .fit-4 .set-shows > b { display: none; }
 #wizard .fit-3 .set-next { margin-top: var(--vg-space-2); padding: var(--vg-space-2) var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #wizard .fit-3 .warn-box { margin-top: var(--vg-space-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .vrow { display: flex; align-items: center; gap: 8px; }
@@ -1426,6 +1426,20 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
    check, a bar and a tint say which one is on; the privacy words are a summary with the whole list behind What It Reads. */
 #ships .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--vg-space-4); margin: 0 0 var(--vg-space-4); }
 #ships .ways[hidden] { display: none; }
+/* Field of View: a number and a slider for the same thing, as one group. */
+.view-set .t { display: flex; align-items: center; gap: var(--vg-space-3); }
+.view-set label { color: var(--vg-text-1); }
+.view-set input[type=number] { width: 5rem; text-align: right; font-family: var(--vg-font-data); }
+.view-set input[type=range] { display: block; width: 100%; margin: var(--vg-space-2) 0 0; }
+.view-set .ends { display: flex; justify-content: space-between; color: var(--vg-text-2); font: var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-data); }
+/* On You're Set: one line, with the way to see it on the whole screen at its end. */
+.set-view { display: flex; align-items: center; gap: var(--vg-space-4); margin-top: var(--vg-space-3); }
+.set-view .view-set { display: flex; flex: 1; align-items: center; gap: var(--vg-space-4); min-width: 0; } .set-view .t { flex: none; } .set-view .ends { display: none; }
+.set-view .view-set input[type=range] { flex: 1; min-width: 0; margin: 0; } .set-view button { flex: none; }
+.view-set .src { color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+/* Fine-Tune Position: setup steps aside to the top, so the layout and the cockpit behind it are in full view. */
+#wizard.tune { align-items: flex-start; padding-top: var(--vg-space-4); background: none; }
+#wizard.tune .tunes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--vg-space-6); } #wizard.tune .ends { display: none; } #wizard.tune .srow { margin-bottom: 0; }
 #ships .ways.reading { grid-template-columns: minmax(0, 1fr); }
 #ships .way { position: relative; padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-12); border: 1px solid var(--vg-line-control); color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
 #ships .way:hover { border-color: var(--vg-line-accent); }
@@ -1743,8 +1757,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
       <div id="welcome-ways">
       <section id="welcome-binds" class="easy" aria-labelledby="welcome-binds-title">
         <div><p class="tagline">Fewest Steps</p>
-          <h3 id="welcome-binds-title">Bindings From Star Citizen</h3>
-          <p>Your flight controls come straight from the game.</p>
+          <h3 id="welcome-binds-title">Bindings and FOV From Star Citizen</h3>
+          <p>Your flight controls and field of view (FOV) come straight from the game. The FOV places your widgets around your cockpit.</p>
           <p class="obs-only">First open <b>StayOnTarget-Link.exe</b>, in this folder. Windows may warn you: it isn't signed, but its code is public.</p>
           <small data-game-reads id="welcome-binds-reads"></small></div>
         <button type="button" class="primary" id="welcome-binds-go" aria-describedby="welcome-binds-reads">Use My Star Citizen Bindings</button>
@@ -2528,7 +2542,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2685,6 +2699,7 @@ const zoneList = v => { if (!Array.isArray(v)) return undefined;
   const out = v.slice(0, ZONES_MAX).map(z => pickFields(z, ZONE_CHECK)).filter(z => Object.keys(z).length === 4);
   return out.length ? out : undefined; };
 const MOUSE_FIELDS = ["mouseMode", "mouseTravel", "mouseKey", "mouseToo"];
+const VIEW_UP_MAX = 200;
 const SETTINGS_CHECK = {
   scaleMode: v => oneOf(v, ["auto", "manual"]) ?? DEF.scaleMode, scale: v => inRange(v, 0.3, 4) ?? DEF.scale,
   uiScale: v => v === "auto" ? v : oneOf(+v, [1, 1.25, 1.5, 2, 2.5]) ?? DEF.uiScale,
@@ -2706,6 +2721,8 @@ const SETTINGS_CHECK = {
     const out = {}; if (isObj(v)) for (const k of ["bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
     return Object.keys(out).length ? out : undefined;
   },
+  viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
+  viewUp: v => numRange(-VIEW_UP_MAX, VIEW_UP_MAX)(v) || undefined,   // Cockpit Height, in px of a 1080 px screen, up is positive
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
@@ -2816,6 +2833,7 @@ function normalizeLayout(p, ver) {
   verseglassAccent(n);
   return n;
 }
+const fitOr = v => { if (!isObj(v)) return null; const f = inRange(v.s, 0.1, 3) ?? 1, up = inRange(v.up, -VIEW_UP_MAX, VIEW_UP_MAX) ?? 0; return f === 1 && !up ? null : { s: f, up }; };
 const layoutName = v => typeof v === "string" || typeof v === "number" ? String(v).replace(/\s+/g, " ").trim().slice(0, LAYOUT_NAME_MAX) : "";
 // The profile list from a save or a file. The active entry keeps no copy of its own (that is profile.settings and
 // .widgets); a list that is missing, empty or names no active entry it has becomes a single profile.
@@ -2829,6 +2847,7 @@ function normalizeLibrary(src, ver) {
     if (typeof e.preset === "string" && /^[\w-]{1,64}$/.test(e.preset)) o.preset = e.preset;   // ship-crusader-mercury-star-runner is 33
     if (typeof e.made === "string" && /^[0-9a-f]{1,8}$/.test(e.made)) o.made = e.made;   // see setupUntouched
     const look = oneOf(e.look, LOOK_IDS); if (look) o.look = look;   // a ship layout's look (Instrument Panel, Minimalist, Projection)
+    const fit = fitOr(e.fit); if (fit) o.fit = fit;   // the view a ship layout was placed for (viewNow); none: the cockpit pictures' own
     if (e.id !== src.active) Object.assign(o, normalizeLayout(e, ver));
     list.push(o);
   }
@@ -3175,7 +3194,7 @@ function exportLayout(id) {
   did("didBackup");
   const e = profile.layouts.list.find(o => o.id === id); if (!e) return;
   const data = id === profile.layouts.active ? { settings: profile.settings, widgets: profile.widgets } : { settings: e.settings, widgets: e.widgets };
-  const out = { ver: PROFILE_VER, savedAt: Date.now(), ...data, layouts: { active: e.id, list: [{ id: e.id, name: e.name, ...(e.preset ? { preset: e.preset } : {}) }] } };
+  const out = { ver: PROFILE_VER, savedAt: Date.now(), ...data, layouts: { active: e.id, list: [{ id: e.id, name: e.name, ...(e.preset ? { preset: e.preset } : {}), ...(e.fit ? { fit: e.fit } : {}) }] } };
   const slug = e.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "profile";
   download(`joi-${slug}.json`, JSON.stringify(out, null, 2), "application/json");
 }
@@ -3539,7 +3558,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
-    if (pr.zones) profile.settings.zones = JSON.parse(JSON.stringify(pr.zones));
+    if (pr.zones) profile.settings.zones = shipZones(pr);
     profile.widgets = pr.widgets.map(t => ({ ...newWidgetBase(), ...JSON.parse(JSON.stringify(t)) })); rebuildAll(); placeTemplate(profile.widgets);
     if (pr.reticle) alignToReticle(profile.widgets);
   } else layOutPresetGroups(pr);
@@ -3911,8 +3930,87 @@ const drakeMarks = height => height < 56 ? { dot: 3, wt: 1.5, ds: 2 } : { dot: 4
 // other has the whole frame, so nothing is drawn that isn't bound and both ends of the row stay the same size.
 const partJobs = s => [STICK_JOB_KEYS[s].x, STICK_JOB_KEYS[s].y];   // [left / right, up / down]
 const PART_SPOTS = ["lr", "updown", "yaw", "pitch"], isPart = w => w.type === "axis" && w.orient !== "c" && PART_SPOTS.includes(jobOf(w, "a"));
+// ---------- the pilot's view ----------
+// Ship layouts are measured on cockpit pictures taken at a Field of View of 100. A pilot with another one sees the same
+// cockpit larger or smaller around the middle of the screen, by tan(100 / 2) / tan(theirs / 2) (AdobeWan, 2026-12-29: "Is
+// there a kind of universal scalar we can apply to 'fix' these layouts for FOVs?"; measured on four Gladius screenshots,
+// at 85, 95, 105 and 116: within 0.1 degree and 2 px). The game never draws the cockpit narrower than 60 degrees top to
+// bottom (its 85 and 91 look the same at 16:9). Cockpit Height covers what the number can't: Flame sees the Gladius's
+// dash 35 to 50 px higher than AdobeWan does at the same 105.
+const FOV_PICTURED = 100, FOV_FLOOR = 60, FOV_SLIDER = [54.54, 83.98];   // the slider's ends, top to bottom: the game's 85 and 116 at 16:9
+const halfTan = deg => Math.tan(deg * Math.PI / 360), degOf = t => Math.atan(t) * 360 / Math.PI;
+// The game shows its number from side to side, on the pilot's own screen, and saves it from top to bottom.
+const viewAspect = () => { const a = screen.width / screen.height; return a >= 1.2 && a < 6 ? a : DESIGN_W / DESIGN_H; };
+const fovShown = v => Math.round(degOf(halfTan(v) * viewAspect())), fovStored = h => Math.round(degOf(halfTan(h) / viewAspect()) * 100) / 100;
+const FOV_REF = degOf(halfTan(FOV_PICTURED) * DESIGN_H / DESIGN_W);
+// { s, up }: how much larger the cockpit looks than in the pictures, and how much higher. Null: as in the pictures.
+function viewNow() {
+  const { viewFov, viewUp } = profile.settings;
+  return fitOr({ s: viewFov ? Math.round(halfTan(FOV_REF) / halfTan(Math.max(viewFov, FOV_FLOOR)) * 1000) / 1000 : 1, up: viewUp });
+}
+// Whatever starts above the middle of the screen is the game's flat HUD (crosshair, ship diagram): it stays put at any view.
+const FIT_FROM = DESIGN_H / 2;
+const fitX = (x, v) => DESIGN_W / 2 + (x - DESIGN_W / 2) * v.s, fitY = (y, v) => DESIGN_H / 2 + (y - DESIGN_H / 2) * v.s - v.up;
+// How far a group of widgets around this box moves: its center goes with the cockpit, its size stays, and it stays on the
+// screen, no lower than ship layouts go.
+function fitMove(b, v) {
+  if (!v || b.y < FIT_FROM) return { x: 0, y: 0 };
+  const x = fitX(b.x + b.w / 2, v) - b.w / 2, y = fitY(b.y + b.h / 2, v) - b.h / 2;
+  return { x: Math.round(clamp(x, 0, DESIGN_W - b.w) - b.x), y: Math.round(clamp(y, 0, Math.max(b.y + b.h, DESIGN_H - 4) - b.h) - b.y) };
+}
+const boxAround = bs => { const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; };
+const boxMoved = (b, d) => ({ ...b, x: b.x + d.x, y: b.y + d.y });
+// A look's widgets that sit together move as one, so their spacing stays. Groups that would run into each other (a much
+// wider view draws them toward the middle) all take the move of the whole.
+function fitLook(ws, v) {
+  if (!v) return ws;
+  const sets = [];
+  for (const w of ws) {
+    const near = sets.filter(c => c.some(o => boxesHit({ x: o._b.x - 24, y: o._b.y - 24, w: o._b.w + 48, h: o._b.h + 48 }, w._b)));
+    for (const c of near) sets.splice(sets.indexOf(c), 1);
+    sets.push([w, ...near.flat()]);
+  }
+  const boxes = sets.map(c => boxAround(c.map(w => w._b))), low = boxes.filter(b => b.y >= FIT_FROM);
+  let moves = boxes.map(b => fitMove(b, v)); const to = boxes.map((b, i) => boxMoved(b, moves[i]));
+  if (low.length > 1 && to.some((a, i) => to.some((b, j) => i < j && boxesHit(a, b)))) { const all = fitMove(boxAround(low), v); moves = boxes.map(b => b.y < FIT_FROM ? { x: 0, y: 0 } : all); }
+  sets.forEach((c, i) => { for (const w of c) { w._b = boxMoved(w._b, moves[i]); w.x = Math.round(w._b.x); w.y = Math.round(w._b.y); } });
+  for (const w of ws) if (w._aim && w._aim.y >= FIT_FROM) w._aim = { x: fitX(w._aim.x, v), y: fitY(w._aim.y, v) };
+  return ws;
+}
+// Keep-clear zones cover the cockpit's own screens, so they grow and shrink with it. What leaves the screen is cut off.
+function shipZones(pr, v = viewNow()) {
+  if (!v) return JSON.parse(JSON.stringify(pr.zones));
+  const cut = n => Math.round(clamp(n, 0, 1) * 1e4) / 1e4;
+  return pr.zones.map(z => {
+    if (z.y * DESIGN_H < FIT_FROM) return { ...z };
+    const x = cut(fitX(z.x * DESIGN_W, v) / DESIGN_W), y = cut(fitY(z.y * DESIGN_H, v) / DESIGN_H);
+    return { x, y, w: cut(fitX((z.x + z.w) * DESIGN_W, v) / DESIGN_W) - x, h: cut(fitY((z.y + z.h) * DESIGN_H, v) / DESIGN_H) - y };
+  }).filter(z => z.w > 0.005 && z.h > 0.005);
+}
+// A ship layout placed for another view goes where this one needs it. Only what is still where the layout put it moves,
+// with the widgets beside it; what the pilot moved stays (rebuildAll asks, so a profile opened later catches up too).
+function refitShip() {
+  const e = activeLayout(), pr = shipOf(e), now = viewNow(); if (!pr || canon(e.fit || null) === canon(now)) return;
+  const was = e.fit || null, look = LOOK_IDS.includes(e.look) ? e.look : "panel", have = lookHave(), plain = setupUntouched();
+  const from = lookRoles(shipLookWidgets(pr, look, have, was)), to = lookRoles(shipLookWidgets(pr, look, have, now));
+  if (now) e.fit = now; else delete e.fit;
+  const ks = LOOK_SPOTS.filter(k => { const w = have[k], t = from[k]; if (!w || !t || !to[k]) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) <= 4 && Math.abs(w.y - p.y) <= 4; });
+  const mine = Object.fromEntries(ks.map(k => [k, handLight(have[k], from[k])]));
+  if (ks.length) {
+    const ws = ks.map(k => have[k]), own = Object.values(have), U = unionBox(ws), beside = besideOf(profile.widgets.filter(w => !own.includes(w)), U);
+    for (const k of ks) { const p = lookSpot(have[k], to[k]._b); have[k].x = p.x; have[k].y = p.y; positionWidget(have[k]); }
+    const V = unionBox(ws), C = canvasSize(), at = beside.length ? unionBox(beside) : null;
+    if (at) moveWidgets(beside, clamp(Math.round(V.x - U.x), -at.x, Math.max(-at.x, C.w - at.x - at.w)), clamp(Math.round(V.y - U.y), -at.y, Math.max(-at.y, C.h - at.y - at.h)));
+    for (const k of ks) { const a = to[k]._aim; if (a && !mine[k]) aimBaseAt(have[k], cockpitX(a.x / DESIGN_W), cockpitY(a.y / DESIGN_H)); }
+  }
+  if (pr.zones && canon(zonesOf()) === canon(zoneList(shipZones(pr, was)) || [])) { const z = zoneList(shipZones(pr, now)); if (z) profile.settings.zones = z; else delete profile.settings.zones; renderZones(); }
+  if (plain) stampSetup();
+}
+// The widgets of a ship look where this pilot sees its cockpit (v: the view; null: as pictured).
+const shipLookWidgets = (pr, look, have = {}, v = viewNow()) => fitLook(shipLookBase(pr, look, have), v);
 // The widgets of a ship look. have (lookRoles, placeRoles): what the pilot has, by job; without it, the ship's own four.
-function shipLookWidgets(pr, look, have = {}) {
+// These are the ship's spots in its cockpit picture; shipLookWidgets puts them where this pilot sees that cockpit.
+function shipLookBase(pr, look, have = {}) {
   const L = pr.look, mini = look === "minimal", proj = look === "proj", drake = pr.theme === "drake";
   // Instrument Panel reuses the Projection boxes (design spec, 2026-12-18): the two looks differ in light, not place.
   const b = gridLookBoxes(mini ? shipLookBoxes(pr, look) : shipLight(shipProjBoxes(pr), pr));
@@ -4185,6 +4283,7 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
   profile.settings.groupNames = names;
   profile.widgets = [...fresh, ...extras];
+  const e = activeLayout(), v = viewNow(); if (v) e.fit = v; else delete e.fit;
   delete profile.settings.emitters;   // the light comes from each widget's own Projector
   rebuildAll(); placeShipLook(fresh, boxes, aims);
   return fresh;
@@ -4355,7 +4454,7 @@ const shipLabel = pr => (pr && SHIP_LABELS[pr.name]) || (pr && pr.name) || "";
 function shipTemplate(o) {
   const zones = (SHIP_ZONES[o.id] || []).map(([x, y, w, h]) => ({ x, y, w, h }));
   const pr = { ...o, template: true, ship: true, hint: (MFG_THEMES.find(t => t.id === o.theme) || {}).name || "", zones };
-  pr.widgets = shipLookWidgets(pr, "panel");
+  pr.widgets = shipLookBase(pr, "panel");
   pr.boxes = pr.widgets.map(w => w._b);
   pr.y = Math.max(...pr.boxes.map(b => b.y + b.h));   // the group's bottom edge, where Choose Ship puts a pilot's own widgets
   if (o.look.row && o.look.row.cx != null) pr.cx = (Math.min(...pr.boxes.map(b => b.x)) + Math.max(...pr.boxes.map(b => b.x + b.w))) / 2;   // and its center, when off center
@@ -4492,7 +4591,7 @@ async function guessShip(src) {
 }
 // Where a ship's group goes: its bottom edge and its center as parts of the screen. Centered, unless the ship's own
 // Row sits beside its radar or screens (row.cx: AdobeWan, 2026-12-21, no widget over the window).
-const shipSpot = pr => ({ bottom: (pr.y || DESIGN_H - 24) / DESIGN_H, cx: (pr.cx ?? DESIGN_W / 2) / DESIGN_W });
+const shipSpot = pr => { const d = pr.boxes ? fitMove(boxAround(pr.boxes), viewNow()) : { x: 0, y: 0 }; return { bottom: ((pr.y || DESIGN_H - 24) + d.y) / DESIGN_H, cx: ((pr.cx ?? DESIGN_W / 2) + d.x) / DESIGN_W }; };
 // A ship for the profile on screen: its keep-clear zones and maker colors, and the widgets already here moved as
 // one group to where they fit that cockpit. The widgets, their bindings and their sizes stay. One Ctrl+Z undoes it.
 // An empty profile gets the ship's own four-widget layout instead.
@@ -4504,7 +4603,7 @@ function applyShipHere(pr) {
     for (const w of profile.widgets) if (w.type !== "label") Object.assign(w, tc);
     Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: mfg.id });
   }
-  profile.settings.zones = JSON.parse(JSON.stringify(pr.zones));
+  profile.settings.zones = shipZones(pr);
   setZonesShown(true);   // the pilot's own widgets are moved to fit these zones, so the zones show (AdobeWan, 2026-12-17)
   const C = canvasSize(), m = profile.settings.margin, g = TEMPLATE_GRID, spot = shipSpot(pr), ws = profile.widgets, fs = ws.map(footprintOf);
   const x0 = Math.min(...fs.map(f => f.x)), x1 = Math.max(...fs.map(f => f.x + f.w)), y1 = Math.max(...fs.map(f => f.y + f.h));
@@ -4514,7 +4613,7 @@ function applyShipHere(pr) {
   // The pilot's own widgets can be bigger than the ship's formation. Off the bottom (where a small overlap is the
   // rule), a group that still covers a zone moves up in small steps until it is clear, or stays where the ship's sits.
   if (spot.bottom < 0.95) {
-    const zs = pr.zones.map(z => ({ x: z.x * C.w, y: z.y * C.h, w: z.w * C.w, h: z.h * C.h }));
+    const zs = shipZones(pr).map(z => ({ x: z.x * C.w, y: z.y * C.h, w: z.w * C.w, h: z.h * C.h }));
     const covers = d => fs.some(f => zs.some(z => f.x + dx < z.x + z.w && z.x < f.x + dx + f.w && f.y + d < z.y + z.h && z.y < f.y + d + f.h));
     let up = dy; while (covers(up) && y0 + up - 8 >= m) up -= 8;
     if (!covers(up)) dy = up;
@@ -4875,6 +4974,38 @@ function syncShipsSetup() {
   if (follow) $("#ships-count").textContent = ""; else if (pr) $("#ships-count").textContent = "Picked: " + shipLabel(pr);
   setShipsNext(next, shipsWiz.follow ? shipsWiz.connecting ? "Connecting\u2026" : "Next" : "Place Layout"); if (shipsWiz.follow) next.disabled = false;
 }
+// The end of setup: the Field of View, filled in when it came from the game, once the layout is there to see (AdobeWan,
+// 2026-12-29: "Should the last step of the intro be to fine tune positioning with fov and height offset?").
+function viewLine(pr) {
+  return el("div", { class: "set-view", id: "wiz-view", role: "group", "aria-label": "Field of View" }, viewFields("wiz-fov", viewPic),
+    pr ? el("button", { type: "button", id: "wiz-tune", onclick: () => { wiz.kind = "tune"; renderWiz(); } }, "Fine-Tune Position") : null);
+}
+// You're Set's picture: the ship's widgets on its cockpit, as this pilot sees both. setFit picks the shape.
+function setPic(pr) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out
+  const v = viewNow(), look = activeLayout().look || SHIP_LOOK_DEFAULT, have = lookHave(), all = shipLookWidgets(pr, look, have), at = lookRoles(all), mine = all.filter(w => LOOK_SPOTS.some(k => have[k] && at[k] === w)), show = mine.length ? mine : all;   // the pilot's own set
+  const pic = el("div", { class: "set-pic" }, lookPreview(pr, look, show, v)), { x, y, w: bw, h: bh } = boxAround(show.map(w => w._b));
+  const box = shape => { const w = Math.min(1920, Math.max(960, bw + 160, (bh + 80) * shape)), h = w / shape; return [clamp(x + (bw - w) / 2, 0, 1920 - w), clamp(y + (bh - h) / 2, 0, 1080 - h), w, h].join(" "); };
+  Object.assign(pic.dataset, { full: box(8 / 3), strip: box(27 / 4) });
+  return pic;
+}
+function tuneDone() { wiz.kind = "set"; renderWiz(); setTimeout(() => $("#wiz-tune")?.focus(), 0); }
+function viewPic() { const old = $("#wizard .set-pic"), pr = shipOf(activeLayout()); if (old && pr) { old.replaceWith(setPic(pr)); setFit(); } }
+// The one control for the Field of View, in setup and in Settings: a number to type and a slider, always the same value.
+// Setting it by hand is the pilot's word, so the game's own number stops being followed.
+function viewFields(id, after) {
+  const s = profile.settings, shown = () => fovShown(s.viewFov ?? FOV_REF), [lo, hi] = FOV_SLIDER.map(fovShown);
+  const num = el("input", { type: "number", id, min: 60, max: 150, step: 1 }), range = el("input", { type: "range", min: lo, max: hi, step: 1, "aria-label": "Field of View" });
+  const src = el("span", { class: "src" }), paint = () => { num.value = range.value = shown(); say(); }, say = () => { src.textContent = viewFollows() ? "From Star Citizen" : ""; };
+  const set = h => { if (h !== shown() || s.viewFov == null) viewSet(fovStored(h)); if (gameCfg.view) { viewFollow(false); } after && after(); };
+  num.addEventListener("change", () => { const v = Math.round(+num.value); if (num.value !== "" && Number.isFinite(v)) set(clamp(v, 60, 150)); paint(); });
+  num.addEventListener("keydown", e => { if (e.key !== "Escape") e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); num.dispatchEvent(new Event("change")); } });
+  range.addEventListener("input", () => { set(+range.value); num.value = range.value; say(); });
+  paint();
+  return el("div", { class: "view-set" }, el("div", { class: "t" }, el("label", { for: id }, "Field of View"), num, src), range, el("div", { class: "ends", "aria-hidden": "true" }, el("span", {}, String(lo)), el("span", {}, String(hi))));
+}
+// The view changed: ship layouts, their zones and picture, and the Hull and Shield bars follow, without building anything anew.
+function viewSet(fov) { profile.settings.viewFov = fov; viewChanged(); save(); }
+function viewChanged() { refitShip(); applyReference(); hullPaint(); syncSelectionClasses(); drawBeams(); updateOffscreenNote(); queueCrisp(); wake(true); }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
 // start with; Display Style changes it in the editor.
 function setupPlace(pr, followed = false) {
@@ -6723,7 +6854,7 @@ function rebuildAll() {
   for (const w of profile.widgets) attachHolo(w, runtime[w.id], true);
   for (const w of profile.widgets) drawFrame(w, runtime[w.id]);
   syncHoloList();
-  adaptLayout();
+  adaptLayout(); refitShip(); applyReference();
   drawBeams();
   renderZones();
   renderPanel();
@@ -8124,8 +8255,18 @@ const HULL_BAR_Y = {
 const HULL_TALLY_Y = 676;
 // Right of the crosshair is a radar on these two: the numbers go left, mirrored.
 const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull": [502, 598] };
+// The bar sits on the dash, so its bottom edge goes with the cockpit (viewNow), still above the score tally. Beside the ship
+// layout's own widgets it moves as they do, and never onto them.
+const HULL_BAR_H = 24;
+function hullFit(y, ship, v) {
+  const row = boxAround(ship.boxes), d = fitMove(row, v), at = boxMoved(row, d), x = HULL_AT.bar[0], w = DESIGN_W - 2 * x;
+  const by = row.x < x + w && x < row.x + row.w && row.y < y + HULL_BAR_H + 32 && y - 32 < row.y + row.h;
+  const to = clamp(Math.round(by ? y + d.y : fitY(y + HULL_BAR_H, v) - HULL_BAR_H), 0, HULL_TALLY_Y);
+  return at.x < x + w && x < at.x + at.w && at.y < to + HULL_BAR_H + 4 && to < at.y + at.h + 4 ? Math.min(at.y - HULL_BAR_H - 4, HULL_TALLY_Y) : to;
+}
 function hullHome(p, ship) {
   const y = p === "bar" && ship && HULL_BAR_Y[ship.id.replace(/^ship-/, "")];
+  const v = p === "bar" && ship && ship.boxes && viewNow(); if (v) return [HULL_AT.bar[0], hullFit(y || HULL_AT.bar[1], ship, v)];
   return y ? [HULL_AT.bar[0], Math.min(y, HULL_TALLY_Y)] : p === "hud" && ship && HULL_HUD[ship.id] || HULL_AT[p];
 }
 // The ship the pilot sits in; while editing, the one whose cockpit the layout is for.
@@ -9540,7 +9681,13 @@ function useSample(sm) {
   refImage = SAMPLE_DIR + sm.file; autoPicked = false; did("didCapture"); applyReference(); renderPanel();
   try { localStorage.setItem(REF_KEY, refImage); } catch (e) {}
 }
-function applyReference() { document.body.style.backgroundImage = editing && okReference(refImage) ? `url("${refImage.startsWith("data:") ? refImage : encodeURI(refImage)}")` : ""; }
+// A ship's cockpit picture is drawn as this pilot sees that cockpit, so a widget placed on it lands there in the game too.
+// A capture of the pilot's own already is.
+function applyReference() {
+  const st = document.body.style, v = SHIP_TEMPLATES.some(t => refImage === shipShot(t)) && viewNow(), k = Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
+  st.backgroundSize = v ? `${DESIGN_W * k * v.s}px` : ""; st.backgroundPosition = v ? `50% calc(50% - ${v.up * k}px)` : "";
+  st.backgroundImage = editing && okReference(refImage) ? `url("${refImage.startsWith("data:") ? refImage : encodeURI(refImage)}")` : "";
+}
 // Load My Own Screenshot: the same path as a pasted one (re-encoded, and the ship offered), without changing how
 // Capture Cockpit captures next time.
 $("#ref-in").addEventListener("change", e => {
@@ -10367,12 +10514,13 @@ function setShipsNext(b, label) {
   b.setAttribute("aria-keyshortcuts", "E Enter");
 }
 // A look's widgets drawn as boxes on the ship's cockpit, for the Look cards.
-function lookPreview(pr, look, ws = shipLookWidgets(pr, look)) {
+// v: the pilot's view of it (viewNow); without one, the cockpit as pictured.
+function lookPreview(pr, look, ws = shipLookBase(pr, look), v = null) {
   const mf = shipFrame(pr), c = (mf && mf.color) || "#5eaefa";
   // Under the screenshot, the cockpit's keep-clear zones: all that shows in the Lite and In-Game downloads, which have no screenshots.
-  const zones = (pr.zones || []).map(z => `<rect x="${z.x * 1920}" y="${z.y * 1080}" width="${z.w * 1920}" height="${z.h * 1080}" rx="12" fill="${hexA(c, 0.08)}" stroke="${hexA(c, 0.35)}" stroke-width="4" stroke-dasharray="16 12"/>`).join("");
+  const zones = (pr.zones ? shipZones(pr, v) : []).map(z => `<rect x="${z.x * 1920}" y="${z.y * 1080}" width="${z.w * 1920}" height="${z.h * 1080}" rx="12" fill="${hexA(c, 0.08)}" stroke="${hexA(c, 0.35)}" stroke-width="4" stroke-dasharray="16 12"/>`).join("");
   const rects = ws.map(w => `<rect x="${w._b.x}" y="${w._b.y}" width="${w._b.w}" height="${w._b.h}" rx="4" fill="${hexA(c, 0.18)}" stroke="${c}" stroke-width="3"/>`).join("");
-  const box = el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#05080f"/>${zones}<image width="1920" height="1080" opacity="0.8" visibility="hidden"/>${rects}</svg>` });
+  const box = el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 1920 1080"><rect width="1920" height="1080" fill="#05080f"/>${zones}<image ${v ? `x="${fitX(0, v)}" y="${fitY(0, v)}" width="${1920 * v.s}" height="${1080 * v.s}"` : 'width="1920" height="1080"'} opacity="0.8" visibility="hidden"/>${rects}</svg>` });
   // Shown only once it has loaded: for a missing file the browser would draw its broken-image icon, stretched over the
   // whole picture (AdobeWan, 2026-12-28: "where the heck is the image on this window coming from?").
   const shot = box.querySelector("image");
@@ -10476,7 +10624,7 @@ function placeShip(pr, look, place) {
     Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
     for (const w of extras) Object.assign(w, { accent: tc.accent, text: tc.text, bg: tc.bg, border: tc.border || undefined, theme: tc.theme });
   }
-  if (pr.zones) profile.settings.zones = JSON.parse(JSON.stringify(pr.zones));
+  if (pr.zones) profile.settings.zones = shipZones(pr);
   // Keep-clear zones are advice, not a rule (AdobeWan, 2026-12-17): a ship layout's zones and its warning start
   // hidden. Show Keep-Clear Zones, in the menu beside Capture Cockpit, shows them.
   setZonesShown(false);
@@ -10758,6 +10906,7 @@ const NEWS = [
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
+  { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. The first is Early Warning, for Speed Wall Indicators. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
@@ -10893,14 +11042,14 @@ $("#update").addEventListener("click", e => {
 $("#update").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeUpdate(); } trapTab(e, $("#update"), "button, #update-mid"); e.stopPropagation(); });
 async function resetAll() {
   const ok = await confirmDialog({ title: "Reset Everything?",
-    body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect." + (IN_GAME ? " Update Notices turn off." : "") + " This can't be undone. To keep a copy, cancel and use Profiles first.",
+    body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection, Star Citizen Bindings and following your Field of View turn off and disconnect." + (IN_GAME ? " Update Notices turn off." : "") + " This can't be undone. To keep a copy, cancel and use Profiles first.",
     ok: "Reset All" });
   if (!ok) return;
   closeWizard();
   try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
   if (live) stopLive(false);
   Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow();
-  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect();
+  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect(); viewDisconnect();
   obsCfg = { port: 4455, source: "", password: "" }; obsSessionPw = ""; capWay = "";
   profile = newProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
   refImage = null; autoSample = true; pickSampleForScreen();
@@ -12202,8 +12351,8 @@ function renderWiz() {
   const skip = () => queued ? el("button", { onclick: skipBinding, title: "Leave it unbound for now; Bind Inputs on the home panel comes back to it" }, "Skip for Now") : null;
   const drop = () => queued ? el("button", { onclick: dropBinding, title: "Take this widget off the layout: you don't fly this with a control (Ctrl+Z brings it back)" }, "I Don't Use This") : null;
   // In a setup, every screen starts with where the pilot is in the four.
-  const at = wiz.kind === "set" ? 4 : wiz.kind === "follow" ? 3 : layoutFork || wiz.kind === "twin" || wiz.kind === "show" ? 2 : 0;
-  host.classList.toggle("wide", wiz.kind === "review" || wiz.kind === "show");
+  const at = wiz.kind === "set" || wiz.kind === "tune" ? 4 : wiz.kind === "follow" ? 3 : layoutFork || wiz.kind === "twin" || wiz.kind === "show" ? 2 : 0;
+  host.classList.toggle("wide", ["review", "show", "tune"].includes(wiz.kind)); host.classList.toggle("tune", wiz.kind === "tune");
   const head = (step, kicker, title, lead) => {
     const k = kicker && el("div", { class: "kicker" });
     if (k) k.append(el("span", {}, kicker));
@@ -12265,14 +12414,8 @@ function renderWiz() {
       (list ? `${list[0].toUpperCase() + list.slice(1)} ${one ? "follows" : "follow"} your hands${pr ? `, around the ${shipLabel(pr)}'s screens` : ""}.` : "Your layout is on screen.")
       + (wiz.waiting ? "" : wiz.followed || linkOn() ? " Each ship you sit in loads its own layout by itself." : ""));
     if (wiz.waiting) b.append(el("p", { class: "lead", id: "wiz-waiting", role: "status" }, followLine()));
-    if (pr) {   // zoomed in on the widgets: over the whole cockpit they are too small to make out. setFit picks the shape
-      const look = activeLayout().look || SHIP_LOOK_DEFAULT, have = lookHave(), all = shipLookWidgets(pr, look, have), at = lookRoles(all), mine = all.filter(w => LOOK_SPOTS.some(k => have[k] && at[k] === w)), show = mine.length ? mine : all;   // the pilot's own set
-      const pic = el("div", { class: "set-pic" }, lookPreview(pr, look, show)), bs = show.map(w => w._b);
-      const x = Math.min(...bs.map(o => o.x)), r = Math.max(...bs.map(o => o.x + o.w)), y = Math.min(...bs.map(o => o.y)), bot = Math.max(...bs.map(o => o.y + o.h));
-      const box = shape => { const w = Math.min(1920, Math.max(960, r - x + 160, (bot - y + 80) * shape)), h = w / shape; return [clamp((x + r - w) / 2, 0, 1920 - w), clamp((y + bot - h) / 2, 0, 1080 - h), w, h].join(" "); };
-      Object.assign(pic.dataset, { full: box(8 / 3), strip: box(27 / 4) });
-      b.append(pic);
-    }
+    if (pr) b.append(setPic(pr));
+    b.append(viewLine(pr));
     b.append(overlayList());
     if (IN_GAME) b.append(updatesRow());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
@@ -12282,6 +12425,11 @@ function renderWiz() {
       : "<b>Next</b><span>Press Done, then close this Interact window: your overlay is live in OBS. To change something later, right-click the source, choose Interact and press <kbd>E</kbd>.</span>" }));
     actions(el("button", { onclick: () => { closeWizard(); startTour(); } }, "Take the Tour"), el("button", { onclick: closeWizard }, "Edit My Layout"),
       el("button", { class: "primary", onclick: setupFinish }, IN_GAME ? "Start Flying" : "Done"));
+  } else if (wiz.kind === "tune") {
+    const tunes = el("div", { class: "tunes" }, viewFields("wiz-fov")), up = el("div", {}); viewUpRow(up); tunes.append(up);
+    head(0, "", "Fine-Tune Position", IN_GAME ? "Sit in your ship and look straight ahead. Set your Field of View, then raise or lower Cockpit Height until the layout meets your dash."
+      : "Set your Field of View here. The cockpit behind this is our picture of the ship. To set Cockpit Height by your own view, use Capture Cockpit after setup, then Settings \u203a Field of View.");
+    b.append(tunes); actions(el("button", { onclick: () => { delete profile.settings.viewUp; viewChanged(); save(); renderWiz(); } }, "Reset Height"), el("button", { class: "primary", onclick: tuneDone }, "Done"));
   } else if (wiz.kind === "show") {
     // Star Citizen has a controller and the mouse and keyboard on the flight jobs: the pilot says which the viewers see.
     // Nothing is picked beforehand, and each card names only what the game's file has (never pedals or a throttle by guess).
@@ -12454,7 +12602,7 @@ function renderWiz() {
   }, 0);
 }
 $("#wizard").addEventListener("keydown", e => {
-  if (e.key === "Escape") { e.stopPropagation(); closeWizard(); }
+  if (e.key === "Escape") { e.stopPropagation(); if (wiz && wiz.kind === "tune") tuneDone(); else closeWizard(); }
   trapTab(e, $("#wizard"), "button, input");
 });
 $("#wizard").addEventListener("pointerdown", e => { if (e.target.id === "wizard" && wiz && wiz.kind === "done") closeWizard(); });
@@ -13267,6 +13415,19 @@ function fillDevices(body) {
 // Experimental Features (AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have
 // to opt in for?"): every feature still being tried has its one switch here, off for everyone, new setups too. One that has
 // proven itself moves to where it belongs and keeps its setting's key.
+// Settings \u203a Field of View
+function renderView(p) {
+  const s = profile.settings, sec = section(p, "Field of View", { key: "s-view", open: false, summary: s.viewFov ? String(fovShown(s.viewFov)) : "Not Set" });
+  toggleRow(sec, "Follow Star Citizen", { get v() { return gameCfg.view; }, set v(on) { viewFollow(on); } }, "v", () => renderPanel(),
+    `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one number, your Field of View, from the game's options file on this PC (attributes.xml), and follows changes. Nothing leaves your PC, and the game's files are never changed.`);
+  if (gameCfg.view) sec.append(el("div", { class: "hint small", id: "view-status", role: "status" }, viewStatusText()));
+  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"); if (o) renderPanel(); }), el("div", { class: "hint small" }, "The number in Star Citizen's options. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
+  viewUpRow(sec, "For when the dash still sits higher or lower than the layout expects, with head tracking for example. Raise it until the layout meets the dash. 0 is the usual seat.");
+}
+function viewUpRow(p, hint) {
+  const s = profile.settings, up = { get v() { return s.viewUp || 0; }, set v(x) { if (x) s.viewUp = x; else delete s.viewUp; } };
+  const r = sliderRow(p, "Cockpit Height", up, "v", -VIEW_UP_MAX, VIEW_UP_MAX, " px", viewChanged, { hint }); r.step = 4; r.value = up.v;
+}
 function renderExperimental(p) {
   const s = profile.settings, sec = section(p, "Experimental Features", { key: "s-experimental" });
   sec.append(el("div", { class: "hint small" }, "New ideas to try early. They are off until you turn them on, and may change or go away."));
@@ -13282,6 +13443,7 @@ function renderSettingsPanel(p) {
   scope("Star Citizen");
   renderShipDetection(p);
   if (gameCfg.agreed) renderGameBinds(p);
+  renderView(p);
   renderExperimental(p);
   scope("Editor");
   const lay = section(p, "Editing", { key: "s-edit" });
@@ -14091,18 +14253,19 @@ const GEAR_PICKS = [["pedals", "Pedals"], ["throttle", "Throttle"], ["stick", "J
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
 // Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
-const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does), their saturation, and the keys that change what your mouse does. `
-  + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn it off any time in Settings \u203a Star Citizen Bindings. "
+const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads two of the game's settings files on this PC. From actionmaps.xml it takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does), their saturation, and the keys that change what your mouse does. From attributes.xml it takes only your FOV, to place your widgets. `
+  + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn them off any time in Settings \u203a Star Citizen Bindings and Field of View. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
+// view: follow the game's Field of View (Settings \u203a Field of View), its own yes: pilots who agreed to the bindings before it existed didn't agree to this.
 // offered: the bar was answered, so it doesn't come back.
 // sat: count the game's saturation. sats: what was read last, by device and axis, so it holds while Link isn't running.
 // It is this PC's, not the profile's: a shared profile doesn't carry it.
 // twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
 // kinds: what the pilot said a controller is (GEAR_PICKS) when its name doesn't, by gearId.
 function normalizeGameCfg(raw) {
-  const o = { on: false, agreed: false, offered: false, twins: {}, kinds: {}, sat: true, sats: {} }; if (!isObj(raw)) return o;
+  const o = { on: false, agreed: false, view: false, offered: false, twins: {}, kinds: {}, sat: true, sats: {} }; if (!isObj(raw)) return o;
   o.sat = raw.sat !== false;
-  o.offered = raw.offered === true;
+  o.offered = raw.offered === true; o.view = raw.view === true;
   o.agreed = raw.agreed === true; o.on = o.agreed && raw.on === true;
   if (isObj(raw.twins)) for (const [d, m] of Object.entries(raw.twins).slice(0, 8)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
     o.twins[d] = Object.fromEntries(Object.entries(m).filter(([i, n]) => /^\d{1,2}$/.test(i) && Number.isInteger(n) && n >= 0 && n < 16).slice(0, 16));
@@ -14212,8 +14375,8 @@ function gameStatus(s) {
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what, and their saturation (actionmaps.xml, on this PC), and follows changes. `
-  + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
+const GAME_OFFER_TEXT = `Your flight bindings and field of view (FOV) come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what, their saturation (actionmaps.xml) and your FOV, to place your widgets (attributes.xml), on this PC, and follows changes. `
+  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen Bindings and Field of View. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {
@@ -14269,10 +14432,61 @@ function gameMessage(text) {
     if (gb.want) gameBuild(); else if (wiz && wiz.kind === "show") gameAskShow(); else if (gameSync()) save();
   }
 }
+// The Field of View has a connection of its own (/view), so a pilot can follow it without the bindings, and Link opens the
+// options file only for a page that asks. A Link from before this ignores the address: as in gameMessage, hang up.
+const gv = { ws: null, status: "off", retry: 0, retryT: 0, setup: false };
+const viewFollows = () => gameCfg.view && gv.status === "ok";
+const viewStatusText = () => ({
+  looking: IN_GAME ? "Looking for Star Citizen's options\u2026" : "Stay On Target Link isn't running. Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder: this goes on by itself.",
+  old: "Your Stay On Target Link is too old for this. Get the newest download, then start its Link.",
+  reading: "Reading your Field of View\u2026", ok: `Following Star Citizen: ${fovShown(profile.settings.viewFov ?? FOV_REF)}.`,
+  missing: "Star Citizen hasn't saved a Field of View yet. Set it below, or change it once in the game's options."
+}[gv.status] || "");
+function viewStatus(s) {
+  if (gv.status === s) return; gv.status = s;
+  const o = $("#view-status"); if (o) o.textContent = viewStatusText();
+  viewShow();
+}
+// The screens that show it, unless the pilot is setting it there right now.
+function viewShow() {
+  const at = document.activeElement; if (at && at.closest(".view-set")) return;
+  if (wiz && (wiz.kind === "set" || wiz.kind === "tune")) renderWiz(); else if (editing && !wiz && panelMode === "settings") renderPanel();
+}
+function viewConnect() {
+  clearTimeout(gv.retryT); if (!gameCfg.view || gv.ws) return;
+  linkKeyLoad(); if (gv.status === "off") viewStatus("looking");
+  let ws; try { ws = new WebSocket(linkAddress("/view")); } catch (e) { return viewRetry(); }
+  gv.ws = ws;
+  ws.onmessage = ev => { if (gv.ws === ws) viewMessage(ev.data); };
+  ws.onclose = () => { if (gv.ws !== ws) return; gv.ws = null; if (gv.status !== "old") viewStatus("looking"); viewRetry(); };
+  ws.onerror = () => {};   // onclose follows
+}
+function viewRetry() { clearTimeout(gv.retryT); if (gameCfg.view) gv.retryT = setTimeout(viewConnect, gv.status === "old" ? 60000 : Math.min(30000, 1000 * 2 ** Math.min(gv.retry++, 5))); }
+function viewMessage(text) {
+  if (typeof text !== "string" || text.length > 4096) return;
+  let m; try { m = JSON.parse(text); } catch (e) { return; }
+  if (!isObj(m)) return;
+  if (m.t === "hello") {
+    if (m.v !== LINK_PROTO || m.view !== true) { viewStatus("old"); try { gv.ws.close(); } catch (e) {} return; }
+    gv.retry = 0; viewStatus("reading");
+  } else if (m.t === "view" && gv.status !== "old") {
+    const fov = m.s === "ok" && typeof m.fov === "number" && m.fov >= 20 && m.fov <= 150 ? Math.round(m.fov * 100) / 100 : null;
+    const news = fov && fov !== profile.settings.viewFov;
+    if (news && shipPreview) endShipPreview();   // a layout being tried is never saved, so it isn't what the new number goes on
+    if (news) viewSet(fov);
+    const was = gv.status; viewStatus(fov ? "ok" : "missing"); if (news && was === gv.status) viewShow();
+  }
+}
+function viewFollow(on) {
+  if (gameCfg.view === on) return; gameCfg.view = on; saveGameCfg(); gv.setup = false;
+  if (on) { gv.retry = 0; viewConnect(); } else viewDisconnect();
+}
+function viewDisconnect() { clearTimeout(gv.retryT); const ws = gv.ws; gv.ws = null; if (ws) { try { ws.close(); } catch (e) {} } viewStatus("off"); }
 // The button's own words said what is read (GAME_READS). Sets up as soon as the bindings are here.
 function useGameBinds() {
   gameCfg.agreed = true;
   gameCfg.on = gb.want = true; gb.retry = 0; saveGameCfg(); gameSlowOff();
+  if (!gameCfg.view) { viewFollow(true); gv.setup = true; }
   if (gb.jobs && gb.status === "ok") return gameBuild();
   if (gb.ws) return gameStatus(gb.status);
   gameStatus("looking"); gameConnect();
@@ -14281,6 +14495,7 @@ function useGameBinds() {
 function gameStop() {
   if (profile.layouts.list.some(e => layoutWidgets(e).some(w => w.game))) return;
   gameCfg.on = false; saveGameCfg(); gameDisconnect();
+  if (gv.setup) viewFollow(false);   // turned on by that setup, not by the pilot in Settings
 }
 // The welcome closed while waiting: nothing sets itself up later, and nothing keeps looking for Link in vain.
 function gameCancel() {
@@ -14580,11 +14795,12 @@ function renderGameBinds(p) {
     "With saturation at 85% in Star Citizen, 85% of your stick's travel is full input, so the overlay reads 100% there. Deadzones and curves aren't counted. Widgets you bound yourself show your stick's own travel.");
   sec.append(el("div", { class: "hint small", id: "game-sat-now" }, gameSaturationWords()));
   sec.append(el("div", { class: "hint small", id: "game-binds-status", role: "status" }, GAME_STATUS_TEXT[gb.status]),
-    el("div", { class: "hint small" }, "Only your flight controls and their saturation are read, from the game's settings file on this PC. Nothing leaves your PC, and the game's files are never changed."));
+    el("div", { class: "hint small" }, "Only your flight controls and their saturation are read here, from the game's actionmaps.xml on this PC. Nothing leaves your PC, and the game's files are never changed."));
 }
 
 if (linkOn()) linkConnect();
 if (gameCfg.on) { gameStatus("looking"); gameConnect(); }
+if (gameCfg.view) viewConnect();
 
 const IN_OBS = IN_GAME || !!window.obsstudio || new URLSearchParams(location.search).has("transparent");
 document.body.classList.toggle("preview", !IN_OBS);
