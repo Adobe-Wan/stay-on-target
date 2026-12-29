@@ -634,6 +634,21 @@ test.describe("Shield Recharge Countdown", () => {
     expect(wait.slice(0, 2)).toEqual(bar.slice(0, 2)); expect(wait[3], "over the bar, not on it").toBeLessThan(bar[2]);
   });
 
+  // "I hate it when a stroke ends abruptly or looks like it's a mistake/error" (AdobeWan, 2026-12-29, on this line's open end beside the arc's closed one).
+  test("the line ends where the arc ends, and its outline closes both ends", async ({ app, page }) => {
+    await start(app, page);
+    for (const place of ["arcs", "sides"]) {
+      const g = await page.evaluate(p => {
+        profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
+        const q = c => document.querySelector("#hull .hs-shield " + c), [halo, track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 320;
+        const at = (e, t) => { const o = e.getPointAtLength(e.getTotalLength() * t); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; };
+        return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]), over: halo.getTotalLength() - track.getTotalLength(), arcOver: q(".hs-halo").getTotalLength() - arc.getTotalLength() };
+      }, place);
+      for (const e of g.ends) expect(Math.abs(e), place + ": on the arc's own end").toBeLessThan(0.05);
+      expect(g.over, place + ": closed").toBeGreaterThan(1.8); expect(Math.abs(g.over - g.arcOver), "as the arc's").toBeLessThan(0.2);
+    }
+  });
+
   test("a shield that is down has its own, longer wait, and each ship its own two", async ({ app, page }) => {
     await start(app, page); await fight(page, HIT(7.2), []); expect(await fight(page, [[0, 0.1], [1, 0], [14.4, 0.01]], [5]), "down isn't timed yet").toEqual([null]);
     expect(await times(page)).toEqual({ AEGS_Gladius: { hit: [7.2], down: [13.4] } });
