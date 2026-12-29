@@ -332,7 +332,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
 
   test("Hull left and Shield right, mirrored on the crosshair, at every size of screen and Field of View", async ({ app, page }) => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.4, health: 0.9 }); await shows(page, { hull: "90%", shield: "40%" });
-    for (const [place, out, half, inner] of [["arcs", 148, 87, 119.7], ["sides", 420, 80, 420]]) for (const [width, height] of [[1920, 1080], [3840, 2160], [3440, 1440]]) for (const [fov, k, v] of [[85, 1.161, 54.54], [100, 1, 67.67], [116, 0.745, 83.99]]) {   // v: the angle up and down, as the game saves it
+    for (const [place, out, half, inner] of [["arcs", 148, 87, 119.7], ["sides", 468, 80, 468]]) for (const [width, height] of [[1920, 1080], [3840, 2160], [3440, 1440]]) for (const [fov, k, v] of [[85, 1.161, 54.54], [100, 1, 67.67], [116, 0.745, 83.99]]) {   // v: the angle up and down, as the game saves it
       await page.setViewportSize({ width, height }); await page.evaluate(([p, f]) => { profile.settings.hullPlace = p; profile.settings.viewFov = f; hullPaint(); }, [place, v]);
       const d = await drawn(page), z = k * height / 1080, at = `${place} ${width} x ${height}, FOV ${fov}`, t = 1.5 * z;
       for (const [got, want, n] of [[d.hull.l, -out, "outer"], [d.shield.r, out, "outer"], [d.hull.r, -inner, "inner"], [d.shield.l, inner, "inner"], [d.hull.t, -half, "top"], [d.hull.b, half, "bottom"]]) expect(Math.abs(got - want * z), `${n}, ${at}: ${got}`).toBeLessThan(t);
@@ -349,12 +349,13 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
     l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" }); let d = await drawn(page);
     expect(d.hull.l - 3, "the speed gauge").toBeGreaterThan(-168); expect(d.shield.r + 3, "the boost gauge").toBeLessThan(195); expect(-d.hull.l + 3, "the NAV ring").toBeLessThan(158);
+    expect(d.shield.r + 3, "the altimeter, in atmosphere on the standard HUD").toBeLessThan(154); expect(d.hull.n[2] - 16, "under the heading tape").toBeGreaterThan(-125);
     for (const place of ["arcs", "sides"]) {
       await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place);
       l.say({ shield: 0.9, health: 1, mode: "nav" }); await shows(page, { hull: "100%" });   // from the first moment, while the shield is still draining
       l.say({ shield: 0.1, health: 1 }); await shows(page, { hull: "100%", shield: "10%" });
     }
-    d = await drawn(page); expect(d.hull.r + 4, "past the gauges on the left").toBeLessThan(-375); expect(d.shield.l - 4, "and on the right").toBeGreaterThan(404);
+    d = await drawn(page); expect(d.hull.r + 4, "past the gauges on the left").toBeLessThan(-375); expect(d.shield.l - 4, "and on the right, the climb figures in atmosphere too").toBeGreaterThan(440);
   });
 
   // "have their brightness/color tone somewhat match that of the advanced hud. It's a little more muted" (AdobeWan, 2026-12-29).
