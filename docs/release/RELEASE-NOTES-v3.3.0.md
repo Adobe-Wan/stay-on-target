@@ -34,7 +34,7 @@ Most people need **one** file. Windows 10 or 11.
 
 New ideas to try early, in **Settings**. All are off until you turn them on, and may change or go away.
 
-- **Stay on the Dash** (In-Game only): with head tracking through OpenTrack, your widgets keep their place on the dash while you look around. [How to set it up](https://github.com/Adobe-Wan/stay-on-target/blob/main/docs/guide/in-game.md).
+- **Stay on the Dash** (In-Game only): with head tracking through OpenTrack, your widgets keep their place on the dash while you look around. [How to set it up](https://github.com/Adobe-Wan/stay-on-target/blob/main/docs/guide/head-tracking.md) with a Tobii or Beam Eye Tracker (Beam isn't tried yet). It doesn't work with TrackIR.
 - **Shield Recharge Countdown**: a thin line beside Shield fills until your shield starts to recharge. It times each ship by itself, so the first recharge in a ship shows no line.
 - **Early Warning**: Speed Wall Indicators warn sooner and say EASE OFF.
 

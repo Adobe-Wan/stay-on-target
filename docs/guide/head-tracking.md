@@ -58,7 +58,7 @@ Pick keys or buttons Star Citizen doesn't use. Beam's own Alt+C and Alt+X may cl
 
 ### How to know it worked
 
-Turn your head slowly, then quickly. The widgets stay on the dash like stickers. They may be a few pixels off while you turn fast.
+Turn your head slowly, then quickly. The widgets stay on the dash like stickers. They may be a little off while you turn fast.
 
 - **They move before the dash:** raise **Timing**. **They trail behind:** lower it.
 - **They slide off as you lean:** step 5 isn't set.
@@ -127,7 +127,7 @@ What a Display Capture shows that a Game Capture doesn't:
 ## Good to know
 
 - **What it reads.** Only while the switch is on: which way your head points, from OpenTrack on this PC, and your Star Citizen key or button for head tracking on and off. **Set Timing for Me** also looks at small pictures of the screen the overlay is on, for up to 20 seconds, only while Star Citizen is in front. It compares each one with the one before, and saves and sends nothing. More in [Privacy](privacy.md).
-- **Hull and Shield** turns with the cockpit too. Status Overlays, Speed Wall Indicators and Quantum Travel stay fixed to the screen. In Edit Mode nothing turns.
+- **Hull and Shield** turns with the cockpit too. Speed Wall Indicators and Quantum Travel stay fixed to the screen. In Edit Mode nothing turns.
 - **The game's own on and off key.** If you do use it, the widgets count its presses, once your [bindings come from the game](bindings.md#bindings-from-star-citizen). Until then it is Numpad /, the game's own. If they end up opposite, turn **Stay on the Dash** off and on.
 - **The game's own recenter key** is for everything "except TrackIR", as the game's key list says, and OpenTrack reaches the game as TrackIR. So center in OpenTrack.
-- **Each ship sits a little differently.** The timing and the tilt were fitted in one cockpit on one PC. In another ship the widgets may sit a few pixels off while you look far to the side.
+- **Each ship sits a little differently.** The timing and the tilt were fitted in one cockpit on one PC. In another ship the widgets may sit a little off while you look far to the side.

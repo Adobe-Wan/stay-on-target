@@ -44,7 +44,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
 - **Recordings and streams.** The overlay is its own window over the game. Tools that record only the game, such as a Game Capture in OBS, NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md), or [a Display Capture](head-tracking.md#show-it-on-stream) if you want Stay on the Dash on stream.
 - **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.
-- **Speed.** The overlay draws at most 60 times a second.
+- **Speed.** The overlay draws at most 60 times a second, or 120 while **Stay on the Dash** follows your head.
 
 ## Stay on the Dash (Experimental)
 
