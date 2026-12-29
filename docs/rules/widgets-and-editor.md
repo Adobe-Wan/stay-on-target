@@ -1,0 +1,39 @@
+# Widgets and the editor
+
+Part of the [product rules](../PRODUCT-RULES.md), which say how to read a date, a quote or "not decided".
+
+All from AdobeWan unless marked.
+
+## Widgets
+
+- **A widget never changes size while inputs move.** Readouts reserve their width. (2026-10-07)
+- Every axis can show a percent. (2026-10-06)
+- **Values are on by default, inside the widget** (2026-12-21: "make the % labels appear by default, with a checkbox during the configuration process that defaults to on. Put the % on each axis line... You may need to move the label + bar inside the widget boxes. Put the Roll value underneath the 'arc' in small text as a %... No need to show axis labels, only the values, plus or minus sign, and percent."). New formations and ship layouts show sign, number and percent with no axis letters, laid over the input area (`valueIn`) so the box never grows. Sticks: up / down on the center line at the outer side (mirrored), left / right at the bottom center (AdobeWan picked this on a card, 2026-12-21). Roll: small text under the arc. Throttle: under the bar's center mark. One **Show Values** switch for every widget: its home is the Theme window (T), key V; setup's Check Your Controls and the Ship Layouts Look step show the same switch because AdobeWan asked for it there. The choice is saved in the profile (`settings.showValues`) and new widgets follow it. Saved layouts keep what they had until the pilot flips it.
+- Effects start **off**: scanlines, Motion, Float, Flicker, Color Fringe. Pilots add effects step by step. Any new effect starts off too. (2026-10-17) AdobeWan's exceptions: Boost Glow is on in a new setup, and Quantum Travel is on everywhere, saved layouts too. (2026-12-27) Status Overlays and Speed Wall Indicators are on in a new setup. (2026-12-28)
+- Padding does not change during a resize. Size sliders scale from the widget's center. (2026-10-17)
+- A new default applies to **new** widgets only. A saved layout must look the same after an update. (2026-12-15) One approved exception: the Default theme's accent (#5FD8F5) and the widget typefaces (Barlow, JetBrains Mono) are Verseglass's in "All layouts, saved too". A color or font the pilot picked stays. (2026-12-27)
+- Sizes stay subtle and streamer-friendly, and widgets must not cover MFDs, the HUD or the radar. (2026-12-14)
+- **Keep-clear zones are advice, not a rule.** A ship layout keeps its positions even where it overlaps a zone, and its zones and the amber warning start hidden. When the pilot sets a ship up on their own widgets (Choose Ship), the zones show, because the widgets were moved to fit them. Show Keep-Clear Zones (the ▾ beside Capture Cockpit) turns them on or off at any time. (AdobeWan 2026-12-17: "The keep clear is advice/a warning. Not a rule. Keep them hidden. But on the custom configuration wizard, show them.")
+- **One control, one widget.** A physical control that does one job gets one widget for it. Pedals that are the throttle must not end up as a Throttle bar and a Pedals widget on the same axis. (2026-12-15: "during my bindings it mapped both throttle and pedals...this is strange.") In the build: the check offers My Pedals Do This and the separate bar leaves.
+
+## Borders
+
+- **Border Options** is the one control for a widget's border: its color, opacity, weight, style and Position. The old Border color folded into it (it is no longer in Colors). Style tiles are live previews in the widget's current colors. (2026-12-16: "more universal" than Stroke Options; Sides as "live preview tiles in the colors already selected in the UI")
+- Each maker has its own border style, taken from the readouts it projects in its cockpits. When a maker contradicts itself, its **newest** flight-ready ship sets the style; older cockpits keep theirs. (2026-12-16)
+- A group of widgets reads as one **mirrored** set: an asymmetric style puts its heavy side Left on the left widget and Right on the right one. A frame never cuts into a stick's input area. (2026-12-16)
+
+- A widget saved before Border Options has the plain border (All) it always had.
+
+## Lining things up
+
+- **Snapping and alignment go by the input area** (the stick's grid, the bar, the dial), not the box around the name and values. (2026-12-15: "make the snapping apply to the input areas instead of the box surrounding the labels, etc. People will want to line up grids")
+- Labels hang off the input without moving it, and the pilot can choose which side a value sits on. (2026-12-15: "users should be able to switch the side that their labels show up on... we want the alignment of those separate labels to be related to the actual input, not the bounding box of the labels.")
+- Each value's side is the pilot's choice, per widget: a stick's up / down value left or right and its left / right value below or above; a bar's value below, above, left or right. Defaults are **symmetrical**: the left stick is as far from the center as the right stick, measured by grids and bars, with values mirrored. (2026-12-16: "It should be symmetrical, so the left stick is the same distance from the center as the right stick. The padding/alignment is based on the grids/bars, not the labels. User should be able to customize which side of the widget each axis value/label gets placed.")
+- Names in a row must never run into a neighbor's. (2026-12-15, from a screenshot where STRAFE, THROTTLE and PITCH / YAW ran together; the rule's wording is Claude's.)
+- **The frame goes around the input too.** Hovering, selecting and the resize handles outline the input area, not the box around the name and values. (2026-12-16: "the bounding boxes in v5 are still around the entire component, not the input itself.") The Keep-Clear warning still outlines the whole widget, because the labels are what would cover an MFD (Claude's choice).
+
+## Layers
+
+- The left panel is as tall as what it lists, not the whole screen; the layer list gets a scroll bar only when the screen is too short for it. (AdobeWan, 2026-12-22)
+- The Layers panel sits on the left and lists every widget, front first, with groups folded open and their members indented. **A layer's name is the widget's Label.** (2026-12-16: "Layer names will be the Labels applied to the widgets.") It replaces the home panel's On Screen list, so there is one list.
+- **Pick** takes a color from the pilot's own cockpit capture (which carries their ReShade look), averaged over a 5 x 5 patch. There is one Pick button. (2026-12-16, AdobeWan's yes to the plan)

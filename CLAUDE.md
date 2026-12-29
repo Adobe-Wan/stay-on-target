@@ -18,7 +18,7 @@ Three downloads ship: Full, Lite and In-Game. Lite and In-Game have no cockpit s
 
 ## Where the rules are
 
-[docs/PRODUCT-RULES.md](docs/PRODUCT-RULES.md) holds every product decision, with its date and AdobeWan's words. Before you change a feature, search it for that feature's name and read what it says, because related rules sit in more than one section. Before you change binding, first run, templates, capture or saved profiles, read the whole file. A rule AdobeWan set is fixed. When one changes, update it in the same pull request as the code.
+[docs/PRODUCT-RULES.md](docs/PRODUCT-RULES.md) holds the rules for every change and lists one file per topic in `docs/rules/`, each decision with its date and AdobeWan's words. Before you change a feature, read that page and the feature's topic file, then search `docs/rules/` for the feature's name, because some rules touch two topics. Before you change binding, first run or saved profiles, read both `setup-and-bindings.md` and `link-data-and-updates.md`; for templates, `ship-layouts.md` too. A rule AdobeWan set is fixed. When one changes, update it in the same pull request as the code.
 
 Also: [docs/TESTING.md](docs/TESTING.md) for the test gates, [RELEASING.md](RELEASING.md) for a release, and the `logic-audit` skill before a release or after a change to setup, ship layouts, profiles or Ship Detection.
 
@@ -88,7 +88,7 @@ A passing test is not a look. Anything a pilot can see is looked at before it is
 
 ## Say what you could not verify
 
-Tests use a simulated gamepad in headless Chromium. They prove nothing about real sticks and pedals, OBS, inputs while the game has focus, the four-controller limit, real capture, performance beside the game, or how it looks on stream ([the full list](docs/PRODUCT-RULES.md#6-what-only-a-person-with-the-hardware-can-verify)). Write "not verified on hardware" for each that applies and ask AdobeWan to check it. Keep **confirmed** (you ran it and saw it) apart from **inferred** (you reasoned it).
+Tests use a simulated gamepad in headless Chromium. They prove nothing about real sticks and pedals, OBS, inputs while the game has focus, the four-controller limit, real capture, performance beside the game, or how it looks on stream ([the full list](docs/PRODUCT-RULES.md#what-only-a-person-with-the-hardware-can-verify)). Write "not verified on hardware" for each that applies and ask AdobeWan to check it. Keep **confirmed** (you ran it and saw it) apart from **inferred** (you reasoned it).
 
 When you report a test result, say where it ran: CI (GitHub's Checks) or locally (your own machine). Report any workaround you needed to make tests run, and any problem in the test setup itself, in your reply and in the pull request, not only in your notes.
 
