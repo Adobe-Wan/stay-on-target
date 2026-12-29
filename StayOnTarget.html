@@ -8344,24 +8344,33 @@ function hullLost(told = false) { Object.assign(hull, { told: hull.told && told,
 // weight and opacity, over the same glass as Instrument Panel (AdobeWan, 2026-12-29: "Widgets whole border + background, but make
 // the radius and border thickness reflect the widgets"). It is 176 x 36, 8 px around the bars. Two styles draw bars beside the
 // panel: theirs is 168 x 28, so the bars clear the percents. With no ship it is a new widget's own plain border.
-function hullFrame(ship, BW = 176, BH = 36) {
+// The bar wears what the widgets on the screen wear: the shown layout's ship, not the one the pilot sits in, in the Color Theme picked by
+// hand if there is one (AdobeWan, 2026-12-29: "when changing to a different ship theme manually - the old auto assigned theme did not
+// change on the HP Bar"). A theme colors the widgets and keeps their border's shape, so it does here. A layout for no ship takes the picked maker's border.
+function hullLook() {
+  const s = profile.settings, own = shipOf(activeLayout()), mfg = MFG_THEMES.find(t => t.id === s.theme);
+  if (!own) return { ship: mfg ? { theme: mfg.id, look: {} } : shipForSeat(link.seat), hand: null };
+  const t = mfg || FEATURED_THEMES.find(t => t.id === s.theme), hand = t && t.id !== (shipColors(own) || {}).theme && profile.widgets.some(w => w.theme === t.id) ? t : null;
+  return { ship: own, hand: hand && themeColors(hand) };
+}
+function hullFrame({ ship, hand }, BW = 176, BH = 36) {
   const m = ship && makerFrame(shipFrame(ship), "c", true), st = profile.settings;
   if (!m) return `<div class="hs-frame">${frameSvg({ ...FRAME_DEF, r: RADIUS }, BW, BH, { c: "#ffffff", ink: st.text, fill: hexA(st.panel, st.panelAlpha / 100) })}</div>`;
-  const f = { ...FRAME_DEF, ...m.frame }, c = shipLookColors(ship, "panel"), k = f.k, out = k === "side-bar" || k === "slant-bar" ? 4 : 0, W = BW - 2 * out, H = BH - 2 * out;
+  const f = { ...FRAME_DEF, ...m.frame }, c = Object.assign(shipLookColors(ship, "panel"), hand), k = f.k, out = k === "side-bar" || k === "slant-bar" ? 4 : 0, W = BW - 2 * out, H = BH - 2 * out;
   if (ship.theme === "drake") Object.assign(f, { wt: drakeMarks(H).wt, ds: drakeMarks(H).ds, back: DRAKE_PANEL.back });
-  let svg = frameSvg(f, W, H, { c: m.border, ink: c.text, fill: hexA(c.bg, c.bgAlpha / 100) });
+  let svg = frameSvg(f, W, H, { c: hand ? hand.border || "#ffffff" : m.border, ink: c.text, fill: hexA(c.bg, c.bgAlpha / 100) });
   // On a wide box Verseglass's hexagon meets in points, through the bars. Gatac's widgets show its other shape, four 8 px cuts.
   if (k === "hexagon") svg = svg.split(VGF.path(k, W, H)).join(`M8 0H${W - 8}L${W} 8V${H - 8}L${W - 8} ${H}H8L0 ${H - 8}V8Z`);
   return `<div class="hs-frame" data-style="${k}" style="left:${36 + out}px;top:${out}px">${svg}</div>`;
 }
-function hullBuild(place, four, ship) {
+function hullBuild(place, four, look) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
   const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
   const parts = [part("shield", "Shield"), part("hull", "Hull")];
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
-  if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(ship));
+  if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
 }
 function hullPaint() {
   const h = hullReal() ? hull : HULL_SAMPLE, shows = hullShows();
@@ -8370,8 +8379,8 @@ function hullPaint() {
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
   // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
   const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, ship = place === "bar" ? hullShip() : null, sig = place + four + (ship ? ship.id : place === "bar" ? profile.settings.panel + profile.settings.panelAlpha : ""), e = hull.el;
-  if (hull.built !== sig) { hullBuild(place, four, ship); hull.built = sig; }
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, sig = place + four + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  if (hull.built !== sig) { hullBuild(place, four, look); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale();
   e.style.transform = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : "");
