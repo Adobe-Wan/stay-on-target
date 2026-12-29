@@ -49,7 +49,7 @@ Your profiles, layouts and settings carry over. Coming from 3.2 or older, update
 ## Known issues
 
 - Hull and Shield is placed from pictures of each cockpit, on a 16:9 screen. In flight a dash can sit differently, so tell us your ship if it covers something. The game reports no armor, so none is shown.
-- Stay on the Dash follows your head's turns, not leaning. Turn off X, Y and Z in OpenTrack's output, as the guide says.
+- Stay on the Dash follows your head's turns, not leaning. Turn off X, Y, Z and Roll in OpenTrack's output, as the guide says. **Set Timing for Me** is new and hasn't been tried beside the game: if it can't tell, set **Timing** by hand.
 - When Speed Wall turns red may need tuning. Tell us your ship and which direction was early or late.
 - Typing in Star Citizen's own chat can still light a key you show.
 - ShadowPlay, or a Discord stream of the game window, will likely leave In-Game out. Use the OBS version to stream.
