@@ -1432,6 +1432,8 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #ships .ways[hidden] { display: none; }
 #ships .ways.reading { grid-template-columns: minmax(0, 1fr); }
 #ships .way { position: relative; padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-12); border: 1px solid var(--vg-line-control); color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
+#ships-auto { margin: 0 0 var(--vg-space-4); }   /* the same card in the Ship Layouts window: the way back to telemetry */
+#ships-auto[hidden] { display: none; }
 #ships .way:hover { border-color: var(--vg-line-accent); }
 #ships .way.on { background: var(--vg-surface-ink-3); border-color: var(--vg-line-accent); box-shadow: inset 0 0 0 1px var(--vg-line-accent), inset var(--vg-space-1) 0 0 var(--vg-accent-default); color: var(--vg-text-1); }
 #ships .way button { min-height: 0; padding: 0; background: none; border: 0; clip-path: none; text-align: left; }
@@ -1788,7 +1790,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 <svg id="ship-rings" aria-hidden="true" focusable="false"><defs><filter id="ring-sel" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="foc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMerge><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="ring-sel-focus" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="a"><feFuncA type="linear" slope="100"/></feComponentTransfer><feMorphology in="a" operator="dilate" radius="2" result="d0"/><feFlood class="acc" result="c0"/><feComposite in="c0" in2="d0" operator="in" result="k0"/><feComposite in="k0" in2="a" operator="out" result="r0"/><feMorphology in="a" operator="dilate" radius="4" result="d1"/><feFlood class="foc" result="c1"/><feComposite in="c1" in2="d1" operator="in" result="k1"/><feComposite in="k1" in2="a" operator="out" result="r1"/><feMerge><feMergeNode in="r1"/><feMergeNode in="r0"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs></svg>
 <div id="ships" role="dialog" aria-modal="true" aria-labelledby="ships-title">
   <div class="dialog paper pinned">
-    <div class="head"><ol class="setup-steps" id="ships-steps" hidden></ol><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p><p class="hint small" id="ships-auto" hidden></p>
+    <div class="head"><ol class="setup-steps" id="ships-steps" hidden></ol><h2 id="ships-title" tabindex="-1">Ship Layouts</h2><p class="lead" id="ships-lead"></p>
+      <div class="way" id="ships-auto" hidden><button type="button" class="pick" data-ships="telemetry" aria-pressed="false" aria-describedby="ships-auto-does">Let Telemetry Pick My Ship</button><p id="ships-auto-does"></p></div>
       <div class="ways" id="ships-ways" role="group" aria-label="How your ship is picked" hidden>
         <div class="way" id="ships-setup"><button type="button" class="pick" data-setup="follow" aria-pressed="false" aria-describedby="ships-follow-does ships-follow-sum ships-follow-needs">Let Telemetry Pick My Ship</button><i class="rec">Recommended</i>
           <p id="ships-follow-does">Sit in a ship and its layout loads by itself.</p>
@@ -10335,10 +10338,7 @@ function renderShips() {
     $("#ships-count").textContent = only ? `${n} ship${n === 1 ? "" : "s"}` : n === SHIP_TEMPLATES.length ? `${n} ships` : n ? `${n} of ${SHIP_TEMPLATES.length} ships` : "No ship by that name. Try the maker, such as Drake or Aegis.";
     setShipsNext(next, "Next"); next.disabled = !pr;
     $("#ships-title").textContent = shipsFor ? "Which Ship Is This?" : "Which Ship Do You Fly?";
-    // Manual or Telemetry, said where the pilot picks by hand. Settings › Ship Detection stays the only switch.
-    const auto = $("#ships-auto"); auto.hidden = !!shipsFor;
-    auto.textContent = linkOn() ? "Telemetry is picking your layouts: each ship's layout loads when you sit in it. A ship you pick here shows until you sit in another."
-      : "You're picking by hand. Or let Telemetry pick the right layout each time you change ships: Settings \u203a Ship Detection \u203a Pick Layouts: With Telemetry.";
+    syncShipsAuto();
     syncShipsSetup();
     return;
   }
@@ -10532,6 +10532,44 @@ function placeBeside(ws, U, side = "right") {
   x = clamp(Math.round(x / 4) * 4, 0, Math.max(0, C.w - B.w)); y = clamp(Math.round(y / 4) * 4, 0, Math.max(0, C.h - B.h));
   moveWidgets(ws, x - B.x, y - B.y);
 }
+// Let Telemetry Pick My Ship, over the ships (AdobeWan, 2026-12-29: "'use ship telemetry' should still be an option, in case
+// they chose something custom and wanted to change it back"). Picked while telemetry picks and nothing else is on screen.
+const linkPicks = () => linkOn() && !link.paused && (linkCfg.mode !== "custom" || linkCfg.custom.pilot === "switch");
+const seatShip = () => linkOn() && linkSituation(link.seat) === "pilot" ? shipForSeat(link.seat) : null;
+function syncShipsAuto() {
+  const card = $("#ships-auto"); card.hidden = !!shipsFor || shipsWiz.setup || shipsWiz.step !== "ship"; if (card.hidden) return;
+  const ship = seatShip(), away = ship && activeLayout().preset !== ship.id, on = linkPicks() && !away;
+  card.classList.toggle("on", on); card.querySelector(".pick").setAttribute("aria-pressed", on);
+  const says = away ? `You're in the ${shipLabel(ship)}, and another layout is showing. Press this to load the ${shipLabel(ship)} layout.`
+    : on ? "Sit in a ship and its layout loads by itself. A ship you pick below shows until you sit in another."
+    : "Sit in a ship and its layout loads by itself. Now you're picking by hand.";
+  if ($("#ships-auto-does").textContent !== says) $("#ships-auto-does").textContent = says;
+}
+// Telemetry picks again: on if it was off (its own dialog says what is read, the first time), no longer paused, and the ship
+// the pilot sits in now shows at once. The layout on screen stays in its own profile.
+let shipsAutoBusy = false;
+async function shipsToTelemetry() {
+  if (shipsAutoBusy) return;
+  shipsAutoBusy = true;
+  try {
+    if (!linkOn()) await linkSetSource("telemetry");
+    if (!linkOn()) { syncShipsAuto(); return $("#ships-auto .pick").focus(); }   // Cancel: back to the ships
+    link.paused = false; if (linkCfg.mode === "custom") linkCfg.custom.pilot = "switch";   // the other Custom choices stay
+    saveLink();
+    for (const end = performance.now() + FOLLOW_WAIT; !link.seat && !["passphrase", "version", "changed"].includes(link.status) && performance.now() < end;) await new Promise(go => setTimeout(go, 50));
+  } finally { shipsAutoBusy = false; }
+  if (!editing || !$("#ships").classList.contains("open") || shipsWiz.setup || shipsWiz.step !== "ship") return;   // left meanwhile
+  const ship = seatShip(), from = activeLayout();
+  closeShips(false); if ($("#ships").contains(document.activeElement)) document.activeElement.blur();
+  link.offer = null; hideShipOffer(); renderPanel(); syncLinkUi();
+  if (ship) {
+    if (!linkSwitch(ship)) return;   // no room for another profile, and that says so
+    return toast(`Telemetry picks your ship: the ${shipLabel(ship)}.` + (activeLayout().id === from.id ? "" : ` ${from.name} is still in your profiles.`), 4000);
+  }
+  toast(link.status !== "connected" ? "Telemetry picks your ship once it connects. " + LINK_STATUS_TEXT[link.status]
+    : linkSituation(link.seat) === "nolayout" ? "Telemetry picks your ship. This one has no ship layout yet, so your layout stays."
+    : "Telemetry picks your ship. Sit in one and its layout loads.", 4000);
+}
 function openShips(here = null) {
   if (!editing) return;
   closeFab(); closeBgMenu();
@@ -10583,6 +10621,7 @@ $("#ships").addEventListener("click", e => {
   const look = e.target.closest("[data-look]"), place = e.target.closest("[data-place]");
   if (look) { shipsWiz.look = look.dataset.look; showShipPreview(); renderShips(); $(`#ships-step [data-look="${shipsWiz.look}"]`).focus(); if (e.detail === 2) shipsNext(); return; }
   if (place) { shipsWiz.place = place.dataset.place; renderShips(); $(`#ships-step [data-place="${shipsWiz.place}"]`).focus(); if (e.detail === 2) shipsNext(); return; }
+  if (e.target.closest("#ships-auto")) return shipsToTelemetry();
   if (e.target.closest("[data-ships=next]")) return shipsNext();
   if (e.target.closest("[data-ships=back]")) return shipsGo(shipsWiz.step === "place" ? "look" : "ship");
   if ((e.target.id === "ships" && !shipsWiz.setup && !$("#ships").classList.contains("side")) || e.target.closest("[data-ships=close]")) closeShips();
@@ -10763,6 +10802,7 @@ const NEWS = [
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
+  { since: "3.3.0", name: "Let Telemetry Pick My Ship", text: "Picked a ship yourself? The way back to telemetry is now at the top of Ship Layouts." },
   { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. The first is Early Warning, for Speed Wall Indicators. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
   { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
@@ -13965,6 +14005,7 @@ function syncLinkUi() {
     document.body.classList.toggle("link-hidden-edit", !!why);
   }
   const st = $("#link-status"); if (st) st.textContent = linkStatusLine();
+  if ($("#ships").classList.contains("open")) syncShipsAuto();
   syncFollow();
 }
 function linkStatusLine() {

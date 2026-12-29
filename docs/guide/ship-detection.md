@@ -18,7 +18,7 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes**. If you see *Local Services Access* there, choose **Local Only**.
 2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Start With Windows** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
-3. **In Stay On Target:** on setup's Pick Your Ship screen, **Let Telemetry Pick My Ship** is already picked: press **Next**. Later, use **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
+3. **In Stay On Target:** on setup's Pick Your Ship screen, **Let Telemetry Pick My Ship** is already picked: press **Next**. Later, use the same card in **Ship Layouts** (S), or **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
 4. **Take a pilot seat.** The layout loads.
 
 <p align="center"><img src="../settings-ship-detection.png" width="300" alt="Settings with Ship Detection open under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
@@ -30,6 +30,8 @@ Sticks and pedals work without it. **In-Game has it built in.**
 - **Auto** switches layouts and hides the overlay when you aren't piloting. It keeps showing in ground vehicles.
 - **Custom** lets you choose for each situation.
 - **Controls** sets a key or button for **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**.
+
+**Picked a ship yourself?** It shows until you sit in another. To go back sooner, open **Ship Layouts** (S) and press **Let Telemetry Pick My Ship**: the layout for the ship you're in loads, and yours stays in your profiles.
 
 While you are in the editor, nothing switches or hides. It offers the ship's layout instead.
 
