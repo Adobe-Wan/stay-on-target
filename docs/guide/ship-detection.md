@@ -79,7 +79,7 @@ Turn it on in **Settings** under **Experimental Features**, with Speed Wall Indi
 - **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
 - **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
 
-Experimental features are off until you turn them on, and may change or go away. The others are Early Warning, for the Speed Wall, and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
+Experimental features are off until you turn them on, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
 
 Good to know:
 
