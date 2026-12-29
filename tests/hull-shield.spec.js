@@ -113,6 +113,26 @@ test("the ship's own widget border and glass go around the bars on every ship, c
   expect(seg, "Shield in 5, Hull in 10, all equally long").toEqual([5, 10]);
 });
 
+// AdobeWan, 2026-12-29: "when changing to a different ship theme manually - the old auto assigned theme did not change on the HP Bar".
+test("a theme or ship layout picked by hand reaches the bar's border, whatever ship the pilot sits in", async ({ app, page }) => {
+  const l = await link(page); await open(app, page, { profile: V() }); const sit = (cls, name, maker) => l.raw({ t: "seat", state: "seated", role: "pilot", cls, name, maker, vtype: "spaceship" });
+  const frame = () => page.evaluate(() => { const f = document.querySelector("#hull .hs-frame"); return { shape: f.dataset.style, svg: f.innerHTML.toLowerCase() }; });
+  const wants = (id, theme) => page.evaluate(([id, theme]) => { const own = SHIP_TEMPLATES.find(t => t.id === id), m = makerFrame(shipFrame(own), "c", true); return { shape: m.frame.k, color: hexA(theme ? themeColors(MFG_THEMES.find(t => t.id === theme)).border : m.border, 1).replace(/[^,]*$/, "") }; }, [id, theme]);
+  const layout = (id, theme) => page.evaluate(([id, theme]) => { const t = SHIP_TEMPLATES.find(t => t.id === id); setEditing(true); profile.widgets = []; buildShipLook(t, "panel"); closeWizard(); activeLayout().preset = t.id; profile.settings.theme = theme; hullPaint(); }, [id, theme]);
+  const pick = theme => page.evaluate(id => applyThemeTo(MFG_THEMES.find(t => t.id === id), [], true), theme);
+  await layout("ship-aegis-gladius", "aegis"); sit("AEGS_Gladius", "Gladius", "Aegis Dynamics"); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+  const auto = await frame(), own = await wants("ship-aegis-gladius"); expect(auto.shape).toBe(own.shape); expect(auto.svg).toContain(own.color);
+  for (const theme of ["drake", "anvil"]) {   // picked in the Theme window: its colors, on the shape the widgets keep
+    await pick(theme); const f = await frame(), w = await wants("ship-aegis-gladius", theme);
+    expect(f.shape).toBe(w.shape); expect(f.svg, theme).toContain(w.color); expect(f.svg).not.toBe(auto.svg);
+    await page.evaluate(() => setEditing(false)); expect(await frame(), "in flight too").toEqual(f); await page.evaluate(() => setEditing(true));
+  }
+  await layout("ship-drake-buccaneer", "drake"); await page.evaluate(() => setEditing(false));
+  const bucc = await wants("ship-drake-buccaneer"); expect((await frame()).shape, "another ship's layout, still in the Gladius").toBe(bucc.shape);
+  await page.evaluate(() => { delete activeLayout().preset; delete profile.settings.theme; hullPaint(); }); expect((await frame()).shape, "no ship layout, no theme: the ship the pilot sits in").toBe(own.shape);
+  await pick("drake"); expect((await frame()).shape, "no ship layout, a theme picked").toBe(bucc.shape);
+});
+
 test("beside the ship diagram: words for the state, and one number per face only when the ship has four", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "ship" }) });
   const words = () => page.evaluate(() => [...document.querySelectorAll("#hull .hs-part > .hs-w")].map(e => e.textContent));
