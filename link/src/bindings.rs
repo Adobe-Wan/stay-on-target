@@ -4,7 +4,7 @@
 //!
 //! - Only the six flight jobs leave this module (which axis, hat, buttons or keys fly each, on which controller, whether
 //!   the game inverts it, that axis's saturation, and whether the mouse flies it) and the three keys that change what the mouse does
-//!   ([`MOUSE_KEYS`]). No other binding is passed on.
+//!   ([`MOUSE_KEYS`]), and what turns head tracking on or off ([`head_in`]). No other binding is passed on.
 //! - The file is only ever read, never written, and only while an overlay asks for bindings.
 //! - The game writes down only what the pilot changed, so [`JOBS`] carries the game's own default for each job. The
 //!   defaults need a check at each game patch; the overlay's Check Your Bindings shows the pilot what was read.
@@ -374,6 +374,83 @@ pub fn mouse_keys_in(xml: &str) -> Value {
     out.into()
 }
 
+/// The game's Enable Head Tracking (Toggle), for Stay on the Dash (AdobeWan, 2026-12-28: "pull that when you pull
+/// keybindings and do it for all input types"), and the key it has until the pilot changes it (defaultProfile.xml, Alpha 4.10.2).
+const HEAD: (&str, &str, &str) = ("player_input_optical_tracking", "headtrack_enabled", "NumpadDivide");
+
+/// The game's name for a gamepad button as a browser's standard mapping numbers it (`b0` is A).
+fn pad_control(name: &str) -> Option<String> {
+    const NAMES: [&str; 16] = ["a", "b", "x", "y", "shoulderl", "shoulderr", "triggerl_btn", "triggerr_btn", "back", "start", "thumbl", "thumbr", "dpad_up", "dpad_down", "dpad_left", "dpad_right"];
+    NAMES.iter().position(|n| *n == name).map(|i| format!("b{i}"))
+}
+
+/// Everything that turns head tracking on or off in the game: keys, mouse buttons, stick buttons and hats, gamepad buttons.
+/// Each is `{ b }`, a KeyboardEvent.code, or a button or hat of the controller `d` (`gp`: a gamepad; `i`: its number in the
+/// game), with `w`, what is held with it, and `x`, what makes it another binding of the pilot's when held: with Right Ctrl +
+/// button 18 on something else, button 18 alone counts only without Right Ctrl. One the overlay can't follow is left out.
+pub fn head_in(xml: &str) -> Value {
+    let mut devices: HashMap<u8, Device> = HashMap::new();
+    let (mut all, mut own) = (Vec::<String>::new(), Vec::<String>::new());
+    let (mut map, mut ours, mut other_profile) = (String::new(), false, false);
+    let mut reader = Reader::from_str(xml);
+    while let Ok(event) = reader.read_event() {
+        match event {
+            Event::Start(tag) | Event::Empty(tag) => match tag.name().as_ref() {
+                "ActionProfiles" => other_profile = attr(&tag, "profileName").is_some_and(|p| !p.eq_ignore_ascii_case("default")),
+                "options" if !other_profile && attr(&tag, "type").as_deref() == Some("joystick") => {
+                    if let (Some(n), Some(d)) = (attr(&tag, "instance").and_then(|i| i.parse().ok()), attr(&tag, "Product").as_deref().and_then(device)) {
+                        devices.insert(n, d);
+                    }
+                }
+                "actionmap" => map = attr(&tag, "name").unwrap_or_default(),
+                "action" => ours = map == HEAD.0 && attr(&tag, "name").as_deref() == Some(HEAD.1),
+                "rebind" if !other_profile => {
+                    let input = attr(&tag, "input").unwrap_or_default().trim_start().to_ascii_lowercase();
+                    if ours {
+                        own.push(input.clone());
+                    }
+                    all.push(input);
+                }
+                _ => {}
+            },
+            Event::End(tag) if tag.name().as_ref() == "action" => ours = false,
+            Event::Eof => break,
+            _ => {}
+        }
+    }
+    let mut out: Vec<Value> = own.iter().filter_map(|input| {
+        let (dev, name) = input.split_once('_')?;
+        let (held, last) = name.trim().rsplit_once('+').map_or((None, name.trim()), |(h, l)| (Some(h), l));
+        // A modifier is a key, or another button of the same controller.
+        let control = |c: &str| match dev.get(..2).unwrap_or("") {
+            "js" => stick_control(c),
+            "gp" => pad_control(c),
+            _ => key_code(c),
+        };
+        let any = |c: &str| control(c).or_else(|| key_code(c));
+        let with: Vec<&str> = held.map_or(vec![], |h| h.split('+').collect());
+        let mut other: Vec<String> = all.iter()
+            .filter_map(|i| i.split_once('_').filter(|(d, _)| *d == dev)?.1.trim().rsplit_once('+').filter(|(_, l)| *l == last))
+            .flat_map(|(h, _)| h.split('+')).filter(|m| !with.contains(m)).filter_map(any).collect();
+        other.sort();
+        other.dedup();
+        let mut v = json!({ "b": control(last)?, "w": with.into_iter().map(any).collect::<Option<Vec<_>>>()?, "x": other });
+        if let Some(n) = dev.strip_prefix("js").and_then(|n| n.parse::<u8>().ok()) {
+            let d = devices.get(&n)?;
+            v["d"] = d.key.clone().into();
+            v["i"] = n.into();
+        } else if dev.starts_with("gp") {
+            v["d"] = "gp".into();
+        }
+        Some(v)
+    }).collect();
+    // The game writes down only what the pilot changed: its own key stands until they set or clear a key.
+    if !own.iter().any(|i| i.starts_with("kb") || i.starts_with("mo")) {
+        out.push(json!({ "b": HEAD.2, "w": [], "x": [] }));
+    }
+    out.into()
+}
+
 /// The newest file of this name in these folders' profiles.
 pub(crate) fn newest(roots: &[PathBuf], name: &str) -> Option<(PathBuf, (SystemTime, u64))> {
     roots
@@ -431,11 +508,11 @@ impl Watcher {
             return None;
         }
         let text = if found.1 .1 > MAX_FILE { None } else { read_text(&found.0) };
-        match text.as_deref().and_then(|t| Some((jobs_in(t)?, sources_in(t)?, mouse_keys_in(t)))) {
-            Some((jobs, from, mouse)) => {
+        match text.as_deref().and_then(|t| Some((jobs_in(t)?, sources_in(t)?, mouse_keys_in(t), head_in(t)))) {
+            Some((jobs, from, mouse, head)) => {
                 self.read = Some(found);
                 self.unreadable = 0;
-                Some(json!({ "t": "binds", "s": "ok", "jobs": jobs, "from": from, "mouse": mouse }))
+                Some(json!({ "t": "binds", "s": "ok", "jobs": jobs, "from": from, "mouse": mouse, "head": head }))
             }
             // Half written: the next check usually reads it. Say so only when it stays that way.
             None => {
@@ -561,6 +638,24 @@ mod tests {
         assert_eq!(fly(""), true, "the game's default");
         assert_eq!(fly(&cleared("v_yaw_mouse")), true, "still on pitch");
         assert_eq!(fly(&[cleared("v_yaw_mouse"), cleared("v_pitch_mouse")].concat()), false, "cleared from both");
+    }
+
+    #[test]
+    fn what_turns_head_tracking_on_or_off_on_every_kind_of_input() {
+        let head = |acts: &str, other: &str| head_in(&file(&sticks(), &format!(r#"{other}</actionmap><actionmap name="player_input_optical_tracking">{acts}"#)));
+        let key = |k: &str| json!({ "b": k, "w": [], "x": [] });
+        assert_eq!(head("", ""), json!([key("NumpadDivide")]), "not in the file: the game's default");
+        let set = |inputs: &[&str]| format!(r#"<action name="headtrack_enabled">{}</action>"#, inputs.iter().map(|i| format!(r#"<rebind input="{i}"/>"#)).collect::<String>());
+        // As in AdobeWan's own file: a key, a stick button, and the same button with Right Ctrl on the recenter.
+        let v = head(&(set(&["kb1_pause", "js2_button18"]) + &act("headtrack_recenter_device", "js2_rctrl+button18")), "");
+        assert_eq!(v, json!([key("Pause"), { "b": "b17", "w": [], "x": ["ControlRight"], "d": v[1]["d"], "i": 2 }]));
+        assert_eq!(head(&set(&["js1_button18"]), &act("v_roll", "js2_rctrl+button18"))[0]["x"], json!([]), "another stick's");
+        assert_eq!(head(&set(&["mo1_mouse4"]), ""), json!([key("MouseBack")]));
+        assert_eq!(head(&set(&["gp1_shoulderl+dpad_up", "kb1_ "]), ""), json!([{ "b": "b12", "w": ["b4"], "x": [], "d": "gp" }]), "a gamepad, its key cleared");
+        assert_eq!(head(&set(&["js1_lalt+hat1_up", "kb1_lalt+h"]), "")[0]["b"], "hu");
+        assert_eq!(head(&set(&["js1_lalt+hat1_up", "kb1_lalt+h"]), "")[1], json!({ "b": "KeyH", "w": ["AltLeft"], "x": [] }));
+        assert_eq!(head(&set(&["mo1_mwheel_up", "js9_button1"]), ""), json!([]), "a wheel, and a stick that isn't listed");
+        assert_eq!(head_in(&file(&sticks(), &act("headtrack_enabled", "kb1_g"))), json!([key("NumpadDivide")]), "another map's action");
     }
 
     /// Each source in short: `js2:a3` (an axis), `js1:hl/hr`, `mouse`, `KeyA/KeyD`, `?`; `*` marks the pilot's own.

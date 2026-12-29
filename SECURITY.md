@@ -5,11 +5,13 @@ Stay On Target is a single HTML file. It loads no remote code and stores your la
 - **Capture Cockpit**, when you use it, asks OBS's WebSocket server for pictures of your game.
 - **Ship Detection** and **Use My Star Citizen Bindings**, both off until you turn them on, talk to **Stay On Target Link** (or Stay On Target In-Game) on port 2943.
 
-Link accepts connections from this PC only and refuses websites. A page opened from a file in a normal browser must say a random key to connect. Link writes that key into `link-key.js` beside `StayOnTarget.html`, where a website can't read it. That page then gets your ship, seat and flight bindings, but no keys and no mouse movement: those go only to an OBS Browser source with **Local file** ticked.
+Link accepts connections from this PC only and refuses websites. A page opened from a file in a normal browser must say a random key to connect. Link writes that key into `link-key.js` beside `StayOnTarget.html`, where a website can't read it. That page then gets your ship, seat, flight bindings and Field of View, but no keys and no mouse movement: those go only to an OBS Browser source with **Local file** ticked.
 
 Link and In-Game read the keys your widgets show, and mouse movement, only while Star Citizen is the window in front. In-Game also listens for its own two hotkeys, Ctrl+Alt+E and Ctrl+Alt+H, at any time.
 
-The OBS WebSocket password is kept in memory until the page reloads, unless you choose **Remember the Password on This PC**. Then it's in the browser's local storage, which other local HTML files can read. It's never written to a layout or profile file.
+In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from OpenTrack's shared memory on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
+
+The OBS WebSocket password is kept in memory until the page reloads, unless **Remember the Password on This PC** is ticked, as it is until you untick it. Then it's in the browser's local storage, which other local HTML files can read. It's never written to a layout or profile file.
 
 Two things go on the internet, both only to GitHub. **Check for Updates** is a separate script in each download and does so when the pilot runs it. **Update Notices** in In-Game are off until the pilot turns them on: then the app, never the page, asks for the newest release at start, and downloads it when the pilot presses **Update and Restart** (`ingame/src/update.rs`). Both download from this repository's releases, refuse a file whose SHA-256 isn't the one GitHub lists, and never install an older version. Someone who took over this repository's releases could change both the file and its checksum. The attestation below shows which code a zip was built from.
 

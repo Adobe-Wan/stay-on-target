@@ -91,3 +91,16 @@ test("concentric corners: a style's inner line keeps an even gap to its outer on
     expect(i.r).toBe(o.r - (i.inset - o.inset));   // inner radius = outer radius - the gap
   }
 });
+
+// Roll over Throttle is one plate drawn by two widgets. Where one drew over the other, the see-through glass showed twice: a dark band across
+// 41 of the 72 ships' plates (seen while checking 3.3.0).
+test("Roll and Throttle meet edge to edge on every ship: neither draws its glass over the other", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const got = await page.evaluate(() => SHIP_TEMPLATES.flatMap(t => {
+    profile.widgets = []; buildShipLook(t, "panel"); rebuildAll();
+    const edge = (join, side) => { const w = profile.widgets.find(w => w.frame && w.frame.join === join); if (!w) return null; const s = document.querySelector(`.widget[data-id="${w.id}"] > .wframe`), r = s.getBoundingClientRect(); return r[side] + (side === "bottom" ? -1 : 1) * r.height / 2; };
+    const up = edge("b", "bottom"), low = edge("t", "top"); return up == null ? [] : [[t.name, Math.abs(up - low)]];
+  }));
+  expect(got.length).toBeGreaterThan(60);
+  expect(got.filter(g => g[1] > 0.01)).toEqual([]);
+});

@@ -130,7 +130,8 @@ pub fn install(dir: &Path, zip: &[u8], want: &Offer) -> Result<(), String> {
         // Everything sits in one folder in the zip, "Stay On Target In-Game". A path that leaves it is refused.
         let path = f.enclosed_name().ok_or_else(|| bad(&"an odd file name"))?;
         let path: PathBuf = path.components().skip(1).collect();
-        if path.as_os_str().is_empty() {
+        // enclosed_name() only keeps ".." from climbing above the zip's own top, so "Top/../x" would still land one folder up.
+        if path.as_os_str().is_empty() || path.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
             return Err(bad(&"an odd file name"));
         }
         let mut data = Vec::new();
@@ -263,6 +264,10 @@ mod tests {
         let (z, o) = zipped(&[NEW[0], NEW[1], ("../../out.txt", "x")]);
         assert!(install(&d, &z, &o).is_err());
         same("a path that leaves the folder");
+        let (z, o) = zipped(&[NEW[0], NEW[1], ("../beside.txt", "x")]);
+        assert!(install(&d, &z, &o).is_err(), "one folder up is outside too");
+        assert!(!d.parent().unwrap().join("beside.txt").exists());
+        same("a path that leaves the folder by one step");
         // A folder where a file should go can't be made: "README.txt" is a file here, so README.txt/x fails last.
         let (z, o) = zipped(&[NEW[0], NEW[1], ("README.txt/x", "x")]);
         assert!(install(&d, &z, &o).is_err());

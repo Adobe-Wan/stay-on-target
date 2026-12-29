@@ -15,7 +15,7 @@ Read the topic you are changing. The rules on this page apply to every change.
 | Topic | What it covers |
 | --- | --- |
 | [Setup and bindings](rules/setup-and-bindings.md) | Game types, the flight model, devices, keyboard defaults, first run, setup's screens, Start Over |
-| [Overlays](rules/overlays.md) | The overlay switches, Boost Glow, Quantum Travel, Experimental Features, Speed Wall, Hull and Shield |
+| [Overlays](rules/overlays.md) | The overlay switches, Boost Glow, Quantum Travel, Experimental Features, Stay on the Dash, Speed Wall, Hull and Shield |
 | [Widgets and the editor](rules/widgets-and-editor.md) | Sizes, values, effects, keep-clear zones, borders, snapping, Layers, Pick |
 | [Ship layouts](rules/ship-layouts.md) | Display Style, Projection light, placing a ship, when a new profile is suggested, sample layouts |
 | [Link, saved data and updates](rules/link-data-and-updates.md) | Profiles, what Link and In-Game read, keys, the mouse, Star Citizen's bindings, saturation, Check for Updates, What's New |

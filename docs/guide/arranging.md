@@ -63,7 +63,7 @@ Ship layouts are made for a Star Citizen Field of View (FOV) of 100. With anothe
 - **Field of View** sets it by hand: the same number as in Star Citizen's options. Setting it turns **Follow Star Citizen** off.
 - **Cockpit Height** moves the layout up or down. Use it when the dash still sits higher or lower than the layout expects, for example with head tracking.
 
-Ship layouts, their keep-clear zones and the Status Overlays bars move. Widgets keep their size, and ones you moved yourself stay where they are.
+Ship layouts, their keep-clear zones and the Status Overlays bars move. Above 100 the bars also get smaller, to stay off the game's own readouts. Widgets keep their size, and ones you moved yourself stay where they are.
 
 ## Sample backgrounds
 

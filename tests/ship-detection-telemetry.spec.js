@@ -48,6 +48,51 @@ test.describe("ship detection from telemetry", () => {
     await expect(page.locator("#link-chip")).toBeHidden();
   });
 
+  test("Ship Layouts takes a pilot who picked by hand back to the ship they sit in, and their layout stays as it was", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: hosas(), devices: [h.DEV.virpil()], storage: ON, query: "?edit" });
+    const card = page.locator("#ships-auto .pick");
+    await page.keyboard.press("s");
+    await expect(card).toHaveAttribute("aria-pressed", "true");   // on, and nothing of the pilot's own in its way
+    await page.click("#ships [data-ships=close]");
+    link.send(GLADIUS);
+    await expect(page.locator("#link-chip")).toContainText("Gladius");
+    const mine = await page.evaluate(() => JSON.stringify(profile.widgets));
+    await page.keyboard.press("s");
+    await expect(card).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator("#ships-auto-does")).toContainText("You're in the Aegis Gladius");
+    await card.click();
+    await expect(page.locator("#ships")).not.toHaveClass(/open/);
+    await expect(page.locator("#toast")).toContainText("is still in your profiles");
+    expect(await layouts(page)).toMatchObject({ n: 2, preset: "ship-aegis-gladius" });
+    expect(await page.evaluate(() => JSON.stringify(profile.layouts.list.find(e => e.id !== profile.layouts.active).widgets))).toBe(mine);
+    await page.waitForTimeout(1300);   // the seat settles: nothing left to offer
+    await expect(page.locator("#ship-offer")).not.toHaveClass(/open/);
+    await page.keyboard.press("s");
+    await expect(card).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("Ship Layouts turns telemetry on again: its dialog comes first, Cancel goes back to the ships, and Custom keeps its other choices", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: hosas(), devices: [h.DEV.virpil()], query: "?edit", storage: { "joi.shipDetect": JSON.stringify({ on: false, agreed: false, mode: "custom", custom: { pilot: "none", foot: "show" } }) } });
+    const card = page.locator("#ships-auto .pick");
+    await page.keyboard.press("s");
+    await expect(card).toHaveAttribute("aria-pressed", "false");
+    await card.click();
+    await page.click("#confirm [data-confirm=no]");
+    await expect(page.locator("#ships")).toHaveClass(/open/);
+    await expect(card).toBeFocused();
+    expect(await page.evaluate(() => linkCfg.on)).toBe(false);
+    expect(link.opened).toBe(0);
+    await card.click();
+    await page.click("#confirm [data-confirm=yes]");
+    await expect.poll(() => link.sent.length).toBeGreaterThan(0);
+    link.send(GLADIUS);
+    await expect(page.locator("#ships")).not.toHaveClass(/open/);
+    expect(await layouts(page)).toMatchObject({ preset: "ship-aegis-gladius" });
+    expect(await page.evaluate(() => [linkCfg.mode, linkCfg.custom.pilot, linkCfg.custom.foot])).toEqual(["custom", "switch", "show"]);
+  });
+
   test("turning it on shows what is shared first; Cancel keeps it off, Turn On connects and sends the Show Anyway key", async ({ app, page }) => {
     const link = await helper(page);
     await app.open({ profile: hosas(), devices: [h.DEV.virpil()], query: "?edit" });

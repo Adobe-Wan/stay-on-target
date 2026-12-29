@@ -40,7 +40,7 @@ axes and buttons. If one is missing:
 Bindings from Star Citizen (optional)
 Press Use My Star Citizen Bindings: in first setup, in the bar at the top of the editor if you already have a
 layout, or in Profiles > + New From Template. The app reads which
-stick, pedal, hat, buttons or keys fly each of the six flight jobs from the game's controls file, then Check Your Controls shows the
+stick, pedal, hat, buttons or keys fly each of the six flight jobs, and each axis's saturation, from the game's controls file, then Check Your Controls shows the
 result. It updates when you change them in the game. It also reads
 your Field of View from the game's options file, to place your ship layouts around your cockpit. Turn them off in Settings >
 Star Citizen Bindings and Settings > Field of View.
@@ -66,9 +66,13 @@ What it reads
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
+- Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head
+  points, from OpenTrack on this PC, and your key or button for head tracking on and off in the game.
+- Screen: only when you press Set Timing for Me (under Stay on the Dash), small pictures of the screen the overlay is on,
+  for up to 20 seconds and only while Star Citizen is in front, to see how far the view is behind your head. Never saved or sent.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
-  ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app goes on
+  ship's hull, shield and master mode and whether you are scanning, mining or salvaging: from the game's telemetry on this PC (127.0.0.1). The app goes on
   the internet only for updates, and only if you say so: with Update Notices on (it starts off), it asks GitHub for the
   newest release each time it starts, and downloads it when you press Update and Restart. Check for Updates does the same
   when you run it. GitHub sees your IP address; nothing about you or your layouts is sent.

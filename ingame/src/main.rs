@@ -38,6 +38,7 @@ mod app {
     use tray_icon::menu::{Menu, MenuEvent, MenuId, MenuItem, PredefinedMenuItem};
     use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
     use windows_sys::Win32::Foundation::*;
+    use windows_sys::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
     use windows_sys::Win32::Security::Credentials::*;
     use windows_sys::Win32::System::DataExchange::*;
     use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
@@ -69,6 +70,10 @@ mod app {
         Front(bool),
         /// How far the mouse moved in the game since the last one.
         Mouse(i32, i32),
+        /// A script with the pilot's head angles, or that no tracker is running.
+        Head(String),
+        /// A script with how the screen moved, while Set Timing for Me runs.
+        Look(String),
         /// A newer release was found.
         Offer(Box<update::Offer>),
         /// Something about an update for the page to show.
@@ -371,6 +376,10 @@ mod app {
         /// Mouse movement, and whether the page shows a Pitch / Yaw widget the mouse can move.
         mouse: Arc<mouse::Feed>,
         page_mouse: bool,
+        /// Set while Stay on the Dash has a thread reading OpenTrack; clearing it ends the thread.
+        head: Option<Arc<AtomicBool>>,
+        /// The same for Set Timing for Me, which looks at the screen for some ten seconds.
+        look: Option<Arc<AtomicBool>>,
         proxy: EventLoopProxy<Ev>,
         offer: Option<update::Offer>,
         /// The pilot pressed Update and it is on its way: a second press does nothing.
@@ -396,6 +405,37 @@ mod app {
             self.mouse.want(mouse::PAGE, on && self.page_mouse);
         }
 
+        /// Reads OpenTrack's angles from now on, or stops. Off: no thread, no work at all.
+        fn read_head(&mut self, on: bool) {
+            if let Some(was) = self.head.take() {
+                was.store(false, Ordering::Relaxed);
+            }
+            if on {
+                let run = Arc::new(AtomicBool::new(true));
+                let proxy = self.proxy.clone();
+                head::start(run.clone(), self.visible.clone(), front::game_in_front, move |js| {
+                    let _ = proxy.send_event(Ev::Head(js));
+                });
+                self.head = Some(run);
+            }
+        }
+
+        /// Looks at how this screen moves, for Set Timing for Me, or stops. It ends on its own too (look::LONGEST_MS).
+        fn look(&mut self, mark: Option<look::Mark>) {
+            if let Some(was) = self.look.take() {
+                was.store(false, Ordering::Relaxed);
+            }
+            if let (Some(mark), false, false) = (mark, self.editing, self.hidden) {
+                let run = Arc::new(AtomicBool::new(true));
+                let proxy = self.proxy.clone();
+                let monitor = unsafe { MonitorFromWindow(self.hwnd(), MONITOR_DEFAULTTONEAREST) } as isize;
+                look::start(run.clone(), monitor, mark, front::game_in_front, move |js| {
+                    let _ = proxy.send_event(Ev::Look(js));
+                });
+                self.look = Some(run);
+            }
+        }
+
         fn release_keys(&self) {
             self.eval(&front_script(false));
             let up = self.watch.lock().unwrap().release_all();
@@ -413,6 +453,7 @@ mod app {
                 self.set_hidden(false);
             }
             self.editing = on;
+            self.look(None);
             self.sync_active();
             self.release_keys();
             if on {
@@ -447,6 +488,7 @@ mod app {
                 self.set_edit(false, false);
             }
             self.hidden = on;
+            self.look(None);
             self.sync_active();
             self.visible.store(!on, Ordering::Relaxed);
             if !on {
@@ -553,7 +595,21 @@ mod app {
                         self.pads.resend.store(true, Ordering::Relaxed);
                     }
                 }
+                Ev::Page(FromPage::Head(on)) => self.read_head(on),
+                Ev::Head(js) => {
+                    if self.head.is_some() && !self.hidden {
+                        self.eval(&js);
+                    }
+                }
+                Ev::Page(FromPage::Look(mark)) => self.look(mark),
+                Ev::Look(js) => {
+                    if self.look.is_some() {
+                        self.eval(&js);
+                    }
+                }
                 Ev::Page(FromPage::Ready) => {
+                    self.read_head(false);   // a page that just loaded asks again
+                    self.look(None);
                     self.pads.quiet.store(false, Ordering::Relaxed);
                     self.pads.resend.store(true, Ordering::Relaxed);
                     if std::mem::take(&mut self.updated) {
@@ -774,7 +830,7 @@ mod app {
         mouse::start(feed.clone());
         start_mouse(proxy.clone(), &feed);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {

@@ -24,11 +24,13 @@ What it shares
 - Only with Speed Wall on in Stay On Target: your ship's speed, Gs and master mode while
   you fly in space.
 - Only with Status Overlays on in Stay On Target: your ship's hull, its shield and each
-  shield face, in percent, and its master mode (SCM, NAV or stealth).
+  shield face, in percent, its master mode (SCM, NAV or stealth), and whether you are scanning,
+  mining or salvaging.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
-  buttons or keys fly pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
+  buttons or keys fly pitch, yaw, roll, strafe and throttle, which way, and each axis's saturation. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
-  pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode.
+  pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode, and what turns
+  head tracking on or off.
   No other binding is passed on.
 - Your Field of View, only if you press Use My Star Citizen Bindings or turn on Follow Star Citizen in Settings >
   Field of View: one number from the game's options file (attributes.xml), which is read and never changed. It places

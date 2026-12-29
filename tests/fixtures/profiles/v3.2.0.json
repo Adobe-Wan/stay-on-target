@@ -1,0 +1,307 @@
+{
+  "ver": 3,
+  "savedAt": 1798524304193,
+  "settings": {
+    "scaleMode": "auto",
+    "scale": 1,
+    "uiScale": "auto",
+    "background": "transparent",
+    "bgColor": "#00ff00",
+    "accent": "#e9a23b",
+    "text": "#f0a77a",
+    "panel": "#1e1a0d",
+    "panelAlpha": 100,
+    "border": "#8c6e4d",
+    "theme": "drake",
+    "spaceGap": "",
+    "gridSnap": true,
+    "gridSize": 16,
+    "smartGuides": true,
+    "centerLines": true,
+    "margin": 24,
+    "fps": 60,
+    "reduceTransparency": false,
+    "layoutW": 1920,
+    "layoutH": 1080
+  },
+  "widgets": [
+    {
+      "id": "heuc8b8",
+      "x": 575,
+      "y": 604,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "valueLayout": "axes",
+      "showAxisLabels": false,
+      "label": "Left Stick",
+      "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)",
+      "nth": 0,
+      "slot": 0,
+      "type": "stick",
+      "axes": {
+        "x": 0,
+        "y": 1
+      },
+      "inv": {
+        "x": false,
+        "y": true
+      },
+      "border": "#8c6e4d",
+      "holo": {
+        "on": true,
+        "tier": "static",
+        "intensity": 70,
+        "base": {
+          "side": "below",
+          "dx": 0,
+          "dy": 0,
+          "size": 100
+        },
+        "rays": 9,
+        "rayMode": "corners",
+        "falloff": null,
+        "cone": true,
+        "float": false,
+        "flicker": false,
+        "fringe": false,
+        "footage": "dark",
+        "prev": {}
+      },
+      "proj": {
+        "glow": 0,
+        "scan": false
+      }
+    },
+    {
+      "id": "kv5325k",
+      "x": 701,
+      "y": 844,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1.3,
+      "bgFit": "input",
+      "valueLayout": "axes",
+      "showAxisLabels": false,
+      "label": "Right Stick",
+      "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)",
+      "nth": 1,
+      "slot": 1,
+      "type": "stick",
+      "axes": {
+        "x": 0,
+        "y": 1
+      },
+      "inv": {
+        "x": false,
+        "y": true
+      },
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "t6uvg7b",
+      "x": 867,
+      "y": 904,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Throttle",
+      "match": "VPC MongoosT-50CM3 Throttle (Vendor: 3344 Product: 0194)",
+      "nth": 0,
+      "slot": 2,
+      "type": "throttle",
+      "axes": {
+        "t": 2
+      },
+      "inv": {
+        "t": false
+      },
+      "border": "#8c6e4d",
+      "persp": {
+        "rx": 4,
+        "ry": 30
+      },
+      "proj": {
+        "glow": 20
+      }
+    },
+    {
+      "id": "qpyjo5n",
+      "x": 964,
+      "y": 957,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Pedals",
+      "match": "T-Rudder (Vendor: 231d Product: 011f)",
+      "nth": 0,
+      "slot": 3,
+      "type": "pedals",
+      "axes": {
+        "r": 5,
+        "bl": 0,
+        "br": 1
+      },
+      "inv": {
+        "r": false,
+        "bl": false,
+        "br": false
+      },
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "i9hvpl3",
+      "x": 1177,
+      "y": 904,
+      "accent": "#e9a23b",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Mining",
+      "match": "VPC MongoosT-50CM3 Throttle (Vendor: 3344 Product: 0194)",
+      "nth": 0,
+      "slot": 2,
+      "type": "axis",
+      "axes": {
+        "a": 3
+      },
+      "inv": {
+        "a": true
+      },
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "0csbsvr",
+      "x": 1251,
+      "y": 1030,
+      "accent": "#ff4040",
+      "text": "#f0a77a",
+      "bg": "#1e1a0d",
+      "bgAlpha": 100,
+      "theme": "drake",
+      "size": 1,
+      "bgFit": "input",
+      "label": "Fire",
+      "match": "VPC Alpha Prime R (Vendor: 3344 Product: 0138)",
+      "nth": 0,
+      "slot": 0,
+      "type": "button",
+      "button": 3,
+      "border": "#8c6e4d"
+    },
+    {
+      "id": "c4gkydr",
+      "type": "label",
+      "x": 731,
+      "y": 325,
+      "label": "Pilot Cam",
+      "size": 1,
+      "accent": "#5fd8f5",
+      "text": "#ffffff",
+      "bg": "#121212",
+      "bgAlpha": 0
+    }
+  ],
+  "layouts": {
+    "active": "aymdk9c",
+    "list": [
+      {
+        "id": "aymdk9c",
+        "name": "My Profile"
+      }
+    ]
+  },
+  "revs": [
+    "mt2ra7f",
+    "none"
+  ],
+  "_source": {
+    "tag": "v3.2.0",
+    "commit": "1a8fb6b8bfd3a57b337d27b844676486d8e73e11",
+    "viewport": {
+      "width": 1920,
+      "height": 1080
+    },
+    "features": [
+      "projector",
+      "perspective"
+    ],
+    "key": "joi.profile"
+  },
+  "_rendered": [
+    {
+      "id": "heuc8b8",
+      "type": "stick",
+      "x": 575,
+      "y": 604,
+      "w": 150,
+      "h": 152
+    },
+    {
+      "id": "kv5325k",
+      "type": "stick",
+      "x": 701,
+      "y": 844,
+      "w": 179,
+      "h": 181
+    },
+    {
+      "id": "t6uvg7b",
+      "type": "throttle",
+      "x": 867,
+      "y": 904,
+      "w": 81,
+      "h": 152
+    },
+    {
+      "id": "qpyjo5n",
+      "type": "pedals",
+      "x": 964,
+      "y": 957,
+      "w": 197,
+      "h": 99
+    },
+    {
+      "id": "i9hvpl3",
+      "type": "axis",
+      "x": 1177,
+      "y": 904,
+      "w": 58,
+      "h": 152
+    },
+    {
+      "id": "0csbsvr",
+      "type": "button",
+      "x": 1251,
+      "y": 1030,
+      "w": 64,
+      "h": 26
+    },
+    {
+      "id": "c4gkydr",
+      "type": "label",
+      "x": 731,
+      "y": 325,
+      "w": 85,
+      "h": 31
+    }
+  ]
+}

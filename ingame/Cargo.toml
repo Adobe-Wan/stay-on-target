@@ -1,6 +1,6 @@
 [package]
 name = "stay-on-target-ingame"
-version = "3.2.0"
+version = "3.3.0"
 edition = "2021"
 rust-version = "1.95"
 publish = false
@@ -29,6 +29,15 @@ wry = { version = "0.58", default-features = false, features = ["os-webview"] }
 # The page's messages, read from WebView2 itself: see hear_page in main.rs. Both the versions wry uses.
 webview2-com = "0.39"
 windows-core = "0.62"
+# Set Timing for Me (look.rs): Windows' own Desktop Duplication, made small on the graphics card. The version wry uses.
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Direct3D",
+  "Win32_Graphics_Direct3D11",
+  "Win32_Graphics_Dxgi",
+  "Win32_Graphics_Dxgi_Common",
+  "Win32_System_Performance",
+] }
 tray-icon = { version = "0.28", default-features = false }
 windows-sys = { version = "0.59", features = [
   "Win32_Foundation",
@@ -38,6 +47,7 @@ windows-sys = { version = "0.59", features = [
   "Win32_UI_HiDpi",
   "Win32_System_Threading",
   "Win32_System_DataExchange",
+  "Win32_Security",
   "Win32_System_Memory",
   "Win32_System_LibraryLoader",
   "Win32_Security_Credentials",
