@@ -317,15 +317,19 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
   await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V() });
   const got = await page.evaluate(() => {
     hull.health = 1; hull.shield = 1; hull.faces = [1, 1, 1, 1]; const out = [];
-    for (const t of SHIP_TEMPLATES) { activeLayout().preset = t.id; for (const place of ["bar", "ship", "hud", "arcs", "sides"]) { profile.settings.hullPlace = place; hullPaint(); for (const e of /arcs|sides/.test(place) ? document.querySelectorAll("#hull .hs-gone, #hull .hs-v") : [document.querySelector("#hull")]) { const r = e.getBoundingClientRect(); out.push([t.name, place, r.left, r.top, r.right, r.bottom]); } } }
+    for (const t of SHIP_TEMPLATES) { activeLayout().preset = t.id; for (const place of ["bar", "ship", "hud", "arcs", "sides"]) { profile.settings.hullPlace = place; hullPaint(); for (const e of /arcs|sides/.test(place) ? document.querySelectorAll("#hull .hs-gone, #hull .hs-v, #hull .hs-sign") : [document.querySelector("#hull")]) { const r = e.getBoundingClientRect(), air = place === "arcs" && e.matches(".hs-v") ? 2 : 0; out.push([t.name, place, r.left, r.top + air, r.right, r.bottom - air]); } } }
     return out;
   });
   expect(got.length).toBeGreaterThan(200);
   for (const name of Object.keys(RADAR_BOX)) expect(got.some(g => g[0] === name), name).toBe(true);
   const hits = ([l, t, r, b], [L, T, R, B]) => l < R && r > L && t < B && b > T, bad = [];
+  // The three radars the arcs reach are round, and a sign or percent may stand in the empty corner of their box: the oval itself is what counts.
+  // A percent counts by its digits: its line is 2 px taller at the top and bottom.
+  const onOval = ([l, t, r, b], [L, T, R, B]) => { const x = (L + R) / 2, y = (T + B) / 2; return Math.hypot((Math.max(l, Math.min(x, r)) - x) / (R - L) * 2, (Math.max(t, Math.min(y, b)) - y) / (B - T) * 2) < 1; };
   for (const [name, place, ...box] of got) {
     const cy = CROSS_Y[name] || 540;
-    if (RADAR_BOX[name] && hits(box, RADAR_BOX[name])) bad.push(`${name} ${place} on the radar: ${box.map(Math.round)}`);
+    if (place === "arcs" && READOUT_BOX[name] && hits(box, READOUT_BOX[name].map((v, i) => v + (i < 2 ? 2 : 0)))) bad.push(`${name} arcs on the game's readouts: ${box.map(Math.round)}`);
+    if (RADAR_BOX[name] && (place === "arcs" ? onOval : hits)(box, RADAR_BOX[name])) bad.push(`${name} ${place} on the radar: ${box.map(Math.round)}`);
     if (place === "bar" && READOUT_BOX[name] && hits(box, READOUT_BOX[name])) bad.push(`${name} bar on the game's readouts: ${box.map(Math.round)}`);
     if (hits(box, [960 - 64, cy - 52, 960 + 64, cy + 52])) bad.push(`${name} ${place} on the crosshair: ${box.map(Math.round)}`);
     if (place === "bar" && box[1] < 600 && !["Esperia Talon", "Mirai Razor", "Origin 890 Jump"].includes(name)) bad.push(`${name} bar too far above the dash: ${box.map(Math.round)}`);
@@ -339,7 +343,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
   const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => {
     const p = document.querySelector(`#hull .hs-${k}`); if (getComputedStyle(p).visibility === "hidden") return [k, null];
     const r = p.querySelector(".hs-gone").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
-    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2], lit: b.style.strokeDasharray, color: getComputedStyle(b).stroke, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
+    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: b.style.strokeDasharray, color: getComputedStyle(b).stroke, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
   })));
   const near = (a, b, why) => expect(Math.abs(a - b), `${why}: ${a} and ${b}`).toBeLessThan(0.6);
 
@@ -350,7 +354,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       const d = await drawn(page), z = k * height / 1080, at = `${place} ${width} x ${height}, FOV ${fov}`, t = 1.5 * z;
       for (const [got, want, n] of [[d.hull.l, -out, "outer"], [d.shield.r, out, "outer"], [d.hull.r, -inner, "inner"], [d.shield.l, inner, "inner"], [d.hull.t, -half, "top"], [d.hull.b, half, "bottom"]]) expect(Math.abs(got - want * z), `${n}, ${at}: ${got}`).toBeLessThan(t);
       near(d.hull.l, -d.shield.r, "mirrored, " + at); near(d.hull.t, d.shield.t, "level, " + at); near(d.hull.t, -d.hull.b, "around the crosshair, " + at); near(d.hull.n[0], -d.shield.n[1], "percents mirrored, " + at);
-      expect(d.hull.n[2], "the percent is over its line, " + at).toBeLessThanOrEqual(d.hull.t);
+      if (place === "arcs") expect(d.hull.n[3], "the percent is under its line, " + at).toBeGreaterThan(d.hull.b); else expect(d.hull.n[2], "the percent is over its line, " + at).toBeLessThanOrEqual(d.hull.t);
     }
     const d = await drawn(page); expect([d.hull.cuts, d.shield.cuts]).toEqual([9, 4]);   // ten and five segments
     expect([d.hull.color, d.hull.lit.replace(/px/g, "")]).toEqual([GREEN, "90, 200"]); expect(d.shield.lit.replace(/px/g, "")).toBe("40, 200"); expect(d.shield.color).not.toBe(BLUE);   // below half: yellow to orange
@@ -363,13 +367,40 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     for (const g of gaps) expect(Math.abs(g - 12.5), gaps.map(g => g.toFixed(1)).join(", ")).toBeLessThan(0.5);
   });
 
+  // "there is a slight angle to the advanced hud" (AdobeWan, 2026-12-29, on the L-21, whose crosshair is 88 px above the middle). The expected
+  // points are where a flat ring, upright in front of the ship, lands on a screen 805.5 px away: 1.1% wider at its top end, narrower at its bottom.
+  test("on a ship with a high crosshair the arcs lean as the game's ring does, and fill and cuts stay together", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 0.5 }); await shows(page, { hull: "50%", shield: "100%" });
+    const got = await page.evaluate(() => { activeLayout().preset = "ship-kruger-l-22-alpha-wolf"; hullPaint(); return ["hull", "shield"].map(k => { const p = document.querySelector(`#hull .hs-${k} .hs-gone`), m = p.getScreenCTM(), n = p.getTotalLength(), at = t => { const q = p.getPointAtLength(n * t).matrixTransform(m); return [q.x - 960, q.y - 452]; }, c = document.querySelector(`#hull .hs-${k} .hs-cuts`).getBBox(); return { top: at(1), mid: at(0.5), bottom: at(0), cuts: c.y + c.height / 2 }; }); });
+    const [a, b] = got; near(b.top[0], 123.4, "top"); near(b.bottom[0], 120.6, "bottom"); near(b.top[1], -84.2, "top end's height"); near(b.bottom[1], 82.4, "bottom end's height");
+    for (const k of ["top", "mid", "bottom"]) near(a[k][0], -b[k][0], "mirrored, " + k);
+    const cut = await page.evaluate(() => { const d = document.querySelector("#hull .hs-hull .hs-cuts").getAttribute("d").split("M")[5].split("L").map(q => q.split(" ").map(Number)); const p = document.querySelector("#hull .hs-hull .hs-lit"), q = p.getPointAtLength(p.getTotalLength() / 2); return Math.hypot((d[0][0] + d[1][0]) / 2 - q.x, (d[0][1] + d[1][1]) / 2 - q.y); });
+    expect(cut, "the fifth cut is where 50% ends").toBeLessThan(0.1);
+  });
+
+  // "a blue shield icon on the bottom right and a green health sign on the bottom left? semi-overlapping but not making the 1-5% range ambiguous, Right now
+  // there is no stroke around the bottom" (AdobeWan, 2026-12-29), then "Below the icon" for the percents.
+  test("a green cross and a blue shield end the arcs, off the last 1%, with the percent centered below", async ({ app, page }) => {
+    const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.01, health: 0.01 }); await shows(page, { hull: "1%", shield: "1%" });
+    for (const [k, color] of [["hull", GREEN], ["shield", BLUE]]) {
+      const g = await page.evaluate(k => {
+        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-lit"), halo = q(".hs-halo"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
+        const inSign = (p, t, off = 0) => { const n = p.getTotalLength() * t, o = p.getPointAtLength(n), u = p.getPointAtLength(n + 1), s = new DOMPoint(o.x - (u.y - o.y) * off, o.y + (u.x - o.x) * off).matrixTransform(m).matrixTransform(a); return sign.isPointInFill(s); };
+        return { fill: getComputedStyle(sign).fill, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), longer: halo.getTotalLength() - lit.getTotalLength(), sign: box(sign), n: box(q(".hs-v")) };
+      }, k);
+      expect(g.fill, k + " keeps its color when low").toBe(color); expect(g.covers, k + ": the sign is off the fill").toBe(false); expect(g.longer, k + ": the outline closes both ends").toBeCloseTo(2, 0);
+      near(g.n.x, g.sign.x, k + ": percent centered"); expect(g.n.b, k).toBeGreaterThan(g.sign.b);
+    }
+  });
+
   // The game's Advanced HUD, in pixels from the crosshair at a Field of View of 100 on 1920 x 1080, measured on eight of AdobeWan's
   // screenshots: its gauges in SCM, its ring in NAV. The icon that turns while Quantum spools was measured in AdobeWan's video.
   test("clear of the Advanced HUD, and in NAV nothing is where the Quantum arc fills and its icon turns", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
     l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" }); let d = await drawn(page);
     expect(d.hull.l - 3, "the speed gauge").toBeGreaterThan(-168); expect(d.shield.r + 3, "the boost gauge").toBeLessThan(195); expect(-d.hull.l + 3, "the NAV ring").toBeLessThan(158);
-    expect(d.shield.r + 3, "the altimeter, in atmosphere on the standard HUD").toBeLessThan(154); expect(d.hull.n[2] - 16, "under the heading tape").toBeGreaterThan(-125);
+    expect(d.shield.r + 3, "the altimeter, in atmosphere on the standard HUD").toBeLessThan(154); expect(d.hull.t - 3, "under the heading tape").toBeGreaterThan(-125);
+    expect(d.hull.n[0], "the percents, off the speed").toBeGreaterThan(-168); expect(d.shield.n[1], "and off the boost").toBeLessThan(154);
     for (const place of ["arcs", "sides"]) {
       await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place);
       l.say({ shield: 0.9, health: 1, mode: "nav" }); await shows(page, { hull: "100%" });   // from the first moment, while the shield is still draining
@@ -411,6 +442,8 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     await page.mouse.move(812, 540); await page.mouse.down(); await page.mouse.move(832, 540); await page.mouse.move(872, 600, { steps: 4 }); await page.mouse.up();
     const d = await drawn(page); near(d.hull.l, -88, "dragged along"); near(d.hull.t, -22.3, "and down");
     expect((await app.profile()).settings.hullAt.arcs.size).toBe(1);
+    const spot = await page.evaluate(() => hullSpot()); await app.flushSave(); const saved = await app.storedProfile();   // it was dropped when the page opened again
+    for (const place of ["arcs", "sides"]) expect(await page.evaluate(([p, k]) => { p.settings.hullAt = { [k]: p.settings.hullAt.arcs }; return normalize(p).settings.hullAt[k]; }, [JSON.parse(JSON.stringify(saved)), place]), place).toEqual(spot);
   });
 });
 
