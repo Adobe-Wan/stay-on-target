@@ -43,6 +43,8 @@ const VIEWS = {
   "Home panel with widgets": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }) },
   "Background menu open": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#bg-menu-btn") },
   "Widget selected": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => setSelection(["s1"])) },
+  "Hull and Shield selected": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => { profile.settings.hullShield = true; hullMessage({ shield: 0.6, health: 0.8 }); setSelection(["@hull"]); }) },
+  "Hull and Shield separated": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => { profile.settings.hullShield = true; hullMessage({ shield: 0.6, health: 0.8 }); hullSeparate(true); setSelection(["@hull.hull"]); }) },
   "Settings panel": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click('#toolbar [data-act="settings"]') },
   "Profiles panel": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#profile-btn") },
   // The dialogs a pilot meets on the way in (Fable review of PR 50, 2026-12-17): each one's buttons, together with

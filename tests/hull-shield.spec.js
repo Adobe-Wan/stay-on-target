@@ -293,7 +293,7 @@ test.describe("editing it like a widget", () => {
 
   test("Layers shows it under All Profiles, marked once it is moved; dragged under the profile's name it gets its own spot there", async ({ app, page }) => {
     await start(app, page); await named(page); const a = await rect(page), x = async () => (await rect(page)).x - a.x;
-    expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
+    expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "Hull"]);
     await drag(page, [a.x + 30, a.y + 8], [a.x + 130, a.y + 58], true); const spot = { bar: { x: 988, y: 664, size: 1 } };
     expect(await own(page)).toEqual([null, spot]); expect((await layers(page))[1]).toBe("Hull and Shield (Moved)");
     await page.evaluate(() => { duplicateLayout(profile.layouts.active); activeLayout().name = "Second"; }); expect(await x(), "it counts in every profile").toBe(100);
@@ -322,6 +322,72 @@ test.describe("editing it like a widget", () => {
     await scope(page, "All Profiles").click(); expect((await own(page))[1].bar.x).toBe(1038); await page.evaluate(() => { undo(); }); expect((await own(page)).map(o => o.bar.x)).toEqual([1038, 988]);
     await page.evaluate(() => { setSelection(["@hull"]); }); const reset = page.locator("#panel").getByRole("button", { name: "Reset Position and Size" });
     await reset.click(); expect((await rect(page)).x, "back to the shared spot").toBe(x0); await reset.click(); expect(await own(page)).toEqual([null, null]); expect((await layers(page))[1]).toBe("Hull and Shield");
+  });
+
+  // AdobeWan, 2026-12-29: "Any layers that are grouped should have the contained items within", then "select the combined and have an option to
+  // 'separate hull and shields' into two layers".
+  const press = (page, name) => page.locator("#panel").getByRole("button", { name, exact: true }).click();
+  const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => { const r = document.querySelector(`#hull .hs-${k} :is(.hs-t, .hs-sign, .hs-v)`).getBoundingClientRect(); return [k, [r.x, r.y, r.width].map(v => Math.round(v * 10) / 10)]; })));
+
+  test("Layers folds Hull and Shield open to its two parts, which pick the pair until they are separated", async ({ app, page }) => {
+    await start(app, page); await named(page);
+    expect((await layers(page)).slice(0, 5)).toEqual(["# All Profiles", "Hull and Shield", "Hull", "Shield", "# First"]);
+    await page.locator('#layers .lrow[data-id="@hull.shield"]').click(); expect(await page.evaluate(() => [...selected])).toEqual(["@hull"]);
+    await page.locator('#layers [data-fold="@hull"]').click(); expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
+  });
+
+  for (const place of ["arcs", "sides", "bar", "ship", "hud"]) test(`separated on ${place}: nothing jumps, one is dragged and resized without the other, it holds in flight and saved, and Combine brings the pair back`, async ({ app, page }) => {
+    const l = await start(app, page, { hullPlace: place, smartGuides: false }); const say = () => l.say({ shield: 0.6, faces: [0.6], health: 0.8 }); say(); await shows(page, { hull: "80%", shield: "60%" });
+    await page.evaluate(() => setSelection(["@hull"])); const a = await drawn(page); await press(page, "Separate Hull and Shield"); const b = await drawn(page);
+    expect(b.hull, "Hull stays").toEqual(a.hull); expect(b.shield, "so does Shield, but for the room its own border needs on the bar").toEqual([a.shield[0], a.shield[1] - (place === "bar" ? 20 : 0), a.shield[2]]);
+    expect((await layers(page)).slice(1, 3)).toEqual(["Hull", "Shield"]);
+    const grab = await page.evaluate(() => { const e = document.querySelector("#hull .hs-shield :is(.hs-v)"), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await drag(page, grab, [grab[0] - 60, grab[1] + 90], true); const c = await drawn(page);
+    expect(await page.evaluate(() => [...selected])).toEqual(["@hull.shield"]); expect(c.hull, "Hull doesn't move").toEqual(b.hull);
+    expect(Math.abs(c.shield[0] - b.shield[0] + 60)).toBeLessThan(1); expect(Math.abs(c.shield[1] - b.shield[1] - 90)).toBeLessThan(1);
+    expect((await layers(page)).slice(1, 3)).toEqual(["Hull", "Shield (Moved)"]);
+    await page.evaluate(() => { const o = hullOf("@hull.shield"); o.size = 1.5; save(); syncSelectionClasses(); }); const d = await drawn(page); expect(d.shield[2] / c.shield[2]).toBeCloseTo(1.5, 1); expect(d.hull).toEqual(b.hull);
+    const box = await page.evaluate(() => { const r = document.querySelector("#hull .hs-shield > .hs-box").getBoundingClientRect(), h = document.querySelector("#resize").getBoundingClientRect(); return [r.x - h.x, r.y - h.y, r.width - h.width, r.height - h.height].map(Math.abs); });
+    for (const v of box) expect(v, "the handles are on what is drawn").toBeLessThan(1);
+    await page.evaluate(() => setEditing(false)); expect(await drawn(page), "the same in flight").toEqual(d);
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(([p, k]) => normalize(p).settings.hullAt[k].parts, [saved, place])).toEqual({ hull: {}, shield: { x: expect.any(Number), y: expect.any(Number), size: 1.5 } });
+    await page.evaluate(() => { setEditing(true); setSelection(["@hull.shield"]); }); await press(page, "Reset Position and Size"); expect(await drawn(page)).toEqual(b);
+    await press(page, "Combine Hull and Shield"); expect(await drawn(page)).toEqual(a); expect(await own(page)).toEqual([null, null]);
+  });
+
+  test("a pair the pilot moved separates where it is and combines back there, and Undo takes the button back", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullAt: { arcs: { x: 700, y: 300, size: 1.2 } } }); await page.evaluate(() => setSelection(["@hull"])); const a = await drawn(page);
+    await press(page, "Separate Hull and Shield"); expect(await drawn(page)).toEqual(a);
+    await page.waitForTimeout(450); await page.evaluate(() => { const o = hullOf("@hull.hull"); o.x -= 200; save(); }); expect(await drawn(page)).not.toEqual(a); await page.waitForTimeout(450);
+    await press(page, "Combine Hull and Shield"); expect(await drawn(page)).toEqual(a); expect((await own(page))[1]).toEqual({ arcs: { x: 700, y: 300, size: 1.2 } });
+    await page.evaluate(() => { undo(); }); expect(await page.evaluate(() => hullIds().length), "separated again").toBe(2); expect(await page.evaluate(() => [...selected].every(id => hullIds().includes(id)))).toBe(true);
+  });
+
+  test("separated before any move: the first move of one part asks as ever, and dragging either row in Layers takes both along", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullAsked: undefined }); await named(page); await page.evaluate(() => setSelection(["@hull"])); await press(page, "Separate Hull and Shield");
+    const ask = page.locator("#confirm.open"); await page.waitForTimeout(900); await expect(ask, "the button asks nothing").toHaveCount(0);
+    await page.evaluate(() => { hullOf("@hull.shield").x += 40; save(); }); await ask.getByRole("button", { name: "All Profiles" }).click(); const spot = { arcs: { parts: { hull: {}, shield: { x: 1100, y: expect.any(Number), size: 1 } } } };
+    await expect.poll(() => own(page)).toEqual([null, spot]); const a = await drawn(page);
+    await page.locator('#layers .lrow[data-id="@hull.hull"]').dragTo(page.locator('#layers .lhead[data-scope="one"]')); expect(await own(page)).toEqual([spot, spot]); expect(await drawn(page)).toEqual(a);
+    expect((await layers(page)).slice(0, 4)).toEqual(["# All Profiles", "# First", "Hull", "Shield (Moved)"]);
+  });
+
+  test("separated in one profile, the others keep the pair, and so does another Position", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullAt: { arcs: { parts: { hull: { x: 600, y: 420, size: 1 }, shield: "odd" } } } }); await named(page);
+    expect(await page.evaluate(() => hullSplit())).toEqual({ hull: { x: 600, y: 420, size: 1 }, shield: {} });
+    await page.evaluate(() => { duplicateLayout(profile.layouts.active); activeLayout().name = "Second"; setSelection(["@hull.hull"]); }); await scope(page, "This Profile").click();
+    await press(page, "Combine Hull and Shield"); expect(await page.evaluate(() => hullSplit()), "combined here, though every profile's are separated").toBeNull();
+    await go(page, "First"); expect(await page.evaluate(() => !!hullSplit())).toBe(true); await page.evaluate(() => { profile.settings.hullPlace = "bar"; hullPaint(); }); expect(await page.evaluate(() => hullSplit())).toBeNull();
+  });
+
+  test("separated on the bar, each has the ship's own border, and no two of them touch on any ship", async ({ app, page }) => {
+    await start(app, page, { hullAt: { bar: { parts: { hull: {}, shield: {} } } } });
+    const bad = await page.evaluate(() => [null, ...SHIP_TEMPLATES].filter(t => {
+      activeLayout().preset = t ? t.id : null; hullPaint(); const f = [...document.querySelectorAll("#hull .hs-part > .hs-frame svg")]; if (f.length !== 2) return true;
+      const [s, h] = f.map(v => { let top = 1e9, bottom = -1e9; for (const p of v.querySelectorAll('[stroke-width]:not([stroke^="rgba(0,0,0"])')) { const r = p.getBoundingClientRect(), w = p.getAttribute("stroke-width") / 2; top = Math.min(top, r.top - w); bottom = Math.max(bottom, r.bottom + w); } return { top, bottom }; });
+      return s.bottom > h.top;
+    }).map(t => t ? t.name : "no ship"));
+    expect(bad).toEqual([]);
   });
 
   test("a corner of Arcs and Sides resizes them around the crosshair", async ({ app, page }) => {
