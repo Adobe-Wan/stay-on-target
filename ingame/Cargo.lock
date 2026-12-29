@@ -2540,6 +2540,7 @@ dependencies = [
  "tokio",
  "tray-icon",
  "webview2-com",
+ "windows",
  "windows-core",
  "windows-sys 0.59.0",
  "wry",

@@ -145,3 +145,66 @@ test("its one switch is in Settings, under Experimental Features, in In-Game onl
   await page.evaluate(() => { IN_GAME = false; renderPanel(); });
   await expect(sw).toHaveCount(0);
 });
+
+// Set Timing for Me (AdobeWan, 2026-12-28: "Is there some way we can help the user set their delay?", then "Automatic, slider
+// stays"). The game and the app's look at the screen are stand-ins: a head that swings, a cockpit that follows it `late` ms
+// later, and the page's own square seen `own` ms after it changed.
+const timing = async (page, { late = 90, own = 30, wide = 25, follows = true, sees = true } = {}) => {
+  await page.evaluate(({ late, own, wide, follows, sees }) => {
+    Object.assign(DASH_TIME, { run: 5000, wait: 1500 });
+    clearInterval(window.__head);
+    const yaw = t => wide * Math.sin(t / 420) * (0.8 + 0.2 * Math.sin(t / 1700)), square = document.querySelector("#dash-time .mark"), lit = [];
+    // Windows shows the square's change as a picture of its own, as it does any window's.
+    new MutationObserver(() => { const m = dashTimer?.marks.at(-1); if (m) lit.push([m[0] + dash.skew + own, m[1]]); }).observe(square, { attributes: true });
+    let before = performance.now(), on = false;
+    window.__head = setInterval(() => {
+      const now = performance.now(), list = [];
+      sotInGame.head([[now, yaw(now), 0, 0]], true);
+      for (let t = before + 1000 / 60; t < now; t += 1000 / 60) {
+        while (lit.length && lit[0][0] <= t) { const [at, to] = lit.shift(); on = to; list.push([Math.max(at, before), 0, on ? 220 : 20]); }
+        list.push([t, follows ? 4 * (yaw(t - late) - yaw(t - late - 1000 / 60)) : 3 * Math.sin(t / 97), on ? 220 : 20]); before = t;
+      }
+      if (sees && list.length && __said.findLast(m => m.t === "look")?.on) sotInGame.look(list);
+    }, 16);
+  }, { late, own, wide, follows, sees });
+};
+const timingOpen = async (app, page) => {
+  await start(app, page, { stayOnDash: true, dashTiming: 40 });
+  await page.evaluate(() => { sotInGame.edit(true); setSelection([], "settings"); });
+  const more = page.locator("#panel details, #panel section", { hasText: "Experimental Features" }).last(), go = page.getByRole("button", { name: "Set Timing for Me" });
+  if (!await go.isVisible()) await more.getByText("Experimental Features").click();
+  return go;
+};
+const note = page => page.locator("#dash-time [role=status]");
+
+test("Set Timing for Me finds how late the game's view is, less the overlay's own lag, and sets the slider", async ({ app, page }) => {
+  const go = await timingOpen(app, page);
+  await expect(go).toBeDisabled();
+  await timing(page);
+  await expect(go).toBeEnabled();
+  await go.click();
+  await expect(note(page)).toContainText("Turn Your Head Left and Right");
+  const mark = await page.evaluate(() => [editing, __said.findLast(m => m.t === "look"), getComputedStyle(document.querySelector("#stage")).visibility]);
+  expect(mark[0]).toBe(false); expect(mark[2]).toBe("hidden");
+  // The app looks for the cockpit from 0.44 of the screen down (look.rs), so the note has to end above that.
+  expect(mark[1].on).toBe(true); expect(mark[1].mark[1] + mark[1].mark[3]).toBeLessThan(0.4);
+  await expect(note(page)).toContainText("Timing Set to", { timeout: 12000 });
+  const ms = await page.evaluate(() => profile.settings.dashTiming);
+  expect(Math.abs(ms - 60)).toBeLessThanOrEqual(8);
+  await expect(note(page)).toContainText(`Timing Set to ${ms} ms`);
+  expect(await page.evaluate(() => [__said.findLast(m => m.t === "look").on, getComputedStyle(document.querySelector("#stage")).visibility])).toEqual([false, "visible"]);
+});
+
+test("Set Timing for Me changes nothing when it can't tell, says why, and the editor ends it", async ({ app, page }) => {
+  const go = await timingOpen(app, page);
+  for (const [how, why] of [[{ follows: false }, "didn't follow your head"], [{ wide: 3 }, "hardly turned"], [{ sees: false }, "couldn't see the game"]]) {
+    await timing(page, how); await go.click();
+    await expect(note(page), why).toContainText(why, { timeout: 12000 });
+    expect(await page.evaluate(() => [profile.settings.dashTiming, document.body.className.includes("dash-timing")]), why).toEqual([40, false]);
+    await page.evaluate(() => { sotInGame.edit(true); setSelection([], "settings"); });
+  }
+  await timing(page); await go.click(); await expect(note(page)).toBeVisible();
+  await page.evaluate(() => sotInGame.edit(true));
+  await expect(page.locator("#dash-time")).toBeHidden();
+  expect(await page.evaluate(() => [dashTimer, __said.findLast(m => m.t === "look").on, profile.settings.dashTiming])).toEqual([null, false, 40]);
+});

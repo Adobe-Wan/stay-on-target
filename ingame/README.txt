@@ -68,6 +68,8 @@ What it reads
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head
   points, from OpenTrack on this PC, and your key or button for head tracking on and off in the game.
+- Screen: only when you press Set Timing for Me (under Stay on the Dash), small pictures of the screen the overlay is on,
+  for up to 20 seconds and only while Star Citizen is in front, to see how far the view is behind your head. Never saved or sent.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
   ship's hull, shield and master mode and whether you are scanning, mining or salvaging: from the game's telemetry on this PC (127.0.0.1). The app goes on
