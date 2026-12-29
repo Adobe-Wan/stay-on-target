@@ -29,13 +29,13 @@ Not tried with a real Beam yet. The Beam and OpenTrack steps are from [Beam's ow
 
 ### Hand the game to OpenTrack
 
-Beam can send your head to Star Citizen by itself. Stay on the Dash can't follow that for certain, so let OpenTrack do it. If you already fly Beam through OpenTrack, check steps 1, 4 and 5 and go on.
+Beam can send your head to Star Citizen by itself. Stay on the Dash can't follow that for certain, so let OpenTrack do it. If you already fly Beam through OpenTrack, check steps 1, 4 and 5 and go on. Step 1 is a must: with Beam and OpenTrack both sending, the view and the widgets may jump.
 
 1. In Beam, open **General → Game Connection** and select **Through OpenTrack Application**. Beam then stops sending to the game itself.
 2. In Beam's **Immersive Camera**, click the purple profile name in the middle column, top right (**Default Profile** on a fresh install), and select **Default Profile for OpenTrack**. It leaves the smoothing and the range to OpenTrack, so your view may turn less far than you're used to. Widen it later in OpenTrack's **Mapping**.
 3. Install OpenTrack and open it.
 4. In OpenTrack, set **Input** to **Eyeware Beam** and **Output** to **freetrack 2.0 Enhanced**.
-5. Open **Options → Output**. Under **Axis assignment**, in the rows **X**, **Y** and **Z**, set the **Source** dropdown to **Disabled**, and press **OK**. Your view then turns but doesn't lean. The widgets can't follow leaning, so with it on they slide off their spot. Set **Roll** to **Disabled** too for now: the widgets are made to follow a head tilt, but nobody has tried that with a real tracker.
+5. Open **Options → Output**. Under **Axis assignment**, in the rows **X**, **Y** and **Z**, set the **Source** dropdown to **Disabled**. Your view then turns but doesn't lean. The widgets can't follow leaning, so with it on they slide off their spot. Set **Roll** to **Disabled** too, and press **OK**: tilting your head isn't tested yet, and this way neither the view nor the widgets tilt.
 6. Press **Start**. The pink octopus follows your head, and the numbers under **Game data** change. Beam's Tracker has to be on. OpenTrack takes where you look at that moment as straight ahead, so center again once you sit as you fly (step 8).
 7. In Star Citizen, open **Options → Comms, FoIP & Head Tracking**. Set **Head Tracking - General - Source** to **TrackIR**, **Head Tracking - General - Toggle - Enabled** to **Yes**, and **Head Tracking - General - Toggle - Disable While Seated** to **No**. OpenTrack reaches the game as TrackIR.
 
@@ -58,10 +58,10 @@ Pick keys or buttons Star Citizen doesn't use. Beam's own Alt+C and Alt+X may cl
 
 ### How to know it worked
 
-Turn your head slowly, then quickly. The widgets stay on the dash like stickers. They may be a little off while you turn fast.
+Turn your head slowly, then quickly. The widgets stay on the dash like stickers. They may be a little off while you turn fast. Where your eyes look counts too, if Beam mixes it into the view: the widgets follow it like a head turn.
 
 - **They move before the dash:** raise **Timing**. **They trail behind:** lower it.
-- **They slide off as you lean:** step 5 isn't set.
+- **They slide off as you lean, or tilt the wrong way:** step 5 isn't set.
 
 ### If it doesn't work
 
@@ -72,13 +72,13 @@ Turn your head slowly, then quickly. The widgets stay on the dash like stickers.
 | The octopus moves, the game's view doesn't | Step 7. Then close and start Star Citizen again, with OpenTrack already started |
 | The view turns twice as far, or jumps | Beam is still sending too: step 1 |
 | Widgets turn, the view doesn't, or the other way round | Head tracking is off in the game. Turn it on there, then turn **Stay on the Dash** off and on |
-| Widgets tilt the wrong way when you tilt your head | Set **Roll** to **Disabled** in step 5, and tell us |
 | Widgets turn the wrong way | Tell us, with your OpenTrack **Options → Output** page. Until then, turn **Stay on the Dash** off |
-| **Set Timing for Me** says it couldn't tell | Use Borderless, sit parked with the dash in view, and turn your head left and right at an even pace. Or set **Timing** by hand, starting at 65 |
+| **Set Timing for Me** says **Timing Not Changed** | Nobody has tried it beside the game yet. Use Borderless, sit parked with the dash in view, and turn your head left and right at an even pace. Or leave **Timing** at 65 and adjust it by hand |
+| OpenTrack closes or crashes while you fly | The widgets go back to their usual place within about a second, and stay there. Start OpenTrack again when you can |
 
 ### Go back
 
-Turn **Stay on the Dash** off: your widgets sit where they did before, and nothing is read. To undo the rest, set **X**, **Y**, **Z** and **Roll** back to **X**, **Y**, **Z** and **Roll** in OpenTrack's **Options → Output**. In Beam, select **Head Tracking Device Emulation** under **General → Game Connection** and your old profile, and close OpenTrack.
+Turn **Stay on the Dash** off: your widgets sit where they did before, and nothing is read. To undo the rest, set **X**, **Y**, **Z** and **Roll** back to their own names in OpenTrack's **Options → Output**. In Beam, select **Head Tracking Device Emulation** under **General → Game Connection** and your old profile, and close OpenTrack.
 
 ### Without OpenTrack
 
@@ -94,7 +94,7 @@ Star Citizen can read a Tobii by itself. Stay on the Dash can't follow that: the
 
 1. Follow [Tobii's OpenTrack guide](https://help.tobii.com/hc/en-us/articles/28217654574865-How-to-do-Opentrack-setup-for-Tobii-Game-Hub). In short: in OpenTrack, set **Input** to **UDP over network**, **Output** to **freetrack 2.0 Enhanced**, leave **Filter** empty, and untick **Center at startup** in **Options**. The port is **4242** on both sides unless you changed it.
 2. Don't pick **Tobii Eye Tracker** as OpenTrack's **Input**. Tobii's guide says it turns off Game Hub's features, and it crashed OpenTrack on our test PC.
-3. Go on with [Beam's steps](#hand-the-game-to-opentrack) from step 5: leaning off, **Start**, the game's **Source** on **TrackIR**, the two keys, and Stay on the Dash.
+3. Go on with [Beam's steps](#hand-the-game-to-opentrack) from step 5: leaning and tilt off, **Start**, the game's **Source** on **TrackIR**, the two keys, and Stay on the Dash.
 
 **Go back:** turn **Stay on the Dash** off. To fly Tobii the game's own way again, close OpenTrack and set **Head Tracking - General - Source** back to **Tobii** in Star Citizen.
 

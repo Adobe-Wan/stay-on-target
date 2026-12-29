@@ -200,7 +200,7 @@ test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 
   for (const n of ["Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"]) expect(aims(n), n).toEqual([1080, 1080, 1080, 1080]);
   expect(aims("RSI Perseus")).toEqual([]);   // its row sits on the crossbar above the radar
   expect(aims("MISC Starlancer Max")).toEqual([888, 888, 888, 888]);   // the lit yellow strip on the dash
-  expect(aims("MISC Hull B")).toEqual([868, 868, 868, 868]);
+  expect(aims("MISC Hull B")).toEqual([834, 834, 834, 834]);   // the strip itself, where its radar's rays meet the dash: 868 was 34 px under it, on the dark dash (2026-12-29)
   expect(aims("Origin 325a")).toEqual([722, 722, 722, 722]);   // the amber lamp on the frame over the row, where its cockpit picture shows it
   // Later still, on the window sheets: the Buccaneer back up on its dash panel, smaller, and the Archimedes between its
   // 0 m/s and AB readouts. Both sit on the dash, so no beam.
