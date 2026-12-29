@@ -3,8 +3,8 @@
 //! the sticks and nine flight keys, and saves them beside itself. It sends nothing anywhere.
 //!     cargo build --release --example flight_recorder --target x86_64-pc-windows-gnu
 //!     flight_recorder [--game 127.0.0.1:<port>] [--seconds <n>]      (the mock game: see mock_game.rs)
-//! What is saved: the ship's class name, its flight instruments and settings, force feedback, stick positions, those keys and
-//! the flight bindings. Never the pilot's name, location, money or anything else a frame carries.
+//! What is saved: the ship's class name, its flight instruments and settings, force feedback, shield, hull and the HIT light,
+//! the pilot's heart rate and oxygen (for blackout tests), stick positions, those keys and the flight bindings. Never the pilot's name, location, money or anything else a frame carries.
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::sync::mpsc;
@@ -27,7 +27,8 @@ Stay On Target: speed wall flight recorder
 
 /// Every column after the time, in order. `row` fills them.
 const COLUMNS: &str = "ms,seq,game_ms,ship,mode,landed,speed,g,g_max,vsi,air,boost,boost_out,boost_left,coupled,limiter,gsafe,esp,\
-lin_x_res,lin_y_res,lin_z_res,lin_x_damp,lin_y_damp,lin_z_damp,ang_x_res,ang_y_res,ang_z_res,ang_x_damp,ang_y_damp,ang_z_damp,shaker";
+lin_x_res,lin_y_res,lin_z_res,lin_x_damp,lin_y_damp,lin_z_damp,ang_x_res,ang_y_res,ang_z_res,ang_x_damp,ang_y_damp,ang_z_damp,shaker,\
+heart_rate,oxygen,shield,health,hit_light";
 
 fn on(a: Option<&Availability>) -> &'static str {
     match a { Some(a) if a.active => "1", Some(_) => "0", None => "" }
@@ -57,6 +58,7 @@ fn row(f: &TelemetryStreamResponse) -> Option<String> {
     let (boost, out, left) = i.boost.as_ref().map(|b| (u8::from(b.engaged).to_string(), b.output.to_string(), b.reserves.to_string())).unwrap_or_default();
     let landed = flight.state.as_ref().map(|s| u8::from(s.is_landed).to_string()).unwrap_or_default();
     let ff = f.force_feedback.as_ref();
+    let vitals = f.actor.as_ref().and_then(|a| a.vitals.as_ref());
     Some([
         h.map(|h| h.sequence.to_string()).unwrap_or_default(),
         h.map(|h| h.game_time_unix_ms.to_string()).unwrap_or_default(),
@@ -68,6 +70,11 @@ fn row(f: &TelemetryStreamResponse) -> Option<String> {
         axes(ff.and_then(|f| f.linear.as_ref())),
         axes(ff.and_then(|f| f.angular.as_ref())),
         ff.map(|f| f.stick_shaker.to_string()).unwrap_or_default(),
+        vitals.map(|v| v.heart_rate.to_string()).unwrap_or_default(),
+        vitals.and_then(|v| v.oxygen.as_ref()).map(|o| o.current.to_string()).unwrap_or_default(),
+        v.shields.as_ref().map(|s| s.level.to_string()).unwrap_or_default(),
+        v.health.map(|h| h.to_string()).unwrap_or_default(),
+        v.annunciators.as_ref().map(|l| l.hit.to_string()).unwrap_or_default(),
     ].join(","))
 }
 
@@ -165,7 +172,7 @@ async fn record(game: &str, seconds: Option<u64>, pass: Option<Passphrase>, dir:
     let path = dir.join(format!("Speed-Wall-Flight-{stamp}.csv"));
     let mut out = BufWriter::new(File::create(&path).map_err(|e| format!("I can't write in this folder ({e}). Move the recorder to your Desktop and open it again."))?);
     let bindings = Watcher::of_the_game().check().map(|b| b.to_string()).unwrap_or_default();
-    let mut head = vec!["speed wall flight recorder 1".to_owned(), format!("bindings {bindings}")];
+    let mut head = vec!["speed wall flight recorder 2".to_owned(), format!("bindings {bindings}")];
     head.extend(input.notes());
     let head: String = head.iter().map(|l| format!("# {l}\n")).collect();
     write!(out, "{head}{COLUMNS},{}\n", input.columns()).map_err(|e| e.to_string())?;
@@ -228,10 +235,12 @@ mod tests {
     use sc_telemetry_proto::v1::*;
 
     fn frame() -> TelemetryStreamResponse {
-        let state = VehicleState { class_name: "AEGS_Gladius,x".into(), name: "Secret Ship Name".into(), flight: Some(VehicleFlight {
+        let state = VehicleState { class_name: "AEGS_Gladius,x".into(), name: "Secret Ship Name".into(), health: Some(0.5),
+            shields: Some(VehicleShields { level: 0.75, faces: vec![] }), flight: Some(VehicleFlight {
             instruments: Some(VehicleFlightInstruments { speed: 504.0, g_meter: Some(Gauge { current: 1.2, max: 21.0 }), ..Default::default() }), ..Default::default() }), ..Default::default() };
         let mut f = TelemetryStreamResponse { vehicle: Some(VehicleFrame { state: Some(state) }), ..Default::default() };
-        f.actor = Some(ActorFrame { state: Some(ActorState { player_name: "SomePilot".into(), ..Default::default() }), ..Default::default() });
+        f.actor = Some(ActorFrame { state: Some(ActorState { player_name: "SomePilot".into(), ..Default::default() }),
+            vitals: Some(ActorVitals { heart_rate: 142.0, oxygen: Some(Gauge { current: 0.9, max: 1.0 }), ..Default::default() }), ..Default::default() });
         f
     }
 
@@ -241,6 +250,7 @@ mod tests {
         let r = row(&f).unwrap();
         assert_eq!(r.split(',').count() + 1, COLUMNS.split(',').count(), "{r}");
         assert!(r.contains("AEGS_Gladiusx,") && r.contains(",504,1.2,21,"), "{r}");
+        assert!(r.ends_with(",142,0.9,0.75,0.5,"), "heart rate, oxygen, shield, hull, then no HIT light reading: {r}");
         assert!(!r.contains("Secret") && !r.contains("SomePilot"));
         assert_eq!(row(&TelemetryStreamResponse::default()), None);
     }
