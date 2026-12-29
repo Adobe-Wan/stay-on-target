@@ -40,7 +40,7 @@ axes and buttons. If one is missing:
 Bindings from Star Citizen (optional)
 Press Use My Star Citizen Bindings: in first setup, in the bar at the top of the editor if you already have a
 layout, or in Profiles > + New From Template. The app reads which
-stick, pedal, hat, buttons or keys fly each of the six flight jobs from the game's controls file, then Check Your Controls shows the
+stick, pedal, hat, buttons or keys fly each of the six flight jobs, and each axis's saturation, from the game's controls file, then Check Your Controls shows the
 result. It updates when you change them in the game. It also reads
 your Field of View from the game's options file, to place your ship layouts around your cockpit. Turn them off in Settings >
 Star Citizen Bindings and Settings > Field of View.

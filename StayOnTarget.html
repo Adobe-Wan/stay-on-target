@@ -4327,7 +4327,7 @@ function setShipLook(look, { force = false, keep = !force } = {}) {
   const old = lookHave(), olds = LOOK_SPOTS.map(k => old[k]).filter(Boolean);
   const extras = profile.widgets.filter(w => !olds.includes(w)), plain = !keep || setupUntouched();
   buildShipLook(pr, look, extras, old, keep ? lookRoles(shipLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel", old)) : null);
-  e.look = look; if (plain) stampSetup(); hullPaint();   // where it starts depends on the look
+  e.look = look; if (plain) stampSetup(); hullPaint(); syncSelectionClasses();   // where it starts depends on the look, and its handles go with it
   choseLook(look); saveStep(); renderPanel(); if (themeWin.open) renderThemeWin();
   const kept = extras.length ? ` Your ${extras.length} other widget${extras.length > 1 ? "s stay" : " stays"} where ${extras.length > 1 ? "they are" : "it is"}.` : "";
   if (look === "minimal") toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept} ${HUD_OFF_NOTE}`, 12000); else toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept}`);
@@ -11374,7 +11374,8 @@ async function resetAll() {
     ok: "Reset All" });
   if (!ok) return;
   closeWizard();
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); localStorage.removeItem(RECHARGE_KEY); } catch (e) {}
+  recharge.known = null;
   if (live) stopLive(false);
   Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow();
   linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect(); viewDisconnect();
@@ -13750,7 +13751,8 @@ function renderView(p) {
   toggleRow(sec, "Follow Star Citizen", { get v() { return gameCfg.view; }, set v(on) { viewFollow(on); } }, "v", () => renderPanel(),
     `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one number, your Field of View, from the game's options file on this PC (attributes.xml), and follows changes. Nothing leaves your PC, and the game's files are never changed.`);
   if (gameCfg.view) sec.append(el("div", { class: "hint small", id: "view-status", role: "status" }, viewStatusText()));
-  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"); if (o) renderPanel(); }), el("div", { class: "hint small" }, "The number in Star Citizen's options. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
+  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"), t = sec.querySelector(".trow input"); if (o) { o.remove(); if (t) t.checked = false; } }),   // in place: a rebuilt panel would drop the slider mid-drag
+     el("div", { class: "hint small" }, "The number in Star Citizen's options. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
   viewUpRow(sec, "For when the dash still sits higher or lower than the layout expects, with head tracking for example. Raise it until the layout meets the dash. 0 is the usual seat.");
 }
 function viewUpRow(p, hint) {
@@ -14216,7 +14218,7 @@ function linkConnect() {
   link.ws = ws;
   ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -14228,7 +14230,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -14540,7 +14542,7 @@ const LINK_READS = [
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
 ];
-const LINK_ALSO = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only these, on this PC, and never presses anything in the game. Turn it off any time in Settings \u203a Ship Detection. `
+const LINK_ALSO = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only these for Ship Detection, on this PC, and never presses anything in the game. Turn it off any time in Settings \u203a Ship Detection. `
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
 function linkReplay() { if (link.seat) { const s = link.seat; link.seat = null; linkSeat(s); } }
@@ -14748,7 +14750,10 @@ function dashFit({ head, seen, marks }) {
   const mid = (seen[0][0] + seen.at(-1)[0]) / 2, all = dashGameLag(head, seen), one = dashGameLag(head, seen.filter(s => s[0] < mid)), two = dashGameLag(head, seen.filter(s => s[0] >= mid));
   if (!all || !one || !two) return { why: "still", all, one, two, own };
   if (all.like < 0.9 || Math.abs(one.lag - two.lag) > 16) return { why: "unsure", all, one, two, own };
-  return { ms: clamp(Math.round(all.lag - own), 0, DASH_LATE_MAX), all, one, two, own };
+  // An answer on the edge of what can be measured (the search ends at 199 ms) or of what Timing can hold was not measured:
+  // saving the nearest limit would replace a good Timing with a guess.
+  const ms = Math.round(all.lag - own); if (all.lag >= 199 || ms < 0 || ms > DASH_LATE_MAX) return { why: "unsure", all, one, two, own };
+  return { ms, all, one, two, own };
 }
 // The pilot's own Enable Head Tracking (Toggle), read with the flight bindings (head_in in link/src/bindings.rs) on any
 // kind of input (AdobeWan, 2026-12-28: "do it for all input types"): with head tracking off the game's view faces forward,
@@ -14919,7 +14924,7 @@ function gameStatus(s) {
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings and FOV setting come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
+const GAME_OFFER_TEXT = `Your flight bindings and FOV setting come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation, your mouse and head tracking keys (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
   + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
@@ -15341,7 +15346,7 @@ function renderGameBinds(p) {
     "With saturation at 85% in Star Citizen, 85% of your stick's travel is full input, so the overlay reads 100% there. Deadzones and curves aren't counted. Widgets you bound yourself show your stick's own travel.");
   sec.append(el("div", { class: "hint small", id: "game-sat-now" }, gameSaturationWords()));
   sec.append(el("div", { class: "hint small", id: "game-binds-status", role: "status" }, GAME_STATUS_TEXT[gb.status]),
-    el("div", { class: "hint small" }, "Only your flight controls and their saturation are read here, from the game's actionmaps.xml on this PC. Nothing leaves your PC, and the game's files are never changed."));
+    el("div", { class: "hint small" }, "Only your flight controls, their saturation, and your keys for the mouse and for head tracking are read here, from the game's actionmaps.xml on this PC. Nothing leaves your PC, and the game's files are never changed."));
 }
 
 if (linkOn()) linkConnect();

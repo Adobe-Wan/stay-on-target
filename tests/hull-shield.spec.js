@@ -517,7 +517,12 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     await link(page); await open(app, page, { profile: V() });
     await page.evaluate(() => { setEditing(true); delete profile.settings.hullShield; delete profile.settings.hullPlace; hullFirst(); profile.settings.hullShield = true; const t = SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"); profile.widgets = []; buildShipLook(t, "panel"); activeLayout().preset = t.id; activeLayout().look = "panel"; closeWizard(); hullPaint(); });
     const at = () => page.evaluate(() => [hullPlace(), document.querySelector("#hull").className.match(/at-\w+/)[0]]), look = l => page.evaluate(l => setShipLook(l, { force: true }), l);
-    expect(await at()).toEqual(["arcs", "at-arcs"]); await look("minimal"); expect(await at()).toEqual(["bar", "at-bar"]);
+    expect(await at()).toEqual(["arcs", "at-arcs"]);
+    // Selected while Display Style moves it: the handles go to the bar with it, not round the space the arcs left.
+    await page.evaluate(() => setSelection(["@hull"])); await look("minimal"); expect(await at()).toEqual(["bar", "at-bar"]);
+    const [handles, bar] = await page.evaluate(() => [document.querySelector("#resize"), hull.el].map(e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; }));
+    handles.forEach((v, i) => expect(Math.abs(v - bar[i]), "handles on the bar: " + handles + " / " + bar).toBeLessThan(16));
+    await page.evaluate(() => setSelection([]));
     await page.evaluate(() => save()); await app.reload(); expect((await page.evaluate(() => hullPlace())), "kept after a reload").toBe("bar"); await page.evaluate(() => { setEditing(true); hullPaint(); });
     await look("proj"); expect(await at()).toEqual(["arcs", "at-arcs"]);
     await page.evaluate(() => { profile.settings.hullPlace = "arcs"; }); await look("minimal"); expect((await at())[0], "a pick holds").toBe("arcs");

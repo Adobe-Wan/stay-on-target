@@ -123,7 +123,7 @@ The times stay in this browser or OBS on your PC.
 
 If the overlay and Link come from different downloads, the overlay says so for a few seconds when it opens, and the editor shows **Update Needed**. Quit the old Link from its icon by the clock, then use the overlay and Link from your newest folder. In OBS, also press **Refresh cache of current page** in the source's Properties. In OBS the note stays away while you stream or record. The editor shows it at any time.
 
-Stay On Target never goes online, so it can't tell you about a new release you haven't downloaded.
+This note works offline: it only compares the overlay with the Link that is running, so it can't tell you about a new release you haven't downloaded. To hear about one, double-click **Check for Updates** in your folder, or turn on **Update Notices** in In-Game.
 
 ## What it shares
 
