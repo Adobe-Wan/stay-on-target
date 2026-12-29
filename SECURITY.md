@@ -9,7 +9,7 @@ Link accepts connections from this PC only and refuses websites. A page opened f
 
 Link and In-Game read the keys your widgets show, and mouse movement, only while Star Citizen is the window in front. In-Game also listens for its own two hotkeys, Ctrl+Alt+E and Ctrl+Alt+H, at any time.
 
-In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from OpenTrack's shared memory on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
+In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from the shared memory where Beam Eye Tracker or OpenTrack leaves them for games on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
 
 The OBS WebSocket password is kept in memory until the page reloads, unless **Remember the Password on This PC** is ticked, as it is until you untick it. Then it's in the browser's local storage, which other local HTML files can read. It's never written to a layout or profile file.
 

@@ -159,7 +159,7 @@ test("its one switch is in Settings, under Experimental Features, in In-Game onl
   await expect(sw).toHaveCount(1); await expect(page.getByLabel("Timing", { exact: true })).toHaveCount(0);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();
   await expect(page.getByRole("slider", { name: "Timing" })).toHaveValue("65");
-  await expect(page.locator("#dash-status")).toContainText("OpenTrack isn't running");
+  await expect(page.locator("#dash-status")).toContainText("No head tracker found");
   await look(page, [0, 0, 0]); await expect(page.locator("#dash-status")).toContainText("Following your head");
   expect(await asked(page)).toEqual([true]);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();
@@ -171,11 +171,12 @@ test("its one switch is in Settings, under Experimental Features, in In-Game onl
 // Set Timing for Me (AdobeWan, 2026-12-28: "Is there some way we can help the user set their delay?", then "Automatic, slider
 // stays"). The game and the app's look at the screen are stand-ins: a head that swings, a cockpit that follows it `late` ms
 // later, and the page's own square seen `own` ms after it changed.
-const timing = async (page, { late = 90, own = 30, wide = 25, follows = true, sees = true } = {}) => {
-  await page.evaluate(({ late, own, wide, follows, sees }) => {
+const timing = async (page, { late = 90, own = 30, wide = 25, follows = true, sees = true, blur = 99, pace = 420, snap = false } = {}) => {
+  await page.evaluate(({ late, own, wide, follows, sees, blur, pace, snap }) => {
     Object.assign(DASH_TIME, { run: 5000, wait: 1500 });
     clearInterval(window.__head);
-    const yaw = t => wide * Math.sin(t / 420) * (0.8 + 0.2 * Math.sin(t / 1700)), square = document.querySelector("#dash-time .mark"), lit = [];
+    // snap: a deadzone, where the view stays still, then a jump to the side in some 150 ms, and back.
+    const yaw = t => snap ? wide * Math.sign(Math.sin(t / pace)) * Math.min(1, Math.max(0, (Math.abs(Math.sin(t / pace)) - 0.6) * 4)) : wide * Math.sin(t / pace) * (0.8 + 0.2 * Math.sin(t / 1700)), square = document.querySelector("#dash-time .mark"), lit = [];
     // Windows shows the square's change as a picture of its own, as it does any window's.
     new MutationObserver(() => { const m = dashTimer?.marks.at(-1); if (m) lit.push([m[0] + dash.skew + own, m[1]]); }).observe(square, { attributes: true });
     let before = performance.now(), on = false;
@@ -184,11 +185,13 @@ const timing = async (page, { late = 90, own = 30, wide = 25, follows = true, se
       sotInGame.head([[now, yaw(now), 0, 0]], true);
       for (let t = before + 1000 / 60; t < now; t += 1000 / 60) {
         while (lit.length && lit[0][0] <= t) { const [at, to] = lit.shift(); on = to; list.push([Math.max(at, before), 0, on ? 220 : 20]); }
-        list.push([t, follows ? 4 * (yaw(t - late) - yaw(t - late - 1000 / 60)) : 3 * Math.sin(t / 97), on ? 220 : 20]); before = t;
+        // Moved further than `blur` in one picture: the app can't compare the two (null, in look.rs).
+        const moved = follows ? 4 * (yaw(t - late) - yaw(t - late - 1000 / 60)) : 3 * Math.sin(t / 97);
+        list.push([t, Math.abs(moved) > blur ? null : moved, on ? 220 : 20]); before = t;
       }
       if (sees && list.length && __said.findLast(m => m.t === "look")?.on) sotInGame.look(list);
     }, 16);
-  }, { late, own, wide, follows, sees });
+  }, { late, own, wide, follows, sees, blur, pace, snap });
 };
 const timingOpen = async (app, page) => {
   await start(app, page, { stayOnDash: true, dashTiming: 40 });
@@ -217,9 +220,18 @@ test("Set Timing for Me finds how late the game's view is, less the overlay's ow
   expect(await page.evaluate(() => [__said.findLast(m => m.t === "look").on, getComputedStyle(document.querySelector("#stage")).visibility])).toEqual([false, "visible"]);
 });
 
+// AdobeWan, 2026-12-29, of a friend with Beam Eye Tracker: "he panned his head several times and it claimed his head wass barely moving".
+// And: "flame has a pretty large deadzone, and then a 'snap' which is not uncommon for star citizen players."
+for (const [turns, how] of [["far to the side and back in two seconds", { wide: 90, pace: 320 }], ["a deadzone and then a snap to the side", { wide: 60, pace: 480, snap: true }]]) test(`Set Timing for Me works with an eye tracker's turns: ${turns}`, async ({ app, page }) => {
+  const go = await timingOpen(app, page);
+  await timing(page, how); await expect(go).toBeEnabled(); await go.click();
+  await expect(note(page)).toContainText("Timing Set to", { timeout: 12000 });
+  expect(Math.abs(await page.evaluate(() => profile.settings.dashTiming) - 60)).toBeLessThanOrEqual(8);
+});
+
 test("Set Timing for Me changes nothing when it can't tell, says why, and the editor ends it", async ({ app, page }) => {
   const go = await timingOpen(app, page);
-  for (const [how, why] of [[{ follows: false }, "didn't follow your head"], [{ wide: 3 }, "hardly turned"], [{ sees: false }, "couldn't see the game"],
+  for (const [how, why] of [[{ follows: false }, "didn't follow your head"], [{ wide: 3 }, /reported \d° of turning/], [{ wide: 90, blur: 4 }, /Your head turned \(1\d\d°\), but there was too little of it to measure/], [{ sees: false }, "couldn't see the game"],
     // Further behind than can be measured (the search ends at 199 ms), or more than Timing can hold: not "Timing Set to 120 ms".
     [{ late: 260 }, "didn't follow your head closely enough"], [{ late: 185 }, "didn't follow your head closely enough"]]) {
     await timing(page, how); await go.click();
