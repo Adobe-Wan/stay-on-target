@@ -20,6 +20,8 @@ All from AdobeWan unless marked.
 
 - **Ship Layouts always offers Let Telemetry Pick My Ship** (AdobeWan, 2026-12-29: "'use ship telemetry' should still be an option, in case they chose something custom and wanted to change it back"). It has setup's card and name, over the ships, and is picked while telemetry picks. Pressing it turns Ship Detection on (with its own dialog the first time), ends a pause, and loads the layout of the ship the pilot sits in now, not only the next one. The layout that was on screen stays in its own profile, unchanged. This is an exception to "one way in", beside Settings › Ship Detection. How it does this is Claude's.
 
+- **The Drake Golem's row sits at the bottom center**, under the window's lower frame, not on the dash to the left. (AdobeWan, 2026-12-29, on the Golem OX: "placed off to the left, seems like they could be centered and affixed to the bottom"; the spot is from their screenshot.) A saved layout keeps its place until Reset to Ship Layout.
+
 ## AdobeWan's sample layouts
 
 - They are made for Star Citizen with **Advanced HUD off**, and must say so when picked. (2026-12-15: "minimalist is advised that Advanced HUD be turned off. there should be a warning when it is selected, otherwise it will overlap in game elements")

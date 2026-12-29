@@ -53,8 +53,8 @@ test("what the pilot moved stays, a widget beside the layout goes along, and ano
 test("a layout saved with the older, lower row moves as one too, and no widget of it counts as moved by the pilot", async ({ app, page }) => {
   await app.open(); await page.evaluate(() => { setEditing(true); closeWelcome(); });
   const got = await page.evaluate(() => SHIP_TEMPLATES.filter(t => t.look.row && t.look.row.was).map(t => {
-    delete profile.settings.viewFov; const { was, ...row } = t.look.row;
-    activeLayout().preset = t.id; activeLayout().look = "panel"; buildShipLook({ ...t, look: { ...t.look, row: { ...row, S: was, size: was } } }, "panel");
+    delete profile.settings.viewFov; const { was, wasAt, ...row } = t.look.row;
+    activeLayout().preset = t.id; activeLayout().look = "panel"; buildShipLook({ ...t, look: { ...t.look, row: { ...row, ...wasAt, S: was, size: was } } }, "panel");
     const spots = () => profile.widgets.map(w => [w.x, w.y]), old = spots(), moved = movedLookWidgets(t, "panel").length;
     profile.settings.viewFov = fovStored(116); viewChanged(); const now = spots();
     return { name: t.name, moved, left: now.filter((p, i) => p[1] === old[i][1]).length };
