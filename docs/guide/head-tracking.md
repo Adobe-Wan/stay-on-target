@@ -1,0 +1,133 @@
+[← Guide](../../README.md#guide)
+
+# Head tracking: Stay on the Dash (Experimental)
+
+If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead. It is in [Stay On Target In-Game](in-game.md) only, and it is off until you turn it on.
+
+## What works today
+
+Stay on the Dash follows the angles that [OpenTrack](https://github.com/opentrack/opentrack) hands to the game. So your tracker has to reach Star Citizen through OpenTrack.
+
+| Tracker | Works? | How |
+|---|---|---|
+| **Beam Eye Tracker** | Should work. Not tried with a real Beam yet | [Through OpenTrack](#beam-eye-tracker) |
+| **Tobii Eye Tracker 5** | Yes, flown on one PC | [Through Tobii Game Hub and OpenTrack](#tobii-eye-tracker) |
+| **TrackIR** | No | [Why, and what you can do](#trackir) |
+| A webcam or another tracker OpenTrack lists | Should work. Not tried | As Beam, from step 4, with your own **Input** |
+
+Free look, zoom and leaning move your view without turning your head, so the widgets don't follow those.
+
+## Beam Eye Tracker
+
+Not tried with a real Beam yet. The Beam and OpenTrack steps are from [Beam's own OpenTrack guide](https://beam.eyeware.tech/opentrack/) and [its Star Citizen guide](https://beam.eyeware.tech/games/star-citizen/), for Beam 2.6.4 and newer. If a step doesn't match what you see, [tell us](https://github.com/Adobe-Wan/stay-on-target/issues).
+
+**You need:** Beam Eye Tracker 2.6.4 or newer, [OpenTrack](https://github.com/opentrack/opentrack/releases), [Stay On Target In-Game](in-game.md#install) 3.3 or newer, set up and running, and Star Citizen in **Borderless**. It takes about 15 minutes.
+
+**Start them in this order:** Beam with its Tracker on, then OpenTrack, then Star Citizen, then Stay On Target In-Game.
+
+**To get out of it quickly, also live:** your **Zero** key points the view and the widgets forward, **Ctrl+Alt+H** hides the widgets, and turning **Stay on the Dash** off puts them back where they always were.
+
+### Hand the game to OpenTrack
+
+Beam can send your head to Star Citizen by itself. Stay on the Dash can't follow that for certain, so let OpenTrack do it. If you already fly Beam through OpenTrack, check steps 1, 4 and 5 and go on.
+
+1. In Beam, open **General → Game Connection** and select **Through OpenTrack Application**. Beam then stops sending to the game itself.
+2. In Beam's **Immersive Camera**, click the purple profile name in the middle column, top right (**Default Profile** on a fresh install), and select **Default Profile for OpenTrack**. It leaves the smoothing and the range to OpenTrack, so your view may turn less far than you're used to. Widen it later in OpenTrack's **Mapping**.
+3. Install OpenTrack and open it.
+4. In OpenTrack, set **Input** to **Eyeware Beam** and **Output** to **freetrack 2.0 Enhanced**.
+5. Open **Options → Output**. Under **Axis assignment**, in the rows **X**, **Y** and **Z**, set the **Source** dropdown to **Disabled**, and press **OK**. Your view then turns but doesn't lean. The widgets can't follow leaning, so with it on they slide off their spot.
+6. Press **Start**. The pink octopus follows your head, and the numbers under **Game data** change. Beam's Tracker has to be on. OpenTrack takes where you look at that moment as straight ahead, so center again once you sit as you fly (step 8).
+7. In Star Citizen, open **Options → Comms, FoIP & Head Tracking**. Set **Head Tracking - General - Source** to **TrackIR**, **Head Tracking - General - Toggle - Enabled** to **Yes**, and **Head Tracking - General - Toggle - Disable While Seated** to **No**. OpenTrack reaches the game as TrackIR.
+
+Sit in your ship and turn your head: the view turns. If it doesn't, fix that first, with [Beam's help page](https://beam.eyeware.tech/support/).
+
+### One key to center, one key for on and off
+
+Stay On Target can't see whether head tracking is on in the game. So leave it on in Star Citizen, and use OpenTrack's keys: they move the game's view and your widgets together.
+
+8. In OpenTrack's **Options → Shortcuts**, bind **Center**. Beam says to give its own **General → Hotkeys → Recenter Tracking (while held)** the same key, so both center together. Sit as you fly, hold the key, look at the dot Beam shows, and let go.
+9. In the same list, bind the row named exactly **Zero**. It turns your view and your widgets forward until you press it again. Use it as your on and off switch. Not **Toggle**, which freezes the view where it is, and not the rows that say **while held**.
+
+Pick keys or buttons Star Citizen doesn't use. Beam's own Alt+C and Alt+X may clash with the game, as Beam's guide says.
+
+### Turn on Stay on the Dash
+
+10. Press **Ctrl+Alt+E**, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says **Following your head through OpenTrack.**
+11. Set your **Field of View** in Settings, or let it follow Star Citizen's.
+12. Sit in your ship, parked, and press **Set Timing for Me**. The editor closes, and a note at the top of the screen says when to turn your head left and right, for about 10 seconds. Then it says what **Timing** was set to, or what to change before you try again.
+
+### How to know it worked
+
+Turn your head slowly, then quickly. The widgets stay on the dash like stickers. They may be a few pixels off while you turn fast.
+
+- **They move before the dash:** raise **Timing**. **They trail behind:** lower it.
+- **They slide off as you lean:** step 5 isn't set.
+
+### If it doesn't work
+
+| What you see | Try |
+|---|---|
+| The line says **OpenTrack isn't running** | Press **Start** in OpenTrack, and check that **Output** is **freetrack 2.0 Enhanced** |
+| **Eyeware Beam** isn't in OpenTrack's **Input** list | Update OpenTrack. Beam's help page also names the Microsoft Visual Studio Redistributables it needs, x86 first, then x64 |
+| The octopus moves, the game's view doesn't | Step 7. Then close and start Star Citizen again, with OpenTrack already started |
+| The view turns twice as far, or jumps | Beam is still sending too: step 1 |
+| Widgets turn, the view doesn't, or the other way round | Head tracking is off in the game. Turn it on there, then turn **Stay on the Dash** off and on |
+| Widgets turn the wrong way | Tell us, with your OpenTrack **Options → Output** page. Until then, turn **Stay on the Dash** off |
+| **Set Timing for Me** says it couldn't tell | Use Borderless, sit parked with the dash in view, and turn your head left and right at an even pace. Or set **Timing** by hand, starting at 65 |
+
+### Go back
+
+Turn **Stay on the Dash** off: your widgets sit where they did before, and nothing is read. To undo the rest, set **X**, **Y** and **Z** back to **X**, **Y** and **Z** in OpenTrack's **Options → Output**. In Beam, select **Head Tracking Device Emulation** under **General → Game Connection** and your old profile, and close OpenTrack.
+
+### Without OpenTrack
+
+Beam's **Head Tracking Device Emulation** with **Driver** set to **Compatibility** uses the same interface as OpenTrack, by Beam's [Game Connection page](https://beam.eyeware.tech/game-connection/). So Stay on the Dash may follow it without OpenTrack. Nobody has tried it. To find out, turn on **Stay on the Dash** with Beam tracking and the game running: if the line says **Following your head**, it works, and [we'd like to hear it](https://github.com/Adobe-Wan/stay-on-target/issues). Then turn leaning off in Beam's **Immersive Camera → Show Advanced Controls**, and use Beam's **Pause to Center** hotkey as your on and off switch. With **Driver** on **Optimized** it won't work.
+
+## Tobii Eye Tracker
+
+Flown with an Eye Tracker 5 on one PC. The Tracker 6 isn't tried.
+
+**You need:** Tobii Experience and Tobii Game Hub 4.0 or newer, [OpenTrack](https://github.com/opentrack/opentrack/releases), Stay On Target In-Game 3.3 or newer, and Star Citizen in **Borderless**.
+
+Star Citizen can read a Tobii by itself. Stay on the Dash can't follow that: the game mixes in where your eyes look, and nothing on your PC says the result. So go through OpenTrack.
+
+1. Follow [Tobii's OpenTrack guide](https://help.tobii.com/hc/en-us/articles/28217654574865-How-to-do-Opentrack-setup-for-Tobii-Game-Hub). In short: in OpenTrack, set **Input** to **UDP over network**, **Output** to **freetrack 2.0 Enhanced**, leave **Filter** empty, and untick **Center at startup** in **Options**. The port is **4242** on both sides unless you changed it.
+2. Don't pick **Tobii Eye Tracker** as OpenTrack's **Input**. Tobii's guide says it turns off Game Hub's features, and it crashed OpenTrack on our test PC.
+3. Go on with [Beam's steps](#hand-the-game-to-opentrack) from step 5: leaning off, **Start**, the game's **Source** on **TrackIR**, the two keys, and Stay on the Dash.
+
+**Go back:** turn **Stay on the Dash** off. To fly Tobii the game's own way again, close OpenTrack and set **Head Tracking - General - Source** back to **Tobii** in Star Citizen.
+
+## TrackIR
+
+**Stay on the Dash doesn't work with TrackIR today.** TrackIR's software sends your head straight to Star Citizen, and leaves nothing on your PC for Stay On Target to read. OpenTrack can't take a TrackIR camera as its input either, as its maintainer has said.
+
+Leave **Stay on the Dash** off: everything else in Stay On Target works as before. If you fly TrackIR and want this, [tell us](https://github.com/Adobe-Wan/stay-on-target/issues), so we know how many pilots need it.
+
+## Show it on stream
+
+The In-Game overlay is its own window over the game. A **Game Capture** source in OBS records the game alone, so your viewers wouldn't see the widgets. None of this is tried in OBS yet.
+
+**Use a Display Capture.** It records the whole monitor, as your eyes see it: the game, with the widgets on the dash.
+
+1. In OBS, under **Sources**, press **+**, choose **Display Capture**, and pick the monitor Star Citizen is on. OBS takes one Display Capture per monitor: if you already have one, choose **Add Existing**.
+2. Hide your **Game Capture** in that scene: click its eye.
+3. **Hide `StayOnTarget.html` too**, if you use the OBS version. Otherwise viewers see your inputs twice: once on the dash, and once fixed to the screen. Click its eye. You don't have to remove it.
+
+What a Display Capture shows that a Game Capture doesn't:
+
+- Everything else on that monitor: notifications, a chat window you drag over, the desktop when you Alt+Tab. Turn on Windows' **Do Not Disturb**, and keep other windows on another monitor.
+- The editor, when you press **Ctrl+Alt+E**, and the notes Stay On Target shows at the top of the screen.
+- What other apps draw on that monitor, such as the dot Beam shows while you recenter.
+- **Ctrl+Alt+H** hides the widgets for your viewers too.
+
+**Before you go live:** center once you sit as you fly, and look at OBS's preview: the widgets are there once, and they stay on the dash as you turn your head. If the preview isn't right, show your Game Capture and `StayOnTarget.html` again, hide the Display Capture, and turn **Stay on the Dash** off. That is your stream as it was.
+
+**For streams without head tracking,** nothing changes: the [OBS version](obs.md) with a Game Capture is still the easiest way.
+
+## Good to know
+
+- **What it reads.** Only while the switch is on: which way your head points, from OpenTrack on this PC, and your Star Citizen key or button for head tracking on and off. **Set Timing for Me** also looks at small pictures of the screen the overlay is on, for up to 20 seconds, only while Star Citizen is in front. It compares each one with the one before, and saves and sends nothing. More in [Privacy](privacy.md).
+- **Hull and Shield** turns with the cockpit too. Status Overlays, Speed Wall Indicators and Quantum Travel stay fixed to the screen. In Edit Mode nothing turns.
+- **The game's own on and off key.** If you do use it, the widgets count its presses, once your [bindings come from the game](bindings.md#bindings-from-star-citizen). Until then it is Numpad /, the game's own. If they end up opposite, turn **Stay on the Dash** off and on.
+- **The game's own recenter key** is for everything "except TrackIR", as the game's key list says, and OpenTrack reaches the game as TrackIR. So center in OpenTrack.
+- **Each ship sits a little differently.** The timing and the tilt were fitted in one cockpit on one PC. In another ship the widgets may sit a few pixels off while you look far to the side.
