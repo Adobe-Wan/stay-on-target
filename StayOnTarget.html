@@ -37,7 +37,7 @@
   --vg-steel-50: #EAF6FB; --vg-steel-100: #D3E5EE; --vg-steel-200: #B9CDD8; --vg-steel-300: #8FA8B6; --vg-steel-400: #6C8898; --vg-steel-500: #4C6474;
   --vg-cyan-200: #BDF3FF; --vg-cyan-300: #8EEAFF; --vg-cyan-400: #5FD8F5; --vg-cyan-500: #47C3E6; --vg-cyan-600: #3CB4D7; --vg-cyan-700: #2878A0; --vg-cyan-800: #195A73;
   --vg-blue-200: #C4E3FF; --vg-blue-300: #93CBFF; --vg-blue-400: #5EAEFA; --vg-blue-500: #2F8FE6; --vg-blue-600: #1D6FBF; --vg-blue-900: #06111C;
-  --vg-teal-400: #33D1B9; --vg-green-300: #45E29B; --vg-amber-300: #FFB63F; --vg-red-300: #FF4C5F; --vg-gold-300: #FFD84D; --vg-focus: #FFD84D;
+  --vg-teal-400: #33D1B9; --vg-green-300: #45E29B; --vg-green-400: #67A860; --vg-green-700: #157010; --vg-amber-300: #FFB63F; --vg-red-300: #FF4C5F; --vg-gold-300: #FFD84D; --vg-focus: #FFD84D;
   --vg-alert-near: #FFE04A;   /* Alert over the game, first step: a limit is getting close. Marks only. */
   --vg-alert-close: #FF9326;   /* Alert over the game, second step: the limit is close. */
   --vg-alert-wall: #FF2F43;   /* Alert over the game, last step: at the limit. Marks, and a word of 24px or more with a dark edge. */
@@ -324,10 +324,10 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .boost-row b { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
 .boost-row .tiles { margin: 0; min-width: 96px; }
 /* Quantum Travel (quantumPaint): over the widgets, under every editor window. The stage's own fade is for Ship Detection. */
-#quantum { position: absolute; pointer-events: none; }
+#quantum { position: absolute; pointer-events: none; transform-origin: 0 0; }
 body.quantum-moves #stage { transition: none; }
 /* Stay on the Dash (dashFrame): turned every frame, so it keeps its own layer and isn't drawn again to be turned. */
-body.on-dash #stage, body.on-dash #hull { will-change: transform; }
+body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: transform; }
 /* Speed Wall (wallDraw): at the edges, over the widgets, under every editor window. */
 .speed-wall { position: absolute; pointer-events: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
@@ -351,8 +351,10 @@ body.on-dash #stage, body.on-dash #hull { will-change: transform; }
    Repairs and recharging show at once. */
 #hull .hs-hit { background: var(--vg-alert-wall); opacity: var(--vg-gauge-mark-alpha); transition: width var(--vg-duration-long) var(--vg-ease-out) var(--vg-duration-slow); }
 #hull .hs-hit.up { transition: none; }
-#hull .hs-hull { --hs-base: var(--vg-green-300); }
-#hull .hs-shield { --hs-base: var(--vg-blue-400); }
+/* The game's own colors and glow, in every position (AdobeWan, 2026-12-29: "can we update our health bar color to match this- looks like
+   they have a glow. Match the shield blue to the second image", then on the card with one or all five positions: "Option B"). */
+#hull .hs-hull { --hs-base: var(--vg-green-400); --hs-glow: var(--vg-green-700); }
+#hull .hs-shield { --hs-base: var(--vg-cyan-200); --hs-glow: var(--vg-blue-500); }
 /* Bar: Shield over Hull (AdobeWan, 2026-12-28: "Many games stack the bars"), each percent at its own bar's end, no names. Both drain
    right to left. "Segment the Shield into 5 and the HP into 10". The proportions are AdobeWan's reference picture's (2026-12-29:
    "make the design of the bars plus percentages reflect this sizing"): 20 times as long as tall, hairline cuts, a percent as tall as
@@ -367,7 +369,7 @@ body.on-dash #stage, body.on-dash #hull { will-change: transform; }
 #hull.at-bar .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
 #hull.at-bar .hs-t::after { border: 0; z-index: -2; background: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull.at-bar .hs-lit { background-image: linear-gradient(var(--vg-bevel-light), transparent 60%); }
-#hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-base)); opacity: var(--vg-gauge-mark-alpha); }
+#hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow)); opacity: var(--vg-gauge-mark-alpha); }
 #hull.at-bar .hs-shield { --hs-seg: 32px; }
 #hull.at-bar .hs-hull { --hs-seg: 16px; }
 #hull .hs-frame { position: absolute; left: 36px; top: 0; }
@@ -376,30 +378,31 @@ body.on-dash #stage, body.on-dash #hull { will-change: transform; }
 /* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward. Sides has its percents on top;
    Arcs has a green cross and a blue shield on its lower ends, each percent under its sign (hullPath). */
 #hull.at-arcs { width: 304px; height: 240px; }
-#hull.at-sides { width: 976px; height: 208px; }
+#hull.at-sides { width: 1024px; height: 272px; }
 #hull .hs-line { position: absolute; inset: 0; }
 #hull .hs-line svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
-#hull .hs-line .hs-v { position: absolute; top: 4px; font-size: var(--hs-md); }
-#hull.at-arcs .hs-v { transform: translateX(-50%); }
+#hull .hs-line .hs-v { position: absolute; font-size: var(--hs-md); transform: translateX(-50%); }
 #hull.at-arcs .hs-hull .hs-v.beside { transform: translateX(-100%); }
 #hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
-#hull .hs-line .hs-sign { fill: var(--hs-base); stroke: var(--vg-surface-ground); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
-#hull.at-sides .hs-v { width: 40px; text-align: center; }
-#hull.at-sides .hs-shield .hs-v { right: 0; }
+#hull .hs-line .hs-sign { fill: var(--hs-base); }   /* no outline either (AdobeWan, 2026-12-29: "also remove the stroke from the health and shield icons") */
 #hull .hs-line path { stroke-width: var(--hs-wide); }
 #hull.at-arcs { --hs-wide: 4px; }
 #hull.at-sides { --hs-wide: 8px; }
-#hull .hs-line .hs-halo { stroke: var(--vg-gauge-halo); stroke-width: calc(var(--hs-wide) + 2px); }
 #hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
-#hull .hs-line .hs-under { stroke: var(--vg-surface-ground); }   /* so no red shows through a muted arc */
+/* The glow lies over the red, so none of it shows at the lit part's edges. No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
 #hull .hs-line .hs-lit { stroke: var(--hs-alert, var(--hs-base)); }
-/* Arcs beside the game's Advanced HUD take its softer tone while the ship is well (AdobeWan, 2026-12-29: "have their brightness/color
-   tone somewhat match that of the advanced hud. It's a little more muted"), and are at full strength from half down and on a hit. */
-#hull.at-arcs .hs-lit { opacity: var(--vg-gauge-edge-mark-alpha); transition: opacity var(--vg-duration-long) var(--vg-ease-out) var(--vg-duration-slow); }
-#hull.at-arcs :is(.low, .hot) .hs-lit { opacity: 1; transition: none; }
+#hull .hs-line .hs-glow { stroke: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
 #hull .hs-line .hs-cuts { stroke: var(--vg-surface-ground); stroke-width: 1px; }
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
+/* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
+#hull .hs-wait:not(.on) { display: none; }
+#hull .hs-wait path { stroke: var(--vg-blue-400); stroke-width: 2px; }
+#hull .hs-wait path:first-child { opacity: var(--vg-gauge-ring-alpha); }
+#hull div.hs-wait { position: absolute; left: 0; right: 0; top: -5px; height: 2px; background: var(--vg-gauge-edge); box-shadow: 0 0 0 1px var(--vg-gauge-halo); }
+#hull .hs-wait i { position: absolute; inset: 0; background: var(--vg-blue-400); transform-origin: 0 0; }
+#hull.at-hud .hs-part { position: relative; }
+#hull.at-hud div.hs-wait { right: auto; width: 96px; top: -4px; }
 #hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
 #hull.at-hud .hs-n { width: 56px; }
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
@@ -1374,6 +1377,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .hud-dd figure { margin: 0; display: grid; gap: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-2); }
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
 /* Setup's four screens (AdobeWan's yes, 2026-12-24): one line that says where the pilot is, on each of them. */
+.setup-steps[hidden] { display: none; }   /* the toolbar's Ship Layouts is not a setup screen: display: grid would win over hidden */
 .setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--vg-space-2); list-style: none; margin: 0 0 var(--vg-space-4); padding: 0; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); color: var(--vg-text-3); }
 /* A setup screen stands alone: the editor behind it (toolbar, Layers, panel) has nothing a new pilot can use yet. The
    widgets stay, because Bind Inputs points at them. No :has() here or anywhere: an OBS built on Chromium older than 105
@@ -1519,7 +1523,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 /* The mark is centered on the capitals of the name, not on its line box. */
 #ships .way .pick::before { content: ""; position: absolute; left: var(--vg-space-4); top: calc(var(--vg-space-4) + 0.1875rem); box-sizing: border-box; width: var(--vg-size-icon); height: var(--vg-size-icon); border: 1px solid var(--vg-text-2); border-radius: var(--vg-radius-pill); }
 #ships .way .pick[aria-pressed=true]::before { background: var(--vg-accent-default); border-color: var(--vg-accent-default); }
-#ships .way .pick[aria-pressed=true]::after { content: ""; position: absolute; transform-origin: 50% 50%; left: calc(var(--vg-space-4) + 0.4375rem); top: calc(var(--vg-space-4) + 0.4375rem); width: 0.375rem; height: 0.625rem; box-sizing: border-box; border: solid var(--vg-text-on-accent); border-width: 0 var(--vg-size-rail) var(--vg-size-rail) 0; transform: rotate(45deg); }
+#ships .way .pick[aria-pressed=true]::after { content: ""; position: absolute; transform-origin: 50% 50%; left: calc(var(--vg-space-4) + 0.4375rem); top: calc(var(--vg-space-4) + 0.4375rem); width: 0.375rem; height: 0.625rem; box-sizing: border-box; border: solid var(--vg-text-on-accent); border-width: 0 var(--vg-size-rail) var(--vg-size-rail) 0; transform: rotate(45deg); clip-path: none; }   /* not the line across a cut corner, which every button's ::after is: its clip cut the check mark to a slash */
 #ships .way .rec { display: block; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; color: var(--vg-text-accent); }
 #ships .way p { margin: var(--vg-space-1) 0 0; }
 #ships .way .fine { margin-top: var(--vg-space-2); color: var(--vg-text-2); }
@@ -2617,7 +2621,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2795,6 +2799,7 @@ const SETTINGS_CHECK = {
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
+  shieldRecharge: optBool,   // Shield Recharge Countdown (rechargeOn): as speedWallEarly
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
@@ -3562,7 +3567,7 @@ const INPUT_KINDS = [
   { id: "throttle", name: "Throttle", hint: "A throttle unit or lever.", icon: '<rect x="8.5" y="3" width="7" height="5" rx="1.5"/><path d="M12 8v9M6 20h12M9 17h6"/>' },
   { id: "pedals", name: "Pedals", hint: "You say what they do when you bind them.", icon: '<path d="M4 20l2-13h4l-1 13zM15 20l-1-13h4l2 13z"/>' },
   { id: "keyboard", name: "Keyboard", hint: "W A S D, Q E, Space and Ctrl. Rebind any key.", icon: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14h8"/>' },
-  { id: "mouse", name: "Mouse", hint: "Pitch and yaw, and both buttons.", icon: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>' },
+  { id: "mouse", name: "Mouse", hint: "Pitch and yaw.", icon: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>' },
   { id: "controller", name: "Controller", hint: "A gamepad with two thumbsticks.", icon: '<rect x="3" y="8" width="18" height="9" rx="4"/><path d="M7 12.5h3M8.5 11v3M15.5 12.5h.01M17.5 11.5h.01"/>' }
 ];
 const newInputSel = () => ({ joystick: 0, throttle: false, pedals: false, keyboard: false, mouse: false, controller: false });
@@ -3918,23 +3923,26 @@ function shipLight(b, pr) {
 // SHIP_GROUND: the ground under each pair, [sticks, Roll and Throttle], the 90th percentile of luminance x 1000 on the
 // ship's cockpit image (scripts/measure-ship-ground.py in the project folder). The Buccaneer's is measured 72 px lower than its
 // row: the same part of the dash, which sits that much higher in flight than in the picture.
+// Measured again on 2026-12-29 under each ship's Projection row as it is placed now: since the rows moved to one Row per ship, 21 ships had a pair on
+// a far brighter part of the dash than its number said, so it got no dark backing and its names and values were lost on it (the 890 Jump's Roll on
+// its white console, the Stinger on its lit dash). Only raised: a pair that is darker than the ground under it needs is left as it was.
 const GLASS_TARGET = 0.030;
 const SHIP_GROUND = {
-  "ARGO MOLE": [19, 75], "ARGO RAFT": [26, 8], "Aegis Avenger Titan": [38, 37], "Aegis Gladius": [70, 124], "Aegis Hammerhead": [53, 28],
-  "Aegis Reclaimer": [86, 83], "Aegis Sabre Raven EX": [576, 10], "Aegis Vanguard Harbinger": [86, 488], "Anvil Arrow": [271, 831],
-  "Anvil F7A Hornet Mk II": [6, 6], "Anvil Hurricane": [612, 86], "Anvil Paladin": [24, 18], "AopoA Khartu-al": [1, 1], "AopoA San'tok.yai": [9, 12],
-  "Banu Defender": [181, 376], "C.O. Mustang Alpha": [6, 9], "C.O. Nomad": [114, 175], "Crusader Ares Star Fighter": [39, 106],
+  "ARGO MOLE": [19, 75], "ARGO RAFT": [183, 672], "Aegis Avenger Titan": [38, 37], "Aegis Gladius": [70, 124], "Aegis Hammerhead": [66, 28],
+  "Aegis Reclaimer": [86, 83], "Aegis Sabre Raven EX": [576, 10], "Aegis Vanguard Harbinger": [131, 488], "Anvil Arrow": [271, 831],
+  "Anvil F7A Hornet Mk II": [6, 6], "Anvil Hurricane": [612, 429], "Anvil Paladin": [24, 18], "AopoA Khartu-al": [180, 89], "AopoA San'tok.yai": [9, 12],
+  "Banu Defender": [181, 376], "C.O. Mustang Alpha": [342, 444], "C.O. Nomad": [114, 175], "Crusader Ares Star Fighter": [39, 106],
   "Crusader C1 Spirit": [3, 3], "Crusader C2 Hercules": [31, 76], "Crusader Intrepid": [8, 9], "Crusader Mercury Star Runner": [123, 167],
-  "Drake Buccaneer": [231, 234], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
-  "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [4, 55],
-  "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [2, 3], "Esperia Talon": [74, 51], "Gatac Hyun": [36, 5],
-  "Gatac Railen": [26, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [130, 50], "Kruger L-22 Alpha Wolf": [14, 8],
-  "Kruger P-72 Archimedes": [8, 14], "MISC Freelancer": [56, 57], "MISC Hull A": [6, 4], "MISC Hull B": [20, 12], "MISC Hull C": [20, 20],
+  "Drake Buccaneer": [231, 234], "Drake Clipper": [1, 1], "Drake Corsair": [80, 57], "Drake Cutlass Black": [330, 136], "Drake Cutter": [4, 111],
+  "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [90, 73],
+  "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [856, 813], "Esperia Talon": [74, 51], "Gatac Hyun": [123, 5],
+  "Gatac Railen": [159, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [130, 50], "Kruger L-22 Alpha Wolf": [14, 8],
+  "Kruger P-72 Archimedes": [104, 109], "MISC Freelancer": [56, 57], "MISC Hull A": [6, 4], "MISC Hull B": [20, 12], "MISC Hull C": [20, 20],
   "MISC Prospector": [6, 22], "MISC Reliant Tana": [9, 5], "MISC Starfarer": [36, 35], "MISC Starlancer Max": [32, 31], "Mirai Fury": [6, 8],
-  "Mirai Guardian": [8, 4], "Mirai Razor": [7, 32], "Origin 125a": [25, 89], "Origin 325a": [7, 10], "Origin 400i": [548, 918],
-  "Origin 600i": [375, 526], "Origin 85X": [55, 430], "Origin 890 Jump": [186, 35], "Origin M50": [13, 24], "Origin M60": [13, 24], "Origin M80": [47, 34],
-  "RSI Aurora Mk I MR": [22, 63], "RSI Aurora Mk II": [14, 89], "RSI Constellation Mk IV Taurus": [9, 9], "RSI Hermes": [26, 97],
-  "RSI Mantis": [115, 810], "RSI Perseus": [912, 10], "RSI Salvation": [13, 80], "RSI Scorpius": [8, 5], "RSI Zeus Mk II CL": [12, 74]
+  "Mirai Guardian": [8, 83], "Mirai Razor": [7, 32], "Origin 125a": [25, 89], "Origin 325a": [7, 146], "Origin 400i": [548, 918],
+  "Origin 600i": [375, 526], "Origin 85X": [55, 430], "Origin 890 Jump": [186, 793], "Origin M50": [13, 24], "Origin M60": [13, 24], "Origin M80": [80, 34],
+  "RSI Aurora Mk I MR": [47, 63], "RSI Aurora Mk II": [14, 89], "RSI Constellation Mk IV Taurus": [114, 103], "RSI Hermes": [26, 97],
+  "RSI Mantis": [115, 810], "RSI Perseus": [912, 66], "RSI Salvation": [13, 80], "RSI Scorpius": [8, 5], "RSI Zeus Mk II CL": [12, 74]
 };
 function shipGlass(pr, k) {
   const G = SHIP_GROUND[pr.name], ground = (G ? G[k === "roll" || k === "thr" ? 1 : 0] : 30) / 1000, drake = pr.theme === "drake";
@@ -4071,11 +4079,11 @@ function shipZones(pr, v = viewNow()) {
 }
 // Is this widget still where the look (t, its template widget) puts it, give or take 4 px?
 const atSpot = (w, t) => { if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) <= 4 && Math.abs(w.y - p.y) <= 4; };
-// 19 ships' rows went from 64 to 80 px on 2026-12-29 (row.was), and a saved layout keeps the row it was placed with. Measured against
+// 19 ships' rows went from 64 to 80 px on 2026-12-29 (row.was; wasAt: where the row was then, if it moved too), and a saved layout keeps the row it was placed with. Measured against
 // the new row, three of its four widgets would count as moved by the pilot, and a new Field of View would leave them behind.
 function placedAs(pr, look, have, v = viewNow()) {
   const row = pr.look && pr.look.row; if (!row || !row.was) return pr;
-  const old = { ...pr, look: { ...pr.look, row: { ...row, S: row.was, size: row.was } } };
+  const old = { ...pr, look: { ...pr.look, row: { ...row, ...row.wasAt, S: row.was, size: row.was } } };
   const fits = p => { const t = lookRoles(shipLookWidgets(p, look, have, v)); return LOOK_SPOTS.filter(k => atSpot(have[k], t[k])).length; };
   return fits(old) > fits(pr) ? old : pr;
 }
@@ -4317,7 +4325,7 @@ function setShipLook(look, { force = false, keep = !force } = {}) {
   const old = lookHave(), olds = LOOK_SPOTS.map(k => old[k]).filter(Boolean);
   const extras = profile.widgets.filter(w => !olds.includes(w)), plain = !keep || setupUntouched();
   buildShipLook(pr, look, extras, old, keep ? lookRoles(shipLookWidgets(pr, LOOK_IDS.includes(e.look) ? e.look : "panel", old)) : null);
-  e.look = look; if (plain) stampSetup(); hullPaint();   // where it starts depends on the look
+  e.look = look; if (plain) stampSetup(); hullPaint(); syncSelectionClasses();   // where it starts depends on the look, and its handles go with it
   choseLook(look); saveStep(); renderPanel(); if (themeWin.open) renderThemeWin();
   const kept = extras.length ? ` Your ${extras.length} other widget${extras.length > 1 ? "s stay" : " stays"} where ${extras.length > 1 ? "they are" : "it is"}.` : "";
   if (look === "minimal") toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept} ${HUD_OFF_NOTE}`, 12000); else toast(`${shipLabel(pr)}: ${LOOK_NAMES[look]}.${kept}`);
@@ -4487,7 +4495,7 @@ const SHIP_LOOKS = [
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {sh: 0.39, fa: 0.28, row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, sh: 0.49, fa: 0.16, row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
   { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
-  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 992, S: 80, was: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 976, S: 80, was: 64, wasAt: {y: 992, cx: 400}}, drow: 1, lit: "below"} },   // the bottom center, under the window's lower frame, where AdobeWan put it in flight (2026-12-29: "placed off to the left, seems like they could be centered and affixed to the bottom")
   { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
   { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
   { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
@@ -4508,7 +4516,7 @@ const SHIP_LOOKS = [
   { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
   { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
   { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {sh: 0.49, row: {y: 980, S: 56}} },
-  { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {sh: 0.39, row: {y: 956, S: 56}, lit: {y: 868}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash")
+  { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {sh: 0.39, row: {y: 956, S: 56}, lit: {y: 834}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash"). The strip is at 834 on its picture, where the radar's own rays meet it; 868 was the dark dash 34 px under it (2026-12-29)
   { id: "ship-misc-hull-c", name: "MISC Hull C", theme: "misc", look: {sh: 0.62, row: {y: 1020, S: 48}} },
   { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, sh: 0.27, gs: 2.5, em: {k: "none"}, row: {y: 992, S: 80, was: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {sh: 0.3, row: {y: 992, S: 80, was: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
@@ -5544,7 +5552,7 @@ function wizardTick(pads) {
       else if (wiz.dev && !wiz.only && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
       else wizHint(now - det.t0 < DET.HINT_MS ? "" : lead > 0.15 ? "Almost there. Move it all the way to the end."
         : wiz.dev && !wiz.only && !wiz.anyDev && wiz.type === "stick" ? `Nothing is moving on ${devName(wiz.dev)} yet. If this move is on another device, choose It's on Another Device.`
-        : "Nothing is moving yet. Move it all the way, or open Check Devices if it isn't listed.");
+        : "Nothing is moving yet. Move it all the way. If it still isn't seen, close this window and open Check Devices in the panel.");
       return;
     }
     if (now - det.armedAt < DET.GRACE_MS) return;
@@ -6186,7 +6194,10 @@ function drawFrame(w, rt) {
     const m = frameOutset(f, cw, ch);
     const ix = cx - m, iy = cy - m, iw = cw + 2 * m, ih = ch + 2 * m;
     if (rt.bgIn) { x = ix; y = iy; W = iw; H = ih; }
-    else { const x1 = Math.max(x + W, ix + iw), y1 = Math.max(y + H, iy + ih); x = Math.min(x, ix); y = Math.min(y, iy); W = x1 - x; H = y1 - y; }
+    else {   // Two joined rows meet edge to edge and have no corners there, so neither grows over the other: see-through glass would show the overlap as a dark band
+      const x1 = Math.max(x + W, ix + iw), y1 = f.join === "b" ? y + H : Math.max(y + H, iy + ih);
+      x = Math.min(x, ix); if (f.join !== "t") y = Math.min(y, iy); W = x1 - x; H = y1 - y;
+    }
   }
   if (!W || !H) return;
   const fillHex = w.bg || profile.settings.panel, fillA = (w.bgAlpha ?? profile.settings.panelAlpha) / 100;
@@ -7933,14 +7944,25 @@ function quantumReset() {
 }
 // The widgets fly as one: the whole stage grows and fades around the portal's center.
 function quantumStage(grow, alpha) {
-  const st = $("#stage").style, base = dash.at + `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
+  const st = $("#stage").style, base = `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
   document.body.classList.toggle("quantum-moves", !still); quantum.grow = grow; quantum.alpha = alpha;
-  st.transform = still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`;
+  st.transform = dash.at + (still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`); quantumTurn();
   st.opacity = still ? "" : alpha.toFixed(3); st.visibility = alpha <= 0.003 ? "hidden" : "";
 }
+// Stay on the Dash: the portal turns with the cockpit, by the same turn as the widgets it stands in for (AdobeWan, 2026-12-29, in
+// flight: "The quantum effects are not following eye tracking"). The turn is around the screen's corner; the canvas has its own.
+function quantumTurn() { const cv = quantum.el; if (cv) cv.style.transform = dash.at && `translate(${-cv._x}px, ${-cv._y}px) ${dash.at}translate(${cv._x}px, ${cv._y}px)`; }
 // While the sticks' dots are on the move, the sticks are drawn without theirs. While the widgets are gone they aren't drawn at all.
 function quantumDots(bare) { if (quantum.bare !== bare) { quantum.bare = bare; wake(true); } }
 function quantumAway(away) { if (quantum.away !== away) { quantum.away = away; hullPaint(); if (!away) wake(true); } }
+// Whose portal it is: the Color Theme picked by hand if there is one (AdobeWan, 2026-12-29: "I was on Origin, changed to Gatac, and the
+// 'portal' visual did not update"), as on the Hull and Shield bar, then the layout's ship, then the one the pilot sits in.
+function quantumMaker() {
+  const ws = profile.widgets.filter(w => w.type !== "label"), s = profile.settings.theme, ship = shipOf(activeLayout()), has = t => Object.hasOwn(quantumArt.M, t || "");
+  const worn = ws.some(w => w.theme === s) && has(s) ? s : (commonTheme(ws) || {}).id, hand = ship && worn === (shipColors(ship) || {}).theme ? "" : worn;
+  const seat = link.seat && LINK_MAKERS[String(link.seat.cls).split("_")[0].toUpperCase()];
+  return [hand, ship && ship.theme, seat === "co" ? "consolidated" : seat].find(has) || "";
+}
 // Where the portal goes, in screen pixels: on the middle of the ship's widgets, sized by its sticks, on the screen and off the crosshair.
 function quantumGeo() {
   const C = canvasSize(), k = overlayScale(), all = profile.widgets.filter(w => w.type !== "label" && runtime[w.id] && runtime[w.id].root), sticks = all.filter(w => w.type === "stick");
@@ -7950,20 +7972,20 @@ function quantumGeo() {
   // The outer part has faded to nothing, so it may hang over the screen's edge a little, and only the middle has to clear the crosshair.
   const place = z => { let x = clamp(x0, z * .44, C.w - z * .44), y = clamp(y0, z * .44, C.h - z * .44); const was = y, near = Math.abs(x - C.w / 2) < 64 + z * .4, gap = 52 + z * .4, d = y - C.h / 2; if (near && Math.abs(d) < gap) y = C.h / 2 + (d < 0 ? -gap : gap); return { x, y, moved: Math.abs(y - was), fits: y >= z * .44 - 1 && y <= C.h - z * .44 + 1 }; };
   let z = base * QT.SIZE, p = place(z); while (p.moved && z > base * QT.SIZE * .85 || !p.fits && z > base * 1.4) { z -= 4; p = place(z); }   // near the crosshair: a little smaller, then a little lower
-  const ship = shipOf(activeLayout()), seat = link.seat && LINK_MAKERS[String(link.seat.cls).split("_")[0].toUpperCase()], theme = all.length && all.every(w => w.theme === all[0].theme) ? all[0].theme : "";
-  const id = [ship && ship.theme, seat === "co" ? "consolidated" : seat, theme].find(t => Object.hasOwn(quantumArt.M, t || "")) || "";
-  const fs = Math.max(16, Math.round(z * .108 / 4) * 4);
+  const id = quantumMaker(), fs = Math.max(16, Math.round(z * .108 / 4) * 4);
   return { x: p.x * k, y: p.y * k, z: z * k, fs: fs * k, m: quantumArt.style(id, profile.settings.accent), id, wide: [u.x * k - 40, u.y * k - 40, (u.x + u.w) * k + 40, (u.y + u.h) * k + 40],
     sticks: sticks.map(w => { const b = inputBox(w); return { w, x: b.x * k, y: b.y * k, k: b.w * k }; }) };
 }
 // The canvas: reach is how much of the square's size it needs around the center, wide whether the sticks' dots are on it too.
-// Never sharper than MAX_PX, so a 4K screen costs no more.
+// Never sharper than MAX_PX, so a 4K screen costs no more. It ends at the screen's edge, but not with Stay on the Dash: a turn would
+// bring that cut into view.
 function quantumCanvas(reach, wide) {
   const g = quantum.geo, el0 = quantum.el, r = g.z * reach, [a, b, c, d] = wide ? g.wide : [g.x, g.y, g.x, g.y];
-  const x0 = Math.floor(clamp(Math.min(a, g.x - r), 0, innerWidth)), y0 = Math.floor(clamp(Math.min(b, g.y - r), 0, innerHeight)), w = Math.max(1, Math.ceil(clamp(Math.max(c, g.x + r), 0, innerWidth)) - x0), h = Math.max(1, Math.ceil(clamp(Math.max(d, g.y + r), 0, innerHeight)) - y0);
+  const on = dashWanted() ? v => v : (v, max) => clamp(v, 0, max);
+  const x0 = Math.floor(on(Math.min(a, g.x - r), innerWidth)), y0 = Math.floor(on(Math.min(b, g.y - r), innerHeight)), w = Math.max(1, Math.ceil(on(Math.max(c, g.x + r), innerWidth)) - x0), h = Math.max(1, Math.ceil(on(Math.max(d, g.y + r), innerHeight)) - y0);
   const dpr = Math.min(devicePixelRatio || 1, QT.MAX_PX / g.z), key = [x0, y0, w, h, dpr].join();
   const cv = el0 || Object.assign(el("canvas", { id: "quantum", "aria-hidden": "true" })); if (!el0) { quantum.el = cv; $("#stage").after(cv); }
-  if (cv._key !== key) { cv._key = key; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); Object.assign(cv.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" }); }
+  if (cv._key !== key) { cv._key = key; cv._x = x0; cv._y = y0; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); Object.assign(cv.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" }); }
   const ctx = cv.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, (g.x - x0) * dpr, (g.y - y0) * dpr);
   return ctx;
 }
@@ -8054,10 +8076,10 @@ function quantumPreview() {
 function quantumRow(setup) {
   const W = 136, H = 48, c = makeCanvas(W, H), g = c._g, hint = el("small", {});
   const obj = { get v() { return quantumOn() ? "on" : "off"; }, set v(x) { profile.settings.quantumTravel = x === "on"; linkSendQuantum(); quantumRun(); } };
-  const ship = shipOf(activeLayout()), art = quantumArt.style(ship ? ship.theme : (profile.widgets.find(w => w.theme) || {}).theme, profile.settings.accent), t0 = performance.now();
+  const t0 = performance.now();
   const draw = () => {
     const accent = profile.settings.accent, ink = profile.settings.text, on = obj.v === "on"; g.clearRect(0, 0, W, H);
-    if (on) { g.save(); g.translate(W / 2, H / 2); quantumArt.indicator(g, art, 72, { a: 1, near: 1, open: 1, jump: 1, stop: 0, flash: 0, surge: 0, pos: 3.7 + (REDUCED_MOTION ? 0 : (performance.now() - t0) / 1000), etaA: 0 }); g.restore(); }
+    if (on) { g.save(); g.translate(W / 2, H / 2); quantumArt.indicator(g, quantumArt.style(quantumMaker(), accent), 72, { a: 1, near: 1, open: 1, jump: 1, stop: 0, flash: 0, surge: 0, pos: 3.7 + (REDUCED_MOTION ? 0 : (performance.now() - t0) / 1000), etaA: 0 }); g.restore(); }
     else for (const x of [44, 92]) { g.fillStyle = hexA(ink, 0.2); g.fillRect(x - 18, 23.5, 36, 1); g.fillRect(x - 0.5, 6, 1, 36); g.fillStyle = accent; g.beginPath(); g.arc(x, 24, 4, 0, Math.PI * 2); g.fill(); }
     return on && !REDUCED_MOTION;
   };
@@ -8328,7 +8350,7 @@ function wallRow(setup) {
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
 const hull = { shield: null, faces: [], health: null, mode: "", work: "", told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
-const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "Two upright bars farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
+const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, thicker and farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
   ["bar", "Bar", "Two bars just above the dash: Shield in blue, over Hull in green, in the border of your ship's maker."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
@@ -8365,9 +8387,13 @@ const HULL_TALLY_Y = 668;
 const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull": [502, 598] };
 // Where the crosshair is far from the middle of the screen, in the ships' cockpit pictures: Arcs and Sides go with it.
 const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 452, "ship-anvil-paladin": 612 };
-// The Hercules's radar reaches Shield's side bar: both bars go up, off it.
-const HULL_SIDES_UP = { "ship-crusader-c2-hercules": 72 };
-const HULL_BOX = { arcs: [304, 240], sides: [976, 208] };
+// Where the dash's own readouts, screens or radar would be under Sides' lower ends, in the ships' cockpit pictures: both go up, just clear of them.
+const HULL_SIDES_UP = {
+  "ship-aegis-reclaimer": 148, "ship-aegis-vanguard-harbinger": 48, "ship-anvil-paladin": 36, "ship-aopoa-khartu-al": 104, "ship-aopoa-san-tok-yai": 28, "ship-co-mustang-alpha": 32,
+  "ship-crusader-c1-spirit": 12, "ship-crusader-c2-hercules": 132, "ship-drake-ironclad": 16, "ship-drake-pitbull": 132, "ship-misc-freelancer": 56, "ship-misc-hull-c": 84,
+  "ship-origin-325a": 20, "ship-origin-400i": 56, "ship-origin-85x": 148, "ship-origin-890-jump": 112, "ship-rsi-aurora-mk-i-mr": 52, "ship-rsi-constellation-mk-iv-taurus": 12
+};
+const HULL_BOX = { arcs: [304, 240], sides: [1024, 272] };
 // The bar sits on the dash, so it goes with the cockpit (viewNow), still above the score tally. Beside the ship layout's own widgets it
 // moves as they do, and never onto them. Above FOV 100 the game's readouts shrink and close in on it, so it shrinks with them, and covers what it
 // covers at 100 (AdobeWan, 2026-12-29: "can you fix that with scaling it down or up?"). Below 100 they move away from it, so it keeps its size.
@@ -8399,13 +8425,23 @@ const HULL_ID = "@hull";   // no widget can have it (ID_RE)
 const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
 // A spot for the bar is saved by the corner of v3.2.0's smaller box (144 x 24), so one picked there keeps the bars in place.
 const hullLine = p => p === "arcs" || p === "sides";
-const hullOff = p => p === "bar" ? [52, 6] : [0, 0];
+// Sides by that of its first box, 24 px narrower on each side and 32 px less at the top and bottom.
+const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [24, 32] : [0, 0];
 // Hull and Shield is one element for every profile, and a move counts in all of them (hullAt), unless a profile has its own spot (hullOwn): that
 // goes first, and moves of the others never touch it. Layers says which, and whether it was moved (AdobeWan, 2026-12-29: "put the health indicators
 // in the layer UI on an 'All Interfaces' Group", "a user may not remember weeks after the fact that they moved a thing").
 const hullKeep = (key, p, at) => { const o = { ...profile.settings[key] }; if (at) o[p] = at; else delete o[p]; if (Object.keys(o).length) profile.settings[key] = o; else delete profile.settings[key]; };
+// The bar grew after v3.2.0 (144 x 24 to 248 x 36, on the same middle), so one parked by an edge of the screen there would now be cut off, numbers
+// first. Where the old one was wholly in view the new one is too: its frame starts 36 px into its box, and its numbers end with it.
+function hullSeen(p, at, to) {
+  if (p !== "bar") return to;
+  const w = innerWidth / hullScale() / 2, h = innerHeight / hullScale() / 2, [l, r, t, b] = [DESIGN_W / 2 - w, DESIGN_W / 2 + w, DESIGN_H / 2 - h, DESIGN_H / 2 + h], k = at.size;
+  if (at.x >= l && at.x + 144 * k <= r) to.x = clamp(to.x, l - 36 * k, r - 248 * k);
+  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - 36 * k);
+  return to;
+}
 const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
-const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size } : { x, y, size }; };
+const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y, size }; };
 function hullPut(key, to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; hullKeep(key, p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); }
 function hullMove(to) {
   const was = hullOwned() || hullShared(), asked = profile.settings.hullAsked;
@@ -8461,9 +8497,9 @@ function hullAlert(v) {   // "" above half: the part keeps its own color
 function hullMessage(m) {
   const part = v => typeof v === "number" && v >= 0 ? Math.min(v, 1) : null, faces = Array.isArray(m.faces) && m.faces.length <= 4 ? m.faces.map(part) : [];
   Object.assign(hull, { told: true, shield: part(m.shield), health: part(m.health), faces: faces.includes(null) ? [] : faces, mode: m.mode === "nav" ? "nav" : "", work: ["scan", "mine", "salvage"].includes(m.work) ? m.work : "" });
-  hullPaint();
+  rechargeRead(); hullPaint();
 }
-function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "", work: "" }); hullPaint(); }
+function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "", work: "" }); rechargeRead(); hullPaint(); }
 // The border around the bars is the ship's own flight widgets': the maker's whole frame from Verseglass, at its own radius, line
 // weight and opacity, over the same glass as Instrument Panel (AdobeWan, 2026-12-29: "Widgets whole border + background, but make
 // the radius and border thickness reflect the widgets"). It is 176 x 36, 8 px around the bars. Two styles draw bars beside the
@@ -8490,37 +8526,38 @@ function hullFrame({ ship, hand }, BW = 176, BH = 36) {
 // One upright gauge of Arcs or Sides, drawn from its lower end up, 100 long whatever its shape, with a cut between its segments.
 // The arcs are parallel to the game's NAV ring (AdobeWan, 2026-12-29: "can we make the arcs more parallel"). Each half of that ring is a circle of
 // 152.5 px whose middle is 8 px out from the crosshair on its own side, the same in four screenshots from a Field of View of 85 to 116.
-// The game draws its HUD upright in front of the ship. Where the crosshair is above the screen's middle the pilot looks at it from below, so it leans: wider
-// at the top (AdobeWan, 2026-12-29: "there is a slight angle to the advanced hud"). HULL_EYE is how far away the screen is at a Field of View of 100, in pixels.
-const HULL_EYE = DESIGN_W / 2 / Math.tan(50 * Math.PI / 180);
-const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", shield: "M0 -7.5l6.5 2.5v4.6c0 4 -2.6 6.4 -6.5 8c-3.9 -1.6 -6.5 -4 -6.5 -8v-4.6z" };
+// Sides are "basically just a wider version of the arc" (AdobeWan, 2026-12-29): the same 72 degrees, a little larger, twice as thick, and moved out past
+// the Advanced HUD, whose climb figures end 440 px out and 82 px down. Around the crosshair itself they would be nearly straight there, or reach the MFDs.
+// Each arc is the same above and below the crosshair, and the two mirror each other, on every ship (AdobeWan, 2026-12-29: "these are not symmetrical. Our UI
+// elements should be polished and professional"). For a day they leaned with the game's HUD where the crosshair is high, 3 px wider at the top, and that read as a mistake.
+// Both signs fill the same 14 x 14 px.
+const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", shield: "M0 -7l7 2.5v4c0 4 -2.8 6.1 -7 7.5c-4.2 -1.4 -7 -3.5 -7 -7.5v-4z" };
 // Under the signs is the afterburner readout on the Gladius and Mustang and the radar on the Paladin: there the percents go beside their signs, on the outer
 // side (AdobeWan, 2026-12-29: "We don't want to occlude the pip when aiming in pitch").
 const HULL_BESIDE = ["ship-aegis-gladius", "ship-co-mustang-alpha", "ship-anvil-paladin"];
 const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
-function hullPath(place, k, cross, beside) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = 140, OUT = 8, A = 36 * Math.PI / 180, STEPS = 36;
-  const up = cross - DESIGN_H / 2, cos = Math.cos(Math.atan2(up, HULL_EYE)), sin = Math.sin(Math.atan2(up, HULL_EYE));
-  const lean = (x, y) => { const z = HULL_EYE * cos - y * sin; return [HULL_EYE * x / z, HULL_EYE * (y * cos + HULL_EYE * sin) / z - up]; };
-  const at = (v, r = 0) => arcs ? lean(side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)) : [side * 468 + r, 80 - 160 * v];
-  const p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" "), steps = arcs ? STEPS : 1, path = (from, to) => "M" + Array.from({ length: steps + 1 }, (_, i) => p(from + (to - from) * i / steps)).join("L");
-  // A leaning arc is longer toward its near end. The fill goes by length, so the cuts do too.
-  const long = [0]; for (let i = 1; i <= steps; i++) { const a = at((i - 1) / steps), b = at(i / steps); long.push(long[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
-  const along = f => { const to = f * long[steps], i = Math.min(long.findIndex(l => l >= to), steps) || 1; return (i - 1 + (to - long[i - 1]) / (long[i] - long[i - 1])) / steps; };
-  const d = path(0, 1), end = 1 / long[steps], half = arcs ? 3 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;   // end: the outline goes 1 px past both ends, and closes them
-  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p(along((i + 1) / n), -half)}L${p(along((i + 1) / n), half)}`).join("");
-  // The sign's edge is on the outline and off the fill, so the last 1% still shows.
-  const [x, y] = at(-0.054), sign = arcs ? `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})" d="${HULL_SIGN[k]}"/>` : "";
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-halo", path(-end, 1 + end))}${line("hs-gone")}${line("hs-hit up")}${line("hs-under")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${sign}</svg>` });
-  e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: arcs ? `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : 11)).toFixed(2)}px` : "" })); return e;
+function hullPath(place, k, beside) {
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
+  const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
+  const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
+  const d = path(0, 1), half = arcs ? 2 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
+  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
+  // The sign's edge is off the fill, so the last 1% still shows.
+  const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
+  // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
+  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${line("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
+  e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
-function hullBuild(place, four, look, cross, beside) {
+function hullBuild(place, four, look, beside) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
   const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
-  const parts = hullLine(place) ? [hullPath(place, "shield", cross, beside), hullPath(place, "hull", cross, beside)] : [part("shield", "Shield"), part("hull", "Hull")];
+  const wait = () => el("div", { class: "hs-wait" }, el("i", {}));
+  const parts = hullLine(place) ? [hullPath(place, "shield", beside), hullPath(place, "hull", beside)] : [part("shield", "Shield"), part("hull", "Hull")];
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
+  if (!hullLine(place)) hull.el.querySelector(place === "hud" ? ".hs-shield" : ".hs-shield > .hs-t").append(wait());
   if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
 }
 // Its place on the screen, turned with the cockpit while Stay on the Dash is on (dashFrame): it stands apart from the stage in flight.
@@ -8532,8 +8569,8 @@ function hullPaint() {
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
   // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
   const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, cross = seat ? hullCross(seat) : DESIGN_H / 2, beside = !!seat && HULL_BESIDE.includes(seat.id), sig = place + four + cross + beside + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
-  if (hull.built !== sig) { hullBuild(place, four, look, cross, beside); hull.built = sig; }
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), sig = place + four + beside + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  if (hull.built !== sig) { hullBuild(place, four, look, beside); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale();
   hull.at = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
@@ -8544,16 +8581,60 @@ function hullPaint() {
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
     p.querySelector(".hs-v").textContent = pct + "%";
-    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-under, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
+    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-glow, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";
-    p.classList.toggle("low", !!alert); if (v < was && place === "arcs") { p.classList.add("hot"); void p.offsetWidth; p.classList.remove("hot"); }   // full strength at once, then back
+    p.classList.toggle("low", !!alert);
     hull.was[id] = v;
   };
   set("hull", h.health); set("shield", nav && hullLine(place) ? null : h.shield, nav);   // in NAV the game's quantum arc and its icon are where Shield would be
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
   e.classList.toggle("small", place === "bar" && (viewNow()?.s ?? 1) < 0.9 && hullSpot().size < 0.9);
   e.classList.toggle("selected", selected.has(HULL_ID));
-  e.hidden = false;
+  e.hidden = false; rechargePaint();
+}
+// Shield Recharge Countdown (AdobeWan, 2026-12-29: "for all shields, implement the design you proposed that tracks the countdown to regen"). The game
+// doesn't say how long a shield waits before it recharges, so this times it: from the last hit, or from the moment the shield is gone, to the first percent
+// back. Each ship keeps its last five of both on this PC. A hit too small to change a percent makes a time too long, never too short, so a low one counts:
+// the lowest, or with four and more the second lowest, so one odd time can't stay. Two in a row that agree win, which is how it follows another shield generator.
+const RECHARGE_KEY = "joi.shieldRecharge", RECHARGE = { MIN: 1, MAX: 60, KEEP: 5, SHIPS: 60, SAME: 0.1, GRACE: 1, TICK: 50 };   // s; TICK: ms between steps
+const recharge = { cls: "", level: null, from: 0, down: false, timer: 0, known: null };
+const rechargeOn = () => profile.settings.shieldRecharge === true;
+const rechargeTimes = a => Array.isArray(a) ? a.filter(t => typeof t === "number" && t >= RECHARGE.MIN && t <= RECHARGE.MAX).slice(-RECHARGE.KEEP) : [];
+function rechargeKnown() {   // ship class -> { hit: [s], down: [s] }, the last ship timed at the end
+  if (recharge.known) return recharge.known;
+  let o; try { o = JSON.parse(localStorage.getItem(RECHARGE_KEY)); } catch (e) {}
+  return recharge.known = new Map(isObj(o) ? Object.entries(o).filter(([k, v]) => /^\w{1,80}$/.test(k) && isObj(v)).slice(-RECHARGE.SHIPS).map(([k, v]) => [k, { hit: rechargeTimes(v.hit), down: rechargeTimes(v.down) }]) : []);
+}
+function rechargeWait(cls, down) {   // seconds, or 0 while it isn't known
+  const t = (rechargeKnown().get(cls) || {})[down ? "down" : "hit"] || [], [a, b] = t.slice(-2), low = [...t].sort((x, y) => x - y);
+  return t.length > 1 && Math.abs(a - b) <= RECHARGE.SAME * Math.min(a, b) ? Math.min(a, b) : low[low.length > 3 ? 1 : 0] || 0;
+}
+function rechargeLearn(cls, down, s) {
+  if (!/^\w{1,80}$/.test(cls) || !(s >= RECHARGE.MIN && s <= RECHARGE.MAX)) return;
+  recharge.known = null; const all = rechargeKnown(), o = all.get(cls) || { hit: [], down: [] }, k = down ? "down" : "hit";   // read again: another page may have timed one too
+  o[k] = [...o[k], Math.round(s * 10) / 10].slice(-RECHARGE.KEEP); all.delete(cls); all.set(cls, o);
+  try { localStorage.setItem(RECHARGE_KEY, JSON.stringify(Object.fromEntries([...all].slice(-RECHARGE.SHIPS)))); } catch (e) {}
+}
+// Each condition message. In NAV the shield is down on purpose, and another ship is another shield: both start over, and time nothing.
+function rechargeRead() {
+  const r = recharge, cls = link.seat ? link.seat.cls || "" : "", v = rechargeOn() && hull.mode !== "nav" ? hull.shield : null, now = performance.now();
+  if (v == null || cls !== r.cls) { Object.assign(r, { cls, level: v, from: 0 }); return; }
+  if (r.level != null && v < r.level) { r.from = now; r.down = v === 0; }
+  else if (r.level != null && v > r.level && r.from) { rechargeLearn(cls, r.down, (now - r.from) / 1000); r.from = 0; }
+  r.level = v;
+}
+// How much of the wait is over, 0 to 1, or null for no line: not waiting, not timed in this ship yet, or over with no recharge, when the time was wrong.
+function rechargeDone() {
+  if (!rechargeOn()) return null; if (editing && !hullReal()) return 0.4;   // a sample to place it by
+  const r = recharge, all = r.from ? rechargeWait(r.cls, r.down) : 0, t = (performance.now() - r.from) / 1000;
+  return !all || t > all + RECHARGE.GRACE ? null : Math.min(t / all, 1);
+}
+function rechargePaint() {
+  clearTimeout(recharge.timer); recharge.timer = 0;
+  const g = hull.el && !hull.el.hidden && hull.el.querySelector(".hs-wait"); if (!g) return;
+  const u = rechargeDone(); g.classList.toggle("on", u != null); if (u == null) return;
+  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.style.strokeDasharray = (u * 100).toFixed(1) + " 200";
+  if (recharge.from) recharge.timer = setTimeout(rechargePaint, RECHARGE.TICK);
 }
 // The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.
 function renderHullPanel(p) {
@@ -8565,7 +8646,7 @@ function renderHullPanel(p) {
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
-  const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "blue-400"], [26, 56, "green-300"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-300", 0.84], [1, "blue-400", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
+  const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "cyan-200"], [26, 56, "green-400"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-400", 0.84], [1, "cyan-200", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
@@ -11042,7 +11123,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "3.2.0";
+const JOI_VERSION = "3.3.0";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build. link/build.rs computes the same id: change both together.
@@ -11168,12 +11249,12 @@ const NEWS = [
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
-  { since: "3.3.0", name: "Hull and Shield Around Your Crosshair", text: "Status Overlays has two new positions, Arcs and Sides, clear of the Advanced HUD. Pick one under Position, in Theme under In Flight." },
+  { since: "3.3.0", name: "Hull and Shield Around Your Crosshair", text: "Status Overlays has two new positions, Arcs and Sides, clear of the Advanced HUD. With it on, pick one under Position, in Theme under In Flight." },
   { since: "3.3.0", name: "Hull and Shield in Layers", text: "The first time you move it, choose this profile or all of them. Layers shows which, and dragging it there changes it." },
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
-  { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
+  { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. With your bindings from the game, its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Let Telemetry Pick My Ship", text: "Picked a ship yourself? The way back to telemetry is now at the top of Ship Layouts." },
-  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
+  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators, and Shield Recharge Countdown shows when your shield starts to come back. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
   { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
   { since: "3.1.0", key: "quantumTravel", row: () => quantumRow(true) },
@@ -11311,7 +11392,8 @@ async function resetAll() {
     ok: "Reset All" });
   if (!ok) return;
   closeWizard();
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); localStorage.removeItem(RECHARGE_KEY); } catch (e) {}
+  recharge.known = null;
   if (live) stopLive(false);
   Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow();
   linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect(); viewDisconnect();
@@ -13687,7 +13769,8 @@ function renderView(p) {
   toggleRow(sec, "Follow Star Citizen", { get v() { return gameCfg.view; }, set v(on) { viewFollow(on); } }, "v", () => renderPanel(),
     `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one number, your Field of View, from the game's options file on this PC (attributes.xml), and follows changes. Nothing leaves your PC, and the game's files are never changed.`);
   if (gameCfg.view) sec.append(el("div", { class: "hint small", id: "view-status", role: "status" }, viewStatusText()));
-  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"); if (o) renderPanel(); }), el("div", { class: "hint small" }, "The number in Star Citizen's options. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
+  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"), t = sec.querySelector(".trow input"); if (o) { o.remove(); if (t) t.checked = false; } }),   // in place: a rebuilt panel would drop the slider mid-drag
+     el("div", { class: "hint small" }, "The number in Star Citizen's options. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
   viewUpRow(sec, "For when the dash still sits higher or lower than the layout expects, with head tracking for example. Raise it until the layout meets the dash. 0 is the usual seat.");
 }
 function viewUpRow(p, hint) {
@@ -13699,6 +13782,10 @@ function renderExperimental(p) {
   sec.append(el("div", { class: "hint small" }, "New ideas to try early. They are off until you turn them on, and may change or go away."));
   toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
     "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
+  toggleRow(sec, "Shield Recharge Countdown", { get v() { return rechargeOn(); }, set v(on) { s.shieldRecharge = on; } }, "v", () => { rechargeRead(); hullPaint(); },
+    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It times each ship by itself, so a ship's first recharge shows no line. Needs Status Overlays on, in Theme.");
+  const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";
+  if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.`));
   if (!IN_GAME) return;   // only the app can read OpenTrack
   toggleRow(sec, "Stay on the Dash", { get v() { return dashWanted(); }, set v(on) { s.stayOnDash = on; dash.on = true; } }, "v", () => { dashAsk(); renderPanel(); },
     "With OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from OpenTrack, and your Star Citizen key or button for head tracking on and off, on this PC only.");
@@ -13903,7 +13990,7 @@ function inGameHint(left) {
   const h = $("#ingame-hint");
   if (!IN_GAME || !h) return;
   let fresh = true;
-  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey")) return; } catch (e) { /* storage off: say it all */ }
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed()) return; } catch (e) { /* storage off: say it all */ }
   const empty = !(profile && profile.widgets.length);
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
@@ -13911,6 +13998,7 @@ function inGameHint(left) {
   if (left && !empty) h.innerHTML = "<b>Ctrl+Alt+E</b> opens the editor.";
   else if (updateNeeded()) h.innerHTML += " <b>Update needed:</b> " + updateNeeded();
   else if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
+  if (linkClosed()) h.innerHTML += CLOSED_HINT;
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));
   clearTimeout(inGameHintT);
@@ -14149,7 +14237,7 @@ function linkConnect() {
   link.ws = ws;
   ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -14161,7 +14249,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -14251,6 +14339,11 @@ function cleanSeat(m) {
   return { state: pick(m.state, ["seated", "foot", "eva", "menu"]) || "foot", role: pick(m.role, ["pilot", "gunner", "crew"]), cls: seatText(m.cls), name: seatText(m.name),
     maker: seatText(m.maker), vtype: pick(m.vtype, ["spaceship", "ground", "gravlev", "boat"]) };
 }
+// Until telemetry has picked a ship, the layout setup made stands in for it. With no game to fly it only lies on the desktop, so it hides
+// there as it does in the game's menus (AdobeWan, 2026-12-29: "the placeholder ui persists if star citizen is not open"). Link's "waiting"
+// is the game closed, or its telemetry off. A ship's layout, and one the pilot changed, still show.
+const linkClosed = () => linkOn() && !!link.ws && link.status === "waiting" && !link.paused && !linkDecide({ state: "menu" }, linkCfg).visible && !shipOf(activeLayout()) && setupUntouched();
+const CLOSED_HINT = " Your widgets show once Star Citizen is running with Game Telemetry on.";
 // A seat message. The same seat again does nothing; a new one waits to settle, so climbing between seats or a
 // one-frame gap never flashes the overlay.
 function linkSeat(seat, gone) {
@@ -14258,7 +14351,11 @@ function linkSeat(seat, gone) {
   if (same && !gone) return;
   mouseSeat(seat);
   link.seat = seat; clearTimeout(link.settleT); hullPaint();   // another ship may have another spot for Hull and Shield
-  if (!seat) { link.decided = null; if (gone) linkSetHidden(false); syncLinkUi(); return; }   // no game: never leave the overlay hidden
+  if (!seat) {   // no game: only setup's stand-in stays hidden
+    link.decided = null; if (gone) linkSetHidden(linkClosed());
+    const h = $("#ingame-hint"); if (IN_GAME && !editing && h && !h.hidden && linkClosed()) inGameHint();   // the hint at launch came before Link's answer
+    syncLinkUi(); return;
+  }
   if (link.paused) { syncLinkUi(); return; }
   const d = linkDecide(seat, linkCfg); if (!d) return;
   if (d.situation === "pilot" || d.situation === "nolayout" || d.situation === "ground") link.forceShow = false;   // taking a seat ends Show Anyway
@@ -14324,7 +14421,7 @@ function linkSetHidden(on) {
 function linkAction(a) {
   if (!linkOn()) return;
   if (a === "show") {
-    if (link.forceShow) { link.forceShow = false; if (link.decided) linkSetHidden(!link.decided.visible); }
+    if (link.forceShow) { link.forceShow = false; linkSetHidden(link.decided ? !link.decided.visible : linkClosed()); }
     else if (link.hidden) { link.forceShow = true; linkSetHidden(false); }
   } else if (a === "load") {
     const o = link.offer; if (o && o.ship) { link.offer = null; hideShipOffer(); linkSwitch(o.ship); }
@@ -14392,7 +14489,7 @@ function syncLinkUi() {
   const chip = $("#link-chip"), note = $("#link-note");
   if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && (link.status !== "connected" || !!updateNeeded())); }
   if (note) {
-    const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : "";
+    const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : link.hidden && linkClosed() ? "Star Citizen isn't open, or its Game Telemetry is off" : "";
     const key = linkCfg.binds.show ? ` ${bindText(linkCfg.binds.show)} (Show Anyway) shows it.` : "";
     note.textContent = why ? `Hidden on stream: ${why}.${key}` : "";
     note.hidden = !why;
@@ -14411,6 +14508,7 @@ function linkStatusLine() {
 function linkOnEdit(on) {
   if (on) { if (link.offer) linkShowOffer(); clearTimeout(link.padT); }
   else {
+    if (!link.seat && link.status === "waiting") linkSetHidden(linkClosed());   // the layout may have changed in the editor
     linkWatchPads();
     // A switch held back by the editor: decide the seat again as it is now, once. Not when the pilot answered the offer
     // (it is gone then) or opened another profile meanwhile, and a paused Ship Detection stays paused.
@@ -14452,7 +14550,7 @@ async function linkSetSource(x) {
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
       body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
-        + "Nothing leaves your PC, nothing is saved, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
+        + "Nothing leaves your PC, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
     if (!ok) { renderPanel(); return; }
@@ -14462,7 +14560,7 @@ async function linkSetSource(x) {
 }
 // Said on the Let Telemetry Pick My Ship card, so going on with it is the yes: LINK_SUMMARY and LINK_NEEDS always, and behind What It Reads
 // the same things the dialog above says. A change to what is read changes both.
-const LINK_SUMMARY = "Reads flight data from the game, plus the keys and mouse your widgets show. Nothing leaves your PC, and nothing is saved.";
+const LINK_SUMMARY = "Reads flight data from the game, plus the keys and mouse your widgets show. Nothing leaves your PC.";
 const LINK_NEEDS = IN_GAME ? "Needs Game Telemetry set to Yes in the game's options."
   : "Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html. Needs Game Telemetry set to Yes in the game's options.";
 const LINK_READS = [
@@ -14473,7 +14571,7 @@ const LINK_READS = [
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
 ];
-const LINK_ALSO = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only these, on this PC, and never presses anything in the game. Turn it off any time in Settings \u203a Ship Detection. `
+const LINK_ALSO = `${IN_GAME ? "Stay On Target In-Game" : "Link"} reads only these for Ship Detection, on this PC, and never presses anything in the game. Turn it off any time in Settings \u203a Ship Detection. `
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium. Questions: GitHub Issues on Adobe-Wan/stay-on-target.";
 // After a settings change, the current seat is decided again (it waits to settle like any change).
 function linkReplay() { if (link.seat) { const s = link.seat; link.seat = null; linkSeat(s); } }
@@ -14517,10 +14615,10 @@ function linkSetBind(a, b) {
 // ---------- Stay on the Dash ----------
 // AdobeWan, 2026-12-28, about head tracking: "Is there a way we could ... have them maintain their 'forward position'". An
 // experimental switch, In-Game only: the widgets and their projector light turn with the cockpit, as one layer with one
-// transform, and Hull and Shield by the same one (hullTurn), as the game's own HUD does around it. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
+// transform, and Hull and Shield and Quantum Travel by the same one (hullTurn, quantumTurn), as the game's own HUD does around it. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
 // off at 1080p), so where a point of the screen goes is K R K^-1: the pilot's Field of View, and the angles OpenTrack gives
-// the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays: Quantum Travel,
-// Speed Wall Indicators and Status Overlays are outside the stage.
+// the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays:
+// Speed Wall Indicators, at its edges.
 // The game shows an angle later than this page could, so the page waits (Timing). In AdobeWan's first flight (2026-12-28) the
 // widgets were some 25 ms ahead of the dash at 40, so it starts at 65.
 // DASH_TILT: the game turns the head around an axis that leans back this far (degrees), as a neck does in a reclined seat, so the
@@ -14681,7 +14779,10 @@ function dashFit({ head, seen, marks }) {
   const mid = (seen[0][0] + seen.at(-1)[0]) / 2, all = dashGameLag(head, seen), one = dashGameLag(head, seen.filter(s => s[0] < mid)), two = dashGameLag(head, seen.filter(s => s[0] >= mid));
   if (!all || !one || !two) return { why: "still", all, one, two, own };
   if (all.like < 0.9 || Math.abs(one.lag - two.lag) > 16) return { why: "unsure", all, one, two, own };
-  return { ms: clamp(Math.round(all.lag - own), 0, DASH_LATE_MAX), all, one, two, own };
+  // An answer on the edge of what can be measured (the search ends at 199 ms) or of what Timing can hold was not measured:
+  // saving the nearest limit would replace a good Timing with a guess.
+  const ms = Math.round(all.lag - own); if (all.lag >= 199 || ms < 0 || ms > DASH_LATE_MAX) return { why: "unsure", all, one, two, own };
+  return { ms, all, one, two, own };
 }
 // The pilot's own Enable Head Tracking (Toggle), read with the flight bindings (head_in in link/src/bindings.rs) on any
 // kind of input (AdobeWan, 2026-12-28: "do it for all input types"): with head tracking off the game's view faces forward,
@@ -14852,8 +14953,8 @@ function gameStatus(s) {
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings and FOV setting come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
-  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
+const GAME_OFFER_TEXT = `Your flight bindings and FOV come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation, mouse and head tracking keys (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
+  + "Nothing leaves your PC, and the game's files never change. Turn them off in Settings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {
@@ -15274,7 +15375,7 @@ function renderGameBinds(p) {
     "With saturation at 85% in Star Citizen, 85% of your stick's travel is full input, so the overlay reads 100% there. Deadzones and curves aren't counted. Widgets you bound yourself show your stick's own travel.");
   sec.append(el("div", { class: "hint small", id: "game-sat-now" }, gameSaturationWords()));
   sec.append(el("div", { class: "hint small", id: "game-binds-status", role: "status" }, GAME_STATUS_TEXT[gb.status]),
-    el("div", { class: "hint small" }, "Only your flight controls and their saturation are read here, from the game's actionmaps.xml on this PC. Nothing leaves your PC, and the game's files are never changed."));
+    el("div", { class: "hint small" }, "Only your flight controls, their saturation, and your keys for the mouse and for head tracking are read here, from the game's actionmaps.xml on this PC. Nothing leaves your PC, and the game's files are never changed."));
 }
 
 if (linkOn()) linkConnect();

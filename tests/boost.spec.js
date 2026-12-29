@@ -14,7 +14,7 @@ const on = { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode: "c
 async function helper(page) {
   const l = {};
   await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, ws => {
-    l.send = m => ws.send(JSON.stringify(m));
+    l.send = m => ws.send(JSON.stringify(m)); l.close = () => ws.close();
     ws.onMessage(() => {}); l.send({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.1.0" }); l.send({ t: "status", s: "connected" });
   });
   l.seat = (boost, state = "seated") => l.send({ t: "seat", state, role: state === "seated" ? "pilot" : "", cls: "", name: "", maker: "", vtype: "", landed: false, ...(boost === undefined ? {} : { boost }) });
@@ -86,6 +86,13 @@ test("it goes out in a menu, when the link drops and with a Link that doesn't sa
     l.send({ t: "status", s: "connected" }); l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
     off(); await expect.poll(() => glows(page)).toEqual([]);
   }
+  // Link quits or crashes mid-boost: nothing says "boost off", so the glow has to go with the connection.
+  l.send({ t: "status", s: "connected" }); l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
+  l.close(); await expect.poll(() => glows(page), "Link gone").toEqual([]);
+  await expect.poll(() => page.evaluate(() => link.status), { timeout: 15000 }).toBe("connected");
+  l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
+  await page.evaluate(() => linkDisconnect()); await expect.poll(() => glows(page), "Ship Detection turned off").toEqual([]);
+  await page.evaluate(() => linkConnect()); await expect.poll(() => page.evaluate(() => link.status), { timeout: 15000 }).toBe("connected");
   l.send({ t: "status", s: "connected" }); l.seat(true); await expect.poll(() => glows(page)).toEqual(ON);
   for (const v of [false, undefined]) { await page.evaluate(v => { profile.settings.boostGlow = v; }, v); await expect.poll(() => glows(page)).toEqual([]); }
 });

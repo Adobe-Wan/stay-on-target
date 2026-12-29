@@ -27,7 +27,7 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 ## Choose what happens
 
-- **Auto** switches layouts and hides the overlay when you aren't piloting. It keeps showing in ground vehicles.
+- **Auto** switches layouts and hides the overlay when you aren't piloting. It keeps showing in ground vehicles. Until it has picked your first ship, the starting layout from setup also hides while Star Citizen is closed or its Game Telemetry is off.
 - **Custom** lets you choose for each situation.
 - **Controls** sets a key or button for **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**.
 
@@ -54,7 +54,7 @@ A new setup turns it on. The switch is on **You're Set**, the last step of setup
 
 ## Quantum Travel
 
-In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place.
+In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place. Pick another maker's Color Theme and the tunnel changes with your widgets.
 
 - **Lining up:** a glowing dot draws a portal around your widgets as you calibrate, before you commit to the jump. If your calibration drops, the dot backs up.
 - **Jumping:** the dots in your sticks race to the center, everything flies past and the tunnel opens, with the time to arrival under it.
@@ -79,7 +79,7 @@ Turn it on in **Settings** under **Experimental Features**, with Speed Wall Indi
 - **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
 - **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
 
-Experimental features are off until you turn them on, and may change or go away. The other one is [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
+Experimental features are off until you turn them on, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
 
 Good to know:
 
@@ -94,12 +94,12 @@ The idea is Yie's.
 
 ## Status Overlays: hull and shield
 
-Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in a muted red for a moment.
+Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Both have the soft green, pale blue and glow of the game's own display. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in a muted red for a moment.
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
 - **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right. A green cross ends Hull and a blue shield ends Shield, each with its percent below it. On the Aegis Gladius, C.O. Mustang Alpha and Anvil Paladin the percents are on the outer side of those signs, because a game readout or the radar is below. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
-- **Sides:** two upright bars farther out, left and right of the game's Advanced HUD.
+- **Sides:** the same two arcs, thicker and farther out, left and right of the game's Advanced HUD.
 - **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
@@ -108,11 +108,22 @@ It stays off your ship's radar and crosshair by itself. To put it somewhere else
 
 It needs Ship Detection on, and hides in Quantum while the tunnel is open and in mining and salvage modes, where the game needs the room. Arcs hide while you scan too, because the game's scan readouts sit on them. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
 
+### Shield Recharge Countdown (Experimental)
+
+Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
+
+- **It learns each ship as you fly.** The game doesn't say how long a shield waits, so the overlay times it. Until a ship's shield has recharged once after a hit, and once after it was down, there is no line for that case. Settings shows the times of the ship you sit in.
+- **A wrong time corrects itself.** It keeps the last five times of each ship. After you change the shield generator, two recharges are enough.
+- **While the shield is down,** the game doesn't report hits on it. If those hits start the wait over, the line fills too soon and then goes away.
+- In NAV mode there is no line, because shields are down there on purpose.
+
+The times stay in this browser or OBS on your PC.
+
 ## Update needed
 
 If the overlay and Link come from different downloads, the overlay says so for a few seconds when it opens, and the editor shows **Update Needed**. Quit the old Link from its icon by the clock, then use the overlay and Link from your newest folder. In OBS, also press **Refresh cache of current page** in the source's Properties. In OBS the note stays away while you stream or record. The editor shows it at any time.
 
-Stay On Target never goes online, so it can't tell you about a new release you haven't downloaded.
+This note works offline: it only compares the overlay with the Link that is running, so it can't tell you about a new release you haven't downloaded. To hear about one, double-click **Check for Updates** in your folder, or turn on **Update Notices** in In-Game.
 
 ## What it shares
 

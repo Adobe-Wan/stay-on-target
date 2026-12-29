@@ -156,6 +156,17 @@ test("the switch in the Theme window is kept and shared, and Preview a Jump play
   expect(await page.evaluate(() => JSON.stringify(profile.widgets))).toBe(was);
 });
 
+// AdobeWan, 2026-12-29: "I was on Origin, changed to Gatac, and the 'portal' visual did not update".
+test("a maker's theme picked by hand changes the portal, in the middle of a trip too, whatever ship the layout or the seat has", async ({ app, page }) => {
+  const l = await link(page); await open(app, page, { profile: V() });
+  const pick = t => page.evaluate(t => { setEditing(true); applyThemeTo(MFG_THEMES.find(m => m.id === t), [], true); setEditing(false); }, t), portal = () => page.evaluate(() => quantum.geo && quantum.geo.id);
+  await page.evaluate(() => { placeShip(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-origin-m80"), "panel", "new"); setEditing(false); });
+  l.raw({ t: "seat", state: "seated", role: "pilot", cls: "ORIG_M80", name: "M80", maker: "Origin Jumpworks", vtype: "spaceship" });
+  l.say({ s: "travel", eta: 60, kind: "world" }); await go(page, 500); expect(await portal()).toBe("origin");
+  for (const t of ["gatac", "drake", "origin"]) { await pick(t); l.say({ s: "travel", eta: 50, kind: "world" }); await go(page, 500); expect(await portal(), t).toBe(t); }
+  expect(await page.evaluate(() => { delete activeLayout().preset; applyThemeTo(MFG_THEMES.find(m => m.id === "gatac"), [], true); return quantumMaker(); }), "no ship layout, still in the M80").toBe("gatac");
+});
+
 test("every maker's colors are Verseglass tokens; the glow and the timings too", async ({ app, page }) => {
   await app.open({ profile: V(null) });
   const off = await page.evaluate(() => Object.keys(quantumArt.M).flatMap(id => {

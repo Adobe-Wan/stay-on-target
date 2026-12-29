@@ -21,7 +21,7 @@ const KINDS = {
   obs: { title: "Stay On Target Guide", start: ["Which one do I need?", "Set up in OBS", "Install Stay On Target In-Game"], first: ["obs"], leave: [] },
   ingame: { title: "Stay On Target In-Game Guide", start: ["Install Stay On Target In-Game"], first: ["in-game"], leave: ["obs"] }
 };
-const ORDER = ["bindings", "ship-layouts", "arranging", "looks-and-themes", "keys-and-mouse", "ship-detection", "profiles", "in-game", "troubleshooting", "privacy"];
+const ORDER = ["bindings", "ship-layouts", "arranging", "looks-and-themes", "keys-and-mouse", "ship-detection", "profiles", "in-game", "head-tracking", "troubleshooting", "privacy"];
 const PICS = { ".png": "image/png", ".jpg": "image/jpeg", ".gif": "image/gif", ".svg": "image/svg+xml" };
 
 function pagesFor(kind) {

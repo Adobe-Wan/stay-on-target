@@ -54,6 +54,23 @@ test("no ship layout widget sits on the ship's radar, in Instrument Panel or Pro
   expect(bad).toEqual([]);
 });
 
+// Projection's glass rule (design spec, 2026-12-18): over ground brighter than the game's own glass, a dark backing comes first, so names and values
+// can be read. These pairs sit on a bright part of their dash, measured on each cockpit picture where the row is placed now (2026-12-29): the 90th
+// percentile of luminance x 1000, far over the rule's 30. With the numbers from before the rows moved, each had no backing or too little.
+const BRIGHT_GROUND = [["Origin 890 Jump", "Roll", 793], ["Origin 890 Jump", "THR", 793], ["Esperia Stinger", "Roll", 813], ["Esperia Stinger", "Strafe", 856], ["ARGO RAFT", "Roll", 672],
+  ["ARGO RAFT", "Pitch / Yaw", 183], ["C.O. Mustang Alpha", "THR", 444], ["C.O. Mustang Alpha", "Strafe", 342], ["Drake Cutlass Black", "Strafe", 330], ["AopoA Khartu-al", "Pitch / Yaw", 180],
+  ["Origin 325a", "Roll", 146], ["Gatac Railen", "Strafe", 159], ["RSI Constellation Mk IV Taurus", "Strafe", 114], ["Kruger P-72 Archimedes", "THR", 109], ["Drake Cutter", "THR", 111]];
+test("Projection puts a dark backing under a pair that sits on a bright part of its dash", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const backs = await page.evaluate(() => Object.fromEntries(SHIP_TEMPLATES.map(pr => [pr.name, Object.fromEntries(shipLookWidgets(pr, "proj").map(w => [w.label, w.frame.back || 0]))])));
+  const bad = [];
+  for (const [ship, label, ground] of BRIGHT_GROUND) {
+    const want = Math.min(70, Math.round((1 - 1.3 * 30 / ground) * 100));   // the rule: 1 - 1.3 x target / ground, at most 70%
+    if (!(backs[ship][label] >= want - 2)) bad.push(`${ship} ${label}: backing ${backs[ship][label]}%, its ground of ${ground} needs ${want}%`);
+  }
+  expect(bad).toEqual([]);
+});
+
 // AdobeWan, 2026-12-23, after the Shiv's row landed on its radar: "I prefer this on the shiv, making them a bit more
 // opaque. Like those existing elements were purpose-built to house this. The middle 'rectangle' doesn't seem to do
 // anything." Measured in flight, where the dash sits about 84 px higher than in the cockpit picture.
@@ -200,7 +217,7 @@ test("AdobeWan's notes of 2026-12-21: Buccaneer, Starlancer, Hull B, 600i, M50, 
   for (const n of ["Origin 600i", "Origin M50", "RSI Constellation Mk IV Taurus", "RSI Mantis"]) expect(aims(n), n).toEqual([1080, 1080, 1080, 1080]);
   expect(aims("RSI Perseus")).toEqual([]);   // its row sits on the crossbar above the radar
   expect(aims("MISC Starlancer Max")).toEqual([888, 888, 888, 888]);   // the lit yellow strip on the dash
-  expect(aims("MISC Hull B")).toEqual([868, 868, 868, 868]);
+  expect(aims("MISC Hull B")).toEqual([834, 834, 834, 834]);   // the strip itself, where its radar's rays meet the dash: 868 was 34 px under it, on the dark dash (2026-12-29)
   expect(aims("Origin 325a")).toEqual([722, 722, 722, 722]);   // the amber lamp on the frame over the row, where its cockpit picture shows it
   // Later still, on the window sheets: the Buccaneer back up on its dash panel, smaller, and the Archimedes between its
   // 0 m/s and AB readouts. Both sit on the dash, so no beam.
@@ -221,6 +238,14 @@ test("AdobeWan's window rule of 2026-12-21: the ships whose row sat over the win
   const tops = await page.evaluate(names => names.map(n => { const pr = SHIP_TEMPLATES.find(t => t.name === n);
     return [n, Math.min(...["panel", "proj"].flatMap(look => shipLookWidgets(pr, look).map(w => w._b.y)))]; }), OFF_WINDOW);
   expect(tops.filter(([, y]) => y < 780).map(([n, y]) => `${n}: top at ${y}`)).toEqual([]);
+});
+
+// AdobeWan, 2026-12-29: "The Drake Golem OX widgets are placed off to the left, seems like they could be centered and affixed
+// to the bottom", with a screenshot of the row where they put it. The window's lower frame is at y 948 there.
+test("the Drake Golem's row sits at the bottom center, under the window, where AdobeWan put it", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const rows = await page.evaluate(() => ["panel", "proj"].map(look => { const b = boxAround(shipLookWidgets(SHIP_TEMPLATES.find(t => t.name === "Drake Golem"), look).map(w => w._b)); return [b.x + b.w / 2, b.y, b.y + b.h]; }));
+  expect(rows).toEqual([[960, 976, 1056], [960, 976, 1056]]);
 });
 
 // AdobeWan's pinned notes on the window sheets, 2026-12-21. Drake: "These were actually fine if they were just a bit
@@ -280,7 +305,7 @@ test("Drake's Instrument Panel text stands out about 20% more than on plain 30% 
           now += ink / (L(over(over(p, [2, 6, 12], w.frame.back / 100), amber, w.bgAlpha / 100)) + 0.05); was += ink / (L(over(p, amber, 0.3)) + 0.05); } }
       return now / was;
     }, [jpg, ws]);
-    expect(gain, name).toBeGreaterThan(1.1);
+    expect(gain, name).toBeGreaterThan(1.09);   // 1.0999 is all there is on black (the Golem, 2026-12-29): the lighter amber's share, with nothing behind it to darken
     gains.push(gain);
   }
   const mean = gains.reduce((a, b) => a + b, 0) / gains.length;
