@@ -23,6 +23,18 @@ test("a new setup has all five on, in one list on You're Set, each with its own 
   for (const n of NAMES) await expect(tile(page, "#theme-win", n, "Off")).toHaveAttribute("aria-pressed", "true");
 });
 
+// AdobeWan, 2026-12-29: the note under Position sat tighter to its buttons than the note under On and Off.
+test("in the Theme window every note sits one space step under its buttons, in one text style", async ({ app, page }) => {
+  await app.open({ profile: { ...LAYOUT, settings: { ...LAYOUT.settings, hullShield: true } } });
+  await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
+  const notes = await page.evaluate(() => { const win = document.querySelector("#theme-win"), groups = [...win.querySelectorAll(".tiles")].map(e => e.getBoundingClientRect().bottom);
+    return [...win.querySelectorAll(".boost-row small, .hint.small")].filter(e => e.offsetHeight).map(e => { const top = e.getBoundingClientRect().top, c = getComputedStyle(e);
+      return { text: e.textContent.slice(0, 24), gap: Math.round(top - Math.max(...groups.filter(b => b <= top + 1))), style: [c.fontSize, c.lineHeight, c.color].join() }; }); });
+  expect(notes.length).toBe(7);
+  expect(notes.map(n => [n.text, n.gap])).toEqual(notes.map(n => [n.text, 4]));
+  expect(new Set(notes.map(n => n.style)).size, JSON.stringify(notes)).toBe(1);
+});
+
 test("a saved layout looks as it did: its inputs show, the two new overlays stay off", async ({ app, page }) => {
   await app.open({ profile: LAYOUT }); expect(await on(page)).toEqual([true, false, false, true, false]);
   await expect(page.locator("#stage")).toBeVisible();

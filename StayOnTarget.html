@@ -364,6 +364,7 @@ body.quantum-moves #stage { transition: none; }
 .set-shows .boost-row { margin-top: var(--vg-space-2); }
 .boost-row .hull-place { display: flex; align-items: center; gap: var(--vg-space-2); font-size: var(--vg-text-sm); }
 .boost-row .hull-place .tiles { flex: 1; }
+.boost-row .hull-place + small { margin-top: var(--vg-space-1); }
 /* In the narrow Theme window: the name beside its switch, what it does under them, no picture. */
 #theme-win .boost-row { grid-template-columns: 1fr max-content; gap: var(--vg-space-1) var(--vg-space-4); margin: 0; }
 #theme-win .boost-row > canvas { display: none; }
@@ -1091,6 +1092,8 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #theme-win .tw-move i { width: 0.5rem; height: 1rem; background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 0.25rem 0.25rem; }
 #theme-win .tw-body { max-height: calc(100vh - 3.5rem - 1px); overflow-y: auto; display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
 #theme-win .tiles, #theme-win .fam { margin: 0; }
+/* A note under a button group reads the same everywhere in this window: one step below it, in the switches' note style. */
+#theme-win .crow .hint.small { margin-top: var(--vg-space-1); color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #theme-win .tw-sws { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-2); }
 .tw-sw { position: relative; display: flex; align-items: center; height: 2rem; min-height: 0; min-width: 0; padding: 0 0.25rem 0 1.25rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; line-height: 1rem; color: var(--p); border-radius: var(--vg-radius-xs); border: 1px solid var(--b); background: var(--g); }
 .tw-sw:hover { border-color: var(--vg-text-1); background: var(--g); color: var(--p); }
