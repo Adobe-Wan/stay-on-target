@@ -88,25 +88,27 @@ test("the last hit stays for a moment, then closes, and another ship is no hit; 
 
 // AdobeWan, 2026-12-29, on the mockup of every maker: "Segment the Shield into 5 and the HP into 10", "don't make the shields vertically
 // slanted", "polish the manufacturer borders so they look nice and don't overlap".
-test("the ship maker's corners go around the bars on every ship: mirrored, clear of the bars and numbers, always the same size", async ({ app, page }) => {
+// Then: "Widgets whole border + background, but make the radius and border thickness reflect the widgets."
+test("the ship's own widget border and glass go around the bars on every ship, clear of the bars and the percents", async ({ app, page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V() });
   const got = await page.evaluate(() => [null, ...SHIP_TEMPLATES].map(t => {
     activeLayout().preset = t ? t.id : null; Object.assign(hull, { health: 1, shield: 1, faces: [1] }); hullPaint();
-    const e = document.querySelector("#hull"), box = r => [r.left, r.top, r.right, r.bottom], svg = e.querySelector(".hs-corners"), w = +svg.querySelector("path").getAttribute("stroke-width");
-    const bars = [...e.querySelectorAll(".hs-t")].map(b => box(b.getBoundingClientRect())), nums = [...e.querySelectorAll(".hs-v")].map(b => box(b.getBoundingClientRect()));
-    // The nearest any line comes to a bar or a number, walking along it.
-    let near = 1e9; const all = [1e9, 1e9, -1e9, -1e9];
-    for (const p of svg.querySelectorAll('path[fill="none"]')) for (let i = 0, n = p.getTotalLength(), m = p.getScreenCTM(); i <= n; i += 0.5) {
-      const q = p.getPointAtLength(i).matrixTransform(m); all[0] = Math.min(all[0], q.x); all[1] = Math.min(all[1], q.y); all[2] = Math.max(all[2], q.x); all[3] = Math.max(all[3], q.y);
-      for (const [l, t, r, b] of [...bars, ...nums]) near = Math.min(near, Math.hypot(Math.max(l - q.x, 0, q.x - r), Math.max(t - q.y, 0, q.y - b)) - w / 2);
+    const e = document.querySelector("#hull"), box = b => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, svg = e.querySelector(".hs-frame svg");
+    const own = [...e.querySelectorAll(".hs-t, .hs-v")].map(box); let near = 1e9; const all = [1e9, 1e9, -1e9, -1e9];
+    // The nearest any line comes to a bar or a percent, walking along it. Grey's scan lines lie behind the bars on purpose.
+    for (const p of svg.querySelectorAll('[stroke-width]:not([stroke^="rgba(0,0,0"])')) for (let i = 0, n = p.getTotalLength(), m = p.getScreenCTM(), w = p.getAttribute("stroke-width") / 2; i <= n; i += 0.5) {
+      const q = p.getPointAtLength(i).matrixTransform(m); all[0] = Math.min(all[0], q.x - w); all[1] = Math.min(all[1], q.y - w); all[2] = Math.max(all[2], q.x + w); all[3] = Math.max(all[3], q.y + w);
+      for (const [l, t, r, b] of own) near = Math.min(near, Math.hypot(Math.max(l - q.x, 0, q.x - r), Math.max(t - q.y, 0, q.y - b)) - w);
     }
-    return { name: t ? t.name : "no ship", near, all, size: [e.offsetWidth, e.offsetHeight], color: svg.querySelector("path").getAttribute("stroke") };
+    const w = t && shipLookWidgets(t, "panel").find(w => w.frame), html = svg.outerHTML;
+    return { name: t ? t.name : "no ship", near, all, size: [e.offsetWidth, e.offsetHeight], like: !w || w.frame.k === "cap-bar" || html.includes(`stroke-width="${w.frame.wt}"`), glass: !w || html.includes(`fill="${hexA(w.bg, w.bgAlpha / 100)}"`) };
   }));
   for (const g of got) {
-    expect(g.near, g.name + ": clear of the bars and the numbers").toBeGreaterThanOrEqual(3); expect(g.size, g.name).toEqual([152, 36]);
-    expect(Math.abs(g.all[0] + g.all[2] - 1920), g.name + ": left and right mirror each other").toBeLessThan(0.1);
+    expect(g.near, g.name + ": clear of the bars and the percents").toBeGreaterThanOrEqual(2); expect(g.size, g.name).toEqual([152, 36]);
+    expect(Math.abs(g.all[0] + g.all[2] - 1920), g.name + ": left and right mirror each other").toBeLessThan(0.5);
+    expect([g.like, g.glass], g.name + ": the line weight and the glass of its flight widgets").toEqual([true, true]);
+    expect(g.all[3], g.name + ": above Arena Commander's score tally").toBeLessThan(706);
   }
-  const color = n => got.find(g => g.name === n).color; expect([color("Drake Cutlass Black"), color("Aegis Gladius")]).toEqual(["#E59A3C", "#6EDFF3"]);
   const seg = await page.evaluate(() => ["shield", "hull"].map(k => { const t = document.querySelector(`#hull .hs-${k} .hs-t`), w = parseFloat(getComputedStyle(t).getPropertyValue("--hs-seg")); return (t.offsetWidth + 2) / (w + 2); }));
   expect(seg, "Shield in 5, Hull in 10, all equally long").toEqual([5, 10]);
 });
@@ -219,6 +221,7 @@ test.describe("editing it like a widget", () => {
 
   test("dragged to the center or sent there by the button, it is on the center exactly, with the overlay's own size set by hand too", async ({ app, page }) => {
     await start(app, page, { scaleMode: "manual", scale: 1.3 }); const off = async () => { const r = await rect(page); return Math.abs(r.x + r.w / 2 - 960); };
+    await page.evaluate(() => { profile.widgets.forEach((w, i) => { w.x = 40 + i * 200; }); rebuildAll(); });   // a stick's edge near the center would be the closer snap, depending on the PC's fonts
     const a = await rect(page); await drag(page, [a.x + 60, a.y + 8], [a.x + 260, a.y + 78]); expect(await off()).toBeGreaterThan(50);
     const b = await rect(page); await drag(page, [b.x + 60, b.y + 8], [884 + 62, b.y + 8]); expect(await off(), "dragged").toBeLessThan(0.05);
     await page.keyboard.press("ArrowRight"); expect(await off()).toBeCloseTo(1.3, 1);

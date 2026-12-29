@@ -299,7 +299,7 @@ test.describe("maker border styles v3", () => {
     aegis: ["rail", 1, "#6EDFF3"], anvil: ["inset", 1, "#39BBA9", "#3BC4AE", "#0C1A20", 85],
     aopoa: ["slant-bar", 2.5, "#22DCFE", "#BCFF28", "#0B3A44", 30], argo: ["tag", 2, "#F4EC8B", "#F4EC8B"],
     banu: ["bar-brackets", 2, "#FB7B3B", "#FCFF4A", "#3A140A", 35], consolidated: ["cap-bar", 1, "#E8F2F2", "#EEFF6F", "#3E4C52", 45],
-    crusader: ["side-bar", 2.5, "#15A2E8", "#20DCFE", "#0A2C44", 30], drake: ["brackets", 2.5, "#E59A3C", undefined, "#C47412", 30],
+    crusader: ["side-bar", 2.5, "#15A2E8", "#20DCFE", "#0A2C44", 30], drake: ["brackets", 1.5, "#E59A3C", undefined, "#C47412", 30],
     esperia: ["round-brackets", 2, "#FC7057"], gatac: ["hexagon", 1, "#776EFF"],
     greys: ["crt", 3, "#2B2E27", "#BEFA94", "#0F2A12", 88], kruger: ["rounded", 2, "#95FDDC"],
     mirai: ["slanted", 1, "#3AC2EE"], misc: ["round-brackets", 3, "#F1D256"],
