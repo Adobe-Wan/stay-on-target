@@ -390,7 +390,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-sides { --hs-wide: 8px; }
 #hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
-/* No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
+/* The glow lies over the red, so none of it shows at the lit part's edges. No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
 #hull .hs-line .hs-lit { stroke: var(--hs-alert, var(--hs-base)); }
 #hull .hs-line .hs-glow { stroke: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
 #hull .hs-line .hs-cuts { stroke: var(--vg-surface-ground); stroke-width: 1px; }
@@ -8546,7 +8546,7 @@ function hullPath(place, k, beside) {
   const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
   // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
   const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-glow")}${line("hs-gone")}${line("hs-hit up")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${line("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
 function hullBuild(place, four, look, beside) {

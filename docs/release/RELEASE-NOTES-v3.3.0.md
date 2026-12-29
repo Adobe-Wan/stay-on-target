@@ -14,7 +14,7 @@ Most people need **one** file. Windows 10 or 11.
 
 ## New in 3.3
 
-**Hull and Shield stand around your crosshair.** Two new positions, **Arcs** and **Sides**: Hull on the left, Shield on the right, clear of the game's Advanced HUD. New setups start on Arcs. If you already use the bars above the dash, they stay there, now in your ship's own border, with Shield in five segments and Hull in ten.
+**Hull and Shield stand around your crosshair.** Two new positions, **Arcs** and **Sides**: Hull on the left, Shield on the right, clear of the game's Advanced HUD. New setups start on Arcs. If you already use the bars above the dash, they stay there, now in your ship's own border, with Shield in five segments and Hull in ten. In every position the colors are now the game's own soft green and pale blue, with its glow.
 
 **Layouts fit your Field of View.** Ship layouts line up with the cockpit at any Field of View. Follow Star Citizen's setting or enter your own in **Settings**, then use **Cockpit Height** if your dash sits higher or lower.
 
