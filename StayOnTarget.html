@@ -149,9 +149,9 @@ body.ingame .obs-only { display: none !important; }   /* Help lines about OBS an
 /* In-Game: the window is click-through until Ctrl+Alt+E, so it says so at launch. Never in the editor. In OBS it only ever
    says that an update is needed, and never while OBS is live (updateHint). */
 #ingame-hint {
-  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(720px, calc(100vw - 32px));
+  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; max-width: min(45rem, calc(100vw - 2rem));
   padding: var(--vg-space-3) var(--vg-space-4); border-radius: var(--vg-radius-md); background: var(--vg-surface-glass-menu);
-  color: var(--vg-text-1); font: var(--vg-text-sm)/20px var(--vg-font-ui); text-align: center; pointer-events: none;
+  color: var(--vg-text-1); font: var(--vg-text-sm)/var(--vg-leading-sm) var(--vg-font-ui); text-align: center; pointer-events: none;
   opacity: 0; transition: opacity var(--vg-duration-base) var(--vg-ease-out);
 }
 body:not(.ingame) #ingame-hint { top: calc(var(--vg-space-8) * 3); }   /* clear of the preview chip in a browser */
@@ -650,7 +650,7 @@ body.editing .widget.has-input.selected .inp-area { outline: 2px solid var(--vg-
    Editor text size, and every length is a token. Only the editor chrome lives here; the widgets on the stage are
    styled above, so nothing in this block changes what OBS shows. ---------- */
 html { font-size: 16px; }   /* set from JS: grows with the viewport so 4K stays readable */
-#ui, #welcome, #ships, #help, #wizard, #confirm, #save-copy, #obs-dlg, #enter-edit, #empty-edit, #toast, #preview-chip, .cpop {
+#ui, #welcome, #ships, #help, #wizard, #confirm, #news, #update, #save-copy, #obs-dlg, #enter-edit, #empty-edit, #toast, #preview-chip, .cpop {
   font-family: var(--vg-font-ui); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color: var(--vg-text-1); }
 #ui { display: none; }
 body.editing #ui { display: block; }
@@ -1123,6 +1123,28 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 #confirm p, #obs-dlg p { color: var(--vg-text-2); margin: 0 0 var(--vg-space-5); }
 #confirm .foot, #obs-dlg .foot { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 #confirm button.danger.solid { background: var(--vg-status-danger); border-color: var(--vg-status-danger); color: var(--vg-text-on-accent); font-weight: var(--vg-weight-semibold); }
+/* What's New, once after an update: the switches of You're Set, then the rest as a list, then what happens to the layout. */
+:is(#news, #update) { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); color-scheme: dark; }
+:is(#news, #update).open { display: flex; }
+:is(#news, #update) .dialog { width: min(40rem, calc(100vw - 2rem)); padding: var(--vg-space-6) var(--vg-space-8); font-size: var(--vg-text-md); line-height: var(--vg-leading-md); }
+:is(#news, #update) h2 { margin: 0; font-size: var(--vg-text-2xl); line-height: var(--vg-leading-2xl); }
+:is(#news, #update) h2:focus { outline: none; }   /* focus starts on the title so a screen reader reads from the top; it is not a control */
+:is(#news, #update) h3 { margin: var(--vg-space-4) 0 0; font-size: var(--vg-text-lg); line-height: var(--vg-leading-lg); }
+:is(#news, #update) .sub { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+:is(#news, #update) .mid { padding-bottom: var(--vg-space-4); }
+:is(#news, #update) dl { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-2) 0 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+:is(#news, #update) dt { font-weight: var(--vg-weight-semibold); }
+:is(#news, #update) dd { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+:is(#news, #update) .foot p { margin: 0 0 var(--vg-space-4); }
+:is(#news, #update) .foot .btns { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
+/* The switch under setup's and What's New's overlays reads like their rows. */
+:is(#wizard, #news) .updates-row { margin-top: var(--vg-space-3); }
+:is(#wizard, #news) .updates-row .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
+:is(#wizard, #news) .updates-row .lab small { font-weight: var(--vg-weight-regular); }
+#update .live { height: var(--vg-size-meter-h); margin: 0 0 var(--vg-space-4); background: var(--vg-surface-ink-2); border-radius: var(--vg-radius-xs); overflow: hidden; }
+#update .live i { display: block; height: 100%; width: 0; background: var(--vg-accent-default); }
+#update .live[hidden] { display: none; }
+@media (max-width: 36rem) { #news .boost-row > canvas { display: none; } #news .boost-row { grid-template-columns: 1fr max-content; } }
 #confirm button.danger.solid:hover { filter: brightness(1.08); color: var(--vg-text-on-accent); }
 #save-copy { position: fixed; inset: 0; z-index: 60; display: none; align-items: center; justify-content: center; background: var(--vg-surface-scrim); color-scheme: dark; }
 #save-copy.open { display: flex; }
@@ -1516,6 +1538,7 @@ body.short #ships .ways { grid-template-columns: minmax(0, 1fr); }
 #wizard .review li > .show { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: var(--vg-space-1) var(--vg-space-2); margin-top: var(--vg-space-2); padding-top: var(--vg-space-2); border-top: 1px solid var(--vg-line-default); }
 #wizard .review li > .show .tiles { display: flex; gap: var(--vg-space-1); }
 #wizard .review li > .show small { flex-basis: 100%; }
+#wizard .review li > .gear > .pic { margin-left: calc(-1 * var(--vg-space-1)); color: var(--vg-text-2); }
 /* What Do You Want to Show?: one card per way of flying the game has, the icons in a column as wide as the longest row */
 #wizard .shows { display: grid; gap: var(--vg-space-2); margin: var(--vg-space-4) 0 0; }
 #wizard .shows button { display: grid; grid-template-columns: calc(var(--n) * var(--vg-space-12)) 1fr; column-gap: var(--vg-space-4); align-items: center; align-content: center; height: auto; padding: var(--vg-space-3) var(--vg-space-4); text-align: left; white-space: normal; }
@@ -1837,6 +1860,20 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     <h2 id="confirm-title"></h2>
     <p id="confirm-body"></p>
     <div class="foot"><button data-confirm="no">Cancel</button><button class="danger solid" data-confirm="yes"></button></div>
+  </div>
+</div>
+<div id="news" role="dialog" aria-modal="true" aria-labelledby="news-title">
+  <div class="dialog paper pinned">
+    <div class="head"><h2 id="news-title" tabindex="-1">What's New</h2><p class="sub" id="news-ver"></p></div>
+    <div class="mid" id="news-mid"></div>
+    <div class="foot"><p class="sub" id="news-layout"></p><div class="btns"><button data-news="reset">Reset My Layout</button><button class="primary" data-news="keep">Keep My Layout</button></div></div>
+  </div>
+</div>
+<div id="update" role="dialog" aria-modal="true" aria-labelledby="update-title">
+  <div class="dialog paper pinned">
+    <div class="head"><h2 id="update-title" tabindex="-1"></h2><p class="sub" id="update-ver"></p></div>
+    <div class="mid" id="update-mid" tabindex="0" role="region" aria-label="What changed"></div>
+    <div class="foot"><p class="sub" id="update-say" role="status"></p><div class="live" id="update-bar" role="progressbar" aria-label="Download" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div><div class="btns"><button data-update="no">Not Now</button><button class="primary" data-update="go">Update and Restart</button></div></div>
   </div>
 </div>
 <div id="link-note" class="paper" role="status" hidden></div>
@@ -2491,7 +2528,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "hullShield", "hullPlace", "hullAt"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2661,6 +2698,7 @@ const SETTINGS_CHECK = {
   inputOverlays: optBool,   // Input Overlays (inputsApply), for every profile; unset reads as on: only the pilot's Off hides the widgets in flight
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
+  speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["bar", "ship", "hud"]),   // where it is: the bar (unset reads as this), beside the ship diagram, by the crosshair
@@ -3212,8 +3250,9 @@ function roomForLayout() {
   toast(`You have ${LAYOUTS_MAX} profiles, the most Stay On Target keeps. Delete one to make room.`, 4000); return false;
 }
 // A new profile starts with the current one's colors and theme but no widgets and no arrangement.
-function newLayout(name, widgets = []) {
-  const settings = { ...profile.settings }; delete settings.layoutW; delete settings.layoutH; settings.spaceGap = ""; delete settings.gridCols;
+// fresh: the app's own colors instead (Start Over in What's New).
+function newLayout(name, widgets = [], fresh = false) {
+  const settings = { ...(fresh ? DEFAULT_SETTINGS : profile.settings) }; delete settings.layoutW; delete settings.layoutH; settings.spaceGap = ""; delete settings.gridCols;
   delete settings.zones;   // keep-clear zones belong to one cockpit: a new profile starts without them
   delete settings.emitters;   // so does a ship's drawn emitter hardware (Projection)
   delete settings.groupNames;   // and the names of groups this profile's widgets were in
@@ -3227,6 +3266,16 @@ function addBlankLayout() {
   if (!roomForLayout()) return;
   closeWizard(); const e = newLayout("New Profile"); saveStep();
   toast(`Created ${e.name}`);
+}
+// Start Over in What's New (it was Start Fresh): an empty profile in the app's own colors, then setup. Setup used to open over the profile before, so the
+// editor kept that ship's accent, and the new setup took over its colors and bindings (AdobeWan, 2026-12-28: "the Esperia
+// branding persisted, like it's not a true reset"). The profile before stays in Profiles, and Undo goes back to it.
+function startFresh() {
+  if (!roomForLayout()) return;
+  closeWizard(); const was = activeLayout().name;
+  newLayout("New Profile", [], true); delete profile.layouts.look; dropShipShot();
+  saveStep(); renderPanel(); openWelcome("first");
+  toast(`Started a new profile. ${was} is still in Profiles.`, 6000);
 }
 function duplicateLayout(id) {
   if (!roomForLayout()) return;
@@ -4944,7 +4993,7 @@ const unboundNames = () => { const ns = [...new Set(profile.widgets.filter(toBin
 function tellBindLeft() {
   if (!bindLeft || !editing) return;
   const at = bindLeft, todo = profile.widgets.some(toBind); bindLeft = "";
-  if (wiz || ["#welcome", "#ships", "#help", "#confirm"].some(q => $(q).classList.contains("open"))) return;
+  if (wiz || ["#welcome", "#ships", "#help", "#confirm", "#news", "#update"].some(q => $(q).classList.contains("open"))) return;
   if (at === "start") {
     gameStop();   // it was read only for the setup that was closed
     if (profile.widgets.length) return pointTo("#profile-btn", "Setup was closed before it changed anything. Profiles \u203a + New From Template starts it again.", false);
@@ -5718,7 +5767,7 @@ function readAxis(pad, w, key) {
   if (w.push && w.push[key]) return pushed(w.push[key], pad);
   const i = w.axes && w.axes[key], x = pad == null || i == null ? undefined : axisValue(pad, i);
   if (x == null) return 0;
-  const v = clamp(centered(clamp(x, -1, 1), w.center && w.center[key]), -1, 1);
+  const v = clamp(centered(clamp(x, -1, 1), w.center && w.center[key]) / gameSaturation(w, i), -1, 1);
   return w.inv && w.inv[key] ? -v : v;
 }
 const pct = (v, zero) => zero ? Math.round((v + 1) * 50) : Math.round(v * 100);
@@ -7796,6 +7845,10 @@ function quantumRow(setup) {
 // Edge Glow took the place of thin lines on 2026-12-28 (AdobeWan: "too subtle at the edges of the periphery ... Some kind of
 // gradient perhaps?", then "make the edge glow the default new speedwall indicator"). It is silent in NAV mode, which is for travel.
 // The rule: "Do it when your Gs are <1.25 and dropping. This may need to be dialed later or configured by the user."
+// Early Warning (AdobeWan, 2026-12-28: "focus on keeping people off of the speed wall for the next iteration", then "Build It With
+// Ease Off") starts sooner. Without boost a ship pushes at full strength until its top speed and then stops dead, so the Gs give
+// no hint: the time left until that speed does. Red is a share of the ship's own full push, not a fixed number of Gs, and from
+// orange the words EASE OFF say what to do.
 // The game tells speed and Gs without a direction (Link's "motion" message), so the direction is what the pilot pushes on
 // this layout's own widgets. Three parts: the detector, the drawing, and the loop, which runs only while a direction is
 // held all the way in space or something is still fading.
@@ -7809,31 +7862,46 @@ const WALL = {
   BRAKING: -6,    // m/s per second: slowing down more than this is braking, which also makes the Gs fall
   SLOW: 25,       // m/s: slower than this nothing is a wall (engines off, just undocked)
   STRONG: 5,      // Gs: a direction with less push than this has its limit scaled down, or a freighter would always be at its wall
-  LEAVE: 1.4      // red lets go above this many times the limit
+  LEAVE: 1.4,     // red lets go above this many times the limit
+  LEAD: 1,        // Early Warning: s before the top speed that yellow starts, without boost
+  RED: 0.25,      // Early Warning: red below this share of the direction's full push
+  GAIN: 5,        // m/s per second: gaining less speed than this isn't on its way to a wall
+  EASE: 0.4       // EASE OFF comes with orange (0.5) and stays down to here, so it doesn't flicker
+};
+// What Speedwall Lab measured per ship, by the game's class name. top: top speed in m/s without boost, in SCM. push and boost:
+// full push in Gs each way, without and with boost. Only numbers are copied here; the flights and their analysis stay in
+// Speedwall Lab. A ship that isn't here learns its push in flight, as ever, and has no early warning without boost.
+const WALL_SHIPS = {
+  "AEGS_Gladius": {   // measured 2026-10-08, decoupled, game 4.x; Speedwall Lab's gladius-v1-fixture.json, CC BY 4.0
+    top: 225,
+    push: { forward: 13.7, back: 4.24, left: 9.95, right: 9.95, up: 10.02, down: 4.97 },
+    boost: { forward: 21.2, back: 5.96, left: 12.9, right: 12.9, up: 12.99, down: 6.8 }
+  }
 };
 function wallDetector() {
-  let heard = [], key = "", dirs = [], since = 0, peak = 0, ready = false, wall = false, wallAt = -1, w = 0, shown = 0, last = 0, fading = [];
+  let heard = [], key = "", dirs = [], since = 0, peak = 0, ready = false, wall = false, wallAt = -1, w = 0, shown = 0, soon = 0, ease = false, last = 0, fading = [];
   const full = new Map();   // each held direction's full push, learned in flight, with and without boost
   const at = t => { let i = heard.length - 1; while (i > 0 && heard[i].t > t) i--; return heard[i]; };   // Link speaks only when a number changes, so the last one still holds
-  const fade = t => { if (shown > .02) fading.push({ dirs, w: shown, wall, wallAt, off: t, at: wall ? Math.max(t, wallAt + WALL_T.HOLD) : t }); };   // the word stays long enough to be read
+  const fade = t => { if (shown > .02) fading.push({ dirs, w: shown, wall, wallAt, ease, off: t, at: wall ? Math.max(t, wallAt + WALL_T.HOLD) : t }); };   // the word stays long enough to be read
   return {
     full,
-    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = 0; wall = ready = false; fading = []; },
+    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = soon = 0; wall = ready = ease = false; fading = []; },
     hear(t, v, g, boost) { heard.push({ t, v, g, boost }); while (heard.length > 2 && heard[1].t < t - 1) heard.shift(); },
-    // held: the directions pushed all the way. Returns what to draw: { dir, w: 0-1, wall, wallAt, a: how visible }.
-    step(t, held, limit) {
+    // held: the directions pushed all the way. early: null, or Early Warning with what is known of the ship: { top, push, boost },
+    // each may be missing. Returns what to draw: { dir, w: 0-1, wall, wallAt, ease: say EASE OFF, a: how visible }.
+    step(t, held, limit, early = null) {
       const s = heard[heard.length - 1], dt = Math.min(.1, Math.max(0, t - last)); last = t;
       const now = s && held.length ? held.join() + (s.boost ? "+boost" : "") : "";
-      if (now !== key) { fade(t); key = now; dirs = held; since = t; peak = w = shown = 0; ready = wall = false; }
+      if (now !== key) { fade(t); key = now; dirs = held; since = t; peak = w = shown = soon = 0; ready = wall = ease = false; }
       if (key) {
         const was = at(t - WALL.WINDOW), k = 1 / WALL.WINDOW, acc = (s.v - was.v) * k, fall = (s.g - was.g) * k, age = t - since;
         if (age >= WALL.SETTLE + WALL.WINDOW) peak = Math.max(peak, Math.min(was.g, ...heard.filter(h => h.t > t - WALL.WINDOW).map(h => h.g)));
-        let most = Math.max(full.get(key) || 0, peak);
+        let most = Math.max(full.get(key) || early && dirs.length === 1 && (s.boost ? early.boost : early.push)?.[dirs[0]] || 0, peak);
         // Learned too high once, while turning: a steady push that still gains speed is full strength, so it comes down again.
         if (acc > 3 && Math.abs(fall) < most * .05 && s.g < most * WALL.NEAR) most += (s.g - most) * Math.min(1, dt);
         if (most) full.set(key, most);
         ready ||= peak > 0 && peak >= most * WALL.NEAR || age >= WALL.LATE && fall <= most * .05;
-        const lim = limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
+        const lim = early ? most * WALL.RED : limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
         if (!ready || most < .5 || acc < WALL.BRAKING || s.v < WALL.SLOW) { if (wall) { fade(t); shown = 0; } w = 0; wall = false; }
         else {
           if (!wall && s.g < lim && fall <= most * .05) { wall = true; wallAt = t; } else if (wall && s.g > lim * WALL.LEAVE) wall = false;
@@ -7841,11 +7909,17 @@ function wallDetector() {
           if (dirs.length > 1 && !wall) w = 0;   // two at once share one G reading: only the wall itself is sure
           if (had && !wall) { fade(t); shown = 0; }
         }
+        // Without boost: how close the top speed is in time. It eases back slowly, so an uneven reading can't make it flicker.
+        if (early && early.top && !s.boost && s.v >= WALL.SLOW && acc >= WALL.BRAKING) {
+          soon = Math.max(soon - dt / WALL.LEAD, age >= WALL.WINDOW && acc > WALL.GAIN && s.v < early.top ? clamp(1 - (early.top - s.v) / acc / WALL.LEAD, 0, .999) : 0);
+          if (!wall) w = Math.max(w, soon);
+        } else soon = 0;
         shown = wall ? 1 : REDUCED_MOTION ? w : shown + (w - shown) * (1 - Math.exp(-dt * 9));   // glides, so it never trembles
+        ease = !!early && !wall && shown >= (ease ? WALL.EASE : .5);
       }
       const live = [];
-      fading = fading.filter(f => { const a = WALL_T.EXIT ? 1 - (t - f.at) / WALL_T.EXIT : +(t < f.at); if (a <= 0) return false; for (const dir of f.dirs) if (!(wall && dirs.includes(dir))) live.push({ dir, w: f.w, wall: f.wall, wallAt: f.wallAt, off: f.off, a: Math.min(1, a) }); return true; });
-      if (key && shown > .02) for (const dir of dirs) live.push({ dir, w: shown, wall, wallAt, off: null, a: 1 });
+      fading = fading.filter(f => { const a = WALL_T.EXIT ? 1 - (t - f.at) / WALL_T.EXIT : +(t < f.at); if (a <= 0) return false; for (const dir of f.dirs) if (!(wall && dirs.includes(dir))) live.push({ dir, w: f.w, wall: f.wall, wallAt: f.wallAt, ease: f.ease, off: f.off, a: Math.min(1, a) }); return true; });
+      if (key && shown > .02) for (const dir of dirs) live.push({ dir, w: shown, wall, wallAt, ease, off: null, a: 1 });
       return live;
     }
   };
@@ -7859,7 +7933,7 @@ const wallArt = (() => {
   const A = { first: num("track"), soft: num("arc"), full: num("frame"), lit: num("tick-lit") };
   const TRACK = parseFloat(vgToken("--vg-tracking-caps")) * S.text, FONT = `${vgToken("--vg-weight-bold")} ${S.text}px ${vgToken("--vg-font-label")}`;
   const DEEP = S.wash * 4 / 3, LONG = 640, APART = 240;   // the deepest it ever reaches, at the flash; half its length along an edge; the two words at the top and bottom stay this far from the middle, for the game's compass
-  const BAND = .5, CORNER = 1.25;   // forward lights every edge and back four corners, so forward reaches less far in, and back a little more
+  const BAND = .5, CORNER = 1.25;   // forward lights every edge and back four corners, so forward reaches less far in, and back a little more. The sides' panes are S.spill wider than the light, so EASE OFF fits
   const mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, blend = (a, b, k) => a.map((x, i) => mix(x, b[i], k)), ra = (c, a) => `rgba(${c.map(Math.round).join()},${a})`;
   const hash = n => { const v = Math.sin(n * 127.1) * 43758.5453; return v - Math.floor(v); };
   const color = (w, wall) => wall ? C.wall : w < .5 ? blend(C.near, C.close, w * 2) : blend(C.close, C.wall, w - .5);
@@ -7875,7 +7949,7 @@ const wallArt = (() => {
     const beside = side => { const y = Math.min(LONG, cy); return side === "right" ? [[DEEP - S.inset, y, "right"]] : [[S.inset, y, "left"]]; };
     if (dir === "right" || dir === "left") return [strip(dir, DEEP, LONG, "pool", beside(dir))];
     if (dir === "up" || dir === "down") return [strip(dir, DEEP, LONG, "pool", [-1, 1].map(m => [Math.min(LONG, cx) + m * APART, dir === "up" ? S.inset : DEEP - S.inset, "center"]))];
-    if (dir === "forward") return SIDES.map(side => { const deep = DEEP * BAND; return strip(side, deep, side === "up" || side === "down" ? cx + 1 : cy + 1, "band", side === "right" ? [[deep - S.inset, cy, "right"]] : side === "left" ? [[S.inset, cy, "left"]] : []); });
+    if (dir === "forward") return SIDES.map(side => { const deep = DEEP * BAND + (side === "up" || side === "down" ? 0 : S.spill); return strip(side, deep, side === "up" || side === "down" ? cx + 1 : cy + 1, "band", side === "right" ? [[deep - S.inset, cy, "right"]] : side === "left" ? [[S.inset, cy, "left"]] : []); });
     const d = DEEP * CORNER;
     return [[1, 1], [0, 1], [0, 0], [1, 0]].map(([r, b], i) => ({ x: r ? W - d : 0, y: b ? H - d : 0, w: d, h: d, kind: "corner", turn: i + .5, long: S.wash / 2, edge: [r ? d : 0, b ? d : 0], words: b ? [[r ? d - S.inset : S.inset, d - S.inset, r ? "right" : "left"]] : [] }));
   }
@@ -7912,10 +7986,11 @@ const wallArt = (() => {
     }
     if (wall && !still) sparks(c, pane, s, t, Math.round(s.wallAt * 1000) + pane.x + pane.y);
     c.restore();
-    if (wall && (still || calm > 0 || age % WALL_T.BLINK < WALL_T.BLINK * .6)) for (const [x, y, side] of pane.words) {
+    const word = wall ? still || calm > 0 || age % WALL_T.BLINK < WALL_T.BLINK * .6 ? "WALL" : "" : s.ease ? "EASE OFF" : "";   // only WALL blinks
+    if (word) for (const [x, y, side] of pane.words) {
       c.font = FONT; c.letterSpacing = TRACK + "px"; c.textBaseline = "middle"; c.globalAlpha = s.a * mix(1, A.lit, calm);
-      const long = c.measureText("WALL").width - TRACK, X = Math.round(side === "right" ? x - long : side === "left" ? x : x - long / 2);
-      c.shadowColor = HALO; c.shadowBlur = S.keel * zoom; c.lineWidth = S.keel; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText("WALL", X, Math.round(y)); c.shadowBlur = 0; c.fillStyle = ra(C.hot, 1); c.fillText("WALL", X, Math.round(y));
+      const long = c.measureText(word).width - TRACK, X = Math.round(side === "right" ? x - long : side === "left" ? x : x - long / 2);
+      c.shadowColor = HALO; c.shadowBlur = S.keel * zoom; c.lineWidth = S.keel; c.lineJoin = "round"; c.strokeStyle = HALO; c.strokeText(word, X, Math.round(y)); c.shadowBlur = 0; c.fillStyle = ra(C.hot, 1); c.fillText(word, X, Math.round(y));
     }
     c.restore();
   }
@@ -7926,6 +8001,9 @@ const wallArt = (() => {
 const wall = { det: wallDetector(), heard: false, fly: false, told: false, mode: null, cls: "", held: [], src: null, timer: 0, els: [], demo: null };
 const wallOn = () => profile.settings.speedWall === true;
 const wallLimit = () => WALL.LIMITS.includes(profile.settings.speedWallG) ? profile.settings.speedWallG : WALL.LIMITS[0];
+const wallEarly = () => profile.settings.speedWallEarly === true;
+// The top speed counts only in SCM: NAV has another, and an older Link doesn't tell the mode.
+const wallKnown = () => { if (!wallEarly()) return null; const ship = Object.hasOwn(WALL_SHIPS, wall.cls) ? WALL_SHIPS[wall.cls] : {}; return { ...ship, top: wall.mode === "scm" ? ship.top : 0 }; };
 const wallShows = () => (wall.demo ? editing : wallOn() && !editing && wall.fly) && !loopPaused();
 // One message from Link, read with care. told: this Link answers, so it can. mode: the ship's "scm", "nav", "stealth" or "".
 function wallMessage(m) {
@@ -7960,7 +8038,7 @@ function wallReset() {
 // Thirty draws a second, as Boost Glow, and only while there is something to show; else it only watches the held direction.
 function wallTick() {
   wall.timer = 0; if (!wallShows()) return wallReset();
-  const t = performance.now() / 1000, live = wall.demo ? wallDemo(t - wall.demo.at) : wall.det.step(t, wall.held, wallLimit());
+  const t = performance.now() / 1000, live = wall.demo ? wallDemo(t - wall.demo.at) : wall.det.step(t, wall.held, wallLimit(), wallKnown());
   if (!live) return wallReset();
   wallDraw(live, t);
   if (wall.demo || wall.held.length || live.length) wall.timer = setTimeout(wallTick, live.length || wall.demo ? BOOST_FRAME : 50);
@@ -7989,7 +8067,7 @@ function wallPreview() { wallReset(); wall.demo = { at: performance.now() / 1000
 function wallDemo(t) {
   const EACH = 2.4, UP = 1.2, i = Math.floor(t / EACH), u = t - i * EACH, dir = WALL_TURNS[i]; if (!dir) return null;
   const hit = wall.demo.at + i * EACH + UP, off = u > EACH - .3;
-  return [{ dir, w: u < UP ? Math.max(.02, u / UP * .98) : 1, wall: u >= UP, wallAt: hit, off: off ? hit + EACH - UP - .3 : null, a: off ? clamp((EACH - u) / .3, 0, 1) : 1 }];
+  return [{ dir, w: u < UP ? Math.max(.02, u / UP * .98) : 1, wall: u >= UP, wallAt: hit, ease: wallEarly() && u >= UP / 2, off: off ? hit + EACH - UP - .3 : null, a: off ? clamp((EACH - u) / .3, 0, 1) : 1 }];
 }
 // The switch, on You're Set and in the Theme window; the limit and the preview only in the Theme window.
 function wallRow(setup) {
@@ -8001,8 +8079,9 @@ function wallRow(setup) {
   const lim = { get v() { return String(wallLimit()); }, set v(x) { profile.settings.speedWallG = +x; } };
   const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
   const paint = () => {
-    limits.hidden = !wallOn(); if (c) c._paint(wallOn());
+    limits.hidden = !wallOn() || wallEarly(); if (c) c._paint(wallOn());
     hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen glows as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL. Quiet in NAV mode."
+      + (wallOn() && wallEarly() ? " Early Warning, in Settings, decides when it turns red." : "")
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && (!wall.told || wall.mode === null) ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
   };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall Indicators"); paint();
@@ -8301,9 +8380,11 @@ const MOUSE_AXES = [0, 1], MOUSE_TAKE = 60, MOUSE_TAKE_MS = 250, STICK_REST = 0.
 const MOUSE_TAP = 250;   // ms. The game's smart_toggle: a tap switches, a longer hold switches back when let go
 // at: each mouse widget's dot, by widget id, shaped like a gamepad. seat: the ship flown, as telemetry last said it.
 // relative: what Auto takes the game's mode for. modeAt: when the Cycle Mouse Mode key went down, 0 while it is up.
+// modeSkip: that key is down from a press that doesn't count (mouseFront), until it is up.
+// flow: how fast the mouse moves, in counts a second, from its last report (at) for as long as reports are apart (hold: the longer of the last two gaps).
 // under: where the game's cursor is while the ship is landed and the dot isn't shown moving, by widget id.
 // leads: the sticks' boxes the mouse has now, by widget id, with where the stick was then. push: the move that may take them.
-const mouse = { at: new Map(), under: new Map(), dx: 0, dy: 0, seat: "", landed: false, relative: false, modeAt: 0, leads: new Map(), push: { x: 0, y: 0, d: 0, t: 0 } };
+const mouse = { at: new Map(), under: new Map(), dx: 0, dy: 0, seat: "", landed: false, relative: false, modeAt: 0, modeSkip: false, flow: { x: 0, y: 0, at: 0, gap: 0, hold: 0 }, leads: new Map(), push: { x: 0, y: 0, d: 0, t: 0 } };
 const mouseGameKeys = () => gb.mouse || { interact: "KeyF", look: "KeyZ", mode: "" };   // the game's defaults, until its controls file is read
 const mouseOwn = w => !!w.mouse || (w.mouseToo === "only" && mouseCanJoin(w));   // this box shows the mouse and nothing else
 const mouseModeOf = w => w.mouseMode || (w.mouse ? "relative" : "auto");   // a mouse widget with no mode is from 3.0.0 or before: Relative, as they all were
@@ -8385,8 +8466,19 @@ const flySeat = seat => ["pilot", "nolayout", "ground"].includes(linkSituation(s
 function mouseSeat(seat) {
   if (!seat || seat.state === "menu") return;
   const at = flySeat(seat) ? "in " + seat.cls : ""; if (at === mouse.seat) return;
-  mouse.seat = at; mouse.relative = false; mouseCenter();
+  mouse.seat = at; mouse.relative = false; if (mouse.modeAt) { mouse.modeAt = 0; mouse.modeSkip = true; } mouseCenter();
 }
+// The game's window came to the front, or left it. A Cycle Mouse Mode press is the game's only when it starts and ends there.
+// A pilot with it on the right mouse button clicked back onto the game with it after Alt+Tab: that click turned our mode and
+// not the game's (their recording, 2026-12-29). So one already down on the way in doesn't count, and one still down on the way
+// out is taken back. Told by In-Game and Link: in after the keys that are down, out before they are let go.
+function mouseFront() {
+  const k = mouseGameKeys().mode; if (!k) return;
+  if (mouse.modeAt) { mouseSwitch(); mouse.modeAt = 0; wake(true); }   // on the way in too: a frame can have been drawn since the key was told
+  mouse.modeSkip = keysDown.has(k);
+}
+// With telemetry on, the key is the ship's only in the pilot seat: not on foot, in the menus or in a turret.
+const modeCounts = () => !link.seat || flySeat(link.seat);
 // Landed (AdobeWan, 2026-12-26: "not have it affect it unless it's 'in air'"): the dot waits in the middle until takeoff,
 // then goes to where the game's cursor is by then (mouseUnder). A stick's box keeps the stick until the mouse moves in the air.
 // Kept apart from the seat, so a landing never picks a layout again. An older Link doesn't say: then it counts as flying.
@@ -8397,7 +8489,7 @@ function mouseLanded(on) {
   mouseCenter(); mouse.under = under;
   if (!on) for (const w of profile.widgets) if (mouseOwn(w)) mouseSurface(w);
 }
-function mouseSwitch() { mouse.relative = !mouse.relative; for (const w of profile.widgets) if (mouseModeOf(w) === "auto") { mouseOf(w).axes.fill(0); mouse.under.delete(w.id); } }
+function mouseSwitch() { mouse.relative = !mouse.relative; mouse.flow.at = 0; for (const w of profile.widgets) if (mouseModeOf(w) === "auto") { mouseOf(w).axes.fill(0); mouse.under.delete(w.id); } }
 // ownMouse: a box is on the mouse alone. hasMouse: the mouse moves something here, so it has to be read.
 let hasMouse = false, ownMouse = false;
 function mouseWidgets() { ownMouse = profile.widgets.some(mouseOwn); hasMouse = ownMouse || profile.widgets.some(mouseJoins); }
@@ -8407,7 +8499,7 @@ function mouseMoved(x, y) {
   if (!(ownMouse || mouse.leads.size) || !Number.isFinite(x) || !Number.isFinite(y) || (!x && !y)) return;
   mouse.dx += clamp(x, -1e5, 1e5); mouse.dy += clamp(y, -1e5, 1e5); wake();
 }
-function mouseCenter() { mouse.dx = mouse.dy = mouse.push.d = 0; mouse.leads.clear(); mouse.under.clear(); for (const p of mouse.at.values()) p.axes.fill(0); if (hasMouse) wake(true); }
+function mouseCenter() { mouse.flow.at = 0; mouse.dx = mouse.dy = mouse.push.d = 0; mouse.leads.clear(); mouse.under.clear(); for (const p of mouse.at.values()) p.axes.fill(0); if (hasMouse) wake(true); }
 function mouseEvent(e) {
   if (e.pointerType !== "mouse") return;
   let ch = false;
@@ -8419,13 +8511,22 @@ for (const t of ["pointerdown", "pointerup", "pointermove"]) window.addEventList
 // Turns the movement since the last frame into each mouse widget's X and Y (up is +Y, like pushing a stick forward).
 function mouseTick(dt) {
   if (!hasMouse) return false;
-  const keys = mouseGameKeys(), held = mouseHeld(), modeKey = !!keys.mode && keysDown.has(keys.mode);
+  const keys = mouseGameKeys(), held = mouseHeld(), down = !!keys.mode && keysDown.has(keys.mode);
+  if (!down) mouse.modeSkip = false; else if (!mouse.modeAt && !modeCounts()) mouse.modeSkip = true;
+  const modeKey = down && !mouse.modeSkip;
   let ch = mouse.leads.size > 0 && stickTakes();
   if (modeKey !== !!mouse.modeAt) {
     if (modeKey || performance.now() - mouse.modeAt > MOUSE_TAP) { mouseSwitch(); ch = true; }
     mouse.modeAt = modeKey ? performance.now() : 0;
   }
   const dx = held ? 0 : mouse.dx, dy = held ? 0 : mouse.dy; mouse.dx = mouse.dy = 0;
+  // Relative shows speed. The mouse is reported some 60 times a second (link/src/mouse.rs) and a fast screen draws several
+  // frames in between, so a report's speed holds until the next is due. Divided by one short frame instead, the dot never got
+  // past a third of the way at 240 Hz.
+  const t = dt > 0 ? dt : 1 / 60, now = performance.now() / 1000, f = mouse.flow;
+  if (held) f.at = 0;
+  else if (dx || dy) { const since = now - f.at, was = f.gap, first = since > 0.05; f.gap = first ? Math.max(1 / 60, t) : Math.max(since, t); f.hold = first ? f.gap : Math.max(f.gap, was); f.x = dx / f.gap; f.y = dy / f.gap; f.at = now; }
+  const flows = f.at && now - f.at < f.hold - t / 2, vx = flows ? f.x : 0, vy = flows ? f.y : 0;
   for (const w of profile.widgets) {
     if (!mouseOwn(w) && !mouse.leads.has(w.id)) continue;
     const a = mouseOf(w).axes, holds = mouseHolds(w), travel = mouseTravelOf(w, holds);
@@ -8433,8 +8534,8 @@ function mouseTick(dt) {
     if (w.mouseKey && keysDown.has(w.mouseKey)) x = y = 0;
     else if (holds) [x, y] = mousePush(a, dx, dy, travel);
     else {
-      const t = dt > 0 ? dt : 1 / 60, k = 1 - Math.pow(1 - MOUSE_EASE, t * 60), full = travel * 3 * t;
-      x = a[0] + (clamp(dx / full, -1, 1) - a[0]) * k; y = a[1] + (clamp(-dy / full, -1, 1) - a[1]) * k;
+      const k = 1 - Math.pow(1 - MOUSE_EASE, t * 60), full = travel * 3;   // counts a second
+      x = a[0] + (clamp(vx / full, -1, 1) - a[0]) * k; y = a[1] + (clamp(-vy / full, -1, 1) - a[1]) * k;
       if (Math.abs(x) < 0.002) x = 0;
       if (Math.abs(y) < 0.002) y = 0;
     }
@@ -8790,7 +8891,7 @@ function openCtx(x, y, hit) {
   m.querySelector("button").focus();
 }
 document.addEventListener("contextmenu", e => {
-  if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #obs-dlg")) return;
+  if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #news, #update, #obs-dlg")) return;
   // A resize handle belongs to the one selected widget; on a slim bar the handles cover most of it.
   const rz = e.target.closest("#resize") && selected.size === 1 ? runtime[[...selected][0]] : null;
   const wEl = e.target.closest("#stage .widget") || (rz && rz.root), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
@@ -9025,7 +9126,7 @@ function placeOnScreen(where) {
 let drag = null, marquee = null, sizing = null, baseDrag = null;
 document.addEventListener("pointerdown", e => {
   if (!editing || e.button !== 0) return;
-  if (e.target.closest("#ui, #welcome, #help, #wizard, #confirm, #save-copy, #obs-dlg, #ships, #enter-edit, #empty-edit, #tour")) return;
+  if (e.target.closest("#ui, #welcome, #help, #wizard, #confirm, #news, #update, #save-copy, #obs-dlg, #ships, #enter-edit, #empty-edit, #tour")) return;
   if (zoneDraw) { zoneDown(e); return; }
   // A projector base: drag it where you like. It moves with its widget's offset (holo.base.dx / dy), so presets,
   // undo and Project from One Base keep working. With several projector widgets selected, they all follow.
@@ -9217,6 +9318,8 @@ document.addEventListener("keydown", e => {
   // A dialog that is open but does not hold focus (its focus is deferred a tick; the scrim was clicked) still closes
   // on Escape; with focus inside, the dialog's own handler takes the key first.
   if ($("#tour").classList.contains("open")) { if (e.key === "Escape") endTour(); return; }
+  if ($("#news").classList.contains("open")) { if (e.key === "Escape") closeNews(); return; }
+  if ($("#update").classList.contains("open")) { if (e.key === "Escape") closeUpdate(); return; }
   const dialogOpen = $("#welcome").classList.contains("open") || $("#help").classList.contains("open") || $("#ships").classList.contains("open") || !!wiz;
   if (dialogOpen) { if (e.key === "Escape") { if (wiz) closeWizard(); else if ($("#help").classList.contains("open")) closeHelp(); else if ($("#ships").classList.contains("open")) closeShips(); else closeWelcome(); } return; }
   if (e.target.closest("#fab-menu, .tsel, #bg-menu")) return;   // the + menu and theme dropdown handle their own keys
@@ -9289,8 +9392,8 @@ function resetTabStart() {
 function clearStage() {
   setupStart = null;
   if (shipsWiz.setup && $("#ships").classList.contains("open")) leftSetup("ship");   // said when the editor opens again
-  closeShips(false); endPick(); closeCtx(); closeColorPop();
-  for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
+  closeUpdate(true); closeShips(false); endPick(); closeCtx(); closeColorPop();
+  for (const [win, cancel] of [["#confirm", "[data-confirm=no]"], ["#news", "[data-news=keep]"], ["#save-copy", "[data-copy=close]"], ["#obs-dlg", "[data-obs=cancel]"]]) if ($(win).classList.contains("open")) $(win + " " + cancel).click();
   $("#toast").classList.remove("show");
 }
 function setEditing(on) {
@@ -9312,6 +9415,7 @@ function setEditing(on) {
   wake(); queueFab();
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(); }
   else { fitToolbar(); setTimeout(tellBindLeft, 0); }
+  if (on) updateLook(true);
   if (on) { autoMade.clear(); setTimeout(tellKept, 0); } else if (leaving) takeNewer();   // what waited for the editor to close
   if (leaving || on) mouseCenter();   // the mouse is the editor's, or was: sticks have their boxes back
   linkOnEdit(on);
@@ -9410,6 +9514,13 @@ function useShipShot(pr) {
   img.src = encodeURI(src);
 }
 try { const v = localStorage.getItem(REF_KEY); if (v === "none") autoSample = false; else if (okReference(v)) refImage = v; } catch (e) {}
+// Start Over in What's New: the last ship's cockpit goes, and the standard sample is back. The pilot's own capture, a sample they picked
+// and no background at all are their choices, so they stay.
+function dropShipShot() {
+  if (ownReference() || !String(refImage).startsWith(SAMPLE_DIR + "Ships/")) return;
+  try { localStorage.removeItem(REF_KEY); } catch (e) {}
+  refImage = null; autoSample = true; applyReference(); pickSampleForScreen();
+}
 // Frees the room a remembered screenshot takes when the layout needs it. It stays on screen until reload.
 function dropStoredReference() {
   try {
@@ -10370,7 +10481,7 @@ function placeShip(pr, look, place) {
   // hidden. Show Keep-Clear Zones, in the menu beside Capture Cockpit, shows them.
   setZonesShown(false);
   e.preset = pr.id; e.look = look;
-  if (place !== "new" && was && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
+  if (place !== "new" && was && was !== pr && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   old.fit = fill;
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
   if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
@@ -10581,7 +10692,7 @@ function trapTab(e, box, sel = "button") {
 // back in instead of walking the editor behind it.
 document.addEventListener("keydown", e => {
   if (e.key !== "Tab" || (document.activeElement && document.activeElement !== document.body)) return;
-  const d = ["#confirm", "#welcome", "#wizard", "#ships"].map(q => $(q)).find(o => o.classList.contains("open")); if (!d) return;
+  const d = ["#confirm", "#news", "#update", "#welcome", "#wizard", "#ships"].map(q => $(q)).find(o => o.classList.contains("open")); if (!d) return;
   const f = [...d.querySelectorAll("button, input, a[href]")].filter(b => !b.disabled && b.tabIndex >= 0 && b.getClientRects().length); if (!f.length) return;
   e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus();
 }, true);
@@ -10635,33 +10746,160 @@ function confirmDialog({ title, body, ok, cancel = "Cancel", danger = true, safe
 // Updating. Profiles are saved in the browser's storage (inside OBS, OBS's own), not in the HTML file, and that one
 // storage serves every local page whatever folder it is in. So a new build opens the old build's profiles: that is
 // what an update wants, and it is also why OBS's "Refresh cache of current page" never clears them (it reloads the
-// file; it doesn't touch storage). The first time a build opens the editor over a saved layout, it says which build
-// this is and offers a fresh start; nothing is deleted either way. Compared by build id, not version: test builds
-// of one version are different builds (Beta 3 kept Beta 2's version, so it never asked).
+// file; it doesn't touch storage). The first time a build opens the editor over a saved layout, What's New says what
+// the pilot's version didn't have, with a switch for what a saved layout keeps off, and asks about the layout (AdobeWan,
+// 2026-12-28: "they'll be asked if they want to reset their layouts or keep them", "call them out when a user updates").
+// Compared by build id, not version: test builds of one version are different builds.
 const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
-let carryChecked = false;
-// Will checkCarryover ask? Then nothing else speaks up as the editor opens.
+// What to call out, newest first; add to it with each release (RELEASING.md). since: the first version that told pilots
+// about it. row and key: an overlay's switch and its setting. It shows only while the setting was never set: a pilot who
+// set up with it on, or turned it off, already knows it. The rest is a name and one line.
+const NEWS = [
+  { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
+  { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
+  { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
+  { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
+  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. The first is Early Warning, for Speed Wall Indicators. They are off until you turn them on." },
+  { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
+  { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
+  { since: "3.1.0", key: "quantumTravel", row: () => quantumRow(true) },
+  { since: "3.1.0", name: "Mouse", text: "Pitch / Yaw follows your mouse when you fly with it." }
+];
+const newerVersion = (a, b) => { const p = v => String(v).split("-")[0].split(".").map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const newsSince = seen => NEWS.filter(n => newerVersion(n.since, seen) && (!n.key || profile.settings[n.key] === undefined));
+let carryChecked = false, newsBack = null;
+// Will checkCarryover open What's New? Then nothing else speaks up as the editor opens.
 function carryDue() {
   try { return !carryChecked && !firstRun && profile.widgets.length > 0 && localStorage.getItem(SEEN_BUILD_KEY) !== JOI_BUILD; } catch (e) { return false; }
 }
-async function checkCarryover() {
+function checkCarryover() {
   if (carryChecked) return; carryChecked = true;
-  let seen; try { seen = localStorage.getItem(SEEN_BUILD_KEY); localStorage.setItem(SEEN_BUILD_KEY, JOI_BUILD); localStorage.setItem(SEEN_VER_KEY, JOI_VERSION); } catch (e) { return; }
+  let seen, ver; try { seen = localStorage.getItem(SEEN_BUILD_KEY); ver = localStorage.getItem(SEEN_VER_KEY); localStorage.setItem(SEEN_BUILD_KEY, JOI_BUILD); localStorage.setItem(SEEN_VER_KEY, JOI_VERSION); } catch (e) { return; }
   if (seen === JOI_BUILD || firstRun || !profile.widgets.length) return;
-  const n = profile.layouts && profile.layouts.list ? profile.layouts.list.length : 1;
-  const fresh = await confirmDialog({ title: "Stay On Target Was Updated",
-    body: `This is Stay On Target ${JOI_VERSION}, build ${JOI_BUILD}, opened here for the first time. Your ${n > 1 ? `${n} profiles` : "profile"} from the build before came along, because profiles are saved in ${window.obsstudio ? "OBS" : "this browser"}, not in the file. Keep working with ${n > 1 ? "them" : "it"}, or start fresh with a new setup and bind your inputs again. Nothing is deleted: everything stays in Profiles.`,
-    ok: "Start Fresh", cancel: "Keep My Layout", danger: false, safe: true });
-  if (fresh && editing) openWelcome("first");
+  openNews(/^\d+(\.\d+){0,2}/.test(ver || "") ? ver : "0");
 }
+function openNews(seen) {
+  const news = newsSince(seen), rows = news.filter(n => n.row), rest = news.filter(n => !n.row), e = activeLayout(), pr = shipOf(e), full = profile.layouts.list.length >= LAYOUTS_MAX;
+  $("#news-ver").textContent = `Stay On Target was updated to ${JOI_VERSION}, build ${JOI_BUILD}` + (newerVersion(JOI_VERSION, seen) && seen !== "0" ? `. You had ${seen}.` : ".");
+  $("#news-mid").replaceChildren(...[
+    rows.length ? el("div", { class: "set-shows", role: "group", "aria-labelledby": "news-shows" }, el("h3", { id: "news-shows" }, "New Over Your Game"), linkOn() ? null : el("small", {}, "These need Ship Detection, in Settings."), ...rows.map(n => n.row())) : null,
+    rest.length ? el("h3", {}, rows.length ? "Also New" : "New Since Your Last Version") : null,
+    rest.length ? el("dl", {}, ...rest.map(n => el("div", {}, el("dt", {}, n.name), el("dd", {}, n.text)))) : null,
+    news.length ? null : el("p", { class: "sub" }, "Fixes and small improvements. There is nothing new to turn on."),
+    IN_GAME && updatesPref() === null ? el("div", {}, el("h3", {}, "The Next Update"), updatesRow()) : null
+  ].filter(Boolean));
+  const reset = $("#news .btns button"); reset.textContent = pr ? "Reset My Layout" : "Start Over"; reset.dataset.news = pr ? "reset" : "over"; reset.disabled = full;
+  $("#news-layout").textContent = !pr ? "Your profiles came along, just as you left them. Keep flying with this layout, or start over with a new setup. " + (full ? `To start over, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "The one you have stays in Profiles.") :
+    `Your profiles came along. Keep ${e.name} as it is, or put its widgets back in the standard ${shipLabel(pr)} layout. ` +
+    (full ? `To reset, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "Your bindings stay, and a copy of today's layout stays in Profiles.");
+  newsBack = document.activeElement;
+  $("#news").classList.add("open"); $("#news-mid").scrollTop = 0;
+  setTimeout(() => $("#news [data-news=keep]").focus(), 0);   // the safe choice gets focus
+}
+function closeNews() {
+  const d = $("#news"); if (!d.classList.contains("open")) return;
+  d.classList.remove("open"); const to = newsBack; newsBack = null; if (editing) refocus(to);
+}
+// The active ship layout as Stay On Target places it, flown by the same bindings. Today's layout stays in Profiles as a copy.
+function resetMyLayout() {
+  const e = activeLayout(), pr = shipOf(e); if (!pr || !roomForLayout()) return;
+  closeWizard(); stampLayout();
+  const lib = profile.layouts, copy = JSON.parse(JSON.stringify({ ...e, id: uid(), name: uniqueLayoutName(e.name + " Before Reset"), settings: profile.settings, widgets: profile.widgets }));
+  lib.list.splice(lib.list.indexOf(e) + 1, 0, copy);
+  placeShip(pr, LOOK_IDS.includes(e.look) ? e.look : SHIP_LOOK_DEFAULT, "mine");
+  toast(`${e.name} is back to the standard layout, with your bindings. The one you had is ${copy.name}, in Profiles.`, 7000);
+}
+$("#news").addEventListener("click", e => {
+  const act = e.target.closest("[data-news]")?.dataset.news; if (!act && e.target.id !== "news") return;
+  closeNews(); if (act === "reset") resetMyLayout(); else if (act === "over") startFresh();
+});
+$("#news").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeNews(); } trapTab(e, $("#news")); e.stopPropagation(); });
+// Update Notices, in In-Game only (AdobeWan, 2026-12-28: "make this available in game - so they are notified in Edit mode when
+// an update is available, or briefly after loading the EXE, then it disappears", and "If they do not opt in, we keep
+// everything offline and private"). This page never goes online: while the switch is on it asks the app to look, the app
+// asks GitHub (ingame/src/update.rs) and answers through sotInGame.update. Off until the pilot turns it on.
+const UPDATES_KEY = "joi.updates", UPDATE_EVERY = 6 * 3600e3;
+const updatesPref = () => { try { const v = localStorage.getItem(UPDATES_KEY); return v === null ? null : v === "on"; } catch (e) { return null; } };   // null: never asked
+const updates = { offer: null, state: "", why: "", percent: 0, at: 0, told: false, back: null };
+const updatesObj = { get v() { return updatesPref() === true; }, set v(on) { try { localStorage.setItem(UPDATES_KEY, on ? "on" : "off"); } catch (e) { /* storage off: it stays off */ } } };
+const updateBusy = () => updates.state === "downloading" || updates.state === "applying";
+function updatesRow() {
+  const box = el("div", { class: "updates-row" });
+  toggleRow(box, "Update Notices", updatesObj, "v", () => { if (updatesObj.v) updateLook(); else if (!updateBusy()) { Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow(); } },
+    "Says so when a newer Stay On Target is out. Each time In-Game starts, it asks GitHub for the newest version. GitHub sees your IP address, and nothing about you or your layouts is sent. Off: In-Game stays offline.");
+  box.append(el("div", { class: "hint small updates-say", role: "status" }, updatesSay())); return box;
+}
+const updatesSay = () => !updatesObj.v ? "" : { looking: "Looking for a newer version\u2026", newest: `You have the newest version, ${JOI_VERSION}.`, test: "This is a test build, so it isn't offered updates.", unknown: updates.why }[updates.state] || (updates.offer ? `Stay On Target ${updates.offer.version} is available. Press Update Available in the toolbar.` : "");
+// Asks the app to look. stale: only if the last look was hours ago (the editor opened in a long session).
+function updateLook(stale) {
+  if (!IN_GAME || !updatesObj.v || updateBusy() || updates.state === "looking" || (stale && (!updates.at || Date.now() - updates.at < UPDATE_EVERY))) return;
+  updates.at = Date.now(); updates.state = "looking"; inGameSay({ t: "update-check" }); updateShow();
+}
+function updateHeard(m) {
+  if (!isObj(m) || !updatesObj.v && !updateBusy()) return;
+  if (m.state === "available") {
+    if (updateBusy()) return;
+    updates.offer = { version: String(m.version), have: String(m.have), size: +m.size || 0, notes: (Array.isArray(m.notes) ? m.notes : []).filter(isObj).map(n => ({ version: String(n.version), items: releaseItems(n.body) })) };
+  } else if (m.state === "newest" || m.state === "test") updates.offer = null;
+  updates.state = String(m.state); updates.why = typeof m.why === "string" ? m.why : ""; updates.percent = clamp(+m.percent || 0, 0, 100);
+  updateShow(); if (m.state === "available") updateNotice();
+}
+// What a release's notes call out: each paragraph or list item that starts with a bold sentence. Set as text, never as HTML.
+function releaseItems(body) {
+  const plain = t => t.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/\*\*|`/g, "").trim();
+  return String(body || "").split(/\r?\n/).map(l => /^(?:[-*] )?\*\*([^*]+[.!?])\*\*\s*(.*)$/.exec(l)).filter(Boolean).map(m => ({ name: plain(m[1]).replace(/\.$/, ""), text: plain(m[2]) }));
+}
+// Over the game, once each time In-Game starts, for 12 seconds. With no layout yet, the note that says how to begin stays.
+function updateNotice() {
+  if (updates.told || editing || !updates.offer || !profile.widgets.length) return; updates.told = true;
+  const h = $("#ingame-hint"); h.replaceChildren(el("b", {}, "Update Available:"), ` Stay On Target ${updates.offer.version} is out. Press `, el("b", {}, "Ctrl+Alt+E"), " to see what's new and install it."); h.hidden = false;
+  requestAnimationFrame(() => h.classList.add("show")); clearTimeout(inGameHintT);
+  inGameHintT = setTimeout(() => { h.classList.remove("show"); setTimeout(() => { h.hidden = true; }, 400); }, 12000);
+}
+function updateShow() {
+  const o = updates.offer, d = $("#update"), busy = updateBusy(), failed = updates.state === "failed";
+  // In the toolbar, after Review, only while there is an update.
+  if (!o !== !$("#update-btn")) {
+    if (o) $("#link-chip").after(el("button", { class: "primary", "data-act": "update", id: "update-btn", "aria-label": "Update Available", title: "See what a newer Stay On Target brings, and install it" }, "Update", el("span", { class: "wide" }, "\u00a0Available")));
+    else $("#update-btn").remove();
+    fitToolbar();
+  }
+  for (const e of document.querySelectorAll(".updates-say")) e.textContent = updatesSay();
+  if (!d.classList.contains("open") || !o) return;
+  $("#update-say").textContent = failed ? updates.why : updates.state === "applying" ? "Installing. In-Game closes and opens again." : busy ? `Downloading ${o.version}: ${updates.percent}%`
+    : `Update downloads ${(o.size / 1048576).toFixed(1)} MB from GitHub, installs it and starts In-Game again. Your layouts and bindings stay.`;
+  $("#update-say").classList.toggle("warn-box", failed);
+  const bar = $("#update-bar"); bar.hidden = !busy; bar.setAttribute("aria-valuenow", updates.percent); bar.firstElementChild.style.width = (updates.state === "applying" ? 100 : updates.percent) + "%";
+  const [no, go] = d.querySelectorAll(".btns button"); no.disabled = go.disabled = busy; go.textContent = failed ? "Try Again" : "Update and Restart";
+}
+function openUpdate() {
+  const o = updates.offer; if (!o) return;
+  $("#update-title").textContent = `Stay On Target ${o.version}`; $("#update-ver").textContent = `You have ${o.have}. Here is what changed since.`;
+  const seen = new Set(), parts = o.notes.map(n => ({ version: n.version, items: n.items.filter(i => !seen.has(i.name) && seen.add(i.name)) })).filter(n => n.items.length);
+  $("#update-mid").replaceChildren(...(parts.length ? parts.flatMap(n => [el("h3", {}, "New in " + n.version), el("dl", {}, ...n.items.map(i => el("div", {}, el("dt", {}, i.name), i.text ? el("dd", {}, i.text) : null)))]) : [el("p", { class: "sub" }, "Fixes and small improvements.")]));
+  updates.back = document.activeElement; $("#update").classList.add("open"); $("#update-mid").scrollTop = 0; updateShow();
+  setTimeout(() => $("#update [data-update=go]").focus(), 0);
+}
+// While it installs the window stays, unless the editor itself closes (now).
+function closeUpdate(now) {
+  const d = $("#update"); if (!d.classList.contains("open") || (updateBusy() && !now)) return;
+  d.classList.remove("open"); const to = updates.back; updates.back = null; if (editing && !now) refocus(to);
+}
+$("#update").addEventListener("click", e => {
+  const act = e.target.closest("[data-update]")?.dataset.update;
+  if (act === "go") { stampLayout(); save(); Object.assign(updates, { state: "downloading", percent: 0, why: "" }); updateShow(); $("#update-title").focus(); inGameSay({ t: "update-now" }); }
+  else if (act || e.target.id === "update") closeUpdate();
+});
+$("#update").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeUpdate(); } trapTab(e, $("#update"), "button, #update-mid"); e.stopPropagation(); });
 async function resetAll() {
   const ok = await confirmDialog({ title: "Reset Everything?",
-    body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect. This can't be undone. To keep a copy, cancel and use Profiles first.",
+    body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect." + (IN_GAME ? " Update Notices turn off." : "") + " This can't be undone. To keep a copy, cancel and use Profiles first.",
     ok: "Reset All" });
   if (!ok) return;
   closeWizard();
-  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
+  try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); } catch (e) {}
   if (live) stopLive(false);
+  Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow();
   linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect();
   obsCfg = { port: 4455, source: "", password: "" }; obsSessionPw = ""; capWay = "";
   profile = newProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
@@ -10701,6 +10939,7 @@ $("#toolbar").addEventListener("click", e => {
   else if (act === "ships") openShips();
   else if (act === "capture") captureGameView();
   else if (act === "bg-menu") { if ($("#bg-menu").classList.contains("open")) closeBgMenu(); else openBgMenu(); }
+  else if (act === "update") openUpdate();
   else if (act === "review") { did("didReview"); setSelection([], "review"); }
   else if (act === "settings") setSelection([], "settings");
   else if (act === "profiles") setSelection([], "profiles");
@@ -12035,6 +12274,7 @@ function renderWiz() {
       b.append(pic);
     }
     b.append(overlayList());
+    if (IN_GAME) b.append(updatesRow());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
@@ -12063,8 +12303,10 @@ function renderWiz() {
   } else if (wiz.kind === "review") {
     const ws = profile.widgets.filter(w => w.type !== "label"), dup = sharedAxes(), pads = connectedPads();
     const anyKey = ws.some(w => w.key || keysOnly(w)), anyPad = ws.some(w => !w.key && !w.mouse && !keysOnly(w));
-    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", (!ws.some(w => w.game) ? "" : gameSetupWords() ? `Read from Star Citizen: ${gameSetupWords()}. ` : "Read from Star Citizen. ") + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
-      + ": its line turns green when it is working. Rebind any that are wrong.");
+    const readFrom = () => !ws.some(w => w.game) ? "" : gameSetupWords() ? `Read from Star Citizen: ${gameSetupWords()}. ` : "Read from Star Citizen. ", asked = new Set();
+    const lead = () => readFrom() + (anyKey && anyPad ? "Move each control and press each key once" : anyKey ? "Press each key once" : "Move each control once")
+      + ": its line turns green when it is working. Rebind any that are wrong.";
+    head(0, layoutFork ? "" : "Bind Inputs", "Check Your Controls", lead());
     if (anyKey && window.obsstudio) b.append(el("p", { class: "warn-box", id: "wiz-keys-obs" },
       "Keys and the mouse light up only while this OBS Interact window is in front. OBS doesn't pass the keyboard or mouse to an overlay while your game is in front. To see keys while you fly, turn on Settings \u203a Ship Detection with Stay On Target Link running: it reads just these keys. Sticks, throttles and pedals always show."));
     const list = el("ul", { class: "review", id: "wiz-review", "aria-label": "Bindings" });
@@ -12077,11 +12319,12 @@ function renderWiz() {
       const from = w.game ? " \u00b7 from Star Citizen" : "", desc = el("small", {}, what() + from), pair = flightPair();
       // The game has a stick and the mouse on it: which one shows. Two bars, pitch and yaw, are set together, under the second.
       const show = gb.jobs && gb.mouse && mouseChoice(w) && (isFlight(w) || w === ws.filter(o => pair.includes(o)).at(-1)) ? mouseShowTiles(w, () => { desc.textContent = what() + from; }) : null;
+      const gear = gearTiles(w, asked, () => { $("#wiz-body .lead").textContent = lead(); });
       list.append(el("li", { "data-rid": w.id, class: dup.has(w.id) ? "dup" : toBind(w) ? "unbound" : "" },
         el("b", {}, (w.key && w.job) || spokenName(w)), desc, el("span", { class: "rv" }),
         el("span", { class: "tick" + (bindHeard.has(w.id) || w.mouse ? " ok" : "") }, isUnbound(w) ? "Not Set Up" : lacks(w) ? lackName(w) + " Not Set Up" : bindHeard.has(w.id) || w.mouse ? "Working" : "Waiting"),
         dup.has(w.id) ? el("small", { class: "warn" }, "Shares an axis with another widget") : null,
-        (w.mouse && !isFlight(w)) || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind"), show));
+        (w.mouse && !isFlight(w)) || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind"), show, gear));
     }
     wiz.seen = reviewSeen(pads);
     b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
@@ -13021,6 +13264,15 @@ function fillDevices(body) {
   body.replaceChildren(frag);
 }
 
+// Experimental Features (AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have
+// to opt in for?"): every feature still being tried has its one switch here, off for everyone, new setups too. One that has
+// proven itself moves to where it belongs and keeps its setting's key.
+function renderExperimental(p) {
+  const s = profile.settings, sec = section(p, "Experimental Features", { key: "s-experimental" });
+  sec.append(el("div", { class: "hint small" }, "New ideas to try early. They are off until you turn them on, and may change or go away."));
+  toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
+    "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
+}
 function renderSettingsPanel(p) {
   const s = profile.settings;
   p.append(el("h3", {}, "Settings"));
@@ -13030,6 +13282,7 @@ function renderSettingsPanel(p) {
   scope("Star Citizen");
   renderShipDetection(p);
   if (gameCfg.agreed) renderGameBinds(p);
+  renderExperimental(p);
   scope("Editor");
   const lay = section(p, "Editing", { key: "s-edit" });
   toggleRow(lay, "Center lines", s, "centerLines", applySettings);
@@ -13054,8 +13307,9 @@ function renderSettingsPanel(p) {
     "Leave it off for OBS. A solid color is only for tools without transparency.");
   bg.append(el("div", { class: "cgrid" }, ccell("Page color", colorIn(s, "bgColor", applySettings, "Page background color"))));
   scope("App");
+  if (IN_GAME) section(p, "Updates", { key: "s-updates" }).append(updatesRow());
   const about = section(p, "About", { key: "s-about", open: false });
-  about.append(el("div", { class: "hint" }, "Stay On Target is free, open-source software under the MIT License. It uses no third-party libraries, trackers or online services: everything runs offline from this one file. Its fonts, Barlow and JetBrains Mono, are open source too."));
+  about.append(el("div", { class: "hint" }, "Stay On Target is free, open-source software under the MIT License. It uses no third-party libraries, trackers or online services: everything runs offline from this one file." + (IN_GAME ? " Only Update Notices, while they are on, go online." : "") + " Its fonts, Barlow and JetBrains Mono, are open source too."));
   about.append(el("div", { class: "hint" }, "This is an unofficial Star Citizen fan project, not affiliated with the Cloud Imperium group of companies. "
     + "Star Citizen®, Roberts Space Industries® and Cloud Imperium® are trademarks of Cloud Imperium Rights LLC. "
     + "Manufacturer names are used only to describe fan-made color themes."));
@@ -13232,7 +13486,7 @@ function inGameHint(left) {
 function updateNeeded() {
   if (!link.helper || link.page === JOI_BUILD) return "";
   if (!link.page) return `an older Stay On Target Link is running. Right-click its icon by the clock and choose Quit, then open ${IN_GAME ? "Stay On Target In-Game again" : "the one beside StayOnTarget.html in your newest folder"}.`;
-  return "this overlay and Stay On Target Link come from different downloads. Use both from your newest folder."
+  return "this overlay and Stay On Target Link come from different downloads. Use both from your newest folder, or run Check for Updates in it."
     + (window.obsstudio ? " If you just did, open this source's Properties in OBS and press Refresh cache of current page." : "");
 }
 // Said on the overlay once per page, for a few seconds. In OBS viewers would see it, so only while OBS says that it isn't
@@ -13265,7 +13519,9 @@ if (IN_GAME) window.sotInGame = {
   },
   pads: inGameSetPads,
   mouse: gameMouse,
+  front: mouseFront,
   report: inGameReport,
+  update: updateHeard,
   keys(list) {
     let ch = false;
     for (const it of Array.isArray(list) ? list : []) {
@@ -13544,6 +13800,7 @@ function linkMessage(text) {
   } else if (m.t === "seat") { setBoost(m.boost === true && m.state === "seated"); if (m.state !== "menu") mouseLanded(m.landed === true); linkSeat(cleanSeat(m)); }
   else if (m.t === "key" && LINK_ACTIONS.some(a => a[0] === m.a)) linkAction(m.a);
   else if (m.t === "kd") linkKey(m.c, m.d === true);
+  else if (m.t === "front" && typeof m.on === "boolean") mouseFront();
   else if (m.t === "mouse") { link.mouseOk = m.on === true && link.mouseSent; syncFollow(); }
   else if (m.t === "quantum" && link.quantumSent) quantumMessage(m);
   else if (m.t === "motion" && link.motionSent) wallMessage(m);
@@ -13830,21 +14087,51 @@ function linkSetBind(a, b) {
 // bound by hand has none and is left alone. Whatever the file can't say (a job on a hat, a button or a second slider)
 // is asked by Bind Inputs as always, and Check Your Controls ends it either way.
 const GAME_BINDS_KEY = "joi.gameBinds";
+const GEAR_PICKS = [["pedals", "Pedals"], ["throttle", "Throttle"], ["stick", "Joystick"]];
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
 // Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
-const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does) and the keys that change what your mouse does. `
+const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does), their saturation, and the keys that change what your mouse does. `
   + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn it off any time in Settings \u203a Star Citizen Bindings. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // offered: the bar was answered, so it doesn't come back.
+// sat: count the game's saturation. sats: what was read last, by device and axis, so it holds while Link isn't running.
+// It is this PC's, not the profile's: a shared profile doesn't carry it.
 // twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
+// kinds: what the pilot said a controller is (GEAR_PICKS) when its name doesn't, by gearId.
 function normalizeGameCfg(raw) {
-  const o = { on: false, agreed: false, offered: false, twins: {} }; if (!isObj(raw)) return o;
+  const o = { on: false, agreed: false, offered: false, twins: {}, kinds: {}, sat: true, sats: {} }; if (!isObj(raw)) return o;
+  o.sat = raw.sat !== false;
   o.offered = raw.offered === true;
   o.agreed = raw.agreed === true; o.on = o.agreed && raw.on === true;
   if (isObj(raw.twins)) for (const [d, m] of Object.entries(raw.twins).slice(0, 8)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
     o.twins[d] = Object.fromEntries(Object.entries(m).filter(([i, n]) => /^\d{1,2}$/.test(i) && Number.isInteger(n) && n >= 0 && n < 16).slice(0, 16));
+  if (isObj(raw.kinds)) o.kinds = Object.fromEntries(Object.entries(raw.kinds).filter(([d, k]) => /^[0-9a-f]{4}:[0-9a-f]{4}#\d{1,2}$/.test(d) && GEAR_PICKS.some(p => p[0] === k)).slice(0, 16));
+  if (isObj(raw.sats)) for (const [d, m] of Object.entries(raw.sats).slice(0, 16)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
+    o.sats[d] = Object.fromEntries(Object.entries(m).filter(([a, s]) => /^[0-7]$/.test(a) && isSaturation(s)));
   return o;
+}
+const isSaturation = s => typeof s === "number" && s > 0 && s < 1;
+// AdobeWan, 2026-12-28: "can you include my star citizen in game saturation in the % calculations?" (Saturation Only: a
+// deadzone or a curve isn't applied). How far this axis travels for full input in the game: 0.85 reads 100% at 85%.
+// Only for a widget bound from the game, on the axis the game set it for.
+function gameSaturation(w, i) {
+  if (!w.game || !w.match || !gameCfg.sat) return 1;
+  const m = gameCfg.sats[devKey(w.match)]; return m && m[i] || 1;
+}
+// True when what was read differs from what is counted now.
+function gameSaturationRead() {
+  const all = {};
+  for (const o of gb.from ? Object.values(gb.from).flat() : Object.values(gb.jobs)) if (o && o.s) (all[o.d] = all[o.d] || {})[o.a] = o.s;
+  if (canon(all) === canon(gameCfg.sats)) return false;
+  gameCfg.sats = all; saveGameCfg(); return true;
+}
+// Which flight jobs it changes now, in words, so a pilot can tell what the game's file really holds.
+function gameSaturationWords() {
+  if (!gb.jobs) return "";
+  const by = new Map(); for (const j in GAME_JOBS) { const s = gb.jobs[j] && gb.jobs[j].s; if (s) by.set(s, [...(by.get(s) || []), j]); }
+  return by.size ? "In your controls file: " + [...by].map(([s, js]) => `${listWords(jobNames(js))} ${Math.round(s * 1000) / 10}%`).join(", ") + "."
+    : "Your controls file has no saturation below 100% for the controls you fly with.";
 }
 // Only what the page uses, each part checked: a job that isn't exactly right counts as not known, and is asked.
 function normalizeGameJobs(raw) {
@@ -13852,7 +14139,7 @@ function normalizeGameJobs(raw) {
   for (const j in GAME_JOBS) {
     const o = isObj(raw) ? raw[j] : null;
     out[j] = isObj(o) && typeof o.d === "string" && /^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100 && Number.isInteger(o.a) && o.a >= 0 && o.a < 8
-      ? { d: o.d, i: o.i, a: o.a, v: o.v === true, n: typeof o.n === "string" ? o.n.replace(/[()]/g, "").trim().slice(0, 60) : "" } : null;
+      ? { d: o.d, i: o.i, a: o.a, v: o.v === true, n: typeof o.n === "string" ? o.n.replace(/[()]/g, "").trim().slice(0, 60) : "", ...(isSaturation(o.s) ? { s: o.s } : {}) } : null;
   }
   return out;
 }
@@ -13919,12 +14206,13 @@ function gameStatus(s) {
   const a = $("#welcome-binds-status"), b = $("#game-binds-status");
   if (a) a.textContent = gb.want || s === "none" || s === "unreadable" ? text : "";
   if (b) b.textContent = GAME_STATUS_TEXT[s];
+  if ($("#game-sat-now")) $("#game-sat-now").textContent = gameSaturationWords();
   // The bar has no Set Up by Hand button, so there it says where that is.
   $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? text + (/Set Up by Hand/.test(text) ? " It is in Profiles \u203a + New From Template." : "") : GAME_OFFER_TEXT;
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what (actionmaps.xml, on this PC) and follows changes. `
+const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what, and their saturation (actionmaps.xml, on this PC), and follows changes. `
   + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
@@ -13976,6 +14264,7 @@ function gameMessage(text) {
     gb.from = normalizeGameSources(m.from); gb.jobs = gb.from ? gamePick(gb.from, gameAsking() ? gb.show : gameShown()) : normalizeGameJobs(m.jobs);
     gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;   // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
     mouseAsk();
+    if (gameSaturationRead()) rebuildAll();
     gameStatus("ok");
     if (gb.want) gameBuild(); else if (wiz && wiz.kind === "show") gameAskShow(); else if (gameSync()) save();
   }
@@ -14044,8 +14333,8 @@ function gameOption(id, J) {
   for (const j in GAME_JOBS) if (J[j]) put(J[j].m ? "Mouse" : J[j].k ? "Keys" : (J[j].n || "Controller") + (g.devs.filter(d => d.n === J[j].n).length > 1 ? " (both)" : ""), j);
   const icons = []; let sticks = 0;
   for (const d of g.devs) {
-    const stick = d.kind === "stick" || d.kind === "other", side = ["yaw", "roll", "lr"].find(j => d.jobs.includes(j));   // what moves a stick left and right
-    icons.push([stick ? "joystick" : d.kind, d.kind === "stick" && g.stick > 1 && !sticks++, stick ? side : d.jobs[0]]);
+    const stick = d.kind === "stick", side = ["yaw", "roll", "lr"].find(j => d.jobs.includes(j));   // what moves a stick left and right
+    icons.push([GEAR_ICON[d.kind] || d.kind, stick && g.stick > 1 && !sticks++, stick ? side : d.jobs[0]]);
   }
   if (g.aims) icons.push(["mouse"]);
   if (g.keys) icons.push(["key"]);
@@ -14063,6 +14352,8 @@ const INPUT_ICONS = {
   custom: () => '<path d="M12 6V42M24 6V42M36 6V42"/><rect class="b" x="7" y="25" width="10" height="7" rx="3"/><rect class="b a" x="19" y="12" width="10" height="7" rx="3"/><rect class="b" x="31" y="29" width="10" height="7" rx="3"/>',
   mouse: () => '<path class="b" d="M24 5C31.5 5 36 10.5 36 18.5V29C36 37.5 31 43 24 43S12 37.5 12 29V18.5C12 10.5 16.5 5 24 5Z"/><path d="M12.1 21.8C19 24.2 29 24.2 35.9 21.8M24 5V10.5M24 19.5V23.5"/><rect class="a" x="22" y="10.5" width="4" height="9" rx="2"/>',
   joystick: v => `<g transform="rotate(${+(13 + v * (v < 0 ? 39 : 13)).toFixed(2)} 24 38)"><path class="b" d="M19 36L19.5 19L17.7 15.6C17.3 14.9 17.2 14.3 17.2 13.5V8.5C17.2 6.3 18.8 4.8 21 4.8H27C29.2 4.8 30.8 6.3 30.8 8.5V13.5C30.8 14.3 30.7 14.9 30.3 15.6L28.5 19L29 36"/><path class="a" d="M24 7.8V13.4M21.2 10.6H26.8"/><path d="M19.5 19H28.5M19.2 29.5H28.8"/></g><path class="b" d="M15 38C15 35.8 16.5 34.5 18.5 34.5H29.5C31.5 34.5 33 35.8 33 38M12.5 38H35.5L39 43H9Z"/>`,
+  // A controller whose name doesn't say what it is (vJoy): a plain panel with a stick's gate and two buttons, never a guess.
+  controller: v => `<rect class="b" x="4" y="9" width="40" height="30" rx="6"/><rect x="10" y="15" width="18" height="18" rx="3"/><path d="M19 15V33M10 24H28"/><circle class="a b" cx="${(19 + 5 * v).toFixed(2)}" cy="24" r="3"/><circle cx="36" cy="19" r="2.5"/><circle cx="36" cy="29" r="2.5"/>`,
   key: v => `<rect class="b" x="6" y="6" width="36" height="36" rx="7"/><g transform="translate(0 ${v > 0.3 ? 2 : 0})"><rect class="${v > 0.3 ? "on" : ""}" x="12" y="9" width="24" height="24" rx="4.5"/><path class="a" d="M19.5 26L24 15.5L28.5 26M21 22.5H27"/></g><path d="M13.3 ${v > 0.3 ? 33.7 : 31.7}L8.1 39.9M34.7 ${v > 0.3 ? 33.7 : 31.7}L39.9 39.9"/>`,
   throttle: v => `<path class="b" d="M7 43C7 33.6 14.6 26 24 26S41 33.6 41 43"/><path d="M4.5 43H43.5M13.5 43C13.5 37.2 18.2 32.5 24 32.5S34.5 37.2 34.5 43"/><g transform="rotate(${v * 26} 24 43)"><path class="b" d="M22 32.6V17H26V32.6"/><rect class="b" x="16" y="7" width="16" height="10" rx="4.5"/><path class="a" d="M21 12H27"/></g>`,
   pedals: v => { const plate = (x, y, c) => `<g transform="translate(${x} ${y})"><rect class="b" x="-6.5" y="-10" width="13" height="20" rx="4"/><path class="${c}" d="M-2.5 -4.5H2.5M-2.5 0H2.5M-2.5 4.5H2.5"/></g>`;
@@ -14132,16 +14423,29 @@ function gamePreset() {
   const J = gb.jobs; return PRESETS.find(o => o.id === (J.pitch && J.pitch.m ? "hosam" : "hosas"));
 }
 // What flies: each controller with its jobs and kind, how many of each kind, and the setup's short name. Which kind a
-// controller is comes from its own name, and one whose name doesn't say stays "other".
+// controller is comes from its own name. One whose name doesn't say (vJoy hides what is behind it) is what the pilot picked
+// under This Is on Check Your Controls, and "other" until then.
 function gameGear(J) {
   const devs = new Map(), aims = !!(J.pitch && J.pitch.m), keys = Object.values(J).some(o => o && o.k), n = { stick: 0, throttle: 0, pedals: 0, other: 0 };
-  for (const [j, o] of Object.entries(J)) if (o && o.d) { const k = o.d + "#" + o.i, d = devs.get(k) || { n: o.n, jobs: [] }; d.jobs.push(j); devs.set(k, d); }
+  for (const [j, o] of Object.entries(J)) if (o && o.d) { const k = o.d + "#" + o.i, d = devs.get(k) || { id: k, n: o.n, jobs: [] }; d.jobs.push(j); devs.set(k, d); }
   const kind = d => /pedal|rudder/i.test(d.n) ? "pedals" : /throttle/i.test(d.n) ? "throttle" : /stick|gladiator|gunfighter|warbrd|constellation|t\.?16000/i.test(d.n) || d.jobs.includes("pitch") ? "stick" : "other";
-  for (const d of devs.values()) n[d.kind = kind(d)]++;
+  for (const d of devs.values()) { d.kind = kind(d); d.unsaid = d.kind === "other"; if (d.unsaid) d.kind = gameCfg.kinds[d.id] || "other"; n[d.kind]++; }
   const name = n.other ? "" : aims ? n.stick === 1 && !n.throttle ? "HOSAM" : "" : n.throttle ? n.stick === 1 ? "HOTAS" : "" : n.stick === 2 ? "HOSAS" : "";
   return { devs: [...devs.values()].sort((a, b) => GEAR_ORDER.indexOf(a.kind) - GEAR_ORDER.indexOf(b.kind)), aims, keys, name, ...n };
 }
-const GEAR_ORDER = ["stick", "throttle", "other", "pedals"];
+const GEAR_ORDER = ["stick", "throttle", "other", "pedals"], GEAR_ICON = { stick: "joystick", other: "controller" };
+// This Is: the pilot says what a controller is when its name doesn't. It changes setup's words and pictures, never a binding.
+// Once per controller, on the first line that uses it. after: the pick changed.
+function gearTiles(w, asked, after) {
+  if (!w.game || w.mouse || !gb.jobs) return null;
+  const js = gameKeys(w).map(([, j]) => j), d = gameGear(gb.jobs).devs.find(d => d.unsaid && !asked.has(d.id) && js.some(j => d.jobs.includes(j))); if (!d) return null;
+  asked.add(d.id);
+  const pic = el("span", { class: "pic", "aria-hidden": "true" }), paint = () => { const k = gameCfg.kinds[d.id] || "other"; pic.replaceChildren(inputIcon([GEAR_ICON[k] || k])); };
+  const pick = { get kind() { return gameCfg.kinds[d.id] || ""; }, set kind(k) { if (gameCfg.kinds[d.id] === k) delete gameCfg.kinds[d.id]; else gameCfg.kinds[d.id] = k; saveGameCfg(); } };   // pressed again: not said
+  paint();
+  return el("div", { class: "show gear" }, pic, el("span", {}, "This Is"), tilesIn(pick, "kind", GEAR_PICKS, () => { paint(); after(); }, `What ${d.n || "this controller"} is`),
+    el("small", {}, `${d.n || "This controller"} doesn't say what it is. Your pick sets its picture and name in setup. Your bindings stay the same.`));
+}
 // The setup in words: a result, never a question.
 function gameSetupWords() {
   if (!gb.from || !gb.jobs || !profile.widgets.some(w => w.game)) return "";
@@ -14272,8 +14576,11 @@ function renderGameBinds(p) {
   const sec = section(p, "Star Citizen Bindings", { key: "s-binds", open: false, summary: gameCfg.on ? "On" : "Off" });
   toggleRow(sec, "Follow Changes in the Game", gameCfg, "on", () => { saveGameCfg(); if (gameCfg.on) { gb.retry = 0; gameStatus("looking"); gameConnect(); } else gameDisconnect(); renderPanel(); },
     "When you change a flight control in Star Citizen, the widgets that were bound from the game change too. Widgets you bound yourself never do.");
+  toggleRow(sec, "Match In-Game Saturation", gameCfg, "sat", () => { saveGameCfg(); rebuildAll(); },
+    "With saturation at 85% in Star Citizen, 85% of your stick's travel is full input, so the overlay reads 100% there. Deadzones and curves aren't counted. Widgets you bound yourself show your stick's own travel.");
+  sec.append(el("div", { class: "hint small", id: "game-sat-now" }, gameSaturationWords()));
   sec.append(el("div", { class: "hint small", id: "game-binds-status", role: "status" }, GAME_STATUS_TEXT[gb.status]),
-    el("div", { class: "hint small" }, "Only your flight controls are read, from the game's settings file on this PC. Nothing leaves your PC, and the game's files are never changed."));
+    el("div", { class: "hint small" }, "Only your flight controls and their saturation are read, from the game's settings file on this PC. Nothing leaves your PC, and the game's files are never changed."));
 }
 
 if (linkOn()) linkConnect();
@@ -14282,7 +14589,7 @@ if (gameCfg.on) { gameStatus("looking"); gameConnect(); }
 const IN_OBS = IN_GAME || !!window.obsstudio || new URLSearchParams(location.search).has("transparent");
 document.body.classList.toggle("preview", !IN_OBS);
 document.body.classList.toggle("ingame", IN_GAME);
-if (IN_GAME) inGameSay({ t: "ready" });
+if (IN_GAME) { inGameSay({ t: "ready" }); updateLook(); }
 $("#preview-edit").addEventListener("click", () => setEditing(true));
 showPreviewChip();
 try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }

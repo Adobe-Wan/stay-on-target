@@ -109,8 +109,8 @@ const test = base.test.extend({
         return out;
       },
       labels: () => page.evaluate(() => profile.widgets.map(w => w.label)),
-      // Things a newer build may put in front of the pilot that are not part of the behavior under test: the
-      // "Your Layout Came Along" notice (keep the layout) and the editor tour (skip it). A build without them
+      // Things a newer build may put in front of the pilot that are not part of the behavior under test:
+      // What's New after an update (keep the layout) and the editor tour (skip it). A build without them
       // has nothing to dismiss.
       async settle() {
         for (const b of [page.getByRole("button", { name: "Keep My Layout" }), page.locator("#tour button", { hasText: "Skip" })])

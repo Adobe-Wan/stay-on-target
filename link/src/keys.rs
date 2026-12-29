@@ -99,11 +99,16 @@ pub async fn watch(hub: Arc<Hub>, down: impl Fn(u16) -> bool, in_front: impl Fn(
     }
 }
 
+/// On `hub.key_states`, in order with the keys: the game's window came to the front (true) or left it. An overlay needs it
+/// to tell a key pressed in the game from one already down when the game came back. No key has this name.
+pub const FRONT: &str = "";
+
 /// Reads the keys every connected overlay watches and sends each up / down change on `hub.key_states`. Asleep while
 /// no overlay watches a key. A key that stops being watched while held is sent as released, and so is every held key
 /// when another window comes to the front: until the game is back, no key is read.
 pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool, in_front: impl Fn() -> bool) {
     let mut held: HashMap<String, bool> = HashMap::new();
+    let mut was_front = false;
     loop {
         let codes = hub.watched();
         held.retain(|c, d| {
@@ -114,10 +119,16 @@ pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool, in_front: 
             keep
         });
         if codes.is_empty() {
+            was_front = false;
             hub.watch_changed.notified().await;
             continue;
         }
         let front = in_front();
+        let turned = front != was_front;
+        was_front = front;
+        if turned && !front {
+            let _ = hub.key_states.send((FRONT.into(), false));   // before the keys are let go
+        }
         for (code, vk) in &codes {
             let now = front && down(*vk);
             let was = held.get(code).copied().unwrap_or(false);
@@ -125,6 +136,9 @@ pub async fn watch_display(hub: Arc<Hub>, down: impl Fn(u16) -> bool, in_front: 
                 let _ = hub.key_states.send((code.clone(), now));
             }
             held.insert(code.clone(), now);
+        }
+        if turned && front {
+            let _ = hub.key_states.send((FRONT.into(), true));   // after the keys that were already down
         }
         tokio::select! {
             _ = tokio::time::sleep(WATCH_POLL) => {}

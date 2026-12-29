@@ -114,6 +114,81 @@ test("Auto: VJoy until the game's Cycle Mouse Mode key is tapped, a long hold on
   expect(await rel()).toBe(false);
 });
 
+// A pilot with Cycle Mouse Mode on the right mouse button Alt+Tabbed away and clicked back onto the game: the dot went to
+// Relative while the game stayed in VJoy, and the next trip put it right (their recording, 2026-12-29).
+test.describe("Auto and other windows: Cycle Mouse Mode on the right mouse button", () => {
+  const K = "MouseRight";
+  test.beforeEach(async ({ app, page }) => {
+    await fakeIpc(page);
+    await app.open({ query: "?ingame", profile: layout(stick("v", 300, { mouseMode: "auto" })) });
+    await page.evaluate(k => { gb.mouse = { interact: "KeyF", look: "KeyZ", mode: k }; }, K);
+  });
+  const rel = page => page.evaluate(() => mouse.relative);
+  const key = async (page, d) => { await page.evaluate(([k, d]) => sotInGame.keys([[k, d]]), [K, d]); await page.waitForTimeout(60); };
+  const front = async (page, on) => { await page.evaluate(on => sotInGame.front(on), on); await page.waitForTimeout(60); };
+  const push = async page => { await page.evaluate(() => sotInGame.mouse(250, 0)); await page.waitForTimeout(400); };
+
+  test("the click that brings the game to the front doesn't switch, however often, and the next click in the game does", async ({ page }) => {
+    for (let trip = 0; trip < 3; trip++) {
+      await front(page, false);
+      await key(page, true); await front(page, true); await key(page, false);   // In-Game and Link tell the key first, and a frame can come between
+      expect(await rel(page)).toBe(false);
+    }
+    await push(page); expect(await at(page, "v")).toEqual([0.5, 0]);   // still holds
+    await key(page, true); await key(page, false);
+    expect(await rel(page)).toBe(true);
+  });
+
+  test("in the game and Relative: a trip to another window keeps Relative too", async ({ page }) => {
+    await key(page, true); await key(page, false); expect(await rel(page)).toBe(true);
+    await front(page, false); await key(page, true); await front(page, true); await key(page, false);
+    expect(await rel(page)).toBe(true);
+  });
+
+  test("a press that starts in the game and ends in another window is taken back", async ({ page }) => {
+    await key(page, true); expect(await rel(page)).toBe(true);
+    await front(page, false); await key(page, false); expect(await rel(page)).toBe(false);
+    await front(page, true); expect(await rel(page)).toBe(false);
+  });
+
+  test("held for a second it is a recenter: the dot goes to the middle and VJoy goes on from there", async ({ page }) => {
+    await push(page); expect(await at(page, "v")).toEqual([0.5, 0]);
+    await key(page, true); await page.waitForTimeout(1000); expect(await at(page, "v")).toEqual([0, 0]);
+    await key(page, false); expect([await rel(page), await at(page, "v")]).toEqual([false, [0, 0]]);
+    await push(page); expect(await at(page, "v")).toEqual([0.5, 0]);
+  });
+
+  test("with telemetry on, a press counts only in the pilot seat", async ({ page }) => {
+    const seat = (state, role, cls) => page.evaluate(([state, role, cls]) => { const s = { state, role, cls, name: cls, maker: "", vtype: cls ? "spaceship" : "" }; mouseSeat(s); link.seat = s; }, [state, role, cls]);
+    for (const [s, want] of [[["foot", "", ""], false], [["seated", "gunner", "AEGS_Gladius"], false], [["seated", "pilot", "AEGS_Gladius"], true]]) {
+      await seat(...s); await key(page, true); await key(page, false);
+      expect(await rel(page), s.join(" ")).toBe(want);
+    }
+    await seat("menu", "", ""); await key(page, true); await key(page, false); expect(await rel(page), "the pause menu").toBe(true);
+  });
+});
+
+// The mouse is reported some 60 times a second, and a 240 Hz screen draws four frames for each: the dot stopped at 30%.
+test("Relative reaches the edge at any screen speed and report rate, and a stopped mouse still comes back", async ({ app, page }) => {
+  await app.open({ profile: layout(stick("old", 300)) });
+  const got = await page.evaluate(() => {
+    const real = performance.now, w = profile.widgets[0], out = {};
+    try {
+      for (const hz of [60, 144, 240, 360]) for (const every of [1000 / 60, 31.25]) {
+        let clock = 1e6, due = clock, low = 1; performance.now = () => clock; mouseCenter();
+        for (let i = 0; i < hz * 2; i++) {
+          clock += 1000 / hz; while (due <= clock) { mouse.dx += 3000 * every / 1000; due += every; }
+          mouseTick(1 / hz); if (i > hz) low = Math.min(low, mouseOf(w).axes[0]);
+        }
+        for (let i = 0; i < hz; i++) { clock += 1000 / hz; mouseTick(1 / hz); }
+        out[`${hz} Hz, every ${Math.round(every)} ms`] = [low, mouseOf(w).axes[0]];
+      }
+    } finally { performance.now = real; }
+    return out;
+  });
+  for (const [name, [low, rest]] of Object.entries(got)) { expect(low, name).toBeGreaterThan(0.8); expect(rest, name).toBe(0); }
+});
+
 // AdobeWan, 2026-12-26: "just have the 'pitch/yaw' be the box, and the input changes based on what the user is actively changing".
 test.describe("one Pitch / Yaw box for the stick and the mouse", () => {
   const box = more => ({ id: "s", type: "stick", label: "Pitch / Yaw", axisNames: "flight", match: "231d:0200", nth: 0, slot: 0, axes: { x: 3, y: 4 }, inv: { y: true }, mouseTravel: 500, x: 300, y: 300, ...more });

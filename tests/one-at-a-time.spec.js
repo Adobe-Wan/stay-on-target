@@ -4,24 +4,20 @@ const { test, expect } = require("./fixtures/app");
 const NEW_BUILD = { "joi.seenVersion": "1.14.0", "joi.seenBuild": "" };
 const layout = (extra = {}) => ({ ver: 3, savedAt: 1, settings: {}, widgets: [{ id: "s1", type: "stick", x: 400, y: 300, label: "Old Stick", axes: {}, inv: {} }], ...extra });
 
-test("after an update: Keep My Layout is the filled button, and the dialog, then the bar, come one at a time with no toast", async ({ app, page }) => {
+test("after an update: Keep My Layout is the filled button, and What's New, then the bar, come one at a time with no toast", async ({ app, page }) => {
   await page.addInitScript(() => { window.obsstudio = { pluginVersion: "2.23.5" }; });
   await app.open({ profile: layout(), storage: NEW_BUILD });
   await page.evaluate(() => setEditing(true));
-  await expect(page.locator("#confirm")).toBeVisible();
-  await expect(page.locator("#confirm [data-confirm=no]")).toHaveClass("primary");
-  await expect(page.locator("#confirm [data-confirm=no]")).toBeFocused();
-  await expect(page.locator("#confirm [data-confirm=yes]")).toHaveClass("");
+  await expect(page.locator("#news")).toBeVisible();
+  await expect(page.locator("#news [data-news=keep]")).toHaveClass("primary");
+  await expect(page.locator("#news [data-news=keep]")).toBeFocused();
+  await expect(page.locator("#news [data-news=over]")).toHaveClass("");
   await expect(page.locator("#binds-offer")).toBeHidden();
   await expect(page.locator("#toast")).not.toHaveClass(/show/);
-  await page.click("#confirm [data-confirm=no]");
+  await page.click("#news [data-news=keep]");
   await expect(page.locator("#binds-offer")).toBeVisible();
   await expect(page.locator("#toast")).not.toHaveClass(/show/);
-  // The next question has its own colors back, and the tip that waited comes once the bar is answered.
-  await page.evaluate(() => { confirmDialog({ title: "T", body: "B", ok: "Delete" }); });
-  await expect(page.locator("#confirm [data-confirm=yes]")).toHaveClass("danger solid");
-  await expect(page.locator("#confirm [data-confirm=no]")).toHaveClass("");
-  await page.keyboard.press("Escape");
+  // The tip that waited comes once the bar is answered.
   await page.click("#binds-offer [data-binds=no]");
   await page.evaluate(() => { setEditing(false); setEditing(true); });
   await expect(page.locator("#toast")).toContainText("Keep this layout safe");
