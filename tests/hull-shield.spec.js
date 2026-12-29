@@ -234,7 +234,7 @@ test.describe("editing it like a widget", () => {
   const rect = page => page.evaluate(() => { const r = document.querySelector("#hull").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
   const at = async app => (await app.profile()).settings.hullAt;
   const start = async (app, page, settings) => {
-    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, gridSnap: false, hullScope: "all", ...settings }) });
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, gridSnap: false, ...settings }) });
     await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" }); return l;
   };
   const drag = async (page, from, to, free) => { await page.mouse.move(...from); await page.mouse.down(); if (free) await page.keyboard.down("Alt"); await page.mouse.move(...to, { steps: 4 }); await page.mouse.up(); if (free) await page.keyboard.up("Alt"); };
@@ -283,37 +283,34 @@ test.describe("editing it like a widget", () => {
     await page.evaluate(() => { profile.settings.hullPlace = "hud"; hullPaint(); }); expect((await rect(page)).x).toBeCloseTo(1308, 0);
   });
 
-  // AdobeWan, 2026-12-29: "ask the user whether they wish to move them only for one layout or for all", then "Once, then a switch".
-  const own = page => page.evaluate(() => [profile.settings.hullOwn, profile.settings.hullAt, profile.settings.hullScope].map(v => v === undefined ? null : JSON.parse(JSON.stringify(v))));
-  const ask = page => page.locator("#confirm.open"), scope = page => page.locator("#panel").getByRole("group", { name: "Where Hull and Shield moves count" });
+  // AdobeWan, 2026-12-29: "ask the user whether they wish to move them only for one layout or for all", then "put the health indicators in the layer
+  // UI on an 'All Interfaces' Group" and "a user may not remember weeks after the fact that they moved a thing".
+  const own = page => page.evaluate(() => [profile.settings.hullOwn, profile.settings.hullAt].map(v => v === undefined ? null : JSON.parse(JSON.stringify(v))));
+  const layers = page => page.evaluate(() => { renderLayers(); return [...document.querySelectorAll("#layers .lhead, #layers .lrow")].map(e => e.matches(".lhead") ? "# " + e.textContent : e.querySelector(".nm").textContent + (e.querySelector(".moved") ? " (Moved)" : "")); });
+  const scope = (page, name) => page.locator("#panel").getByRole("group", { name: "Where Hull and Shield moves count" }).getByRole("button", { name });
   const go = (page, name) => page.evaluate(n => { switchLayout(profile.layouts.list.find(e => e.name === n).id); }, name);
+  const row = page => page.locator('#layers .lrow[data-id="@hull"]'), named = page => page.evaluate(() => { activeLayout().name = "First"; });
 
-  test("the first move asks once: This Layout keeps it here, a new layout starts where it was, and one Undo takes the move back", async ({ app, page }) => {
-    await start(app, page, { hullScope: undefined }); await page.evaluate(() => { activeLayout().name = "First"; }); const a = await rect(page); await page.waitForTimeout(450);
-    await page.mouse.click(a.x + 30, a.y + 8); await expect(scope(page)).toHaveCount(0); await page.waitForTimeout(900); await expect(ask(page), "a click asks nothing").toHaveCount(0);
-    await page.mouse.move(a.x + 30, a.y + 8); await page.mouse.down(); await page.keyboard.down("Alt"); await page.mouse.move(a.x + 130, a.y + 58, { steps: 4 }); await page.waitForTimeout(1000);
-    await expect(ask(page), "not while the hand is on it").toHaveCount(0); await page.mouse.up(); await page.keyboard.up("Alt");
-    await expect(ask(page)).toBeVisible(); await ask(page).getByRole("button", { name: "This Layout" }).click(); const spot = { bar: { x: 988, y: 664, size: 1 } };
-    expect(await own(page)).toEqual([spot, null, "one"]); await expect(scope(page).getByRole("button", { name: "This Layout" })).toHaveAttribute("aria-pressed", "true");
-    await page.evaluate(() => { undo(); }); expect(await rect(page), "one Undo").toEqual(a); await page.evaluate(() => { redo(); }); expect(await own(page)).toEqual([spot, null, "one"]);
-    await page.evaluate(() => { newLayout("Second"); }); expect(await rect(page), "another layout is untouched").toEqual(a);
-    await page.evaluate(() => { setSelection(["@hull"]); hullMove({ x: 300 }); save(); }); await page.waitForTimeout(900); await expect(ask(page), "asked once").toHaveCount(0);
-    await go(page, "First"); expect((await rect(page)).x).toBe(a.x + 100); await app.flushSave(); const saved = await app.storedProfile();
-    expect(await page.evaluate(p => { const n = normalize(p); return [n.settings.hullOwn, n.settings.hullScope, n.layouts.list.find(e => e.name === "Second").settings.hullOwn.bar.x]; }, saved), "saved, and read back").toEqual([spot, "one", 352]);
+  test("Layers shows it under All Profiles, marked once it is moved; dragged under the profile's name it gets its own spot there", async ({ app, page }) => {
+    await start(app, page); await named(page); const a = await rect(page), x = async () => (await rect(page)).x - a.x;
+    expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
+    await drag(page, [a.x + 30, a.y + 8], [a.x + 130, a.y + 58], true); const spot = { bar: { x: 988, y: 664, size: 1 } };
+    expect(await own(page)).toEqual([null, spot]); expect((await layers(page))[1]).toBe("Hull and Shield (Moved)");
+    await page.evaluate(() => { duplicateLayout(profile.layouts.active); activeLayout().name = "Second"; }); expect(await x(), "it counts in every profile").toBe(100);
+    await row(page).dragTo(page.locator('#layers .lhead[data-scope="one"]')); expect(await x(), "nothing moves on the screen").toBe(100); expect(await own(page)).toEqual([spot, spot]);
+    expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "# Second", "Hull and Shield (Moved)"]); await page.evaluate(() => { hullMove({ x: hullSpot().x + 50 }); save(); });
+    await go(page, "First"); expect(await x(), "the others stay").toBe(100); await page.evaluate(() => { hullMove({ x: hullSpot().x - 80 }); save(); }); await go(page, "Second"); expect(await x(), "and so does its own spot").toBe(150);
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(p => { const n = normalize(p); return [n.settings.hullOwn.bar.x, n.settings.hullAt.bar.x]; }, saved), "saved, and read back").toEqual([1038, 908]);
+    await row(page).dragTo(page.locator('#layers .lhead[data-scope="all"]')); expect((await own(page))[0]).toBeNull(); await go(page, "First"); expect(await x(), "back under All Profiles, its spot is everyone's").toBe(150);
   });
 
-  test("All Layouts moves every layout but one with its own spot; the switch and Reset Position and Size change only the spot in use", async ({ app, page }) => {
-    await start(app, page, { hullScope: undefined }); await page.evaluate(() => { activeLayout().name = "First"; }); const a = await rect(page), x = async () => (await rect(page)).x - a.x;
-    await drag(page, [a.x + 30, a.y + 8], [a.x + 130, a.y + 58], true); await ask(page).getByRole("button", { name: "All Layouts" }).click(); expect((await own(page)).slice(0, 1)).toEqual([null]);
-    await page.evaluate(() => { newLayout("Second"); setSelection(["@hull"]); }); expect(await x(), "a new layout has it too").toBe(100);
-    await scope(page).getByRole("button", { name: "This Layout" }).click(); expect(await x(), "the switch moves nothing").toBe(100);
-    await page.evaluate(() => { hullMove({ x: hullSpot().x + 50 }); save(); }); expect(await x()).toBe(150);
-    await go(page, "First"); expect(await x()).toBe(100); await page.evaluate(() => { setSelection(["@hull"]); }); await scope(page).getByRole("button", { name: "All Layouts" }).click();
-    await page.evaluate(() => { hullMove({ x: hullSpot().x - 80 }); save(); }); expect(await x()).toBe(20); await go(page, "Second"); expect(await x(), "its own spot stays").toBe(150);
-    await page.evaluate(() => { setSelection(["@hull"]); }); await expect(scope(page).getByRole("button", { name: "This Layout" })).toHaveAttribute("aria-pressed", "true");
-    await page.locator("#panel").getByRole("button", { name: "Reset Position and Size" }).click(); expect(await x(), "back to the spot for all").toBe(20);
-    await page.evaluate(() => { hullKeep("hullOwn", "bar", { x: 995, y: 665, size: 1 }); renderPanel(); }); await scope(page).getByRole("button", { name: "All Layouts" }).click(); expect((await own(page))[0]).toBeNull();
-    await go(page, "First"); expect(await x(), "All Layouts gives this spot to the others").toBe(107);
+  test("the side panel's switch does the same, Reset takes back only the spot in use, and Undo takes the switch back", async ({ app, page }) => {
+    await start(app, page, { hullAt: { bar: { x: 988, y: 664, size: 1 } } }); await named(page); await page.evaluate(() => { duplicateLayout(profile.layouts.active); activeLayout().name = "Second"; setSelection(["@hull"]); }); const x0 = (await rect(page)).x;
+    await expect(scope(page, "All Profiles")).toHaveAttribute("aria-pressed", "true"); await scope(page, "This Profile").click(); await expect(scope(page, "This Profile")).toHaveAttribute("aria-pressed", "true");
+    expect((await layers(page))[2]).toBe("Hull and Shield (Moved)"); await page.waitForTimeout(450); await page.evaluate(() => { hullMove({ x: hullSpot().x + 50 }); save(); }); await page.waitForTimeout(450);
+    await scope(page, "All Profiles").click(); expect((await own(page))[1].bar.x).toBe(1038); await page.evaluate(() => { undo(); }); expect((await own(page)).map(o => o.bar.x)).toEqual([1038, 988]);
+    await page.evaluate(() => { setSelection(["@hull"]); }); const reset = page.locator("#panel").getByRole("button", { name: "Reset Position and Size" });
+    await reset.click(); expect((await rect(page)).x, "back to the shared spot").toBe(x0); await reset.click(); expect(await own(page)).toEqual([null, null]); expect((await layers(page))[1]).toBe("Hull and Shield");
   });
 
   test("a corner of Arcs and Sides resizes them around the crosshair", async ({ app, page }) => {
@@ -477,7 +474,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
   });
 
   test("in Edit Mode only its lines and numbers are picked up, not the space around the crosshair", async ({ app, page }) => {
-    await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullScope: "all", gridSnap: false, smartGuides: false }) });
+    await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", gridSnap: false, smartGuides: false }) });
     await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" });
     const hit = (x, y) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest("#hull"), [x, y]); expect(await hit(960, 540)).toBe(false); expect(await hit(812, 540)).toBe(true);
     await page.mouse.move(812, 540); await page.mouse.down(); await page.mouse.move(832, 540); await page.mouse.move(872, 600, { steps: 4 }); await page.mouse.up();
