@@ -6176,7 +6176,10 @@ function drawFrame(w, rt) {
     const m = frameOutset(f, cw, ch);
     const ix = cx - m, iy = cy - m, iw = cw + 2 * m, ih = ch + 2 * m;
     if (rt.bgIn) { x = ix; y = iy; W = iw; H = ih; }
-    else { const x1 = Math.max(x + W, ix + iw), y1 = Math.max(y + H, iy + ih); x = Math.min(x, ix); y = Math.min(y, iy); W = x1 - x; H = y1 - y; }
+    else {   // Two joined rows meet edge to edge and have no corners there, so neither grows over the other: see-through glass would show the overlap as a dark band
+      const x1 = Math.max(x + W, ix + iw), y1 = f.join === "b" ? y + H : Math.max(y + H, iy + ih);
+      x = Math.min(x, ix); if (f.join !== "t") y = Math.min(y, iy); W = x1 - x; H = y1 - y;
+    }
   }
   if (!W || !H) return;
   const fillHex = w.bg || profile.settings.panel, fillA = (w.bgAlpha ?? profile.settings.panelAlpha) / 100;
