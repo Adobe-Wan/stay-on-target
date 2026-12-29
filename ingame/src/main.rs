@@ -493,6 +493,10 @@ mod app {
             self.visible.store(!on, Ordering::Relaxed);
             if !on {
                 self.pads.resend.store(true, Ordering::Relaxed);
+                // A tracker that closed while hidden was said to nobody. One that still runs is heard again at once.
+                if self.head.is_some() {
+                    self.eval(&head::script(None, false));
+                }
             }
             unsafe {
                 if on {
