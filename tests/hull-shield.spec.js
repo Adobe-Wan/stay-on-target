@@ -173,7 +173,7 @@ test("it goes with the ship: gone on foot, in Quantum, while the overlay hides a
 test("every position is on the screen and scales with it, whatever the editor's text size", async ({ app, page }) => {
   await open(app, page, { profile: V(), ...(await link(page), {}) });
   const box = () => page.evaluate(() => { hull.shield = hull.health = 1; hull.faces = [1, 1, 1, 1]; hullPaint(); const r = document.querySelector("#hull").getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; });
-  for (const place of ["bar", "ship", "hud"]) {
+  for (const place of ["arcs", "sides", "bar", "ship", "hud"]) {
     await page.evaluate(p => { profile.settings.hullPlace = p; }, place);
     await page.setViewportSize({ width: 1920, height: 1080 }); await app.frames(3); const a = await box();
     await page.setViewportSize({ width: 3840, height: 2160 }); await app.frames(3); const b = await box();
@@ -190,9 +190,9 @@ test("every position is on the screen and scales with it, whatever the editor's 
 test("the switch and Position are in the Theme window, kept and shared, with a sample to place it by", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({}) }); await page.evaluate(() => { setEditing(true); toggleThemeWin(true); });
   const row = page.locator("#theme-win .boost-row", { hasText: "Status Overlays" }), tile = n => row.getByRole("button", { name: n, exact: true });
-  await expect(tile("Off")).toHaveAttribute("aria-pressed", "true"); await expect(tile("Bar")).toBeHidden(); expect(await seen(page)).toBeNull();
+  await expect(tile("Off")).toHaveAttribute("aria-pressed", "true"); await expect(tile("Arcs")).toBeHidden(); expect(await seen(page)).toBeNull();
   await tile("On").click(); await expect.poll(() => l.asked).toEqual([true]); await shows(page, { hull: "84%", shield: "62%" });
-  await expect(tile("Bar")).toHaveAttribute("aria-pressed", "true"); await tile("Crosshair").click(); await expect(page.locator("#hull")).toHaveClass("at-hud");
+  await expect(tile("Arcs"), "where it starts").toHaveAttribute("aria-pressed", "true"); await tile("Crosshair").click(); await expect(page.locator("#hull")).toHaveClass("at-hud");
   await expect.poll(async () => { const s = (await app.profile()).settings; return [s.hullShield, s.hullPlace]; }).toEqual([true, "hud"]);
   expect(await page.evaluate(() => ["hullShield", "hullPlace"].every(k => SHARED_SETTINGS.includes(k)))).toBe(true);
   await page.evaluate(() => setEditing(false)); expect(await seen(page), "the sample never goes on stream").toBeNull();
@@ -304,7 +304,7 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
   await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V() });
   const got = await page.evaluate(() => {
     hull.health = 1; hull.shield = 1; hull.faces = [1, 1, 1, 1]; const out = [];
-    for (const t of SHIP_TEMPLATES) { activeLayout().preset = t.id; for (const place of ["bar", "ship", "hud"]) { profile.settings.hullPlace = place; hullPaint(); const r = document.querySelector("#hull").getBoundingClientRect(); out.push([t.name, place, r.left, r.top, r.right, r.bottom]); } }
+    for (const t of SHIP_TEMPLATES) { activeLayout().preset = t.id; for (const place of ["bar", "ship", "hud", "arcs", "sides"]) { profile.settings.hullPlace = place; hullPaint(); for (const e of /arcs|sides/.test(place) ? document.querySelectorAll("#hull .hs-gone, #hull .hs-v") : [document.querySelector("#hull")]) { const r = e.getBoundingClientRect(); out.push([t.name, place, r.left, r.top, r.right, r.bottom]); } } }
     return out;
   });
   expect(got.length).toBeGreaterThan(200);
@@ -318,6 +318,68 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
     if (place === "bar" && box[1] < 600 && !["Esperia Talon", "Mirai Razor", "Origin 890 Jump"].includes(name)) bad.push(`${name} bar too far above the dash: ${box.map(Math.round)}`);
   }
   expect(bad).toEqual([]);
+});
+
+// AdobeWan, 2026-12-29: "make sure that the target's pip does not get occluded", then "both but arcs are the default selection".
+test.describe("Arcs and Sides, around the crosshair", () => {
+  // What is drawn, in pixels from the middle of the screen; null when that part shows nothing.
+  const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => {
+    const p = document.querySelector(`#hull .hs-${k}`); if (getComputedStyle(p).visibility === "hidden") return [k, null];
+    const r = p.querySelector(".hs-gone").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
+    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2], lit: b.style.strokeDasharray, color: getComputedStyle(b).stroke, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
+  })));
+  const near = (a, b, why) => expect(Math.abs(a - b), `${why}: ${a} and ${b}`).toBeLessThan(0.6);
+
+  test("Hull left and Shield right, mirrored on the crosshair, at every size of screen and Field of View", async ({ app, page }) => {
+    const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.4, health: 0.9 }); await shows(page, { hull: "90%", shield: "40%" });
+    for (const [place, out, half, inner] of [["arcs", 148, 87, 119.7], ["sides", 420, 80, 420]]) for (const [width, height] of [[1920, 1080], [3840, 2160], [3440, 1440]]) for (const [fov, k, v] of [[85, 1.161, 54.54], [100, 1, 67.67], [116, 0.745, 83.99]]) {   // v: the angle up and down, as the game saves it
+      await page.setViewportSize({ width, height }); await page.evaluate(([p, f]) => { profile.settings.hullPlace = p; profile.settings.viewFov = f; hullPaint(); }, [place, v]);
+      const d = await drawn(page), z = k * height / 1080, at = `${place} ${width} x ${height}, FOV ${fov}`, t = 1.5 * z;
+      for (const [got, want, n] of [[d.hull.l, -out, "outer"], [d.shield.r, out, "outer"], [d.hull.r, -inner, "inner"], [d.shield.l, inner, "inner"], [d.hull.t, -half, "top"], [d.hull.b, half, "bottom"]]) expect(Math.abs(got - want * z), `${n}, ${at}: ${got}`).toBeLessThan(t);
+      near(d.hull.l, -d.shield.r, "mirrored, " + at); near(d.hull.t, d.shield.t, "level, " + at); near(d.hull.t, -d.hull.b, "around the crosshair, " + at); near(d.hull.n[0], -d.shield.n[1], "percents mirrored, " + at);
+      expect(d.hull.n[2], "the percent is over its line, " + at).toBeLessThanOrEqual(d.hull.t);
+    }
+    const d = await drawn(page); expect([d.hull.cuts, d.shield.cuts]).toEqual([9, 4]);   // ten and five segments
+    expect([d.hull.color, d.hull.lit.replace(/px/g, "")]).toEqual([GREEN, "90, 200"]); expect(d.shield.lit.replace(/px/g, "")).toBe("40, 200"); expect(d.shield.color).not.toBe(BLUE);   // below half: yellow to orange
+  });
+
+  // The game's Advanced HUD, in pixels from the crosshair at a Field of View of 100 on 1920 x 1080, measured on eight of AdobeWan's
+  // screenshots: its gauges in SCM, its ring in NAV. The icon that turns while Quantum spools was measured in AdobeWan's video.
+  test("clear of the Advanced HUD, and in NAV nothing is where the Quantum arc fills and its icon turns", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
+    l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" }); let d = await drawn(page);
+    expect(d.hull.l - 3, "the speed gauge").toBeGreaterThan(-168); expect(d.shield.r + 3, "the boost gauge").toBeLessThan(195); expect(-d.hull.l + 3, "the NAV ring").toBeLessThan(158);
+    for (const place of ["arcs", "sides"]) {
+      await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place);
+      l.say({ shield: 0.9, health: 1, mode: "nav" }); await shows(page, { hull: "100%" });   // from the first moment, while the shield is still draining
+      l.say({ shield: 0.1, health: 1 }); await shows(page, { hull: "100%", shield: "10%" });
+    }
+    d = await drawn(page); expect(d.hull.r + 4, "past the gauges on the left").toBeLessThan(-375); expect(d.shield.l - 4, "and on the right").toBeGreaterThan(404);
+  });
+
+  // "have their brightness/color tone somewhat match that of the advanced hud. It's a little more muted" (AdobeWan, 2026-12-29).
+  test("the arcs are muted like the game's HUD while the ship is well, at full strength on a hit and from half down", async ({ app, page }) => {
+    const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
+    const lit = k => page.evaluate(k => +getComputedStyle(document.querySelector(`#hull .hs-${k} .hs-lit`)).opacity, k);
+    l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" }); await expect.poll(() => lit("shield")).toBeCloseTo(0.78, 2);
+    expect(await page.evaluate(() => { hull.shield = 0.9; hullPaint(); return +getComputedStyle(document.querySelector("#hull .hs-shield .hs-lit")).opacity; }), "a hit").toBeGreaterThan(0.99); expect(await lit("hull"), "the part that wasn't hit").toBeCloseTo(0.78, 2);
+    await expect.poll(() => lit("shield")).toBeCloseTo(0.78, 2); l.say({ shield: 0.5, health: 1 }); await shows(page, { hull: "100%", shield: "50%" }); await page.waitForTimeout(900); expect(await lit("shield"), "low").toBe(1);
+  });
+
+  test("a new setup starts on Arcs; one that had the bar keeps it", async ({ app, page }) => {
+    await link(page); await open(app, page, { profile: V() }); expect(await page.evaluate(() => hullPlace())).toBe("bar");
+    expect(await page.evaluate(() => { delete profile.settings.hullShield; hullFirst(); profile.settings.hullShield = true; return hullPlace(); })).toBe("arcs");
+    expect(await page.evaluate(() => { profile.settings.hullPlace = "ship"; delete profile.settings.hullShield; hullFirst(); return hullPlace(); }), "a pick is never changed").toBe("ship");
+  });
+
+  test("in Edit Mode only its lines and numbers are picked up, not the space around the crosshair", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", gridSnap: false, smartGuides: false }) });
+    await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" });
+    const hit = (x, y) => page.evaluate(([x, y]) => !!document.elementFromPoint(x, y).closest("#hull"), [x, y]); expect(await hit(960, 540)).toBe(false); expect(await hit(812, 540)).toBe(true);
+    await page.mouse.move(812, 540); await page.mouse.down(); await page.mouse.move(832, 540); await page.mouse.move(872, 600, { steps: 4 }); await page.mouse.up();
+    const d = await drawn(page); near(d.hull.l, -88, "dragged along"); near(d.hull.t, -27, "and down");
+    expect((await app.profile()).settings.hullAt.arcs.size).toBe(1);
+  });
 });
 
 // AdobeWan, 2026-12-28, from the Arrow: "it seems way too high. We want this as close to the dash as possible without occluding the

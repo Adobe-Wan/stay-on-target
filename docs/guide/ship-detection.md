@@ -96,13 +96,15 @@ Your ship's hull and shield in percent, over the game. Hull is always green and 
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
+- **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right, each with its percent on top. A new setup starts here.
+- **Sides:** two upright bars farther out, left and right of the game's Advanced HUD.
 - **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
 
 It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. Your spot counts for all your profiles and ships. **Reset Position and Size** puts it back.
 
-It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. The places are measured on a 16:9 screen.
+It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
 
 ## Update needed
 
