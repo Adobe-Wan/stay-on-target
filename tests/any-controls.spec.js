@@ -503,7 +503,7 @@ test("a controller whose name doesn't say what it is: a plain picture, and This 
   await expect(lead).toContainText("a stick, a mouse and pedals (HOSAM).");
   await expect(gear.locator("[data-ic]")).toHaveAttribute("data-ic", "pedals");
   expect(await binds()).toBe(was);
-  await page.reload();   // kept on this PC
+  await app.reload();   // kept on this PC
   expect(await page.evaluate(() => gameCfg.kinds)).toEqual({ "1234:bead#2": "pedals" });
   await expect.poll(() => page.evaluate(() => gb.status)).toBe("ok");
   await page.evaluate(() => { setEditing(true); gb.want = true; gameBuild(); });

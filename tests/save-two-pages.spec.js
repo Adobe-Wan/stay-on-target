@@ -112,8 +112,8 @@ test("where the Hull and Shield bar was moved to in one source, the other shows 
   const start = two(); start.settings.hullAt = { bar: { x: 100, y: 100, size: 1 } };
   await app.open({ profile: start, query: "?edit" }); const b = await second(app, context); await settled(page, b);
   await page.evaluate(() => { hullMove({ x: 500 }); save(); }); await settled(page, b);
-  for (const p of [page, b]) expect(await p.evaluate(() => profile.settings.hullAt.bar.x)).toBe(500);
-  expect((await stored(page)).settings.hullAt.bar.x).toBe(500);
+  for (const p of [page, b]) expect(await p.evaluate(() => hullSpot().x)).toBe(500);   // where it shows: a saved spot counts from the smaller bars of v3.2.0
+  expect((await stored(page)).settings.hullAt).toEqual(await b.evaluate(() => profile.settings.hullAt));
 });
 
 test("Undo never brings back an old version of what the other page changed since", async ({ app, page, context }) => {
