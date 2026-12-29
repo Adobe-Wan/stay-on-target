@@ -66,4 +66,4 @@ Add one when AdobeWan has approved a feature on hardware. Write it in the pilot'
 
 ## What these tests cannot show
 
-They use a simulated Gamepad API in headless Chromium. They say nothing about real devices, OBS, input while the game has focus, real capture, performance or how the overlay looks on stream. See section 6 of `docs/PRODUCT-RULES.md`.
+They use a simulated Gamepad API in headless Chromium. They say nothing about real devices, OBS, input while the game has focus, real capture, performance or how the overlay looks on stream. See "What only a person with the hardware can verify" in `docs/PRODUCT-RULES.md`.
