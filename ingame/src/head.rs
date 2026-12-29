@@ -17,6 +17,12 @@ pub const BLOCK: usize = 24;
 /// Turned less than this (degrees) isn't told: at the default Field of View it is a twentieth of a pixel at 1080p.
 const STILL: f32 = 0.004;
 
+/// Milliseconds since this first ran: one clock for the angles here and the pictures in look.rs.
+pub fn clock_ms() -> f64 {
+    static BEGAN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
+    BEGAN.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() * 1000.0
+}
+
 /// Yaw, pitch and roll in degrees, with OpenTrack's own signs: left, down and tilted left are positive.
 pub type Pose = [f32; 3];
 
@@ -100,7 +106,7 @@ mod win {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Arc;
-    use std::time::{Duration, Instant};
+    use std::time::Duration;
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
     use windows_sys::Win32::System::Memory::{MapViewOfFile, OpenFileMappingA, UnmapViewOfFile, FILE_MAP_READ, MEMORY_MAPPED_VIEW_ADDRESS};
 
@@ -154,7 +160,6 @@ mod win {
     /// Reads until `on` is cleared, and pauses while the overlay is hidden. No thread runs before the page asks.
     pub fn start(on: Arc<AtomicBool>, visible: Arc<AtomicBool>, front: impl Fn() -> bool + Send + 'static, send: impl Fn(String) + Send + 'static) {
         let _ = std::thread::Builder::new().name("head".into()).spawn(move || {
-            let began = Instant::now();
             let (mut feed, mut block, mut n) = (Feed::default(), None::<Block>, 0u32);
             let mut in_front = front();
             send(script(None, in_front));   // so the page can say that no tracker is running
@@ -163,7 +168,7 @@ mod win {
                 if showing && block.is_none() {
                     block = Block::open();
                 }
-                let now = began.elapsed().as_secs_f64() * 1000.0;
+                let now = clock_ms();
                 feed.read(now, block.as_ref().filter(|_| showing).and_then(Block::read));
                 n = n.wrapping_add(1);
                 if n % 12 == 0 {

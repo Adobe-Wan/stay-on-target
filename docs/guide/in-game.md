@@ -58,10 +58,12 @@ It works with [OpenTrack](https://github.com/opentrack/opentrack), which takes a
 4. In **Options → Output**, set the source of **X**, **Y** and **Z** to **Disabled**, so the game's view turns but doesn't lean. The widgets don't follow leaning, so with it on they slide off their spot.
 5. In Stay On Target's editor, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says whether OpenTrack is running.
 6. Set your **Field of View** in Settings, or follow Star Citizen's.
-7. Fly, and turn your head quickly. If the widgets move before the dash, raise **Timing**. If they trail behind, lower it.
+7. Press **Set Timing for Me**. Star Citizen has to run in Borderless or Windowed, and you sit in your ship, parked. The editor closes, and a note at the top of the screen says when to turn your head left and right, for about 10 seconds. Your widgets are away until it's done. Then the note says what **Timing** was set to, or what to change before you try again.
+8. Fly, and turn your head quickly. To fine-tune by hand: if the widgets move before the dash, raise **Timing**. If they trail behind, lower it.
 
 Good to know:
 
+- **Set Timing for Me** measures how far the game's view is behind your head. For those seconds only, In-Game looks at small pictures of the screen the overlay is on, while Star Citizen is in front. It compares each one with the one before, and saves and sends nothing.
 - **Hull and Shield** turns with the cockpit too.
 - If you do use your Star Citizen key or button that turns head tracking on and off, the widgets count its presses, once your [bindings come from the game](bindings.md#bindings-from-star-citizen). Until then it is Numpad /, the game's own. If they end up opposite, turn **Stay on the Dash** off and on.
 - Free look and zoom move the view without your head, so the widgets don't follow those.

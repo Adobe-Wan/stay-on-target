@@ -158,6 +158,22 @@ body:not(.ingame) #ingame-hint { top: calc(var(--vg-space-8) * 3); }   /* clear 
 #ingame-hint b { color: var(--vg-text-accent); white-space: nowrap; }
 #ingame-hint.show { opacity: 1; }
 body.editing #ingame-hint { display: none; }
+/* Set Timing for Me (dashTime): its note over the game, at the top, clear of the part of the screen it looks at. Everything else
+   of the overlay is away for those seconds, or it would be seen as the cockpit. The square is what the app looks for. */
+#dash-time {
+  position: fixed; left: 50%; top: var(--vg-space-8); transform: translateX(-50%); z-index: 45; width: min(32rem, calc(100vw - 2rem));
+  display: flex; align-items: center; gap: var(--vg-space-4); padding: var(--vg-space-4); border-radius: var(--vg-radius-md); background: var(--vg-surface-glass-menu);
+  color: var(--vg-text-1); font: var(--vg-text-md)/var(--vg-leading-md) var(--vg-font-ui); pointer-events: none;
+}
+#dash-time[hidden] { display: none; }
+#dash-time .say { flex: 1; min-width: 0; }
+#dash-time b { display: block; color: var(--vg-text-accent); }
+#dash-time .run { height: var(--vg-size-track-h); margin-top: var(--vg-space-2); border-radius: var(--vg-radius-pill); background: var(--vg-surface-ink-2); overflow: hidden; }
+#dash-time .run i { display: block; height: 100%; width: 100%; background: var(--vg-accent-default); transform: scaleX(0); transform-origin: left; }
+#dash-time .mark { flex: none; width: var(--vg-space-10); height: var(--vg-space-10); background: var(--vg-surface-ground); }
+#dash-time .mark.lit { background: var(--vg-text-1); }
+body:not(.dash-timing) #dash-time .run, body:not(.dash-timing) #dash-time .mark { display: none; }
+body.dash-timing > :not(#dash-time) { visibility: hidden !important; }
 body.bg-solid:not(.editing) { background: var(--bgcolor, #00ff00); }
 /* Opened in a normal browser (not OBS): dark preview instead of a blank white page. */
 body.preview:not(.editing):not(.bg-solid) { background: #0b1016; }
@@ -2047,6 +2063,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 </div>
 <div id="toast" class="paper" role="status" aria-live="polite"></div>
 <div id="ingame-hint" role="status" aria-live="polite" hidden></div>
+<div id="dash-time" hidden><div class="say"><div role="status" aria-live="polite"></div><div class="run" aria-hidden="true"><i></i></div></div><div class="mark" aria-hidden="true"></div></div>
 <div id="drag-hint" class="paper" aria-hidden="true"><span class="snap">Hold <kbd>Ctrl</kbd> or <kbd>Shift</kbd> to move freely, without snapping</span><span class="nosnap">Moving freely</span> · Arrow keys nudge 1 px, <kbd>Shift</kbd> + Arrow 10 px</div>
 
 <script>
@@ -9750,6 +9767,7 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on); if (!inputsOn()) wake(true);   // they weren't drawn while hidden
   $("#edit-switch").checked = on;
+  if (on) dashTimeEnd();
   if (!on) { clearStage(); closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
   else { setTimeout(checkCarryover, 0); offerGameBinds(); if (document.readyState === "complete") tellSetAside(); }   // before that, the load event tells
   // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it. On stream
@@ -11155,7 +11173,7 @@ const NEWS = [
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Let Telemetry Pick My Ship", text: "Picked a ship yourself? The way back to telemetry is now at the top of Ship Layouts." },
-  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack. They are off until you turn them on." },
+  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
   { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
   { since: "3.1.0", key: "quantumTravel", row: () => quantumRow(true) },
@@ -13687,6 +13705,8 @@ function renderExperimental(p) {
   if (!dashWanted()) return;
   sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
   sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", undefined, { hint: "How long the widgets wait for the game's view. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it." });
+  sec.append(el("div", { class: "actions" }, el("button", { id: "dash-time-go", ...(dash.live ? {} : { disabled: "" }), onclick: dashTime }, "Set Timing for Me")),
+    el("div", { class: "hint small" }, "Sit in your ship, parked, then turn your head left and right for about 10 seconds. For those seconds only, Stay On Target In-Game looks at small pictures of your game's screen, to see how far behind your head the view is. Nothing is saved or sent off your PC."));
 }
 function renderSettingsPanel(p) {
   const s = profile.settings;
@@ -13938,6 +13958,7 @@ if (IN_GAME) window.sotInGame = {
   front: mouseFront,
   report: inGameReport,
   head: dashHead,
+  look: dashLook,
   update: updateHeard,
   keys(list) {
     let ch = false;
@@ -14525,6 +14546,7 @@ function dashHead(list, front) {
   const was = dash.live, got = (Array.isArray(list) ? list : []).filter(a => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite));
   dash.live = got.length > 0;
   if (dash.live) {
+    if (dashTimer) dashTimer.head.push(...got);
     dash.buf.push(...got); dash.buf.splice(0, dash.buf.length - 64);
     // A message can be late but never early: the shortest way seen is the true one. The slow rise follows clocks that drift.
     const gap = performance.now() - got.at(-1)[0]; dash.skew = dash.skew == null || gap < dash.skew ? gap : dash.skew + 0.01;
@@ -14534,7 +14556,7 @@ function dashHead(list, front) {
 }
 const dashStatus = () => !dash.live ? "OpenTrack isn't running, so the widgets stay where they are on the screen. Start it, with freetrack 2.0 Enhanced as its output."
   : dash.on ? "Following your head through OpenTrack." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
-function dashSay() { const o = $("#dash-status"); if (o) o.textContent = dashStatus(); }
+function dashSay() { const o = $("#dash-status"); if (o) o.textContent = dashStatus(); const b = $("#dash-time-go"); if (b) b.disabled = !dash.live; }
 // The head's angles as the game shows them now: what was sent Timing ago, between the two times around it.
 function dashAngle(now) {
   const b = dash.buf, t = now - dash.skew - dashLate(); let i = b.length - 1; while (i > 0 && b[i][0] > t) i--;
@@ -14570,6 +14592,95 @@ function dashFrame(now) {
     if (turns && dash.part === 1 && newest && now - dash.skew - dashLate() > newest[0]) return;   // a head held still: the app sends the next move
     dash.raf = requestAnimationFrame(dashFrame);
   }
+}
+// Set Timing for Me. AdobeWan, 2026-12-28: "Is there some way we can help the user set their delay?", then "Automatic, slider
+// stays". The pilot turns their head for ten seconds. The app looks at the screen (ingame/src/look.rs) and says how far the
+// cockpit moved from one picture to the next; that trails the tracker by the game's lag. A square in the note goes light and dark at
+// times known here and seen there: that is this overlay's own lag. Timing is the one less the other.
+const DASH_TIME = { wait: 10000, run: 10000, mark: 350, span: 270, turn: 20, wide: 40 };   // ms, but turn (degrees that count as turning) and wide (past it the picture's edge says little)
+let dashTimer = null, dashTimeT = 0;
+function dashTimeSay(title, text) { const o = $("#dash-time"); o.querySelector("[role=status]").replaceChildren(el("b", {}, title), text); o.hidden = false; }
+function dashTime() {
+  if (!IN_GAME || !dash.live) return;
+  setEditing(false); inGameHintEdited(); clearTimeout(dashTimeT);   // its own note is in that place now
+  dashTimer = { head: [], seen: [], marks: [], from: performance.now(), t0: 0, lit: false, next: 0 };
+  document.body.classList.add("dash-timing"); $("#dash-time .run i").style.transform = "";
+  dashTimeSay("Turn Your Head Left and Right", "Keep going, smoothly, until the bar is full. Stay parked.");
+  const r = $("#dash-time .mark").getBoundingClientRect();
+  inGameSay({ t: "look", on: true, mark: [r.x / innerWidth, r.y / innerHeight, r.width / innerWidth, r.height / innerHeight] });
+  requestAnimationFrame(dashTimeFrame);
+}
+function dashTimeEnd() {
+  clearTimeout(dashTimeT); $("#dash-time").hidden = true; if (!dashTimer) return;
+  dashTimer = null; document.body.classList.remove("dash-timing"); inGameSay({ t: "look", on: false });
+}
+function dashTimeFrame(now) {
+  const d = dashTimer; if (!d) return;
+  if (now >= d.next && dash.skew != null) { d.lit = !d.lit; d.next = now + DASH_TIME.mark; $("#dash-time .mark").classList.toggle("lit", d.lit); d.marks.push([now - dash.skew, d.lit]); }
+  // The ten seconds start with the first real turn, so there is time to read.
+  if (!d.t0 && d.seen.length && turned(d.head) > DASH_TIME.turn / 2) d.t0 = now;
+  if (d.t0) $("#dash-time .run i").style.transform = `scaleX(${clamp((now - d.t0) / DASH_TIME.run, 0, 1)})`;
+  if (d.t0 ? now - d.t0 > DASH_TIME.run : now - d.from > DASH_TIME.wait) return dashTimed(d.seen.length ? dashFit(d) : { why: "blind" });
+  requestAnimationFrame(dashTimeFrame);
+}
+const turned = head => { let a = Infinity, b = -Infinity; for (const h of head) { a = Math.min(a, h[1]); b = Math.max(b, h[1]); } return b - a; };
+// From the app: [when, how far the cockpit moved right (null: can't say), how bright the square is], or null when the screen can't be read.
+function dashLook(list) {
+  if (!dashTimer) return;
+  if (!Array.isArray(list)) return dashTimed({ why: "blind" });
+  dashTimer.seen.push(...list.filter(a => Array.isArray(a) && a.length === 3 && Number.isFinite(a[0]) && Number.isFinite(a[2]) && (a[1] === null || Number.isFinite(a[1]))));
+}
+const DASH_TIME_WHY = {
+  blind: "Stay On Target couldn't see the game. Star Citizen has to be in front, in Borderless or Windowed.",
+  still: "Your head hardly turned. Look well to the left and right, a few times.",
+  unsure: "The view didn't follow your head closely enough. Check that head tracking is on in the game, stay parked, and don't move the mouse."
+};
+function dashTimed(got) {
+  dashTimeEnd();
+  if (got.ms != null) { profile.settings.dashTiming = got.ms; save(); dashRun(); }
+  dashTimeSay(got.ms != null ? `Timing Set to ${got.ms} ms` : "Timing Not Changed", got.ms != null ? "Look around to check it. You can fine-tune it in Settings \u203a Experimental Features." : DASH_TIME_WHY[got.why] + " Then press Set Timing for Me again.");
+  dashTimeT = setTimeout(() => { $("#dash-time").hidden = true; }, 12000);
+}
+const middle = l => l.slice().sort((a, b) => a - b)[l.length >> 1];
+// How long after the square changed here it was seen to change there: the middle one of all the changes.
+function dashOwnLag(marks, seen) {
+  if (seen.length < 2) return null;
+  const by = seen.map(s => s[2]).sort((a, b) => a - b), dark = by[by.length * 0.1 | 0], light = by[by.length * 0.9 | 0], half = (dark + light) / 2, lags = [];
+  if (light - dark < 40) return null;
+  for (const [t, lit] of marks) { const s = seen.find(s => s[0] >= t && s[2] > half === lit); if (s && s[0] - t < DASH_TIME.mark * 0.8) lags.push(s[0] - t); }
+  return lags.length < 8 ? null : middle(lags);
+}
+// The lag at which the head's turns, over a quarter of a second at a time, are most like the cockpit's. Moments that don't fit (a
+// light, something passing) count for less each round.
+function dashGameLag(head, seen) {
+  const t0 = head[0][0], n = Math.max(0, Math.ceil(head.at(-1)[0] - t0)) + 1, yaw = new Float32Array(n);
+  for (let i = 0, j = 0; i < n; i++) { while (j < head.length - 2 && head[j + 1][0] < t0 + i) j++; const a = head[j], b = head[j + 1] || a, k = b[0] > a[0] ? clamp((t0 + i - a[0]) / (b[0] - a[0]), 0, 1) : 0; yaw[i] = a[1] + (b[1] - a[1]) * k; }
+  const at = t => yaw[clamp(Math.round(t - t0), 0, n - 1)], on = [], LAGS = 200;
+  let run = [], sum = 0;
+  const cut = () => { let j = 0, last = -Infinity; for (let i = 0; i < run.length; i++) { while (j < run.length && run[j][0] - run[i][0] < DASH_TIME.span) j++; if (j === run.length) break; if (run[i][0] - last < 30) continue; last = run[i][0]; if (Math.abs(at(run[i][0])) < DASH_TIME.wide && Math.abs(at(run[j][0])) < DASH_TIME.wide && run[i][0] - LAGS > t0) on.push([run[i][0], run[j][0], run[j][1] - run[i][1]]); } run = []; sum = 0; };
+  for (const [t, moved] of seen) { if (moved === null) cut(); sum += moved || 0; run.push([t, sum]); }
+  cut();
+  const w = on.map(() => 1); let best = null;
+  for (let round = 0; round < 6; round++) {
+    best = { like: -1 };
+    for (let lag = 0; lag < LAGS; lag++) {
+      let qo = 0, qq = 0, oo = 0; on.forEach(([a, b, o], i) => { const q = at(b - lag) - at(a - lag); qo += w[i] * q * o; qq += w[i] * q * q; oo += w[i] * o * o; });
+      const like = qo / Math.sqrt(qq * oo + 1e-9); if (like > best.like) best = { lag, like, per: qo / (qq + 1e-9) };
+    }
+    const q = on.map(([a, b]) => at(b - best.lag) - at(a - best.lag)), e = on.map((o, i) => Math.abs(o[2] - best.per * q[i])), far = e.filter((_, i) => Math.abs(q[i]) > 1); best.turns = far.length;
+    if (far.length < 20) return null;
+    const s = Math.max(0.5, 1.48 * middle(far)); e.forEach((v, i) => { w[i] = 1 / (1 + (v / (2 * s)) ** 2); });
+  }
+  return best;   // null: hardly any turning
+}
+function dashFit({ head, seen, marks }) {
+  if (head.length < 2 || turned(head) < DASH_TIME.turn) return { why: "still" };
+  const own = dashOwnLag(marks, seen); if (own == null) return { why: "blind" };
+  // Each half on its own has to say the same, or it was luck.
+  const mid = (seen[0][0] + seen.at(-1)[0]) / 2, all = dashGameLag(head, seen), one = dashGameLag(head, seen.filter(s => s[0] < mid)), two = dashGameLag(head, seen.filter(s => s[0] >= mid));
+  if (!all || !one || !two) return { why: "still", all, one, two, own };
+  if (all.like < 0.9 || Math.abs(one.lag - two.lag) > 16) return { why: "unsure", all, one, two, own };
+  return { ms: clamp(Math.round(all.lag - own), 0, DASH_LATE_MAX), all, one, two, own };
 }
 // The pilot's own Enable Head Tracking (Toggle), read with the flight bindings (head_in in link/src/bindings.rs) on any
 // kind of input (AdobeWan, 2026-12-28: "do it for all input types"): with head tracking off the game's view faces forward,
