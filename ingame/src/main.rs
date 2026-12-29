@@ -93,6 +93,14 @@ mod app {
         unsafe { MessageBoxW(null_mut(), w(text).as_ptr(), w("Stay On Target In-Game").as_ptr(), MB_OK | MB_ICONINFORMATION) };
     }
 
+    fn dbg(t: String) { // DEBUG
+        use std::io::Write;
+        if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(std::env::temp_dir().join("sot-debug.log")) {
+            let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() % 1000000;
+            let _ = writeln!(f, "{ms} {t} front={:?}", unsafe { GetForegroundWindow() });
+        }
+    }
+
     fn key_down(vk: u16) -> bool {
         unsafe { (GetAsyncKeyState(vk as i32) as u16 & 0x8000) != 0 }
     }
@@ -157,10 +165,12 @@ mod app {
                 let (mut away, t0) = (Away::default(), Instant::now());
                 loop {
                     for a in chords.poll(key_down) {
+                        dbg(format!("chord {a:?}"));
                         let _ = proxy.send_event(Ev::Hotkey(a));
                     }
                     let here = !follow.on.load(Ordering::Relaxed) || follow.editing.load(Ordering::Relaxed) || front::game_in_front();
                     if let Some(on) = away.poll(here, t0.elapsed()) {
+                        dbg(format!("away {on}"));
                         let _ = proxy.send_event(Ev::Away(on));
                     }
                     let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
@@ -469,6 +479,7 @@ mod app {
 
         /// Opens or closes the editor. `from_page`: the page already did it (its own switch, E, Done, first setup).
         fn set_edit(&mut self, on: bool, from_page: bool) {
+            dbg(format!("set_edit {on} page={from_page} was={} hidden={} away={} me={:?}", self.editing, self.hidden, self.away, self.hwnd()));
             if self.editing == on {
                 return;
             }
@@ -529,6 +540,7 @@ mod app {
                 return;
             }
             self.gone = on;
+            dbg(format!("gone {on}"));
             self.look(None);
             self.sync_active();
             self.visible.store(!on, Ordering::Relaxed);
@@ -666,7 +678,7 @@ mod app {
                         self.set_hidden(!self.hidden);
                     }
                 }
-                Ev::Page(FromPage::Away(on)) => self.follow.on.store(on, Ordering::Relaxed),
+                Ev::Page(FromPage::Away(on)) => { dbg(format!("page away {on}")); self.follow.on.store(on, Ordering::Relaxed) }
                 // One that was sent just before the editor opened is late.
                 Ev::Away(on) => self.set_away(on && !self.editing),
                 Ev::Keys(k) => {
