@@ -128,3 +128,21 @@ test("a pilot from before it: nothing is read and nothing moves until they turn 
   await expect.poll(async () => middle(await spots(page))[1]).toBeLessThan(middle(was)[1] - 20); await expect(sec).toHaveCount(1);
   await expect(page.locator("#set-fov")).toHaveValue("105");
 });
+
+test("dragging the Field of View slider in Settings while following takes over in one drag", async ({ app, page }) => {
+  const l = await helper(page, { t: "view", s: "ok", fov: 67.67 }); await app.open(); await place(page);
+  await page.evaluate(() => { viewFollow(true); }); await expect.poll(() => l.opened).toBe(1);
+  await expect.poll(() => page.evaluate(() => viewFollows())).toBe(true);
+  await page.evaluate(() => setSelection([], "settings"));
+  const r = page.locator("#panel .view-set input[type=range]");
+  if (!await r.isVisible()) await page.locator("#panel .sec-t", { hasText: "Field of View" }).click();
+  await r.scrollIntoViewIfNeeded(); const b = await r.boundingBox(), seen = [];
+  await page.evaluate(() => { window.__slider = document.querySelector("#panel .view-set input[type=range]"); });
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down();
+  for (const f of [0.6, 0.75, 0.9]) { await page.mouse.move(b.x + b.width * f, b.y + b.height / 2, { steps: 2 }); seen.push(await page.evaluate(() => fovShown(profile.settings.viewFov))); }
+  await page.mouse.up();
+  // The first step used to rebuild the panel, which took the slider out from under the mouse: the number stopped at that step.
+  expect(await page.evaluate(() => document.contains(window.__slider)), "the slider being dragged is still the one on the page").toBe(true);
+  expect(seen[2]).toBeGreaterThan(seen[1]); expect(seen[1]).toBeGreaterThan(seen[0]);
+  expect(await page.evaluate(() => [gameCfg.view, !!document.querySelector("#view-status"), document.querySelector("#panel .view-set").closest(".sec, details, section").querySelector(".trow input").checked])).toEqual([false, false, false]);
+});

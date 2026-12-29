@@ -197,7 +197,9 @@ test("Set Timing for Me finds how late the game's view is, less the overlay's ow
 
 test("Set Timing for Me changes nothing when it can't tell, says why, and the editor ends it", async ({ app, page }) => {
   const go = await timingOpen(app, page);
-  for (const [how, why] of [[{ follows: false }, "didn't follow your head"], [{ wide: 3 }, "hardly turned"], [{ sees: false }, "couldn't see the game"]]) {
+  for (const [how, why] of [[{ follows: false }, "didn't follow your head"], [{ wide: 3 }, "hardly turned"], [{ sees: false }, "couldn't see the game"],
+    // Further behind than can be measured (the search ends at 199 ms), or more than Timing can hold: not "Timing Set to 120 ms".
+    [{ late: 260 }, "didn't follow your head closely enough"], [{ late: 185 }, "didn't follow your head closely enough"]]) {
     await timing(page, how); await go.click();
     await expect(note(page), why).toContainText(why, { timeout: 12000 });
     expect(await page.evaluate(() => [profile.settings.dashTiming, document.body.className.includes("dash-timing")]), why).toEqual([40, false]);

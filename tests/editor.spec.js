@@ -265,10 +265,13 @@ test("Reset All turns off Ship Detection and Star Citizen Bindings, and disconne
   const on = JSON.stringify({ on: true, agreed: true, view: true });   // view: following the Field of View
   await app.open({ profile: FLYER(), query: "?edit", storage: { "joi.shipDetect": on, "joi.gameBinds": on } });
   await expect.poll(open).toBe(3);
+  // What Shield Recharge Countdown learned about the pilot's ships goes too.
+  await page.evaluate(() => { localStorage.setItem("joi.shieldRecharge", JSON.stringify({ AEGS_Gladius: { hit: [4, 4], down: [8, 8] } })); recharge.known = null; rechargeKnown(); });
   await page.evaluate(() => { resetAll(); });
   await expect(page.locator("#confirm-body")).toContainText("Ship Detection and Star Citizen Bindings turn off and disconnect");
   await page.click("#confirm [data-confirm=yes]");
   await expect.poll(open).toBe(0);
+  expect(await page.evaluate(() => [localStorage.getItem("joi.shieldRecharge"), rechargeKnown().size])).toEqual([null, 0]);
   expect(await page.evaluate(() => [linkCfg.on, linkCfg.agreed, gameCfg.on, gameCfg.agreed, link.status, gb.status])).toEqual([false, false, false, false, "off", "off"]);
   await app.flushSave(); await app.reload("?edit"); await page.waitForTimeout(200);
   // Counted on the page that stays: a load on a throwaway storage (fixtures/storage.js) starts from the switched-on seed.
