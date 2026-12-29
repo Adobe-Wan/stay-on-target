@@ -126,7 +126,7 @@ test.describe("the home screen's Ship Layouts (AdobeWan, 2026-12-17: they replac
   test("the welcome has no ship button and no Cockpit Layouts; Ship Layouts in the toolbar opens the Ships window", async ({ app, page }) => {
     await app.open({ query: "?edit" });
     await expect(page.locator("#welcome")).toHaveClass(/open/);
-    await expect(page.locator("#welcome-title")).toHaveText("See Your Hands Fly");
+    await expect(page.locator("#welcome-title")).toHaveText("Set Up Your Overlay");
     expect(await page.locator("#welcome-templates, #welcome-templates-title").count()).toBe(0);
     expect(await page.locator("#welcome").innerText()).not.toContain("Cockpit Layouts");
     expect(await page.locator("#welcome-ships-go, #welcome-ships-title").count()).toBe(0);

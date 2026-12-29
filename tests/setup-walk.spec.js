@@ -41,7 +41,7 @@ async function shipAndFinish(g, page, mode, tag) {
   const go = page.locator("#wiz-body .actions .primary");
   await expect(page.locator("#wiz-title")).toHaveText("You're Set");
   await screen(page, 4, tag + "4-set", go);
-  for (const job of ["Strafe", "Throttle", "Roll", "Pitch / Yaw", "follow your hands"]) await expect(page.locator("#wiz-body")).toContainText(job);
+  for (const job of ["Strafe", "Throttle", "Roll", "Pitch / Yaw", "are live"]) await expect(page.locator("#wiz-body")).toContainText(job);
   await expect(page.locator("#wiz-next")).toContainText(mode === "ingame" ? "Ctrl+Alt+E" : "close this Interact window");
   if (mode === "ingame") await expect(page.locator("#wiz-body")).not.toContainText(/OBS|Interact/);
   // Nothing starts by itself: no tour, no card, nothing selected.

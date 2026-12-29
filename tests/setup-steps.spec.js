@@ -323,7 +323,7 @@ test.describe("keys over the game", () => {
     await app.pickInputs("wasd-mouse"); await h.clickAction(page, "Next");
     await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]"); await expect(title(page)).toHaveText("You're Set");
     const note = page.locator("#wiz-keys-live"), lead = page.locator("#wiz-body .lead");
-    await expect(lead).not.toContainText("follow your hands");
+    await expect(lead).not.toContainText("live");
     await expect(note).toContainText("Your keys and the mouse don't show over the game yet");
     await expect(note).toContainText("Settings \u203a Ship Detection and run Stay On Target Link");
     expect(await page.locator("#wiz-next").evaluate(e => e.getBoundingClientRect().bottom <= document.querySelector("#wiz-body .actions").getBoundingClientRect().top), "Next is read without scrolling").toBe(true);
@@ -334,13 +334,13 @@ test.describe("keys over the game", () => {
     await expect.poll(() => !!link).toBe(true);
     link.send(JSON.stringify({ t: "hello", v: 1, ver: "0.2.0" }));
     await expect(note).not.toContainText("Your keys");
-    await expect(lead).toContainText("Roll, Strafe and Throttle follow your hands");
+    await expect(lead).toContainText("Roll, Strafe and Throttle are live");
   });
   test("In-Game reads the keys itself, so there they do follow and no note shows", async ({ app, page }) => {
     await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
     await app.open({ ...two, query: "?ingame&edit" });
     await page.evaluate(() => { closeWelcome(); addPreset("wasd-mouse"); }); await toSet(page);
-    await expect(page.locator("#wiz-body .lead")).toContainText("Strafe, Throttle, Roll and Pitch / Yaw follow your hands");
+    await expect(page.locator("#wiz-body .lead")).toContainText("Strafe, Throttle, Roll and Pitch / Yaw are live");
     await expect(page.locator("#wiz-keys-live")).toHaveCount(0);
   });
 });

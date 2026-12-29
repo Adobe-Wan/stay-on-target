@@ -204,7 +204,7 @@ test.describe("home panel and template picker", () => {
   });
   test("the first visit says what this is and which version, and New From Template never replaces a profile", async ({ app, page }) => {
     await app.open({ query: "?edit" });
-    await expect(page.locator("#welcome-title")).toHaveText("See Your Hands Fly");
+    await expect(page.locator("#welcome-title")).toHaveText("Set Up Your Overlay");
     await expect(page.locator("#welcome-lead")).toHaveText("Stay On Target for OBS shows your sticks, throttle and pedals live on your stream.");
     await app.pickInputs("hosas", { pedals: true });
     await page.evaluate(() => closeWizard());

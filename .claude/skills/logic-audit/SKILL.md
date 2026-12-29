@@ -11,7 +11,7 @@ A UX review asks whether a screen is clear. This asks: **does the app do the sen
 
 ## Scope
 
-Audit the latest `main` and write down the commit and version. `docs/PRODUCT-RULES.md` says what the app must do, so a rule AdobeWan set is not a flaw; two rules that pull against each other are a question for AdobeWan. Leave out what an open pull request already fixes, and list it.
+Audit the latest `main` and write down the commit and version. `docs/PRODUCT-RULES.md` and `docs/rules/` say what the app must do, so a rule AdobeWan set is not a flaw; two rules that pull against each other are a question for AdobeWan. Leave out what an open pull request already fixes, and list it.
 
 Judge the app on screen, in a real browser with simulated sticks and a simulated Link (`tests/fixtures/`, `tests/golden/support/`), clicking what a pilot would click. Read the code to find suspects, then prove each one on screen. Don't call the app's functions to skip a step you are judging.
 
