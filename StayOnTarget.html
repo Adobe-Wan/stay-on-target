@@ -2590,7 +2590,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt", "hullScope", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2748,6 +2748,10 @@ const zoneList = v => { if (!Array.isArray(v)) return undefined;
   return out.length ? out : undefined; };
 const MOUSE_FIELDS = ["mouseMode", "mouseTravel", "mouseKey", "mouseToo"];
 const VIEW_UP_MAX = 200;
+function hullSpots(v) {
+  const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
+  return Object.keys(out).length ? out : undefined;
+}
 const SETTINGS_CHECK = {
   scaleMode: v => oneOf(v, ["auto", "manual"]) ?? DEF.scaleMode, scale: v => inRange(v, 0.3, 4) ?? DEF.scale,
   uiScale: v => v === "auto" ? v : oneOf(+v, [1, 1.25, 1.5, 2, 2.5]) ?? DEF.uiScale,
@@ -2765,10 +2769,9 @@ const SETTINGS_CHECK = {
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
-  hullAt: v => {   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
-    const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
-    return Object.keys(out).length ? out : undefined;
-  },
+  hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
+  hullOwn: v => hullSpots(v),   // the same for this layout alone, before hullAt; not a shared setting
+  hullScope: v => oneOf(v, ["one", "all"]),   // whether a move counts for this layout or for all (hullAsk); unset: not asked yet
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
   viewUp: v => numRange(-VIEW_UP_MAX, VIEW_UP_MAX)(v) || undefined,   // Cockpit Height, in px of a 1080 px screen, up is positive
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
@@ -3322,6 +3325,7 @@ function newLayout(name, widgets = [], fresh = false) {
   const settings = { ...(fresh ? DEFAULT_SETTINGS : profile.settings) }; delete settings.layoutW; delete settings.layoutH; settings.spaceGap = ""; delete settings.gridCols;
   delete settings.zones;   // keep-clear zones belong to one cockpit: a new profile starts without them
   delete settings.emitters;   // so does a ship's drawn emitter hardware (Projection)
+  delete settings.hullOwn;   // and the spot Hull and Shield has in this profile alone
   delete settings.groupNames;   // and the names of groups this profile's widgets were in
   const lib = profile.layouts, e = { id: uid(), name: uniqueLayoutName(name), settings, widgets };
   stashActive();
@@ -8368,9 +8372,28 @@ const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
 // A spot for the bar is saved by the corner of v3.2.0's smaller box (144 x 24), so one picked there keeps the bars in place.
 const hullLine = p => p === "arcs" || p === "sides";
 const hullOff = p => p === "bar" ? [52, 6] : [0, 0];
-const hullSpot = () => { const p = hullPlace(), at = (profile.settings.hullAt || {})[p], [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size } : { x, y, size }; };
-function hullMove(to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; profile.settings.hullAt = { ...profile.settings.hullAt, [p]: { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) } }; hullPaint(); }
-function hullReset() { const at = { ...profile.settings.hullAt }; delete at[hullPlace()]; if (Object.keys(at).length) profile.settings.hullAt = at; else delete profile.settings.hullAt; hullPaint(); }
+// A moved spot counts for this layout (hullOwn) or for all of them (hullAt), as the pilot chose (AdobeWan, 2026-12-29: "ask the user whether
+// they wish to move them only for one layout or for all"). A layout's own spot goes first, and moves of the others never touch it.
+const hullKeep = (key, p, at) => { const o = { ...profile.settings[key] }; if (at) o[p] = at; else delete o[p]; if (Object.keys(o).length) profile.settings[key] = o; else delete profile.settings[key]; };
+const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
+const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size } : { x, y, size }; };
+function hullMove(to) {
+  const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }, scope = profile.settings.hullScope;
+  hullKeep(hullOwned() || scope !== "all" ? "hullOwn" : "hullAt", p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); hullPaint();
+  if (!scope) { clearTimeout(hullAsk.t); hullAsk.t = setTimeout(hullAsk, HULL_ASK_MS); }
+}
+function hullReset() { hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); }
+const hullForAll = () => { const p = hullPlace(), at = hullOwned(); if (at) { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); } };
+// Asked once, after the first move, when the hand has left it. The answer joins that move's Undo step. Until then the move is this layout's own.
+const HULL_ASK_MS = 700;
+async function hullAsk() {
+  const s = profile.settings; if (!editing || s.hullScope || !hullOwned()) return;
+  if (editorBusy()) { hullAsk.t = setTimeout(hullAsk, HULL_ASK_MS); return; }
+  const all = await confirmDialog({ title: "Move It in One Layout or All?", body: "Hull and Shield's new spot and size can count in this layout only, or in every layout. You can switch later in the side panel, under Position and Size.", ok: "All Layouts", cancel: "This Layout", danger: false, safe: true });
+  if (!editing || profile.settings.hullScope) return;
+  profile.settings.hullScope = all ? "all" : "one"; if (all) hullForAll();
+  hist.at = performance.now(); save(); hullPaint(); syncSelectionClasses(); renderPanel();
+}
 const hullItem = { id: HULL_ID, type: "hull", label: "Hull and Shield",
   get x() { return (innerWidth / 2 + (hullSpot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }); },
   get y() { return (innerHeight / 2 + (hullSpot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }); },
@@ -8497,8 +8520,14 @@ function hullPaint() {
 // The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.
 function renderHullPanel(p) {
   const row = el("div", { class: "place-row" }, el("span", { class: "hint small", "aria-hidden": "true" }, "Place")); placeRow(row);
-  p.append(el("div", { class: "p-head" }, el("h3", {}, hullItem.label), el("div", { class: "hint small" }, "One place for all your profiles. Its colors stay the same on every ship."), row));
-  positionSection(p, [hullItem]);
+  p.append(el("div", { class: "p-head" }, el("h3", {}, hullItem.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
+  const at = positionSection(p, [hullItem]), s = profile.settings; if (s.hullScope) {
+    const scope = { get v() { return hullOwned() ? "one" : s.hullScope; }, set v(x) {
+      if (x === "all") hullForAll(); else if (!hullOwned() && hullShared()) hullKeep("hullOwn", hullPlace(), hullShared());
+      s.hullScope = x; toast(x === "all" ? "This spot now counts in every layout without its own. Ctrl+Z undoes it." : "Moves now count in this layout only.", 4000);
+    } };
+    choiceRow(at, "Moves Count In", scope, "v", [["one", "This Layout", "This layout keeps its own spot and size."], ["all", "All Layouts", "This spot and size count in every layout that has none of its own."]], () => { hullPaint(); placeResize(); }, { aria: "Where Hull and Shield moves count" });
+  }
   p.append(el("div", { class: "actions" }, el("button", { onclick: () => { hullReset(); save(); syncSelectionClasses(); renderPanel(); } }, "Reset Position and Size")));
 }
 // Its switch, with where it goes under it once it is on.
@@ -9489,8 +9518,8 @@ document.addEventListener("pointermove", e => {
     const dx = (e.clientX - z.sx) / z.sc, dy = (e.clientY - z.sy) / z.sc;
     const east = z.c.includes("e"), west = z.c.includes("w"), south = z.c.includes("s"), north = z.c.includes("n");
     const horiz = east || west, vert = north || south;
-    if (w === hullItem) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center)
-      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey, grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
+    if (w === hullItem) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center). Arcs and Sides stay around the crosshair
+      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey || hullLine(hullPlace()), grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
       const size = clamp(Math.round(z.s0 * (1 + grow) * 20) / 20, 0.5, 2.5), k = size / z.s0; if (size === w.size) return;
       w.size = size;
       w.x = z.b.x + z.b.w * (1 - k) * (mid || !horiz ? 0.5 : west ? 1 : 0); w.y = z.b.y + z.b.h * (1 - k) * (mid || !vert ? 0.5 : north ? 1 : 0);
@@ -11063,6 +11092,7 @@ const NEWS = [
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
   { since: "3.3.0", name: "Hull and Shield Around Your Crosshair", text: "Status Overlays has two new positions, Arcs and Sides, clear of the Advanced HUD. Pick one under Position, in Theme under In Flight." },
+  { since: "3.3.0", name: "Move Hull and Shield in One Layout or All", text: "The first time you move or resize it, choose whether that counts for this layout or for all of them." },
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. The first is Early Warning, for Speed Wall Indicators. They are off until you turn them on." },
@@ -11754,6 +11784,7 @@ function positionSection(p, ws) {
     fld("X", posIn("x", ws.length > 1 ? "Group left edge" : "Left edge"), "px"),
     fld("Y", posIn("y", ws.length > 1 ? "Group top edge" : "Top edge"), "px")));
   sizeRow(p, ws, () => { refreshKeepingCenters(ws); syncSelectionClasses(); });
+  return p;
 }
 // Under More: the box's exact size, what fills it, the space round the content, and the screen placement not up front.
 function boxSection(p, ws) {
