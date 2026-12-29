@@ -93,10 +93,13 @@ When you like it, [back it up](profiles.md#back-up).
 ## Update to a new version
 
 1. Open **Profiles** and press **Download profile.js**. That is your backup.
-2. Replace the files in your folder with the ones from the new zip.
-3. Using Stay On Target Link? Right-click its tray icon → **Quit** before you replace the files. Then open the new `StayOnTarget-Link.exe`. Updating from before 3.0? Delete the old `Stay On Target Link` folder too: Link now sits beside `StayOnTarget.html`.
-4. In the Browser source's properties, press **Refresh cache of current page**.
-5. Open **Interact**. The first time, it asks **Keep My Layout** or **Start Fresh**. Your old profiles stay in **Profiles** either way.
+2. In your Stay On Target folder, double-click **Check for Updates**. It says which version you have and which is newest, lists what's new, and changes nothing until you type **Y**. Then it downloads the same version of Stay On Target you have, checks it against the checksum GitHub lists, and replaces the files. Link closes and opens again by itself if it was running.
+3. In the Browser source's properties, press **Refresh cache of current page**.
+4. Open **Interact**. The first time, **What's New** shows what your version didn't have, with switches for the new overlays. **Keep My Layout** leaves everything as it is. **Reset My Layout** puts a ship layout's widgets back in their standard places: your bindings stay, and a copy of the layout you had stays in **Profiles**.
+
+`profile.js` and pictures you added stay. The files it replaced are in `docs\Previous Version`: to go back, copy them over your folder.
+
+**No Check for Updates in your folder**, or Windows blocks it? It came after 3.2. Update by hand: quit Link from its tray icon, replace the files in your folder with the ones from the [newest zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest), and open Link again. Then go on with step 3. Updating from before 3.0? Delete the old `Stay On Target Link` folder too: Link now sits beside `StayOnTarget.html`.
 
 **Help** shows the version and build. If the build didn't change, OBS still has the old file: restart OBS.
 

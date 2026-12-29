@@ -2,7 +2,7 @@
 
 # Stay On Target
 
-**See your hands fly.** Stay On Target shows your sticks, throttle, pedals, keys and mouse live over Star Citizen. Free, no account, and nothing is sent over the internet.
+**See your hands fly.** Stay On Target shows your sticks, throttle, pedals, keys and mouse live over Star Citizen. Free, no account, and it stays offline unless you turn on update notices or check for updates.
 
 ![Two sticks, Roll and Throttle between the screens of an Aegis Gladius cockpit](docs/overlay.jpg)
 

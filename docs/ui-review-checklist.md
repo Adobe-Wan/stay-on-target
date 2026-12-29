@@ -33,7 +33,7 @@ This list checks screens. To check that the app does the sensible thing on every
 
 ## 5. Settings that carry over
 
-- [ ] OBS keeps one browser storage for every local page, so a new copy opens the old copy's layout. The build says so once ("Your Layout Came Along") and offers Start Fresh.
+- [ ] OBS keeps one browser storage for every local page, so a new copy opens the old copy's layout. The build says so once (What's New) and offers Reset My Layout for a ship layout.
 - [ ] Old saved layouts look the same after the upgrade. A new default only applies to new widgets.
 
 ## 6. Proof before asking for a test

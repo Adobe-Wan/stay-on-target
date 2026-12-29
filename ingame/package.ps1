@@ -8,6 +8,7 @@ New-Item -ItemType Directory -Force $dir | Out-Null
 Copy-Item $Exe (Join-Path $dir "StayOnTarget-InGame.exe")
 if ($Loader) { Copy-Item $Loader (Join-Path $dir "WebView2Loader.dll") }
 Copy-Item StayOnTarget.html, ingame/README.txt $dir   # the app opens both from its own folder
+Copy-Item "tools/Check for Updates.cmd" $dir
 $docs = Join-Path $dir "docs"; $licenses = Join-Path $docs "licenses"
 New-Item -ItemType Directory -Force $licenses | Out-Null
 node .github/make-guide.js ingame (Join-Path $docs "Guide.html")

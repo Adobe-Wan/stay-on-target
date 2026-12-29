@@ -39,7 +39,8 @@ Six jobs, one axis each, on **any** device:
 - **A widget never changes size while inputs move.**
 - Effects (scanlines, Motion, Float, Flicker, Color Fringe) and any new effect start **off**. Exceptions AdobeWan set: Boost Glow, Status Overlays and Speed Wall Indicators are on in a new setup; Quantum Travel is on everywhere, saved layouts too.
 - New defaults apply to new widgets only. A saved layout looks the same after an update.
-- Old profiles and storage keys keep working. No network requests, ever. (One approved exception: opt-in Ship Detection and opt-in Star Citizen bindings talk to Stay On Target Link on the same PC, `ws://localhost:2943`. See docs/PRODUCT-RULES.md.)
+- Old profiles and storage keys keep working. No network requests, ever. (One approved exception: opt-in Ship Detection and opt-in Star Citizen bindings talk to Stay On Target Link on the same PC, `ws://localhost:2943`. See docs/PRODUCT-RULES.md.) `Check for Updates.cmd` is a separate file the pilot runs. In-Game's app, never the page, asks GitHub for updates while the pilot's Update Notices are on; they start off.
+- **New features are switches.** A new overlay or anything else new a pilot can see gets an on/off switch, stays off in saved layouts, and gets a row in `NEWS`, so a pilot who keeps their layout can still turn it on (AdobeWan, 2026-12-28).
 - Write "AdobeWan" for the owner. No real names or email addresses in files, commits or pull requests.
 
 ## Must-not-break tests

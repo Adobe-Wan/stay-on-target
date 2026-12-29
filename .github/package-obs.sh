@@ -14,10 +14,11 @@ for f in StayOnTarget-Link.exe README.txt LICENSE-STAY-ON-TARGET.txt LICENSE-STA
 done
 [ ! -e "$APP" ] || { echo "$APP already exists: use an empty output folder"; exit 1; }
 
-# A newcomer opens this folder and must see what to do: the read-me, the page to drag onto OBS and Link. The rest is in docs/.
+# A newcomer opens this folder and must see what to do: the read-me, the page to drag onto OBS, Link and the updater. The rest is in docs/.
 mkdir -p "$APP/docs/licenses"
 cp StayOnTarget.html "$APP/"
 cp docs/START-HERE.txt "$APP/START HERE.txt"
+cp "tools/Check for Updates.cmd" "$APP/"
 if [ -f BETA.md ] && [[ "$TAG" == *-* ]]; then cp BETA.md "$APP/"; fi   # tester guide, betas only
 # The app loads its sample cockpits from this folder beside the page.
 if [ -d "Background Images for Edit Mode" ]; then cp -r "Background Images for Edit Mode" "$APP/"; fi

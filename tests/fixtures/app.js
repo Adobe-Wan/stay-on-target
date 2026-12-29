@@ -20,8 +20,8 @@ const APP_PATH = process.env.APP ? path.resolve(process.env.APP) : path.resolve(
 const APP_URL = pathToFileURL(APP_PATH).href;
 const FAKE_GAMEPAD = path.join(__dirname, "fake-gamepad.js");
 const STORE_KEY = "joi.profile";
-// The app's version, so tests open as a pilot who has used this copy before (no "Your Layout Came Along" notice).
-// A test about that notice seeds its own "joi.seenBuild".
+// The app's version, so tests open as a pilot who has used this copy before (no What's New window).
+// A test about that window seeds its own "joi.seenBuild".
 const APP_VERSION = (fs.readFileSync(APP_PATH, "utf8").match(/const JOI_VERSION = "([^"]+)"/) || [])[1] || "";
 // The page's build id: the same FNV-1a over its inline scripts up to the one that computes it, joined, that the page computes for itself (JOI_BUILD).
 const APP_BUILD = (() => {
