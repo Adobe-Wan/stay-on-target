@@ -3212,8 +3212,9 @@ function roomForLayout() {
   toast(`You have ${LAYOUTS_MAX} profiles, the most Stay On Target keeps. Delete one to make room.`, 4000); return false;
 }
 // A new profile starts with the current one's colors and theme but no widgets and no arrangement.
-function newLayout(name, widgets = []) {
-  const settings = { ...profile.settings }; delete settings.layoutW; delete settings.layoutH; settings.spaceGap = ""; delete settings.gridCols;
+// fresh: the app's own colors instead (Start Fresh).
+function newLayout(name, widgets = [], fresh = false) {
+  const settings = { ...(fresh ? DEFAULT_SETTINGS : profile.settings) }; delete settings.layoutW; delete settings.layoutH; settings.spaceGap = ""; delete settings.gridCols;
   delete settings.zones;   // keep-clear zones belong to one cockpit: a new profile starts without them
   delete settings.emitters;   // so does a ship's drawn emitter hardware (Projection)
   delete settings.groupNames;   // and the names of groups this profile's widgets were in
@@ -3227,6 +3228,16 @@ function addBlankLayout() {
   if (!roomForLayout()) return;
   closeWizard(); const e = newLayout("New Profile"); saveStep();
   toast(`Created ${e.name}`);
+}
+// Start Fresh: an empty profile in the app's own colors, then setup. Setup used to open over the profile before, so the
+// editor kept that ship's accent, and the new setup took over its colors and bindings (AdobeWan, 2026-12-28: "the Esperia
+// branding persisted, like it's not a true reset"). The profile before stays in Profiles, and Undo goes back to it.
+function startFresh() {
+  if (!roomForLayout()) return;
+  closeWizard(); const was = activeLayout().name;
+  newLayout("New Profile", [], true); delete profile.layouts.look; dropShipShot();
+  saveStep(); renderPanel(); openWelcome("first");
+  toast(`Started a new profile. ${was} is still in Profiles.`, 6000);
 }
 function duplicateLayout(id) {
   if (!roomForLayout()) return;
@@ -9410,6 +9421,13 @@ function useShipShot(pr) {
   img.src = encodeURI(src);
 }
 try { const v = localStorage.getItem(REF_KEY); if (v === "none") autoSample = false; else if (okReference(v)) refImage = v; } catch (e) {}
+// Start Fresh: the last ship's cockpit goes, and the standard sample is back. The pilot's own capture, a sample they picked
+// and no background at all are their choices, so they stay.
+function dropShipShot() {
+  if (ownReference() || !String(refImage).startsWith(SAMPLE_DIR + "Ships/")) return;
+  try { localStorage.removeItem(REF_KEY); } catch (e) {}
+  refImage = null; autoSample = true; applyReference(); pickSampleForScreen();
+}
 // Frees the room a remembered screenshot takes when the layout needs it. It stays on screen until reload.
 function dropStoredReference() {
   try {
@@ -10652,7 +10670,7 @@ async function checkCarryover() {
   const fresh = await confirmDialog({ title: "Stay On Target Was Updated",
     body: `This is Stay On Target ${JOI_VERSION}, build ${JOI_BUILD}, opened here for the first time. Your ${n > 1 ? `${n} profiles` : "profile"} from the build before came along, because profiles are saved in ${window.obsstudio ? "OBS" : "this browser"}, not in the file. Keep working with ${n > 1 ? "them" : "it"}, or start fresh with a new setup and bind your inputs again. Nothing is deleted: everything stays in Profiles.`,
     ok: "Start Fresh", cancel: "Keep My Layout", danger: false, safe: true });
-  if (fresh && editing) openWelcome("first");
+  if (fresh && editing) startFresh();
 }
 async function resetAll() {
   const ok = await confirmDialog({ title: "Reset Everything?",
