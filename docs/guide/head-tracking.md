@@ -35,7 +35,7 @@ Beam can send your head to Star Citizen by itself. Stay on the Dash can't follow
 2. In Beam's **Immersive Camera**, click the purple profile name in the middle column, top right (**Default Profile** on a fresh install), and select **Default Profile for OpenTrack**. It leaves the smoothing and the range to OpenTrack, so your view may turn less far than you're used to. Widen it later in OpenTrack's **Mapping**.
 3. Install OpenTrack and open it.
 4. In OpenTrack, set **Input** to **Eyeware Beam** and **Output** to **freetrack 2.0 Enhanced**.
-5. Open **Options → Output**. Under **Axis assignment**, in the rows **X**, **Y** and **Z**, set the **Source** dropdown to **Disabled**, and press **OK**. Your view then turns but doesn't lean. The widgets can't follow leaning, so with it on they slide off their spot.
+5. Open **Options → Output**. Under **Axis assignment**, in the rows **X**, **Y** and **Z**, set the **Source** dropdown to **Disabled**, and press **OK**. Your view then turns but doesn't lean. The widgets can't follow leaning, so with it on they slide off their spot. Set **Roll** to **Disabled** too for now: the widgets are made to follow a head tilt, but nobody has tried that with a real tracker.
 6. Press **Start**. The pink octopus follows your head, and the numbers under **Game data** change. Beam's Tracker has to be on. OpenTrack takes where you look at that moment as straight ahead, so center again once you sit as you fly (step 8).
 7. In Star Citizen, open **Options → Comms, FoIP & Head Tracking**. Set **Head Tracking - General - Source** to **TrackIR**, **Head Tracking - General - Toggle - Enabled** to **Yes**, and **Head Tracking - General - Toggle - Disable While Seated** to **No**. OpenTrack reaches the game as TrackIR.
 
@@ -72,12 +72,13 @@ Turn your head slowly, then quickly. The widgets stay on the dash like stickers.
 | The octopus moves, the game's view doesn't | Step 7. Then close and start Star Citizen again, with OpenTrack already started |
 | The view turns twice as far, or jumps | Beam is still sending too: step 1 |
 | Widgets turn, the view doesn't, or the other way round | Head tracking is off in the game. Turn it on there, then turn **Stay on the Dash** off and on |
+| Widgets tilt the wrong way when you tilt your head | Set **Roll** to **Disabled** in step 5, and tell us |
 | Widgets turn the wrong way | Tell us, with your OpenTrack **Options → Output** page. Until then, turn **Stay on the Dash** off |
 | **Set Timing for Me** says it couldn't tell | Use Borderless, sit parked with the dash in view, and turn your head left and right at an even pace. Or set **Timing** by hand, starting at 65 |
 
 ### Go back
 
-Turn **Stay on the Dash** off: your widgets sit where they did before, and nothing is read. To undo the rest, set **X**, **Y** and **Z** back to **X**, **Y** and **Z** in OpenTrack's **Options → Output**. In Beam, select **Head Tracking Device Emulation** under **General → Game Connection** and your old profile, and close OpenTrack.
+Turn **Stay on the Dash** off: your widgets sit where they did before, and nothing is read. To undo the rest, set **X**, **Y**, **Z** and **Roll** back to **X**, **Y**, **Z** and **Roll** in OpenTrack's **Options → Output**. In Beam, select **Head Tracking Device Emulation** under **General → Game Connection** and your old profile, and close OpenTrack.
 
 ### Without OpenTrack
 
