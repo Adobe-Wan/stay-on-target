@@ -7958,6 +7958,14 @@ function quantumTurn() { const cv = quantum.el; if (cv) cv.style.transform = das
 // While the sticks' dots are on the move, the sticks are drawn without theirs. While the widgets are gone they aren't drawn at all.
 function quantumDots(bare) { if (quantum.bare !== bare) { quantum.bare = bare; wake(true); } }
 function quantumAway(away) { if (quantum.away !== away) { quantum.away = away; hullPaint(); if (!away) wake(true); } }
+// Whose portal it is: the Color Theme picked by hand if there is one (AdobeWan, 2026-12-29: "I was on Origin, changed to Gatac, and the
+// 'portal' visual did not update"), as on the Hull and Shield bar, then the layout's ship, then the one the pilot sits in.
+function quantumMaker() {
+  const ws = profile.widgets.filter(w => w.type !== "label"), s = profile.settings.theme, ship = shipOf(activeLayout()), has = t => Object.hasOwn(quantumArt.M, t || "");
+  const worn = ws.some(w => w.theme === s) && has(s) ? s : (commonTheme(ws) || {}).id, hand = ship && worn === (shipColors(ship) || {}).theme ? "" : worn;
+  const seat = link.seat && LINK_MAKERS[String(link.seat.cls).split("_")[0].toUpperCase()];
+  return [hand, ship && ship.theme, seat === "co" ? "consolidated" : seat].find(has) || "";
+}
 // Where the portal goes, in screen pixels: on the middle of the ship's widgets, sized by its sticks, on the screen and off the crosshair.
 function quantumGeo() {
   const C = canvasSize(), k = overlayScale(), all = profile.widgets.filter(w => w.type !== "label" && runtime[w.id] && runtime[w.id].root), sticks = all.filter(w => w.type === "stick");
@@ -7967,9 +7975,7 @@ function quantumGeo() {
   // The outer part has faded to nothing, so it may hang over the screen's edge a little, and only the middle has to clear the crosshair.
   const place = z => { let x = clamp(x0, z * .44, C.w - z * .44), y = clamp(y0, z * .44, C.h - z * .44); const was = y, near = Math.abs(x - C.w / 2) < 64 + z * .4, gap = 52 + z * .4, d = y - C.h / 2; if (near && Math.abs(d) < gap) y = C.h / 2 + (d < 0 ? -gap : gap); return { x, y, moved: Math.abs(y - was), fits: y >= z * .44 - 1 && y <= C.h - z * .44 + 1 }; };
   let z = base * QT.SIZE, p = place(z); while (p.moved && z > base * QT.SIZE * .85 || !p.fits && z > base * 1.4) { z -= 4; p = place(z); }   // near the crosshair: a little smaller, then a little lower
-  const ship = shipOf(activeLayout()), seat = link.seat && LINK_MAKERS[String(link.seat.cls).split("_")[0].toUpperCase()], theme = all.length && all.every(w => w.theme === all[0].theme) ? all[0].theme : "";
-  const id = [ship && ship.theme, seat === "co" ? "consolidated" : seat, theme].find(t => Object.hasOwn(quantumArt.M, t || "")) || "";
-  const fs = Math.max(16, Math.round(z * .108 / 4) * 4);
+  const id = quantumMaker(), fs = Math.max(16, Math.round(z * .108 / 4) * 4);
   return { x: p.x * k, y: p.y * k, z: z * k, fs: fs * k, m: quantumArt.style(id, profile.settings.accent), id, wide: [u.x * k - 40, u.y * k - 40, (u.x + u.w) * k + 40, (u.y + u.h) * k + 40],
     sticks: sticks.map(w => { const b = inputBox(w); return { w, x: b.x * k, y: b.y * k, k: b.w * k }; }) };
 }
@@ -8073,10 +8079,10 @@ function quantumPreview() {
 function quantumRow(setup) {
   const W = 136, H = 48, c = makeCanvas(W, H), g = c._g, hint = el("small", {});
   const obj = { get v() { return quantumOn() ? "on" : "off"; }, set v(x) { profile.settings.quantumTravel = x === "on"; linkSendQuantum(); quantumRun(); } };
-  const ship = shipOf(activeLayout()), art = quantumArt.style(ship ? ship.theme : (profile.widgets.find(w => w.theme) || {}).theme, profile.settings.accent), t0 = performance.now();
+  const t0 = performance.now();
   const draw = () => {
     const accent = profile.settings.accent, ink = profile.settings.text, on = obj.v === "on"; g.clearRect(0, 0, W, H);
-    if (on) { g.save(); g.translate(W / 2, H / 2); quantumArt.indicator(g, art, 72, { a: 1, near: 1, open: 1, jump: 1, stop: 0, flash: 0, surge: 0, pos: 3.7 + (REDUCED_MOTION ? 0 : (performance.now() - t0) / 1000), etaA: 0 }); g.restore(); }
+    if (on) { g.save(); g.translate(W / 2, H / 2); quantumArt.indicator(g, quantumArt.style(quantumMaker(), accent), 72, { a: 1, near: 1, open: 1, jump: 1, stop: 0, flash: 0, surge: 0, pos: 3.7 + (REDUCED_MOTION ? 0 : (performance.now() - t0) / 1000), etaA: 0 }); g.restore(); }
     else for (const x of [44, 92]) { g.fillStyle = hexA(ink, 0.2); g.fillRect(x - 18, 23.5, 36, 1); g.fillRect(x - 0.5, 6, 1, 36); g.fillStyle = accent; g.beginPath(); g.arc(x, 24, 4, 0, Math.PI * 2); g.fill(); }
     return on && !REDUCED_MOTION;
   };
