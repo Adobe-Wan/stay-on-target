@@ -14563,13 +14563,14 @@ function dashAngle(now) {
   const a = b[i], c = b[i + 1]; if (!c || a[0] >= t) return a.slice(1);
   const k = Math.min(1, (t - a[0]) / (c[0] - a[0])); return [1, 2, 3].map(j => a[j] + (c[j] - a[j]) * k);
 }
-// Yaw to the left, pitch down and roll to the left are positive, as OpenTrack has them (yaw and pitch measured in the game;
-// roll follows OpenTrack's own header and is not measured: AdobeWan's tracker gave none).
+// Yaw to the left, pitch down and a tilt to the right are positive. Yaw and pitch are measured in the game. Roll isn't
+// (AdobeWan's tracker gave none): it is what Beam Eye Tracker's SDK says of the same FreeTrack angles, and its yaw and pitch are the
+// measured ones. A comment in OpenTrack's source has roll the other way, but it has pitch the wrong way too.
 function dashMatrix([yaw, pitch, roll]) {
   if (Math.abs(yaw) < 0.002 && Math.abs(pitch) < 0.002 && Math.abs(roll) < 0.002) return "";
-  const [y, p, r, t] = [yaw, pitch - DASH_TILT, roll, DASH_TILT].map(d => d * Math.PI / 180), [cy, sy, cp, sp, cr, sr, ct, st] = [y, p, r, t].flatMap(a => [Math.cos(a), Math.sin(a)]);
+  const [y, p, r, t] = [yaw, pitch - DASH_TILT, -roll, DASH_TILT].map(d => d * Math.PI / 180), [cy, sy, cp, sp, cr, sr, ct, st] = [y, p, r, t].flatMap(a => [Math.cos(a), Math.sin(a)]);
   const f = innerHeight / 2 / halfTan(Math.max(profile.settings.viewFov || FOV_REF, FOV_FLOOR)), cx = innerWidth / 2, cz = innerHeight / 2;
-  // Rz(roll) Rx(pitch - tilt) Ry(yaw) Rx(tilt), y down, z ahead.
+  // Rz(-roll) Rx(pitch - tilt) Ry(yaw) Rx(tilt), y down, z ahead.
   const [a, b, w] = [[cy, 0, sy], [sp * sy, cp, -sp * cy], [-cp * sy, sp, cp * cy]].map(([i, j, k]) => [i, j * ct + k * st, k * ct - j * st]), u = a.map((v, i) => cr * v - sr * b[i]), v = a.map((q, i) => sr * q + cr * b[i]);
   const m = [u[0], v[0], 0, w[0] / f, u[1], v[1], 0, w[1] / f, 0, 0, 1, 0, u[2] * f, v[2] * f, 0, w[2]];
   return `translate(${cx}px, ${cz}px) matrix3d(${m.map(n => +n.toFixed(9)).join(", ")}) translate(${-cx}px, ${-cz}px) `;
