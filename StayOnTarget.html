@@ -4079,11 +4079,11 @@ function shipZones(pr, v = viewNow()) {
 }
 // Is this widget still where the look (t, its template widget) puts it, give or take 4 px?
 const atSpot = (w, t) => { if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) <= 4 && Math.abs(w.y - p.y) <= 4; };
-// 19 ships' rows went from 64 to 80 px on 2026-12-29 (row.was), and a saved layout keeps the row it was placed with. Measured against
+// 19 ships' rows went from 64 to 80 px on 2026-12-29 (row.was; wasAt: where the row was then, if it moved too), and a saved layout keeps the row it was placed with. Measured against
 // the new row, three of its four widgets would count as moved by the pilot, and a new Field of View would leave them behind.
 function placedAs(pr, look, have, v = viewNow()) {
   const row = pr.look && pr.look.row; if (!row || !row.was) return pr;
-  const old = { ...pr, look: { ...pr.look, row: { ...row, S: row.was, size: row.was } } };
+  const old = { ...pr, look: { ...pr.look, row: { ...row, ...row.wasAt, S: row.was, size: row.was } } };
   const fits = p => { const t = lookRoles(shipLookWidgets(p, look, have, v)); return LOOK_SPOTS.filter(k => atSpot(have[k], t[k])).length; };
   return fits(old) > fits(pr) ? old : pr;
 }
@@ -4495,7 +4495,7 @@ const SHIP_LOOKS = [
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {sh: 0.39, fa: 0.28, row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, sh: 0.49, fa: 0.16, row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
   { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
-  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 992, S: 80, was: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 976, S: 80, was: 64, wasAt: {y: 992, cx: 400}}, drow: 1, lit: "below"} },   // the bottom center, under the window's lower frame, where AdobeWan put it in flight (2026-12-29: "placed off to the left, seems like they could be centered and affixed to the bottom")
   { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
   { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
   { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
