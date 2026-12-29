@@ -5730,7 +5730,7 @@ function readAxis(pad, w, key) {
   if (w.push && w.push[key]) return pushed(w.push[key], pad);
   const i = w.axes && w.axes[key], x = pad == null || i == null ? undefined : axisValue(pad, i);
   if (x == null) return 0;
-  const v = clamp(centered(clamp(x, -1, 1), w.center && w.center[key]), -1, 1);
+  const v = clamp(centered(clamp(x, -1, 1), w.center && w.center[key]) / gameSaturation(w, i), -1, 1);
   return w.inv && w.inv[key] ? -v : v;
 }
 const pct = (v, zero) => zero ? Math.round((v + 1) * 50) : Math.round(v * 100);
@@ -13880,20 +13880,47 @@ const GEAR_PICKS = [["pedals", "Pedals"], ["throttle", "Throttle"], ["stick", "J
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
 // Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
-const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does) and the keys that change what your mouse does. `
+const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one of the game's settings files on this PC (actionmaps.xml) and takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does), their saturation, and the keys that change what your mouse does. `
   + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn it off any time in Settings \u203a Star Citizen Bindings. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // offered: the bar was answered, so it doesn't come back.
+// sat: count the game's saturation. sats: what was read last, by device and axis, so it holds while Link isn't running.
+// It is this PC's, not the profile's: a shared profile doesn't carry it.
 // twins: for sticks of one model, which of them (nth) is which of the game's joystick numbers, as the pilot showed.
 // kinds: what the pilot said a controller is (GEAR_PICKS) when its name doesn't, by gearId.
 function normalizeGameCfg(raw) {
-  const o = { on: false, agreed: false, offered: false, twins: {}, kinds: {} }; if (!isObj(raw)) return o;
+  const o = { on: false, agreed: false, offered: false, twins: {}, kinds: {}, sat: true, sats: {} }; if (!isObj(raw)) return o;
+  o.sat = raw.sat !== false;
   o.offered = raw.offered === true;
   o.agreed = raw.agreed === true; o.on = o.agreed && raw.on === true;
   if (isObj(raw.twins)) for (const [d, m] of Object.entries(raw.twins).slice(0, 8)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
     o.twins[d] = Object.fromEntries(Object.entries(m).filter(([i, n]) => /^\d{1,2}$/.test(i) && Number.isInteger(n) && n >= 0 && n < 16).slice(0, 16));
   if (isObj(raw.kinds)) o.kinds = Object.fromEntries(Object.entries(raw.kinds).filter(([d, k]) => /^[0-9a-f]{4}:[0-9a-f]{4}#\d{1,2}$/.test(d) && GEAR_PICKS.some(p => p[0] === k)).slice(0, 16));
+  if (isObj(raw.sats)) for (const [d, m] of Object.entries(raw.sats).slice(0, 16)) if (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(d) && isObj(m))
+    o.sats[d] = Object.fromEntries(Object.entries(m).filter(([a, s]) => /^[0-7]$/.test(a) && isSaturation(s)));
   return o;
+}
+const isSaturation = s => typeof s === "number" && s > 0 && s < 1;
+// AdobeWan, 2026-12-28: "can you include my star citizen in game saturation in the % calculations?" (Saturation Only: a
+// deadzone or a curve isn't applied). How far this axis travels for full input in the game: 0.85 reads 100% at 85%.
+// Only for a widget bound from the game, on the axis the game set it for.
+function gameSaturation(w, i) {
+  if (!w.game || !w.match || !gameCfg.sat) return 1;
+  const m = gameCfg.sats[devKey(w.match)]; return m && m[i] || 1;
+}
+// True when what was read differs from what is counted now.
+function gameSaturationRead() {
+  const all = {};
+  for (const o of gb.from ? Object.values(gb.from).flat() : Object.values(gb.jobs)) if (o && o.s) (all[o.d] = all[o.d] || {})[o.a] = o.s;
+  if (canon(all) === canon(gameCfg.sats)) return false;
+  gameCfg.sats = all; saveGameCfg(); return true;
+}
+// Which flight jobs it changes now, in words, so a pilot can tell what the game's file really holds.
+function gameSaturationWords() {
+  if (!gb.jobs) return "";
+  const by = new Map(); for (const j in GAME_JOBS) { const s = gb.jobs[j] && gb.jobs[j].s; if (s) by.set(s, [...(by.get(s) || []), j]); }
+  return by.size ? "In your controls file: " + [...by].map(([s, js]) => `${listWords(jobNames(js))} ${Math.round(s * 1000) / 10}%`).join(", ") + "."
+    : "Your controls file has no saturation below 100% for the controls you fly with.";
 }
 // Only what the page uses, each part checked: a job that isn't exactly right counts as not known, and is asked.
 function normalizeGameJobs(raw) {
@@ -13901,7 +13928,7 @@ function normalizeGameJobs(raw) {
   for (const j in GAME_JOBS) {
     const o = isObj(raw) ? raw[j] : null;
     out[j] = isObj(o) && typeof o.d === "string" && /^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100 && Number.isInteger(o.a) && o.a >= 0 && o.a < 8
-      ? { d: o.d, i: o.i, a: o.a, v: o.v === true, n: typeof o.n === "string" ? o.n.replace(/[()]/g, "").trim().slice(0, 60) : "" } : null;
+      ? { d: o.d, i: o.i, a: o.a, v: o.v === true, n: typeof o.n === "string" ? o.n.replace(/[()]/g, "").trim().slice(0, 60) : "", ...(isSaturation(o.s) ? { s: o.s } : {}) } : null;
   }
   return out;
 }
@@ -13968,12 +13995,13 @@ function gameStatus(s) {
   const a = $("#welcome-binds-status"), b = $("#game-binds-status");
   if (a) a.textContent = gb.want || s === "none" || s === "unreadable" ? text : "";
   if (b) b.textContent = GAME_STATUS_TEXT[s];
+  if ($("#game-sat-now")) $("#game-sat-now").textContent = gameSaturationWords();
   // The bar has no Set Up by Hand button, so there it says where that is.
   $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? text + (/Set Up by Hand/.test(text) ? " It is in Profiles \u203a + New From Template." : "") : GAME_OFFER_TEXT;
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what (actionmaps.xml, on this PC) and follows changes. `
+const GAME_OFFER_TEXT = `Your flight bindings come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which stick, pedal, hat, buttons or keys fly what, and their saturation (actionmaps.xml, on this PC), and follows changes. `
   + "Nothing leaves your PC, and the game's files are never changed. Turn it off in Settings \u203a Star Citizen Bindings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
@@ -14025,6 +14053,7 @@ function gameMessage(text) {
     gb.from = normalizeGameSources(m.from); gb.jobs = gb.from ? gamePick(gb.from, gameAsking() ? gb.show : gameShown()) : normalizeGameJobs(m.jobs);
     gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;   // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
     mouseAsk();
+    if (gameSaturationRead()) rebuildAll();
     gameStatus("ok");
     if (gb.want) gameBuild(); else if (wiz && wiz.kind === "show") gameAskShow(); else if (gameSync()) save();
   }
@@ -14336,8 +14365,11 @@ function renderGameBinds(p) {
   const sec = section(p, "Star Citizen Bindings", { key: "s-binds", open: false, summary: gameCfg.on ? "On" : "Off" });
   toggleRow(sec, "Follow Changes in the Game", gameCfg, "on", () => { saveGameCfg(); if (gameCfg.on) { gb.retry = 0; gameStatus("looking"); gameConnect(); } else gameDisconnect(); renderPanel(); },
     "When you change a flight control in Star Citizen, the widgets that were bound from the game change too. Widgets you bound yourself never do.");
+  toggleRow(sec, "Match In-Game Saturation", gameCfg, "sat", () => { saveGameCfg(); rebuildAll(); },
+    "With saturation at 85% in Star Citizen, 85% of your stick's travel is full input, so the overlay reads 100% there. Deadzones and curves aren't counted. Widgets you bound yourself show your stick's own travel.");
+  sec.append(el("div", { class: "hint small", id: "game-sat-now" }, gameSaturationWords()));
   sec.append(el("div", { class: "hint small", id: "game-binds-status", role: "status" }, GAME_STATUS_TEXT[gb.status]),
-    el("div", { class: "hint small" }, "Only your flight controls are read, from the game's settings file on this PC. Nothing leaves your PC, and the game's files are never changed."));
+    el("div", { class: "hint small" }, "Only your flight controls and their saturation are read, from the game's settings file on this PC. Nothing leaves your PC, and the game's files are never changed."));
 }
 
 if (linkOn()) linkConnect();

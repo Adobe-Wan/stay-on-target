@@ -3,7 +3,7 @@
 //! 2026-12-22).
 //!
 //! - Only the six flight jobs leave this module (which axis, hat, buttons or keys fly each, on which controller, whether
-//!   the game inverts it, and whether the mouse flies it) and the three keys that change what the mouse does
+//!   the game inverts it, that axis's saturation, and whether the mouse flies it) and the three keys that change what the mouse does
 //!   ([`MOUSE_KEYS`]). No other binding is passed on.
 //! - The file is only ever read, never written, and only while an overlay asks for bindings.
 //! - The game writes down only what the pilot changed, so [`JOBS`] carries the game's own default for each job. The
@@ -123,6 +123,9 @@ fn stick_control(name: &str) -> Option<String> {
 struct Flight {
     devices: HashMap<u8, Device>,
     inverted: Vec<(u8, String)>,
+    /// How far an axis travels for full input, by device key and axis: 0.85 is full at 85%. The game keeps it per device,
+    /// under its exact USB id, so a block an older firmware's id left behind doesn't count for the stick as it is now.
+    saturation: HashMap<(String, u8), f64>,
     inputs: HashMap<String, Vec<String>>,
 }
 
@@ -131,6 +134,7 @@ fn flight(xml: &str) -> Option<Flight> {
     let mut reader = Reader::from_str(xml);
     let mut out = Flight::default();
     let (mut stick, mut in_flight, mut action, mut other_profile) = (None::<u8>, false, None::<String>, false);
+    let mut tuned = None::<String>;   // the device whose deviceoptions these are
     let mut whole = false;
     loop {
         let event = reader.read_event().ok()?;
@@ -153,6 +157,14 @@ fn flight(xml: &str) -> Option<Flight> {
                         }
                         stick = if open { n } else { None };
                     }
+                    "deviceoptions" => tuned = attr(&tag, "name").as_deref().and_then(device).filter(|_| open).map(|d| d.key),
+                    "option" => {
+                        let axis = attr(&tag, "input").and_then(|i| axis_index(&i.to_ascii_lowercase()));
+                        let full = attr(&tag, "saturation").and_then(|s| s.parse::<f64>().ok());
+                        if let (Some(d), Some(a), Some(s)) = (&tuned, axis, full) {
+                            out.saturation.insert((d.clone(), a), (s * 1000.0).round() / 1000.0);
+                        }
+                    }
                     "actionmap" => in_flight = open && attr(&tag, "name").as_deref() == Some("spaceship_movement"),
                     "action" if in_flight => action = attr(&tag, "name").filter(|_| open),
                     "rebind" => {
@@ -169,6 +181,7 @@ fn flight(xml: &str) -> Option<Flight> {
             }
             Event::End(tag) => match tag.name().as_ref() {
                 "options" => stick = None,
+                "deviceoptions" => tuned = None,
                 "actionmap" => (in_flight, action) = (false, None),
                 "action" => action = None,
                 "ActionProfiles" => other_profile = false,
@@ -195,7 +208,11 @@ impl Flight {
     fn axis(&self, job: &Job, n: u8, axis: u8) -> Option<Value> {
         let d = self.devices.get(&n)?;
         let v = self.inverted.iter().any(|(i, t)| *i == n && job.options.contains(&t.as_str()));
-        Some(json!({ "d": d.key, "n": d.name, "i": n, "a": axis, "v": v }))
+        let mut out = json!({ "d": d.key, "n": d.name, "i": n, "a": axis, "v": v });
+        if let Some(s) = self.saturation.get(&(d.key.clone(), axis)).filter(|s| **s > 0.0 && **s < 1.0) {
+            out["s"] = (*s).into();
+        }
+        Some(out)
     }
     /// Whether the pilot put something of their own on this control of joystick 1: the game's default there gives way.
     fn taken(&self, control: &str) -> bool {
@@ -226,7 +243,7 @@ pub fn jobs_in(xml: &str) -> Option<Value> {
 /// 3. the mouse, for pitch and yaw, unless the pilot cleared it;
 /// 4. two keys (or mouse buttons).
 ///
-/// Each is one of `{d,n,i,a,v}` (an axis, as in [`jobs_in`]), `{d,n,i,b}` (two of a stick's buttons or hat directions, left,
+/// Each is one of `{d,n,i,a,v}` (an axis, as in [`jobs_in`], with `s` when its saturation is below 1), `{d,n,i,b}` (two of a stick's buttons or hat directions, left,
 /// down or back first), `{m}` (the mouse), `{k}` (two keys) or `{u}`: the pilot set something the overlay can't show, so it
 /// asks. `g` marks the game's own default.
 pub fn sources_in(xml: &str) -> Option<Value> {
@@ -598,6 +615,19 @@ mod tests {
         assert_eq!(s["fwd"], "", "a stick that isn't in the file, and a cleared key");
         let s = sources("", "");
         assert_eq!((s["pitch"].as_str(), s["lr"].as_str()), ("mouse ArrowUp/ArrowDown", "KeyA/KeyD"), "no stick at all");
+    }
+
+    #[test]
+    fn saturation_goes_with_the_axis_of_the_stick_with_that_very_id() {
+        // As the game writes it: a line for each half, and the block of the stick's old firmware id still there.
+        let block = |guid: &str, s: &str| format!(r#"<deviceoptions name="Left Stick  {{{guid}-0000-0000-0000-504944564944}}"><option input="x" deadzone="0.05"/><option input="x" saturation="{s}"/><option input="x" saturation="{s}"/><option input="z" saturation="1"/></deviceoptions>"#);
+        let acts = [act("v_strafe_lateral", "js2_x"), act("v_strafe_vertical", "js2_y"), act("v_roll", "js2_z")].concat();
+        let read = |blocks: &str| jobs_in(&file(&format!("{blocks}{}", sticks()), &acts)).unwrap();
+        let v = read(&[block("02013344", "0.85000002"), block("83903344", "0.5")].concat());
+        assert_eq!(v["lr"]["s"], 0.85);
+        assert!(v["updown"].get("s").is_none() && v["roll"].get("s").is_none() && v["yaw"].get("s").is_none(), "nothing set, 100%, and another stick");
+        assert!(read(&block("83903344", "0.5"))["lr"].get("s").is_none(), "only under the old id");
+        assert!(read(&block("02013344", "0"))["lr"].get("s").is_none(), "no way to divide by it");
     }
 
     #[test]
