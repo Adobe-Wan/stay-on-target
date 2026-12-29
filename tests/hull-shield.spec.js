@@ -398,7 +398,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
 
   test("Hull left and Shield right, mirrored on the crosshair, at every size of screen and Field of View", async ({ app, page }) => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.4, health: 0.9 }); await shows(page, { hull: "90%", shield: "40%" });
-    for (const [place, out, half, inner] of [["arcs", 148, 82.3, 121.3], ["sides", 480, 94, 449.4]]) for (const [width, height] of [[1920, 1080], [3840, 2160], [3440, 1440]]) for (const [fov, k, v] of [[85, 1.161, 54.54], [100, 1, 67.67], [116, 0.745, 83.99]]) {   // v: the angle up and down, as the game saves it
+    for (const [place, out, half, inner] of [["arcs", 148, 82.3, 121.3], ["sides", 504, 94, 473.4]]) for (const [width, height] of [[1920, 1080], [3840, 2160], [3440, 1440]]) for (const [fov, k, v] of [[85, 1.161, 54.54], [100, 1, 67.67], [116, 0.745, 83.99]]) {   // v: the angle up and down, as the game saves it
       await page.setViewportSize({ width, height }); await page.evaluate(([p, f]) => { profile.settings.hullPlace = p; profile.settings.viewFov = f; hullPaint(); }, [place, v]);
       const d = await drawn(page), z = k * height / 1080, at = `${place} ${width} x ${height}, FOV ${fov}`, t = 1.5 * z;
       for (const [got, want, n] of [[d.hull.l, -out, "outer"], [d.shield.r, out, "outer"], [d.hull.r, -inner, "inner"], [d.shield.l, inner, "inner"], [d.hull.t, -half, "top"], [d.hull.b, half, "bottom"]]) expect(Math.abs(got - want * z), `${n}, ${at}: ${got}`).toBeLessThan(t);
@@ -432,7 +432,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
           h.line.forEach(([x, y], i) => { say("left to right", -x, s.line[i][0]); say("level", y, s.line[i][1]); });
           for (const p of [h, s]) p.line.forEach(([x, y], i) => { const [x2, y2] = p.line[8 - i]; say("top to bottom", x, x2); say("above and below", y, -y2); });
           say("signs", -h.sign[0], s.sign[0]); for (const i of [1, 2, 3]) say("signs' height or size", h.sign[i], s.sign[i]); say("percents", -h.v[0], s.v[0]); say("percents level", h.v[1], s.v[1]);
-          const [out, r] = place === "arcs" ? [8, 140] : [320, 160]; say("the sign is on the arc's line", Math.hypot(s.sign[0] - out * z * viewK(), s.sign[1]), r * z * viewK());
+          const [out, r] = place === "arcs" ? [8, 140] : [344, 160]; say("the sign is on the arc's line", Math.hypot(s.sign[0] - out * z * viewK(), s.sign[1]), r * z * viewK());
         }
         function viewK() { return viewNow()?.s ?? 1; }
         return bad;
@@ -492,6 +492,18 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     expect(Math.abs(await bend("sides") - await bend("arcs"))).toBeLessThan(0.02);
     await page.evaluate(() => { profile.settings.hullPlace = "sides"; profile.settings.hullAt = { sides: { x: 472, y: 336, size: 1 } }; hullPaint(); }); const d = await drawn(page);   // 336: 100 px above where the old box stood
     near(d.hull.t, -194, "100 px up"); near(d.hull.l, -d.shield.r, "still mirrored");
+  });
+
+  // The top of the dash's own readouts or screens under Sides' lower ends, measured on the cockpit pictures at a Field of View of 100. The Mirai Fury isn't
+  // here: its readouts stand upright on both sides of the crosshair, where Sides are.
+  const DASH_TOP = { "aegis-reclaimer": 533, "aegis-vanguard-harbinger": 631, "anvil-paladin": 718, "aopoa-khartu-al": 577, "aopoa-san-tok-yai": 651, "co-mustang-alpha": 648, "crusader-c1-spirit": 665, "drake-ironclad": 662,
+    "misc-freelancer": 621, "misc-hull-c": 592, "origin-325a": 658, "origin-400i": 621, "origin-85x": 532, "origin-890-jump": 569, "rsi-aurora-mk-i-mr": 625, "rsi-aurora-mk-ii": 676, "rsi-constellation-mk-iv-taurus": 668, "rsi-perseus": 675 };
+  test("Sides end above the dash's own readouts, and stay beside the Advanced HUD when a ship puts them higher", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "sides" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    const got = await page.evaluate(() => SHIP_TEMPLATES.map(t => { activeLayout().preset = t.id; hullPaint(); const r = [...document.querySelectorAll("#hull .hs-shield :is(.hs-gone, .hs-sign, .hs-v)")].map(e => e.getBoundingClientRect()); return [t.id.slice(5), Math.min(...r.map(b => b.left)) - 960, Math.max(...r.map(b => b.bottom)) - 2]; }));
+    for (const id of Object.keys(DASH_TOP)) expect(got.some(g => g[0] === id), id).toBe(true);
+    expect(got.filter(([id, , bottom]) => bottom > (DASH_TOP[id] || Infinity)).map(([id, , b]) => `${id}: ${b}, over ${DASH_TOP[id]}`)).toEqual([]);
+    expect(got.filter(g => g[1] <= 440).map(g => g[0]), "past the climb figures, at any height").toEqual([]);
   });
 
   test("a new setup starts on Arcs; one that had the bar keeps it", async ({ app, page }) => {
@@ -640,7 +652,7 @@ test.describe("Shield Recharge Countdown", () => {
     for (const place of ["arcs", "sides"]) {
       const g = await page.evaluate(p => {
         profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
-        const q = c => document.querySelector("#hull .hs-shield " + c), [halo, track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 320;
+        const q = c => document.querySelector("#hull .hs-shield " + c), [halo, track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
         const at = (e, t) => { const o = e.getPointAtLength(e.getTotalLength() * t); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; };
         return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]), over: halo.getTotalLength() - track.getTotalLength(), arcOver: q(".hs-halo").getTotalLength() - arc.getTotalLength() };
       }, place);

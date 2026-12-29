@@ -358,7 +358,7 @@ body.quantum-moves #stage { transition: none; }
 /* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward. Sides has its percents on top;
    Arcs has a green cross and a blue shield on its lower ends, each percent under its sign (hullPath). */
 #hull.at-arcs { width: 304px; height: 240px; }
-#hull.at-sides { width: 976px; height: 272px; }
+#hull.at-sides { width: 1024px; height: 272px; }
 #hull .hs-line { position: absolute; inset: 0; }
 #hull .hs-line svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
 #hull .hs-line .hs-v { position: absolute; font-size: var(--hs-md); transform: translateX(-50%); }
@@ -8349,9 +8349,13 @@ const HULL_TALLY_Y = 668;
 const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull": [502, 598] };
 // Where the crosshair is far from the middle of the screen, in the ships' cockpit pictures: Arcs and Sides go with it.
 const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 452, "ship-anvil-paladin": 612 };
-// The radar on the right reaches Shield's side arc on these two: both arcs go up, off it.
-const HULL_SIDES_UP = { "ship-crusader-c2-hercules": 132, "ship-drake-pitbull": 132 };
-const HULL_BOX = { arcs: [304, 240], sides: [976, 272] };
+// Where the dash's own readouts, screens or radar would be under Sides' lower ends, in the ships' cockpit pictures: both go up, just clear of them.
+const HULL_SIDES_UP = {
+  "ship-aegis-reclaimer": 148, "ship-aegis-vanguard-harbinger": 48, "ship-anvil-paladin": 36, "ship-aopoa-khartu-al": 104, "ship-aopoa-san-tok-yai": 28, "ship-co-mustang-alpha": 32,
+  "ship-crusader-c1-spirit": 12, "ship-crusader-c2-hercules": 132, "ship-drake-ironclad": 16, "ship-drake-pitbull": 132, "ship-misc-freelancer": 56, "ship-misc-hull-c": 84,
+  "ship-origin-325a": 20, "ship-origin-400i": 56, "ship-origin-85x": 148, "ship-origin-890-jump": 112, "ship-rsi-aurora-mk-i-mr": 52, "ship-rsi-constellation-mk-iv-taurus": 12
+};
+const HULL_BOX = { arcs: [304, 240], sides: [1024, 272] };
 // The bar sits on the dash, so it goes with the cockpit (viewNow), still above the score tally. Beside the ship layout's own widgets it
 // moves as they do, and never onto them. Above FOV 100 the game's readouts shrink and close in on it, so it shrinks with them, and covers what it
 // covers at 100 (AdobeWan, 2026-12-29: "can you fix that with scaling it down or up?"). Below 100 they move away from it, so it keeps its size.
@@ -8383,8 +8387,8 @@ const HULL_ID = "@hull";   // no widget can have it (ID_RE)
 const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
 // A spot for the bar is saved by the corner of v3.2.0's smaller box (144 x 24), so one picked there keeps the bars in place.
 const hullLine = p => p === "arcs" || p === "sides";
-// Sides by that of its first box, 32 px less at the top and bottom.
-const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [0, 32] : [0, 0];
+// Sides by that of its first box, 24 px narrower on each side and 32 px less at the top and bottom.
+const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [24, 32] : [0, 0];
 // Hull and Shield is one element for every profile, and a move counts in all of them (hullAt), unless a profile has its own spot (hullOwn): that
 // goes first, and moves of the others never touch it. Layers says which, and whether it was moved (AdobeWan, 2026-12-29: "put the health indicators
 // in the layer UI on an 'All Interfaces' Group", "a user may not remember weeks after the fact that they moved a thing").
@@ -8486,7 +8490,7 @@ const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", 
 const HULL_BESIDE = ["ship-aegis-gladius", "ship-co-mustang-alpha", "ship-anvil-paladin"];
 const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
 function hullPath(place, k, beside) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 320, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
   const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
   const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
   const d = path(0, 1), end = 1 / (2 * A * R), half = arcs ? 3 : 5, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;   // end: the outline goes 1 px past both ends, and closes them
