@@ -28,7 +28,7 @@ Most people need **one** file. Windows 10 or 11.
 
 **Better pedals and mouse.** If a controller's name doesn't say what it is (vJoy, for example), setup lets you say whether it is pedals, a throttle or a joystick. The mouse dot no longer changes mode when you click back into the game, and in Relative mode it reaches the edge on fast monitors.
 
-**Cleaner widgets.** The roll arc shows on the M60 and 25 more ships, borders are even around cut corners, and Roll and Throttle share one panel without a dark band across it. In a layout you already have, press **Reset to Ship Layout** to get the new roll arc.
+**Cleaner widgets.** The roll arc shows on the M60 and 25 more ships, borders are even around cut corners, and Roll and Throttle share one panel without a dark band across it. In **Projection**, names and values on 21 ships with a bright dash are easier to read, and the Hull B's beams start on its light strip. In a layout you already have, press **Reset to Ship Layout** to get the new roll arc and the Projection fixes.
 
 ## Experimental Features
 
@@ -44,7 +44,7 @@ Your profiles, layouts and settings carry over. Coming from 3.2 or older, update
 
 1. Press **Download profile.js** in **Profiles**, as a backup.
 2. Quit Link and In-Game from their tray icons. Replace the folder's files, **Link included**, and start it again. **If you use both the OBS version and In-Game, update both.**
-3. In OBS, press **Refresh cache of current page** in the source's properties.
+3. In OBS, press **Refresh cache of current page** in the properties of every Stay On Target source. One left on the old version can drop your new settings.
 
 ## Known issues
 
