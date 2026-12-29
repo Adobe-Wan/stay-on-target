@@ -86,7 +86,7 @@ test("as built (AdobeWan's mockup, 2026-12-18): each name is centered over its g
       profile.widgets = []; buildShipLook(pr, look); closeWizard();
       const r = profile.widgets.find(w => w.label === "Roll"), t = profile.widgets.find(w => w.label === "THR");
       if (!(r.frame && r.frame.join)) continue;
-      // A small Row (rows under 32 px) shows its gauges without names (AdobeWan, 2026-12-21: shrink Drake's rows and the
+      // A small Row (rows under 36 px) shows its gauges without names (AdobeWan, 2026-12-21: shrink Drake's rows and the
       // Archimedes'); only its gauges are checked.
       const at = e => e.getBoundingClientRect(), rt0 = runtime[r.id].root.querySelector(".title"), tt0 = runtime[t.id].root.querySelector(".title");
       if (!rt0 !== !tt0) { out.push(pr.name + " / " + look + ": one name shown, one not"); continue; }
@@ -97,6 +97,11 @@ test("as built (AdobeWan's mockup, 2026-12-18): each name is centered over its g
       if ([rn, tn, rg, tg].filter(Boolean).some(q => Math.abs(mid(q) - axis) > 1)) p.push("a name or gauge off the plate's center line");
       if (rn && (rn.bottom > rg.top + 0.5 || tn.bottom > tg.top + 0.5)) p.push("a name not above its gauge");
       if (rg.top < rb.top || rg.bottom > rb.bottom || tg.top < tb.top || tg.bottom > tb.bottom) p.push("a gauge outside its row");
+      // The gauge reads as a gauge (the M60 report, 2026-12-29: its arc was 16 px, hidden behind a 24 px value, and THR's
+      // value was printed on the track). From 32 px rows up the arc also clears "-100%", 4 px each side. The Archimedes' 20 px rows, set by AdobeWan, are the one smaller arc.
+      const rv = at(runtime[r.id].root.querySelector(".val")), tv = at(runtime[t.id].root.querySelector(".val"));
+      if (rb.height >= 24 && rg.width < (rb.height >= 31 ? rv.width + 8 : 24)) p.push(`Roll arc ${rg.width} px, its value ${rv.width} px`);
+      if (rn && tv.top < tg.bottom - 0.5) p.push("the THR value on its track");
       if (p.length) out.push(pr.name + " / " + look + ": " + p.join(", "));
     }
     return out;

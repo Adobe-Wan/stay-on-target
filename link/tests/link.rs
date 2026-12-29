@@ -9,7 +9,7 @@ use sc_telemetry_client::Passphrase;
 use sc_telemetry_mock::MockServer;
 use sc_telemetry_proto::v1::*;
 use serde_json::Value;
-use stay_on_target_link::{bindings, run_game, server, Hub, Lookup, Status};
+use stay_on_target_link::{bindings, run_game, server, view, Hub, Lookup, Status};
 use tokio_tungstenite::tungstenite::client::IntoClientRequest;
 use tokio_tungstenite::tungstenite::Message;
 
@@ -308,6 +308,29 @@ async fn bindings_have_their_own_connection_follow_the_file_and_never_start_the_
     let _ = std::fs::remove_dir_all(root.parent().unwrap());
 }
 
+#[tokio::test]
+async fn the_field_of_view_has_its_own_connection_and_says_nothing_else_of_its_file() {
+    let root = std::env::temp_dir().join(format!("sot-link-view-{}", std::process::id())).join("LIVE");
+    let dir = root.join("USER").join("Client").join("0").join("Profiles").join("default");
+    std::fs::create_dir_all(&dir).unwrap();
+    let options = |fov: &str| std::fs::write(dir.join("attributes.xml"), format!(r#"<Attributes><Attr name="GameTelemetryPassphrase" value="secret words"/>{fov}</Attributes>"#)).unwrap();
+    options("");
+    let game = MockServer::builder().frames(vec![on_foot()]).passphrase("mock").start().await;
+    let (hub, port) = start(&game, "mock").await;
+    let r = root.clone();
+    tokio::spawn(view::run(hub.clone(), view::Watcher::new(move || vec![r.clone()])));
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}/view")).await.unwrap();
+    let hello = next(&mut ws).await;
+    assert_eq!((hello["view"].as_bool(), hello["binds"].as_bool()), (Some(true), None));
+    assert_eq!(next(&mut ws).await, serde_json::json!({ "t": "view", "s": "missing" }));
+    options(r#"<Attr name="FOV" value="72.0"/>"#);
+    assert_eq!(next(&mut ws).await, serde_json::json!({ "t": "view", "s": "ok", "fov": 72.0 }), "a change in the game follows");
+    assert_eq!((hub.status.borrow().clone(), game.counters().stream_opens), (Status::Idle, 0), "it never starts the game reader");
+    assert!(hub.bindings.borrow().is_none(), "nor reads the bindings");
+    ws.close(None).await.unwrap();
+    let _ = std::fs::remove_dir_all(root.parent().unwrap());
+}
+
 // Link and In-Game both host the port with spawn_all, so OBS's keycaps light up from either. In-Game left the keycap
 // watcher out: it took OBS's "watch" and never answered.
 #[tokio::test]
@@ -318,7 +341,7 @@ async fn whichever_app_hosts_the_port_obs_gets_its_keycaps_and_hotkeys() {
     let port = listeners[0].local_addr().unwrap().port();
     let t0 = std::time::Instant::now();
     // Space is held; Insert goes down once everything is up.
-    stay_on_target_link::spawn_all(&hub, listeners, Arc::new(|| Passphrase::parse("mock").unwrap()), bindings::Watcher::new(Vec::new),
+    stay_on_target_link::spawn_all(&hub, listeners, Arc::new(|| Passphrase::parse("mock").unwrap()), bindings::Watcher::new(Vec::new), view::Watcher::new(Vec::new),
         move |vk| vk == 0x20 || (vk == 0x2D && t0.elapsed() > Duration::from_secs(1)), || true);
     let mut req = format!("ws://127.0.0.1:{port}").into_client_request().unwrap();
     req.headers_mut().insert("Origin", "http://absolute".parse().unwrap());

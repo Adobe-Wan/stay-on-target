@@ -41,7 +41,9 @@ Bindings from Star Citizen (optional)
 Press Use My Star Citizen Bindings: in first setup, in the bar at the top of the editor if you already have a
 layout, or in Profiles > + New From Template. The app reads which
 stick, pedal, hat, buttons or keys fly each of the six flight jobs from the game's controls file, then Check Your Controls shows the
-result. It updates when you change them in the game. Turn it off in Settings > Star Citizen Bindings.
+result. It updates when you change them in the game. It also reads
+your Field of View from the game's options file, to place your ship layouts around your cockpit. Turn them off in Settings >
+Star Citizen Bindings and Settings > Field of View.
 
 Your layout
 The app keeps its own copy of your layouts (in %LOCALAPPDATA%\StayOnTarget\InGame). To use a layout you made in OBS:
@@ -58,7 +60,7 @@ What it reads
 - Sticks, throttles and pedals: through Windows (Raw Input and XInput), as any game does. Nothing is injected into Star Citizen, no driver
   or hook is installed, and the game's memory is never read.
 - Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
-  (actionmaps.xml). They are read, never changed.
+  (actionmaps.xml) and your Field of View (attributes.xml). They are read, never changed.
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.

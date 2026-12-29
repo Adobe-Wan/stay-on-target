@@ -239,22 +239,22 @@ test("AdobeWan's pinned notes of 2026-12-21: Drake and Archimedes rows sit small
 
 // AdobeWan, 2026-12-23: "on the Drake Ships, when we shrank the widgets, shrink the size of the dots as well as the borders
 // so they look less 'chunky'", then "do the same border thickness changes to the other drake ships". Every other maker keeps
-// the weights it had.
-test("every Drake ship draws thinner borders and smaller dots, the smallest rows thinnest; other makers keep theirs", async ({ app, page }) => {
+// the weights it had. 2026-12-29: "update drakes corners to be less thick": 1.5 px at every size.
+test("every Drake ship draws thinner borders and smaller dots, the smallest rows the smallest; other makers keep theirs", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   const got = await page.evaluate(() => ALL_SHIP_TEMPLATES.flatMap(pr => LOOK_IDS.map(look => {
     const ws = shipLookWidgets(pr, look), by = l => ws.find(w => w.label === l), fr = ws.filter(w => w.frame);
     return { ship: pr.name, look, drake: pr.theme === "drake", row: by("Roll")._b.h + by("THR")._b.h, maker: (shipFrame(pr) || { spec: {} }).spec.weight,
       dot: [...new Set(ws.filter(w => w.type === "stick").map(w => w.dot))], wt: [...new Set(fr.map(w => w.frame.wt))], ds: [...new Set(fr.map(w => w.frame.ds ?? 3))] };
   })));
-  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 56: { dot: 4, wt: 2, ds: 2 }, 64: { dot: 4, wt: 2, ds: 2 }, 80: { dot: 4, wt: 2, ds: 2 } }, sizes = new Set();
+  const small = { 48: { dot: 3, wt: 1.5, ds: 2 }, 56: { dot: 4, wt: 1.5, ds: 2 }, 64: { dot: 4, wt: 1.5, ds: 2 }, 80: { dot: 4, wt: 1.5, ds: 2 } }, sizes = new Set();
   for (const g of got) {
     const n = `${g.ship} / ${g.look}`, want = g.drake ? small[g.row] : { dot: 5, wt: g.maker, ds: 3 };
     if (g.drake) sizes.add(g.row);
     expect(g.dot, n).toEqual([g.look === "minimal" ? 4 : want.dot]);   // Minimalist's sticks are full size on every ship
     if (g.wt.length) { expect(g.wt, n).toEqual([want.wt]); expect(g.ds, n).toEqual([want.ds]); }
   }
-  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 64, 80]);
+  expect([...sizes].sort((a, b) => a - b)).toEqual([48, 56, 80]);
 });
 
 // AdobeWan, 2026-12-23: "need to increase the contrast of the instrument panel drake widgets by about 20%". Text contrast

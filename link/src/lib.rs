@@ -25,6 +25,7 @@ pub mod passphrase;
 pub mod quantum;
 pub mod seat;
 pub mod server;
+pub mod view;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -108,6 +109,10 @@ pub struct Hub {
     pub bindings: watch::Sender<Option<serde_json::Value>>,
     /// How many overlays asked for bindings. The controls file is read only while this is above zero.
     pub binding_clients: watch::Sender<usize>,
+    /// The field of view message for the overlays that asked for it (`/view`), once the options file was looked for.
+    pub view: watch::Sender<Option<serde_json::Value>>,
+    /// How many overlays asked for the field of view. The options file is read for it only while this is above zero.
+    pub view_clients: watch::Sender<usize>,
     /// The keys the overlay bound, by action ("show", "load", "pause"), as KeyboardEvent.code names.
     pub keys: Mutex<Vec<(String, String)>>,
     /// Key presses heard, by action, for every connected overlay.
@@ -141,6 +146,8 @@ impl Hub {
             clients: watch::channel(0).0,
             bindings: watch::channel(None).0,
             binding_clients: watch::channel(0).0,
+            view: watch::channel(None).0,
+            view_clients: watch::channel(0).0,
             keys: Mutex::new(Vec::new()),
             key_events: broadcast::channel(16).0,
             watch: Mutex::new(Vec::new()),
@@ -206,10 +213,11 @@ impl Hub {
 /// bindings, the three hotkeys and the keycap widgets' keys. Link and In-Game both start here, so OBS gets the same from
 /// either. `down` reads one key's state; `in_front` says whether the game is the window in front, and no key is read
 /// while it isn't.
-pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static, in_front: impl Fn() -> bool + Copy + Send + 'static) {
+pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, options: view::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static, in_front: impl Fn() -> bool + Copy + Send + 'static) {
     tokio::spawn(server::serve(hub.clone(), listeners));
     tokio::spawn(run_game(hub.clone(), lookup));
     tokio::spawn(bindings::run(hub.clone(), controls));
+    tokio::spawn(view::run(hub.clone(), options));
     tokio::spawn(keys::watch(hub.clone(), down, in_front));
     tokio::spawn(keys::watch_display(hub.clone(), down, in_front));
 }

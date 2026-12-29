@@ -30,6 +30,9 @@ What it shares
   which is read and never changed. For the mouse, also whether it is on
   pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode.
   No other binding is passed on.
+- Your Field of View, only if you press Use My Star Citizen Bindings or turn on Follow Star Citizen in Settings >
+  Field of View: one number from the game's options file (attributes.xml), which is read and never changed. It places
+  your ship layouts around your cockpit.
 - The up and down of the keys your widgets show (W, Space ...), only while Ship Detection is on and Star Citizen is
   the window in front. Never any other
   key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
