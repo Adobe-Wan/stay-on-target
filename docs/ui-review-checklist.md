@@ -2,7 +2,7 @@
 
 Run this before any release, and before asking AdobeWan to test a build. It exists because a beta build shipped with three capture buttons that all opened the same OBS window, and none of them could capture the game. Every item is something a pilot would notice in the first five minutes.
 
-This list checks screens. To check that the app does the sensible thing on every path between them, run the [logic audit prompt](LOGIC-AUDIT-PROMPT.md) as well.
+This list checks screens. To check that the app does the sensible thing on every path between them, run the [logic audit](../.claude/skills/logic-audit/SKILL.md) as well.
 
 ## 1. One way in
 
@@ -38,6 +38,6 @@ This list checks screens. To check that the app does the sensible thing on every
 
 ## 6. Proof before asking for a test
 
-- [ ] `npm test` and `npm run lint` pass. If a failing test was changed, the PR says why the old expectation was wrong.
+- [ ] Checks is green on the commit being tested or released (see [TESTING.md](TESTING.md); don't run the gates again by hand). If a failing test was changed, the PR says why the old expectation was wrong.
 - [ ] Screenshots of every changed screen are in the PR, taken in the size a pilot uses.
 - [ ] The test request has the exact zip attached and numbered steps, with what you should see after each step.

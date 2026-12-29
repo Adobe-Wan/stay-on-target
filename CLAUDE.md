@@ -1,99 +1,97 @@
-# Stay On Target: read this before you change anything
+# Stay On Target
 
-Stay On Target is one HTML file, `StayOnTarget.html`, that shows a pilot's stick, pedal, throttle, key and mouse inputs over their stream in OBS. The owner is **AdobeWan**. The first major release is for Star Citizen.
+A pilot's stick, pedal, throttle, key and mouse inputs, drawn over their stream or their game. The owner is **AdobeWan**. It is built for Star Citizen, and strangers download and trust it.
 
-This project has had repeated regressions and wrong assumptions. These rules exist to stop that. They are short on purpose. The full rules, with the date AdobeWan set each one, are in [docs/PRODUCT-RULES.md](docs/PRODUCT-RULES.md). Read that file before touching binding, first run, templates, capture or saved profiles.
+## What is in the repo
 
-## Before you write code
+| Path | What it is | Check it with |
+| --- | --- | --- |
+| `StayOnTarget.html` | The whole app: one file, no build step, opened from disk. Ships in every download. | `npm run lint` (seconds), `npx playwright test <spec> --trace off` |
+| `link/` | Stay On Target Link (Rust): reads the game's telemetry and bindings for OBS | `cargo test --locked` in `link/` (needs `protoc`) |
+| `ingame/` | Stay On Target In-Game (Rust): the same page in a click-through window over the game. Uses `link/`. | `cargo test --locked` in `ingame/` (needs `protoc`), and Windows for the window itself |
+| `overlay-handoff/` | A starter kit for other apps. Not part of a release. | its own tests, see `overlay-handoff/START-HERE.md` |
+| `tests/golden/` | Behavior that must not break, as a pilot sees it | `npx playwright test tests/golden --trace off` (about 2 minutes) |
 
-1. Re-read the request in AdobeWan's own words. Build what was asked, not what is nearby.
-2. If it can be read two ways, ask. Do not pick the easier reading.
-3. For a risky change (see below), post a plan and wait for AdobeWan's yes.
-4. Know what passes before you start: look at the Checks run on the commit you branch from. Run `npx playwright test tests/golden` yourself only if that run is missing or red.
+Run `npm ci` once in a fresh clone. `StayOnTarget.html` has over 14,000 lines, and some hold 25,000 characters of font data, so search it and read ranges. Its parts are marked `// ---------- name ----------`.
 
-## The flight model (Space games)
+Three downloads ship: Full, Lite and In-Game. Lite and In-Game have no cockpit screenshots, so anything that uses one needs a designed fallback.
 
-Six jobs, one axis each, on **any** device:
+## Where the rules are
 
-| Job | Directions |
-| --- | --- |
-| Pitch | up / down |
-| Yaw | left / right |
-| Roll | left / right |
-| Strafe left/right | its own axis |
-| Strafe up/down | its own axis |
-| Throttle | forward / back, its own axis |
+[docs/PRODUCT-RULES.md](docs/PRODUCT-RULES.md) holds every product decision, with its date and AdobeWan's words. Before you change a feature, search it for that feature's name and read what it says, because related rules sit in more than one section. Before you change binding, first run, templates, capture or saved profiles, read the whole file. A rule AdobeWan set is fixed. When one changes, update it in the same pull request as the code.
+
+Also: [docs/TESTING.md](docs/TESTING.md) for the test gates, [RELEASING.md](RELEASING.md) for a release, and the `logic-audit` skill before a release or after a change to setup, ship layouts, profiles or Ship Detection.
+
+## Needs AdobeWan's yes first
+
+- Merging, releasing, or pushing to `main`.
+- A plan, before code, for a change to: binding or device detection, the flight model, first run or templates, the profile format or storage keys, capture, removing or renaming a control, or anything that makes a golden test fail. The plan gives AdobeWan's words, what changes for the pilot, what doesn't, which golden tests cover it, and what needs a check on hardware.
+- A design that Verseglass can't express.
+- A limit, cutoff or fallback of yours that hides, moves or ignores something AdobeWan set or approved.
+
+Build what was asked, not what is nearby. If a request can be read two ways, ask; don't pick the easier reading.
+
+Several threads work at once: fetch before you branch, and never force-push someone else's branch.
+
+## What must stay true
+
+**Flight model (Space games).** Six jobs, one axis each, on any device: pitch, yaw, roll, strafe left/right, strafe up/down, throttle.
 
 - Forward/back is **throttle**. Never write "strafe forward" or "strafe back".
-- **Never assume what a device does.** Ask for the job, then let the pilot show the input, or read it from Star Citizen's own controls file when the pilot chooses that, and let them check it. Pedals may be throttle, roll or yaw. HOTAS and HOSAS do not imply pedals.
-- Do not ask for the same job twice.
-- Keyboard defaults: W/S throttle forward/back, A/D strafe left/right, Space strafe up, Left Ctrl strafe down. Name keys by their job, and keep them rebindable.
-- Setup asks the **game type first** (Space, flight sim, racing, FPS), so nobody is asked for a job their game lacks. Only Space is being built now. Do not build the others until asked.
+- **Never assume what a device does.** Ask for the job and let the pilot show the input, or read it from Star Citizen's own controls file when the pilot chooses that, and let them check it. Pedals may be throttle, roll or yaw. HOTAS and HOSAS don't imply pedals. Never ask for the same job twice.
+- Binding resets between steps, guards against other axes bleeding in, and shows what it found.
+- Default keys: W/S throttle, A/D strafe left/right, Space strafe up, Left Ctrl strafe down. Name keys by their job, and keep them rebindable.
+- The game type decides which jobs exist, so Set Up by Hand asks it before the inputs. Use My Star Citizen Bindings already answers it. Only Space is built; don't start flight sim, racing or FPS until asked.
 
-## Design rules
+**Trust and saved work**
 
-- US spelling (center, color). Every button in Title Case.
-- **One way in**: one visible control per feature. No duplicate buttons or menu items. A hotkey may repeat a button.
-- **Verseglass tokens (`--vg-*`) for everything new**, on the overlay as well as in the editor: color, type, space, motion, glow. If Verseglass can't express a design, stop and ask AdobeWan whether to add it; never a one-off value. **Base 4**: spaces, sizes, radii and font sizes are multiples of 4 px (strokes excepted).
-- A label sits next to its field. No label far left with the value far right.
+- The page makes no network requests. One approved exception: opt-in Ship Detection and opt-in Star Citizen bindings talk to Link on the same PC (`ws://localhost:2943`). `Check for Updates.cmd` is a separate file the pilot runs. In-Game's app, never the page, asks GitHub for updates while the pilot's Update Notices are on; they start off.
+- What the app says it reads must be true. When that changes, change every place that says it together: `LINK_READS` and the Settings dialog in the page, `docs/guide/`, `link/README.txt`, `ingame/README.txt` and the product rules.
+- Profiles from every earlier version load, and old storage keys keep working. A saved layout looks the same after an update: new defaults are for new widgets only.
+
+**Design**
+
+- **One way in**: one visible control per feature. A hotkey may repeat a button.
+- **Verseglass tokens (`--vg-*`)** for every color, size, space, type, motion and glow, on the overlay and in the editor. **Base 4**: spaces, sizes, radii and font sizes are multiples of 4 px, strokes excepted.
 - **A widget never changes size while inputs move.**
-- Effects (scanlines, Motion, Float, Flicker, Color Fringe) and any new effect start **off**. Exceptions AdobeWan set: Boost Glow, Status Overlays and Speed Wall Indicators are on in a new setup; Quantum Travel is on everywhere, saved layouts too.
-- New defaults apply to new widgets only. A saved layout looks the same after an update.
-- Old profiles and storage keys keep working. No network requests, ever. (One approved exception: opt-in Ship Detection and opt-in Star Citizen bindings talk to Stay On Target Link on the same PC, `ws://localhost:2943`. See docs/PRODUCT-RULES.md.) `Check for Updates.cmd` is a separate file the pilot runs. In-Game's app, never the page, asks GitHub for updates while the pilot's Update Notices are on; they start off.
+- A label sits next to its field, never far left with the value far right.
+- New effects start **off**. AdobeWan's exceptions: Boost Glow, Status Overlays and Speed Wall Indicators are on in a new setup; Quantum Travel is on everywhere, saved layouts too.
+- US spelling (center, color). Every button in Title Case.
 - **New features are switches.** A new overlay or anything else new a pilot can see gets an on/off switch, stays off in saved layouts, and gets a row in `NEWS`, so a pilot who keeps their layout can still turn it on (AdobeWan, 2026-12-28).
-- Write "AdobeWan" for the owner. No real names or email addresses in files, commits or pull requests.
 
-## Must-not-break tests
+**Privacy.** Write "AdobeWan" for the owner. No real names or email addresses in files, commits or pull requests.
 
-`tests/golden/` pins behavior that worked in release v1.14.0: first run, binding each device type (twin identical sticks included), keyboard, layouts and undo, themes, Review, profile import and export, capture, overlay mode.
+## Golden tests
 
-- They run in CI on every pull request that changes more than docs. Run them yourself (`npx playwright test tests/golden`) once, after your last edit, when you changed the app.
-- **Never edit, skip, loosen or delete a golden test to get a green run.** If one fails after your change, your change broke something that worked. Fix the app.
-- If AdobeWan asked for the behavior to change, say which golden test that breaks, get a yes, then change the test's expectation in the same pull request and say so in its description.
-- When a flow changes its steps but not its result, update the driver in `tests/golden/support/`, not the expectations in the spec.
-- `tests/golden/known-regressions.js` lists tests that fail today, each tied to an entry in [docs/regression-report.md](docs/regression-report.md). Fixing one means deleting its line there. Never add a line to hide a new failure.
-- Add a golden test for every new feature once AdobeWan has approved it on hardware.
+A golden test that fails after your change means your change broke something that worked. Fix the app. **Never edit, skip, loosen or delete one to get a green run**, and never add a line to `known-regressions.js` to hide a failure. If AdobeWan asked for the behavior itself to change, say which test that breaks, get a yes, and change it in the same pull request. A flow that changes its steps but not its result needs only its driver in `tests/golden/support/` updated. A feature AdobeWan has approved on hardware gets a golden test.
 
-## Quality gates before you say "done"
+## Tests run once
 
-1. No duplicate controls. List every way into the feature.
-2. Check each of AdobeWan's words for the feature against the build. Say plainly what was not built.
-3. Walk the first run as a new user with a fresh profile, every first click.
-4. Never assume a device or axis mapping.
-5. Binding resets between steps, guards against other axes bleeding in, and shows what it found.
-6. Tests pass, each run once (see "Run tests once"): the specs you affected, golden and lint on your side, then the pull request's Checks run.
-7. A test request includes the exact zip and numbered steps with what to expect after each.
-8. Anything drawn on screen went through "Look at the details", and the pull request lists "Choices I Made".
+While you work, run only the specs you affected. After your last edit, run those, golden (if the app changed) and lint, once, then push. GitHub's Checks run does the rest, so don't also run `npm test` or `npm run test:pr` yourself ([the two exceptions](docs/TESTING.md#run-tests-once)). After a failure, rerun only what failed. Docs-only changes need no tests. A fix gets one test that fails without it, added to a test that exists where one fits.
 
 ## Look at the details
 
-A passing test is not a look. For every change a pilot can see:
+A passing test is not a look. Anything a pilot can see is looked at before it is called done:
 
-1. **Zoom in.** Take a screenshot at 1920 x 1080 and at 3840 x 2160, crop to what changed, enlarge it and look at it.
-2. **Measure against something else**, never against the element itself: the screen's center or crosshair, the neighbor it should line up with, the radar it must clear. Measure the letters as drawn, not their boxes: names and values in a row share a baseline, and mirrored halves have equal gaps.
-3. **Check every state it has**: empty, half and full, Edit Mode and flight.
-4. **Check it in each download that has it** (Full, Lite, In-Game). Lite and In-Game have no cockpit screenshots. A missing file needs a designed fallback.
-5. **For In-Game's window or its messages**, check on Windows that clicks and keys reach the program behind once the editor closes, whichever way it is closed.
-6. **No silent limits.** A number, cutoff or fallback of yours that hides, moves or ignores something AdobeWan set or approved needs a yes first. List every other choice nobody asked for under "Choices I Made" in the pull request, with what it affects.
+- Enlarged, at 1920 x 1080 and 3840 x 2160, in every state (empty, half, full, Edit Mode, flight) and in each download that has it.
+- Measured against something else (the screen's center, a neighbor, the radar it must clear), never against itself, and by the letters as drawn, not their boxes. Names and values in a row share a baseline, and mirrored halves have equal gaps.
+- For In-Game's window or its messages: on Windows, clicks and keys reach the program behind once the editor closes, whichever way it is closed.
+
+## Done means
+
+1. Each of AdobeWan's words for the feature is checked against the build, and anything not built is said plainly.
+2. Every way into the feature is listed, with no duplicates, and new views are in `tests/no-duplicate-controls.spec.js`.
+3. If setup or a default changed, the first run was walked with a fresh profile, every first click.
+4. The pull request's Checks run is green. A test that passed only on a retry is a bug: say so.
+5. The pull request lists "Choices I Made": everything you decided that nobody asked for, and what it affects.
+6. A test request has the exact zip and numbered steps, with what to expect after each.
 
 ## Say what you could not verify
 
-Tests run on a simulated gamepad in headless Chromium. They cannot prove anything about real sticks and pedals, OBS (its cache, Interact window, shared storage, older Chromium), inputs while the game has focus, the four-controller limit, real capture, performance beside the game, or how it looks on stream.
+Tests use a simulated gamepad in headless Chromium. They prove nothing about real sticks and pedals, OBS, inputs while the game has focus, the four-controller limit, real capture, performance beside the game, or how it looks on stream ([the full list](docs/PRODUCT-RULES.md#6-what-only-a-person-with-the-hardware-can-verify)). Write "not verified on hardware" for each that applies and ask AdobeWan to check it. Keep **confirmed** (you ran it and saw it) apart from **inferred** (you reasoned it).
 
-For each one that applies, write "not verified on hardware" and ask AdobeWan to check it. Report **confirmed** (you ran it and saw it) apart from **inferred** (you reasoned it). Never report an inference as a fact.
+When you report a test result, say where it ran: CI (GitHub's Checks) or locally (your own machine). Report any workaround you needed to make tests run, and any problem in the test setup itself, in your reply and in the pull request, not only in your notes.
 
-## Risky changes need a plan first
+## Talking to AdobeWan
 
-Post a plan and wait for AdobeWan's yes before changing: the binding wizard or device detection, the flight model, first run or templates, the profile format or storage keys, capture, anything that removes or renames a control, or anything that makes a golden test fail.
-
-The plan gives: the requirement in AdobeWan's words, what changes for the pilot, what does not change, which golden tests cover it, and what needs a hardware check.
-
-## Working in this repo
-
-- The app is one file. There is no build step. Tests open it from disk.
-- Two test gates, both run by GitHub ([docs/TESTING.md](docs/TESTING.md)). `npm run test:pr` is the pull request gate: everything except tests tagged `@full` or `@soak`; golden and no-duplicate-controls always run there. `npm test` is the full gate (everything but the soak test): main and releases. `npm run lint` runs ESLint.
-- **Run tests once.** While you work, run only the specs you affected. Don't run `npm test` or `test:pr` on your own machine when the pull request's Checks run will do it: that is the same 20 minutes twice. Do it only when Checks can't run, or when you changed a test tagged `@full` (then run that test). After a failure, rerun only what failed. Push when the work is ready, not after each small step, since every push starts Checks again. Docs-only changes need no tests.
-- A fix gets one test that fails without it. Add to a test that is already there before writing a new one.
-- Keep the suite lean. After a run, `npm run test:health` lists the slowest specs and tests, tests that passed only on a retry, tests over budget (30 s a test, 120 s a spec) and titles that look like the same check twice. Read it before you add tests and when you open a pull request. A long exhaustive variant (fuzz seeds, every ship, every setting) gets `{ tag: "@full" }` and keeps one quick case in the PR gate. A test that passed only on a retry is a bug to fix, not noise: say so in the pull request.
-- Do not merge, release or push to `main` without AdobeWan's yes.
-- Several threads may work at once. Fetch before you branch, and never force-push someone else's branch.
+AdobeWan is a UX designer who is learning the engineering side. In replies, reports and pull requests, use the real term (merge conflict, race condition, regression, CI) and explain it in a few words the first time, instead of swapping it for a simpler phrase. Say what a Git step does and why. Text in the app is different: it stays in the pilot's words.

@@ -150,7 +150,7 @@ All from AdobeWan unless marked.
 **Widgets**
 
 - **A widget never changes size while inputs move.** Readouts reserve their width. (2026-10-07)
-- Every axis can show a percent. ~~In the default formation (joystick setups and ship layouts) values are hidden, and one click on **Values** shows them.~~ (2026-10-06; formation default kept "as is" by AdobeWan 2026-12-17)
+- Every axis can show a percent. (2026-10-06)
 - **Values are on by default, inside the widget** (2026-12-21: "make the % labels appear by default, with a checkbox during the configuration process that defaults to on. Put the % on each axis line... You may need to move the label + bar inside the widget boxes. Put the Roll value underneath the 'arc' in small text as a %... No need to show axis labels, only the values, plus or minus sign, and percent."). New formations and ship layouts show sign, number and percent with no axis letters, laid over the input area (`valueIn`) so the box never grows. Sticks: up / down on the center line at the outer side (mirrored), left / right at the bottom center (AdobeWan picked this on a card, 2026-12-21). Roll: small text under the arc. Throttle: under the bar's center mark. One **Show Values** switch for every widget: its home is the Theme window (T), key V; setup's Check Your Controls and the Ship Layouts Look step show the same switch because AdobeWan asked for it there. The choice is saved in the profile (`settings.showValues`) and new widgets follow it. Saved layouts keep what they had until the pilot flips it.
 - Effects start **off**: scanlines, Motion, Float, Flicker, Color Fringe. Pilots add effects step by step. Any new effect starts off too. (2026-10-17) AdobeWan's exceptions: Boost Glow is on in a new setup, and Quantum Travel is on everywhere, saved layouts too. (2026-12-27) Status Overlays and Speed Wall Indicators are on in a new setup. (2026-12-28)
 - Padding does not change during a resize. Size sliders scale from the widget's center. (2026-10-17)
@@ -217,24 +217,15 @@ All from AdobeWan unless marked.
 
 ## 5. Quality gates before anything is called done
 
-AdobeWan, 2026-12-15, after a beta build failed at its first step. All five must pass before a feature is delivered or a test is requested.
+The gates are "Done means", "Look at the details", "Golden tests" and "Tests run once" in [CLAUDE.md](../CLAUDE.md). This is where they came from.
 
-1. **No duplicate controls.** List every way into the feature. If two lead to the same place, merge them or make the difference real and named. A test asserts it.
-2. **Check against the stated requirement, not the build.** Re-read AdobeWan's words for the feature and confirm each one works. If something asked for was not built, say so plainly. Never report it done.
-3. **Walk the first run like a new user**, in real conditions: a fresh profile, every first click, every prompt that appears.
-4. **Never assume what a device or axis maps to.** Ask for the job, let the pilot show the input, show what was found, offer a redo.
-5. **Binding keeps its state clean.** Reset between steps, guard against bleed from other axes, confirm what was detected.
-
-And two that follow from them:
-
-6. **The must-not-break tests pass.** `tests/golden/` pins behavior that worked in a release. See `tests/golden/README.md`. A golden test is never edited, skipped or deleted to get a green run without AdobeWan's yes.
-7. **A test request comes with the exact zip attached and numbered steps**, with what the pilot should see after each step. (AdobeWan, 2026-12-14)
-8. **The details were looked at, not only tested.** AdobeWan, 2026-12-28: "These excessive tests and misses on small details are becoming more common than they ever were before." The steps are under "Look at the details" in [CLAUDE.md](../CLAUDE.md); their wording is Claude's. What each one would have caught:
-   - Measure against something else: the Hull and Shield bar shipped 4 px off center because its tests compared it only with itself.
-   - Check each download: You're Set stretched a broken-image icon in Lite and In-Game, which have no cockpit screenshots.
-   - Check that the game gets its clicks and keys back: In-Game kept them after the editor was closed from the page.
-   - No silent limits: a 64 px limit nobody asked for moved the Gladius's light away from its lens.
-9. **Tests run once.** The specs a change affects, golden and lint on the author's side, then GitHub's Checks. See [TESTING.md](TESTING.md).
+- **No duplicate controls, check against AdobeWan's words and not the build, walk the first run, never assume a mapping, keep binding state clean.** AdobeWan, 2026-12-15, after a beta build failed at its first step.
+- **A test request comes with the exact zip attached and numbered steps**, with what the pilot should see after each step. (AdobeWan, 2026-12-14)
+- **Look at the details, and run tests once.** AdobeWan, 2026-12-28: "These excessive tests and misses on small details are becoming more common than they ever were before." The wording of the steps is Claude's. What each one would have caught:
+  - Measure against something else: the Hull and Shield bar shipped 4 px off center because its tests compared it only with itself.
+  - Check each download: You're Set stretched a broken-image icon in Lite and In-Game, which have no cockpit screenshots.
+  - Check that the game gets its clicks and keys back: In-Game kept them after the editor was closed from the page.
+  - No silent limits: a 64 px limit nobody asked for moved the Gladius's light away from its lens.
 
 `docs/ui-review-checklist.md` is the longer pre-release checklist.
 
@@ -252,13 +243,4 @@ Automated tests use a simulated Gamepad API in headless Chromium. They cannot sh
 
 ## 7. Risky changes: plan first
 
-Before writing code for any of these, post a short plan and wait for AdobeWan's yes:
-
-- the binding wizard, device detection or the flight model,
-- the first-run flow or templates,
-- the saved profile format, storage keys or import/export,
-- capture,
-- anything that removes or renames a control a pilot already uses,
-- any change that makes a golden test fail.
-
-The plan says: the requirement in AdobeWan's own words, what will change for the pilot, what will **not** change, which golden tests cover it, and what must be checked on hardware afterwards. If a requirement can be read two ways, ask; do not pick the reading that is easier to build.
+The list, and what a plan says, are under "Needs AdobeWan's yes first" in [CLAUDE.md](../CLAUDE.md).
