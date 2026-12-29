@@ -69,6 +69,8 @@ mod app {
         Front(bool),
         /// How far the mouse moved in the game since the last one.
         Mouse(i32, i32),
+        /// A script with the pilot's head angles, or that no tracker is running.
+        Head(String),
         /// A newer release was found.
         Offer(Box<update::Offer>),
         /// Something about an update for the page to show.
@@ -371,6 +373,8 @@ mod app {
         /// Mouse movement, and whether the page shows a Pitch / Yaw widget the mouse can move.
         mouse: Arc<mouse::Feed>,
         page_mouse: bool,
+        /// Set while Stay on the Dash has a thread reading OpenTrack; clearing it ends the thread.
+        head: Option<Arc<AtomicBool>>,
         proxy: EventLoopProxy<Ev>,
         offer: Option<update::Offer>,
         /// The pilot pressed Update and it is on its way: a second press does nothing.
@@ -394,6 +398,21 @@ mod app {
             let on = !self.editing && !self.hidden;
             self.active.store(on, Ordering::Relaxed);
             self.mouse.want(mouse::PAGE, on && self.page_mouse);
+        }
+
+        /// Reads OpenTrack's angles from now on, or stops. Off: no thread, no work at all.
+        fn read_head(&mut self, on: bool) {
+            if let Some(was) = self.head.take() {
+                was.store(false, Ordering::Relaxed);
+            }
+            if on {
+                let run = Arc::new(AtomicBool::new(true));
+                let proxy = self.proxy.clone();
+                head::start(run.clone(), self.visible.clone(), front::game_in_front, move |js| {
+                    let _ = proxy.send_event(Ev::Head(js));
+                });
+                self.head = Some(run);
+            }
         }
 
         fn release_keys(&self) {
@@ -553,7 +572,14 @@ mod app {
                         self.pads.resend.store(true, Ordering::Relaxed);
                     }
                 }
+                Ev::Page(FromPage::Head(on)) => self.read_head(on),
+                Ev::Head(js) => {
+                    if self.head.is_some() && !self.hidden {
+                        self.eval(&js);
+                    }
+                }
                 Ev::Page(FromPage::Ready) => {
+                    self.read_head(false);   // a page that just loaded asks again
                     self.pads.quiet.store(false, Ordering::Relaxed);
                     self.pads.resend.store(true, Ordering::Relaxed);
                     if std::mem::take(&mut self.updated) {
@@ -774,7 +800,7 @@ mod app {
         mouse::start(feed.clone());
         start_mouse(proxy.clone(), &feed);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {

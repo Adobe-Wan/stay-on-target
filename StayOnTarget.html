@@ -310,6 +310,8 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 /* Quantum Travel (quantumPaint): over the widgets, under every editor window. The stage's own fade is for Ship Detection. */
 #quantum { position: absolute; pointer-events: none; }
 body.quantum-moves #stage { transition: none; }
+/* Stay on the Dash (dashFrame): turned every frame, so it keeps its own layer and isn't drawn again to be turned. */
+body.on-dash #stage { will-change: transform; }
 /* Speed Wall (wallDraw): at the edges, over the widgets, under every editor window. */
 .speed-wall { position: absolute; pointer-events: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
@@ -2559,7 +2561,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "hullShield", "hullPlace", "hullAt", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2731,6 +2733,7 @@ const SETTINGS_CHECK = {
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
+  stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["bar", "ship", "hud"]),   // where it is: the bar (unset reads as this), beside the ship diagram, by the crosshair
@@ -6993,7 +6996,7 @@ function applySettings() {
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   quantum.geo = null;   // measured again
-  stage.style.transform = `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
+  dashAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   // On the center, not beside it: where a line is drawn two or more pixels thick, half of it goes to each side.
   const px = overlayScale() * (window.devicePixelRatio || 1), half = Math.floor(Math.max(1, Math.round(px)) / 2) / px;
   $("#center-lines .v").style.left = Math.round(C.w / 2 * px) / px - half + "px";
@@ -7869,8 +7872,8 @@ function quantumReset() {
 }
 // The widgets fly as one: the whole stage grows and fades around the portal's center.
 function quantumStage(grow, alpha) {
-  const st = $("#stage").style, base = `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
-  document.body.classList.toggle("quantum-moves", !still);
+  const st = $("#stage").style, base = dash.at + `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
+  document.body.classList.toggle("quantum-moves", !still); quantum.grow = grow; quantum.alpha = alpha;
   st.transform = still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`;
   st.opacity = still ? "" : alpha.toFixed(3); st.visibility = alpha <= 0.003 ? "hidden" : "";
 }
@@ -9625,6 +9628,7 @@ function setEditing(on) {
   if (on) { autoMade.clear(); setTimeout(tellKept, 0); } else if (leaving) takeNewer();   // what waited for the editor to close
   if (leaving || on) mouseCenter();   // the mouse is the editor's, or was: sticks have their boxes back
   linkOnEdit(on);
+  dashRun();   // still in the editor, on the dash again after it
   if (IN_GAME) inGameSay({ t: "edit", on });
   if (IN_GAME && leaving) inGameHint(true);
   if (IN_GAME && on) inGameHintEdited();   // the app makes its window take the mouse, or click-through again
@@ -10973,7 +10977,7 @@ const NEWS = [
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. Its switch is in Settings, under Star Citizen Bindings." },
-  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. The first is Early Warning, for Speed Wall Indicators. They are off until you turn them on." },
+  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
   { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
   { since: "3.1.0", key: "quantumTravel", row: () => quantumRow(true) },
@@ -13498,6 +13502,12 @@ function renderExperimental(p) {
   sec.append(el("div", { class: "hint small" }, "New ideas to try early. They are off until you turn them on, and may change or go away."));
   toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
     "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
+  if (!IN_GAME) return;   // only the app can read OpenTrack
+  toggleRow(sec, "Stay on the Dash", { get v() { return dashWanted(); }, set v(on) { s.stayOnDash = on; dash.on = true; } }, "v", () => { dashAsk(); renderPanel(); },
+    "With OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from OpenTrack, and your Star Citizen key or button for head tracking on and off, on this PC only.");
+  if (!dashWanted()) return;
+  sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
+  sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", undefined, { hint: "How long the widgets wait for the game's view. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it." });
 }
 function renderSettingsPanel(p) {
   const s = profile.settings;
@@ -13635,7 +13645,7 @@ function inGameQuiet() {
 let inGameSent = "";
 let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
 function inGameKeys() {
-  const codes = [...new Set([...profile.widgets.flatMap(w => [w.key, w.mouseKey, ...pushKeys(w)]), ...mouseCodes()].filter(Boolean).concat( Object.keys(inGameActions)))].sort(), k = codes.join(" ");
+  const codes = [...new Set([...profile.widgets.flatMap(w => [w.key, w.mouseKey, ...pushKeys(w)]), ...mouseCodes(), ...dashCodes()].filter(Boolean).concat( Object.keys(inGameActions)))].sort(), k = codes.join(" ");
   if (k !== inGameSent) { inGameSent = k; inGameSay({ t: "keys", codes }); }
 }
 // The app reads the mouse's movement only while this layout has a Pitch / Yaw widget the mouse can move, and only over the game.
@@ -13677,7 +13687,7 @@ function inGameSetPads(list) {
   const changed = !prev || prev.length !== next.length || next.some((p, i) => (p && p.id) !== (prev[i] && prev[i].id));
   inGamePads = next;
   if (changed) window.dispatchEvent(new Event(prev && prev.filter(Boolean).length > next.filter(Boolean).length ? "gamepaddisconnected" : "gamepadconnected"));
-  hearPads();
+  dashKeys(); hearPads();
 }
 // Tray › Controller Report: the browser's own list, for the app to put beside what it reads itself.
 function inGameReport() {
@@ -13748,6 +13758,7 @@ if (IN_GAME) window.sotInGame = {
   mouse: gameMouse,
   front: mouseFront,
   report: inGameReport,
+  head: dashHead,
   update: updateHeard,
   keys(list) {
     let ch = false;
@@ -13757,7 +13768,7 @@ if (IN_GAME) window.sotInGame = {
       if (down && Object.hasOwn(inGameActions, code)) linkAction(inGameActions[code]);
       if (down && !keysDown.has(code)) { keysDown.add(code); ch = true; } else if (!down && keysDown.delete(code)) ch = true;
     }
-    if (ch) wake();
+    if (ch) { dashKeys(); wake(); }
   }
 };
 
@@ -14302,6 +14313,110 @@ function linkStopListen(render = true) { if (linkListen) { linkListen.stop(); li
 function linkSetBind(a, b) {
   linkCfg.binds[a] = b; saveLink(); linkSendKeys(); linkStopListen();
 }
+// ---------- Stay on the Dash ----------
+// AdobeWan, 2026-12-28, about head tracking: "Is there a way we could ... have them maintain their 'forward position'". An
+// experimental switch, In-Game only: the widgets and their projector light turn with the cockpit, as one layer with one
+// transform. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
+// off at 1080p), so where a point of the screen goes is K R K^-1: the pilot's Field of View, and the angles OpenTrack gives
+// the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays: Quantum Travel,
+// Speed Wall Indicators and Status Overlays are outside the stage.
+// The game shows an angle later than this page could, so the page waits (Timing). 58 ms was measured beside a plain Windows
+// overlay; 40 leaves some of that for this page's own way to the screen, and is an estimate until it is measured in flight.
+const DASH_LATE = 40, DASH_LATE_MAX = 120, DASH_EASE = 460;   // ms; the ease is --vg-duration-long
+// at: the turn, put before the stage's own transform. buf: [when, yaw, pitch, roll], newest last, by the app's clock; skew: this
+// page's clock less that one. on: head tracking is on in the game, as far as its key tells. part: 1 on the dash, 0 flat on the screen.
+const dash = { at: "", buf: [], skew: null, live: false, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false };
+const dashWanted = () => IN_GAME && profile.settings.stayOnDash === true;
+const dashLate = () => profile.settings.dashTiming ?? DASH_LATE;
+const dashTurns = () => dashWanted() && dash.live && dash.on && !editing;
+// Off: the app reads nothing and nothing here runs.
+function dashAsk() {
+  const on = dashWanted(); if (!dash.boot || on === dash.sent) return;
+  dash.sent = on; dash.live = false; dash.skew = null; dash.buf = []; dash.down.clear();
+  if (on) dash.on = true;
+  inGameSay({ t: "head", on }); inGameKeys(); dashRun();
+}
+// From the app: the angles since the last time, or null when no tracker is running. front: the game is in front.
+function dashHead(list, front) {
+  dash.front = front === true; if (!dash.sent) return;
+  const was = dash.live, got = (Array.isArray(list) ? list : []).filter(a => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite));
+  dash.live = got.length > 0;
+  if (dash.live) {
+    dash.buf.push(...got); dash.buf.splice(0, dash.buf.length - 64);
+    // A message can be late but never early: the shortest way seen is the true one. The slow rise follows clocks that drift.
+    const gap = performance.now() - got.at(-1)[0]; dash.skew = dash.skew == null || gap < dash.skew ? gap : dash.skew + 0.01;
+  } else { dash.buf = []; dash.skew = null; }
+  if (was !== dash.live) dashSay();
+  dashRun();
+}
+const dashStatus = () => !dash.live ? "OpenTrack isn't running, so the widgets stay where they are on the screen. Start it, with freetrack 2.0 Enhanced as its output."
+  : dash.on ? "Following your head through OpenTrack." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
+function dashSay() { const o = $("#dash-status"); if (o) o.textContent = dashStatus(); }
+// The head's angles as the game shows them now: what was sent Timing ago, between the two times around it.
+function dashAngle(now) {
+  const b = dash.buf, t = now - dash.skew - dashLate(); let i = b.length - 1; while (i > 0 && b[i][0] > t) i--;
+  const a = b[i], c = b[i + 1]; if (!c || a[0] >= t) return a.slice(1);
+  const k = Math.min(1, (t - a[0]) / (c[0] - a[0])); return [1, 2, 3].map(j => a[j] + (c[j] - a[j]) * k);
+}
+// Yaw to the left, pitch down and roll to the left are positive, as OpenTrack has them (yaw and pitch measured in the game;
+// roll follows OpenTrack's own header and is not measured: AdobeWan's tracker gave none).
+function dashMatrix([yaw, pitch, roll]) {
+  if (Math.abs(yaw) < 0.002 && Math.abs(pitch) < 0.002 && Math.abs(roll) < 0.002) return "";
+  const [y, p, r] = [yaw, pitch, roll].map(d => d * Math.PI / 180), [cy, sy, cp, sp, cr, sr] = [Math.cos(y), Math.sin(y), Math.cos(p), Math.sin(p), Math.cos(r), Math.sin(r)];
+  const f = innerHeight / 2 / halfTan(Math.max(profile.settings.viewFov || FOV_REF, FOV_FLOOR)), cx = innerWidth / 2, cz = innerHeight / 2;
+  // Rz(roll) Rx(pitch) Ry(yaw), y down, z ahead.
+  const a = [cy, 0, sy], b = [sp * sy, cp, -sp * cy], w = [-cp * sy, sp, cp * cy], u = a.map((v, i) => cr * v - sr * b[i]), v = a.map((q, i) => sr * q + cr * b[i]);
+  const m = [u[0], v[0], 0, w[0] / f, u[1], v[1], 0, w[1] / f, 0, 0, 1, 0, u[2] * f, v[2] * f, 0, w[2]];
+  return `translate(${cx}px, ${cz}px) matrix3d(${m.map(n => +n.toFixed(9)).join(", ")}) translate(${-cx}px, ${-cz}px) `;
+}
+function dashRun() { if (!dash.raf && (dashTurns() || dash.part)) { dash.last = 0; dash.raf = requestAnimationFrame(dashFrame); } }
+function dashFrame(now) {
+  dash.raf = 0;
+  const cap = profile.settings.fps === 30 ? 30 : 60;   // no more frames than the widgets get (frame)
+  if (dash.last && now - dash.last < 1000 / cap - 2) { dash.raf = requestAnimationFrame(dashFrame); return; }
+  const turns = dashTurns(), step = dash.last ? Math.min(100, now - dash.last) / DASH_EASE : 0; dash.last = now;
+  dash.part = editing || !dashWanted() ? 0 : clamp(dash.part + (turns ? step : -step), 0, 1);
+  if (turns) dash.angle = dashAngle(now);
+  const k = dash.part * dash.part * (3 - 2 * dash.part), at = dash.part ? dashMatrix(dash.angle.map(a => a * k)) : "";
+  document.body.classList.toggle("on-dash", turns || dash.part > 0);
+  if (at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); }
+  if (turns || dash.part) {
+    const newest = dash.buf.at(-1);
+    if (turns && dash.part === 1 && newest && now - dash.skew - dashLate() > newest[0]) return;   // a head held still: the app sends the next move
+    dash.raf = requestAnimationFrame(dashFrame);
+  }
+}
+// The pilot's own Enable Head Tracking (Toggle), read with the flight bindings (head_in in link/src/bindings.rs) on any
+// kind of input (AdobeWan, 2026-12-28: "do it for all input types"): with head tracking off the game's view faces forward,
+// and so do the widgets. Recenter isn't followed: the game has none for OpenTrack ("except TrackIR"), whose own Center moves
+// the angles read here (AdobeWan picked Center in OpenTrack, 2026-12-28).
+// b: a key, or a button or hat of the controller d. w: held with it. x: held, it is another binding of the pilot's.
+const HEAD_KEYS = [{ b: "NumpadDivide", w: [], x: [] }];   // the game's own, until its controls file is read
+function normalizeHeadKeys(raw) {
+  if (!Array.isArray(raw)) return null;
+  const one = s => typeof s === "string" && (KEY_CODE_RE.test(s) || /^(?:b\d{1,2}|h[urdl])$/.test(s)), hat = s => /^h[urdl]$/.test(s) ? "h" + GAME_HAT + s[1] : s;
+  return raw.slice(0, 8).filter(o => isObj(o) && one(o.b) && [o.w, o.x].every(l => Array.isArray(l) && l.length <= 8 && l.every(one)) && (o.d === undefined || o.d === "gp" || (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100)))
+    .map(o => ({ b: hat(o.b), w: o.w.map(hat), x: o.x.map(hat), ...(o.d ? { d: o.d, i: o.i || 0 } : {}) }));
+}
+const headKeys = () => gb.head || HEAD_KEYS;
+const dashCodes = () => dashWanted() ? headKeys().flatMap(o => [o.b, ...o.w, ...o.x]).filter(s => !PUSH_DEV.test(s)) : [];
+function dashPad(o) {
+  if (!o.d) return null;
+  const pads = connectedPads(); if (o.d === "gp") return (pads.find(p => p.pad.mapping === "standard") || {}).pad || null;
+  const same = pads.filter(p => p.key === o.d); if (same.length < 2) return same[0] ? same[0].pad : null;
+  const dev = gameDevice({ d: o.d, i: o.i, b: [o.b] }); return dev && dev.pad.index != null ? navigator.getGamepads()[dev.pad.index] : null;
+}
+// Once a press, and only in the game: one that is down as the game comes back to the front isn't one.
+function dashKeys() {
+  if (!dash.sent) return;
+  headKeys().forEach((o, i) => {
+    const pad = dashPad(o), on = pushedOne(o.b, pad) && o.w.every(s => pushedOne(s, pad)) && !o.x.some(s => pushedOne(s, pad));
+    if (!pushedOne(o.b, pad)) dash.down.delete(i);
+    else if (on && !dash.down.has(i)) { dash.down.add(i); if (dash.front) { dash.on = !dash.on; dashSay(); dashRun(); } }
+    else dash.down.add(i);
+  });
+}
+
 // ---------- Flight bindings from Star Citizen's controls file ----------
 // AdobeWan, 2026-12-22, about another overlay: it "doesn't need to ask for bindings because it sources them directly
 // from the game bindings. Figure out how we can do this too." Stay On Target Link (or In-Game, with Link built in)
@@ -14318,7 +14433,7 @@ const GEAR_PICKS = [["pedals", "Pedals"], ["throttle", "Throttle"], ["stick", "J
 const GAME_JOBS = { pitch: "Pitch", yaw: "Yaw", roll: "Roll", lr: "Strafe Left / Right", updown: "Strafe Up / Down", fwd: "Throttle" };
 const GAME_REST_MS = 500;
 // Said beside every Use My Star Citizen Bindings button, so pressing it is the yes (AdobeWan's yes to the plan, 2026-12-24).
-const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads two of the game's settings files on this PC. From actionmaps.xml it takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does), their saturation, and the keys that change what your mouse does. From attributes.xml it takes only your FOV, to place your widgets. `
+const GAME_READS = `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads two of the game's settings files on this PC. From actionmaps.xml it takes only what flies your ship (which stick, pedal, hat, buttons or keys do what, which way, and whether the mouse does), their saturation, the keys that change what your mouse does, and what turns head tracking on or off. From attributes.xml it takes only your FOV, to place your widgets. `
   + "It follows changes you make in the game. Nothing leaves your PC, and the game's files are never changed. Turn them off any time in Settings \u203a Star Citizen Bindings and Field of View. "
   + "Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // view: follow the game's Field of View (Settings \u203a Field of View), its own yes: pilots who agreed to the bindings before it existed didn't agree to this.
@@ -14475,7 +14590,7 @@ function gameRetry() {
 }
 function gameDisconnect() {
   clearTimeout(gb.retryT);
-  const ws = gb.ws; gb.ws = null; gb.jobs = gb.from = null; gb.mouse = null; gb.want = false;
+  const ws = gb.ws; gb.ws = null; gb.jobs = gb.from = null; gb.mouse = gb.head = null; gb.want = false;
   if (ws) { try { ws.close(); } catch (e) {} }
   gameStatus("off");
 }
@@ -14490,7 +14605,9 @@ function gameMessage(text) {
   } else if (m.t === "binds" && gb.status !== "old") {
     if (m.s !== "ok") return gameStatus(m.s === "missing" ? "missing" : "unreadable");
     gb.from = normalizeGameSources(m.from); gb.jobs = gb.from ? gamePick(gb.from, gameAsking() ? gb.show : gameShown()) : normalizeGameJobs(m.jobs);
-    gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;   // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
+    gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;
+    gb.head = normalizeHeadKeys(m.head); if (IN_GAME) inGameKeys();
+    // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
     mouseAsk();
     if (gameSaturationRead()) rebuildAll();
     gameStatus("ok");
@@ -14870,7 +14987,7 @@ if (gameCfg.view) viewConnect();
 const IN_OBS = IN_GAME || !!window.obsstudio || new URLSearchParams(location.search).has("transparent");
 document.body.classList.toggle("preview", !IN_OBS);
 document.body.classList.toggle("ingame", IN_GAME);
-if (IN_GAME) { inGameSay({ t: "ready" }); updateLook(); }
+if (IN_GAME) { inGameSay({ t: "ready" }); dash.boot = true; updateLook(); }
 $("#preview-edit").addEventListener("click", () => setEditing(true));
 showPreviewChip();
 try { loadProfile(); rebuildAll(); } catch (err) { setAsideSavedProfile(err); }

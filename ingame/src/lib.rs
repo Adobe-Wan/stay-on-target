@@ -8,6 +8,7 @@
 use serde_json::Value;
 use std::path::Path;
 
+pub mod head;
 pub mod pads;
 pub mod update;
 #[cfg(windows)]
@@ -92,6 +93,8 @@ pub enum FromPage {
     Keys(Vec<(String, u16)>),
     /// Whether the page shows a Pitch / Yaw widget the mouse can move. The mouse's movement is read only then.
     Mouse(bool),
+    /// Whether Stay on the Dash is on: OpenTrack's head angles are read only then.
+    Head(bool),
     /// The page has loaded and its in-game hooks are ready.
     Ready,
     /// Whether the overlay is hidden by Ship Detection (and the editor closed): only button changes are sent then.
@@ -113,6 +116,7 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
     match v.get("t")?.as_str()? {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "mouse" => Some(FromPage::Mouse(v.get("on")?.as_bool()?)),
+        "head" => Some(FromPage::Head(v.get("on")?.as_bool()?)),
         "ready" => Some(FromPage::Ready),
         "update-check" => Some(FromPage::UpdateCheck),
         "update-now" => Some(FromPage::UpdateNow),
@@ -242,6 +246,7 @@ mod tests {
         assert_eq!(parse_page(r#"{"t":"ready"}"#), Some(FromPage::Ready));
         assert_eq!(parse_page(r#"{"t":"mouse","on":true}"#), Some(FromPage::Mouse(true)));
         assert_eq!(parse_page(r#"{"t":"mouse"}"#), None);
+        assert_eq!(parse_page(r#"{"t":"head","on":true}"#), Some(FromPage::Head(true)));
         assert_eq!(parse_page(r#"{"t":"quiet","on":true}"#), Some(FromPage::Quiet(true)));
         assert_eq!(
             parse_page(r#"{"t":"keys","codes":["KeyW","KeyW","Space","MouseLeft","Nope",3]}"#),

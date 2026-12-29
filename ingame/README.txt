@@ -66,6 +66,8 @@ What it reads
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
+- Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head
+  points, from OpenTrack on this PC, and your key or button for head tracking on and off in the game.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
   ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app goes on

@@ -28,7 +28,8 @@ What it shares
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
   buttons or keys fly pitch, yaw, roll, strafe and throttle, and which way. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
-  pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode.
+  pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode, and what turns
+  head tracking on or off.
   No other binding is passed on.
 - Your Field of View, only if you press Use My Star Citizen Bindings or turn on Follow Star Citizen in Settings >
   Field of View: one number from the game's options file (attributes.xml), which is read and never changed. It places

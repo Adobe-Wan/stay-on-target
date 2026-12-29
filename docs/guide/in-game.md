@@ -46,6 +46,24 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 - **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.
 - **Speed.** The overlay draws at most 60 times a second.
 
+## Stay on the Dash (Experimental)
+
+If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead.
+
+It works with [OpenTrack](https://github.com/opentrack/opentrack), which takes a webcam, a Tobii or another head tracker as its input.
+
+1. In OpenTrack, set **Output** to **freetrack 2.0 Enhanced** and press **Start**. In Star Citizen, set the head tracking source to **TrackIR**.
+2. In OpenTrack's **Options → Shortcuts**, set **Center** to the key or button you like. It recenters the game's view and your widgets together. The game's own recenter key is for everything "except TrackIR", as the game's key list says, so it isn't used here.
+3. In Stay On Target's editor, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says whether OpenTrack is running.
+4. Set your **Field of View** in Settings, or follow Star Citizen's.
+5. Fly, and turn your head quickly. If the widgets move before the dash, raise **Timing**. If they trail behind, lower it.
+
+Good to know:
+
+- Your Star Citizen key or button that turns head tracking on and off works for the widgets too, once your [bindings come from the game](bindings.md#bindings-from-star-citizen). Until then it is Numpad /, the game's own.
+- Free look and zoom move the view without your head, so the widgets don't follow those.
+- Status Overlays, Speed Wall Indicators and Quantum Travel stay fixed to the screen. In Edit Mode nothing turns.
+
 ## Update to a new version
 
 **From inside the app.** Turn on **Update Notices**: the switch is on the last screen of setup, in What's New after an update, and in **Settings → Updates**. It starts off, and while it's off In-Game stays offline. With it on, In-Game asks GitHub for the newest version each time it starts.
