@@ -70,7 +70,7 @@ What it reads
   points, from OpenTrack on this PC, and your key or button for head tracking on and off in the game.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
-  ship's hull, shield and master mode: from the game's telemetry on this PC (127.0.0.1). The app goes on
+  ship's hull, shield and master mode and whether you are scanning, mining or salvaging: from the game's telemetry on this PC (127.0.0.1). The app goes on
   the internet only for updates, and only if you say so: with Update Notices on (it starts off), it asks GitHub for the
   newest release each time it starts, and downloads it when you press Update and Restart. Check for Updates does the same
   when you run it. GitHub sees your IP address; nothing about you or your layouts is sent.

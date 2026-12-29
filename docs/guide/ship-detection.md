@@ -96,13 +96,15 @@ Your ship's hull and shield in percent, over the game. Hull is always green and 
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
+- **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right. A green cross ends Hull and a blue shield ends Shield, each with its percent below it. On the Aegis Gladius, C.O. Mustang Alpha and Anvil Paladin the percents are on the outer side of those signs, because a game readout or the radar is below. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
+- **Sides:** two upright bars farther out, left and right of the game's Advanced HUD.
 - **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
 
-It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. Your spot counts for all your profiles and ships. **Reset Position and Size** puts it back.
+It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. The first time you move or resize it, choose where that counts: **This Profile** or **All Profiles**. **Layers** shows it under the one you chose. Drag it under your profile's name, or pick **This Profile** under **Moves Count In** on the right, to give that profile its own spot; moving it elsewhere then leaves it alone. Drag it back to share its spot. Layers marks it **Moved** when it isn't where it started, and **Reset Position and Size** takes back only the spot this profile uses. A corner handle resizes Arcs and Sides around the crosshair.
 
-It needs Ship Detection on, and hides in Quantum while the tunnel is open. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. The places are measured on a 16:9 screen.
+It needs Ship Detection on, and hides in Quantum while the tunnel is open and in mining and salvage modes, where the game needs the room. Arcs hide while you scan too, because the game's scan readouts sit on them. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
 
 ## Update needed
 
@@ -117,7 +119,7 @@ Only between the game and the overlay, on your PC:
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
-- with **Status Overlays** on: your ship's hull, its shield, each shield face and its master mode (SCM, NAV or stealth)
+- with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth) and whether you are scanning, mining or salvaging
 - the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

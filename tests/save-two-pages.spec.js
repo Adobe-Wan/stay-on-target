@@ -109,7 +109,7 @@ test("the same profile changed in both: the newest stays, the other is a named c
 
 test("where the Hull and Shield bar was moved to in one source, the other shows too, and doesn't put back", async ({ app, page, context }) => {
   await watch(page);
-  const start = two(); start.settings.hullAt = { bar: { x: 100, y: 100, size: 1 } };
+  const start = two(); Object.assign(start.settings, { hullPlace: "bar", hullAsked: true, hullAt: { bar: { x: 100, y: 100, size: 1 } } });
   await app.open({ profile: start, query: "?edit" }); const b = await second(app, context); await settled(page, b);
   await page.evaluate(() => { hullMove({ x: 500 }); save(); }); await settled(page, b);
   for (const p of [page, b]) expect(await p.evaluate(() => hullSpot().x)).toBe(500);   // where it shows: a saved spot counts from the smaller bars of v3.2.0

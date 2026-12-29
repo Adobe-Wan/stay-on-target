@@ -72,11 +72,27 @@ test("every ship at every view: on the screen, nothing overlaps, the bars stay o
         const b0 = shipLookBase(pr, look).map(w => w._b), bs = shipLookWidgets(pr, look).map(w => w._b), at = `${pr.id} ${look} ${f} ${up}`;
         if (bs.some(b => b.x < 0 || b.y < 0 || b.x + b.w > 1920 || b.y + b.h > 1080)) bad.push(at + " off");
         if (bs.some((a, i) => bs.some((b, j) => i < j && boxesHit(a, b) && !boxesHit(b0[i], b0[j])))) bad.push(at + " overlap");
-        const [x, y] = hullHome("bar", pr); if (look === "panel" && (y > HULL_TALLY_Y || bs.some(b => boxesHit(b, { x, y, w: 1920 - 2 * x, h: HULL_BAR_H })))) bad.push(at + " bar");
+        const [x, y, k = 1] = hullHome("bar", pr), h = HULL_BAR_H * k; if (look === "panel" && (y + h > HULL_TALLY_Y + HULL_BAR_H + 0.5 || bs.some(b => boxesHit(b, { x, y, w: 1920 - 2 * x, h })))) bad.push(at + " bar");
       }
     }
     return bad;
   })).toEqual([]);
+});
+
+// AdobeWan, 2026-12-29, on the bars over the game's readouts at 116: "can you fix that with scaling it down or up?"
+test("the Hull and Shield bar shrinks with a wide view, so it stays off the game's readouts, and its numbers stay readable", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  // The readouts beside the bar in the cockpit pictures, which are at 100: speed and boost (left edge, top, right edge, bottom), the gun group on the Hornet.
+  for (const [id, x0, y0, x1, y1] of [["ship-anvil-arrow", 1040, 717, 1104, 752], ["ship-aopoa-san-tok-yai", 1097, 654, 1160, 690], ["ship-anvil-f7a-hornet-mk-ii", 900, 586, 1020, 600]])
+    for (const fov of [100, 105, 110, 116]) {
+      const got = await page.evaluate(([id, fov, x0, y0, x1, y1]) => {
+        addPreset(id); Object.assign(linkCfg, { on: true, agreed: true }); Object.assign(profile.settings, { hullShield: true, hullPlace: "bar", viewFov: fovStored(fov) }); viewChanged();
+        const v = viewNow() || { s: 1, up: 0 }, k = hullScale(), r = { l: fitX(x0, v) * k, t: fitY(y0, v) * k, r: fitX(x1, v) * k, b: fitY(y1, v) * k };
+        const parts = [...hull.el.querySelectorAll(".hs-frame, .hs-t, .hs-v")].map(e => e.getBoundingClientRect()), nums = [...hull.el.querySelectorAll(".hs-v")];
+        return { hit: parts.filter(b => b.left < r.r && r.l < b.right && b.top + (b.height > 20 * k ? 0 : 3 * k) < r.b && r.t < b.bottom - 3 * k).length, px: parseFloat(getComputedStyle(nums[0]).fontSize) * hullSpot().size };
+      }, [id, fov, x0, y0, x1, y1]);
+      expect(got.hit, `${id} at ${fov}`).toBe(0); expect(got.px, `${id} at ${fov}: numbers`).toBeGreaterThan(10);
+    }
 });
 
 const toSet = async page => {
