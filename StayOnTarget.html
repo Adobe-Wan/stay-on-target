@@ -13982,7 +13982,7 @@ function inGameHint(left) {
   const h = $("#ingame-hint");
   if (!IN_GAME || !h) return;
   let fresh = true;
-  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey")) return; } catch (e) { /* storage off: say it all */ }
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed()) return; } catch (e) { /* storage off: say it all */ }
   const empty = !(profile && profile.widgets.length);
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
@@ -13990,6 +13990,7 @@ function inGameHint(left) {
   if (left && !empty) h.innerHTML = "<b>Ctrl+Alt+E</b> opens the editor.";
   else if (updateNeeded()) h.innerHTML += " <b>Update needed:</b> " + updateNeeded();
   else if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
+  if (linkClosed()) h.innerHTML += CLOSED_HINT;
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));
   clearTimeout(inGameHintT);
@@ -14330,6 +14331,11 @@ function cleanSeat(m) {
   return { state: pick(m.state, ["seated", "foot", "eva", "menu"]) || "foot", role: pick(m.role, ["pilot", "gunner", "crew"]), cls: seatText(m.cls), name: seatText(m.name),
     maker: seatText(m.maker), vtype: pick(m.vtype, ["spaceship", "ground", "gravlev", "boat"]) };
 }
+// Until telemetry has picked a ship, the layout setup made stands in for it. With no game to fly it only lies on the desktop, so it hides
+// there as it does in the game's menus (AdobeWan, 2026-12-29: "the placeholder ui persists if star citizen is not open"). Link's "waiting"
+// is the game closed, or its telemetry off. A ship's layout, and one the pilot changed, still show.
+const linkClosed = () => linkOn() && !!link.ws && link.status === "waiting" && !link.paused && !linkDecide({ state: "menu" }, linkCfg).visible && !shipOf(activeLayout()) && setupUntouched();
+const CLOSED_HINT = " Your widgets show once Star Citizen is running with Game Telemetry on.";
 // A seat message. The same seat again does nothing; a new one waits to settle, so climbing between seats or a
 // one-frame gap never flashes the overlay.
 function linkSeat(seat, gone) {
@@ -14337,7 +14343,11 @@ function linkSeat(seat, gone) {
   if (same && !gone) return;
   mouseSeat(seat);
   link.seat = seat; clearTimeout(link.settleT); hullPaint();   // another ship may have another spot for Hull and Shield
-  if (!seat) { link.decided = null; if (gone) linkSetHidden(false); syncLinkUi(); return; }   // no game: never leave the overlay hidden
+  if (!seat) {   // no game: only setup's stand-in stays hidden
+    link.decided = null; if (gone) linkSetHidden(linkClosed());
+    const h = $("#ingame-hint"); if (IN_GAME && !editing && h && !h.hidden && linkClosed()) inGameHint();   // the hint at launch came before Link's answer
+    syncLinkUi(); return;
+  }
   if (link.paused) { syncLinkUi(); return; }
   const d = linkDecide(seat, linkCfg); if (!d) return;
   if (d.situation === "pilot" || d.situation === "nolayout" || d.situation === "ground") link.forceShow = false;   // taking a seat ends Show Anyway
@@ -14403,7 +14413,7 @@ function linkSetHidden(on) {
 function linkAction(a) {
   if (!linkOn()) return;
   if (a === "show") {
-    if (link.forceShow) { link.forceShow = false; if (link.decided) linkSetHidden(!link.decided.visible); }
+    if (link.forceShow) { link.forceShow = false; linkSetHidden(link.decided ? !link.decided.visible : linkClosed()); }
     else if (link.hidden) { link.forceShow = true; linkSetHidden(false); }
   } else if (a === "load") {
     const o = link.offer; if (o && o.ship) { link.offer = null; hideShipOffer(); linkSwitch(o.ship); }
@@ -14471,7 +14481,7 @@ function syncLinkUi() {
   const chip = $("#link-chip"), note = $("#link-note");
   if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && (link.status !== "connected" || !!updateNeeded())); }
   if (note) {
-    const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : "";
+    const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : link.hidden && linkClosed() ? "Star Citizen isn't open, or its Game Telemetry is off" : "";
     const key = linkCfg.binds.show ? ` ${bindText(linkCfg.binds.show)} (Show Anyway) shows it.` : "";
     note.textContent = why ? `Hidden on stream: ${why}.${key}` : "";
     note.hidden = !why;
@@ -14490,6 +14500,7 @@ function linkStatusLine() {
 function linkOnEdit(on) {
   if (on) { if (link.offer) linkShowOffer(); clearTimeout(link.padT); }
   else {
+    if (!link.seat && link.status === "waiting") linkSetHidden(linkClosed());   // the layout may have changed in the editor
     linkWatchPads();
     // A switch held back by the editor: decide the seat again as it is now, once. Not when the pilot answered the offer
     // (it is gone then) or opened another profile meanwhile, and a paused Ship Detection stays paused.

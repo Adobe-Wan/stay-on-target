@@ -27,7 +27,7 @@ Sticks and pedals work without it. **In-Game has it built in.**
 
 ## Choose what happens
 
-- **Auto** switches layouts and hides the overlay when you aren't piloting. It keeps showing in ground vehicles.
+- **Auto** switches layouts and hides the overlay when you aren't piloting. It keeps showing in ground vehicles. Until it has picked your first ship, the starting layout from setup also hides while Star Citizen is closed or its Game Telemetry is off.
 - **Custom** lets you choose for each situation.
 - **Controls** sets a key or button for **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**.
 

@@ -271,3 +271,30 @@ test("Pick Your Ship: the picked card's mark is a whole check mark", async ({ ap
   await expect(page.locator("#ships .way .pick[aria-pressed=true]").first()).toBeVisible();
   expect(await page.evaluate(() => getComputedStyle(document.querySelector("#ships .way .pick[aria-pressed=true]"), "::after").clipPath)).toBe("none");   // a button's own ::after is cut to a line across its corner
 });
+
+// AdobeWan, 2026-12-29: "when choosing 'let telemetry pick' the placeholder ui persists if star citizen is not open".
+test("Let Telemetry Pick: setup's own layout hides while Star Citizen is closed, and a ship's or the pilot's own layout doesn't", async ({ app, page }) => {
+  await page.addInitScript(() => { window.ipc = { postMessage() {} }; });   // In-Game, where it lay on the desktop
+  const l = await link(page), hidden = () => page.evaluate(() => document.body.classList.contains("link-hidden"));
+  const seat = o => l.ws.send(JSON.stringify({ t: "seat", state: "seated", role: "pilot", cls: "AEGS_Gladius", name: "Aegis Gladius", maker: "Aegis Dynamics", vtype: "spaceship", ...o }));
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?ingame&edit" });
+  await toShip(page); await pickTelemetry(page); await expect.poll(() => !!l.ws).toBe(true); l.status("waiting");
+  await expect(page.locator("#wiz-follow")).toBeVisible();
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector("#stage")).visibility), "the editor never hides").toBe("visible");
+  await page.evaluate(() => setEditing(false)); await expect.poll(hidden).toBe(true);
+  await expect(page.locator("#ingame-hint")).toContainText("Your widgets show once Star Citizen is running");   // and it says why
+  // The next start, on another screen, and Edit Mode says it too.
+  await page.setViewportSize({ width: 2560, height: 1440 }); await app.reload("?ingame"); l.status("waiting"); await expect.poll(hidden).toBe(true);
+  await page.evaluate(() => setEditing(true)); await expect(page.locator("#link-note")).toContainText("Star Citizen isn't open"); await page.evaluate(() => setEditing(false));
+  await expect.poll(hidden).toBe(true);
+  // Link asking for its passphrase, or the pilot's own change, shows it.
+  l.status("passphrase"); await expect.poll(hidden).toBe(false);
+  l.status("waiting"); await expect.poll(hidden).toBe(true);
+  const move = by => page.evaluate(d => { setEditing(true); profile.widgets[0].x += d; save(); setEditing(false); }, by);
+  await move(40); await expect.poll(hidden).toBe(false); await move(-40); await expect.poll(hidden).toBe(true);
+  // The game starts: still hidden until telemetry says where the pilot is. The first ship brings the layout.
+  l.status("connected"); await page.waitForTimeout(200); expect(await hidden()).toBe(true);
+  seat(); await expect.poll(hidden, { timeout: 4000 }).toBe(false);
+  expect(await page.evaluate(() => activeLayout().preset)).toBe("ship-aegis-gladius");
+  l.status("waiting"); await page.waitForTimeout(200); expect(await hidden(), "a ship's layout stays").toBe(false);
+});
