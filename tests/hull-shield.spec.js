@@ -449,9 +449,9 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       const g = await page.evaluate(k => {
         const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-lit"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
         const inSign = (p, t, off = 0) => { const n = p.getTotalLength() * t, o = p.getPointAtLength(n), u = p.getPointAtLength(n + 1), s = new DOMPoint(o.x - (u.y - o.y) * off, o.y + (u.x - o.x) * off).matrixTransform(m).matrixTransform(a); return sign.isPointInFill(s); };
-        return { fill: getComputedStyle(sign).fill, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), sign: box(sign), n: box(q(".hs-v")) };
+        return { fill: getComputedStyle(sign).fill, edge: getComputedStyle(sign).stroke, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), sign: box(sign), n: box(q(".hs-v")) };
       }, k);
-      expect(g.fill, k + " keeps its color when low").toBe(color); expect(g.covers, k + ": the sign is off the fill").toBe(false);
+      expect(g.fill, k + " keeps its color when low").toBe(color); expect(g.edge, k + ": no outline").toBe("none"); expect(g.covers, k + ": the sign is off the fill").toBe(false);
       near(g.n.x, g.sign.x, k + ": percent centered"); expect(g.n.b, k).toBeGreaterThan(g.sign.b);
     }
   });

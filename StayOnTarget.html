@@ -366,7 +366,7 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-line .hs-v { position: absolute; font-size: var(--hs-md); transform: translateX(-50%); }
 #hull.at-arcs .hs-hull .hs-v.beside { transform: translateX(-100%); }
 #hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
-#hull .hs-line .hs-sign { fill: var(--hs-base); stroke: var(--vg-surface-ground); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+#hull .hs-line .hs-sign { fill: var(--hs-base); }   /* no outline either (AdobeWan, 2026-12-29: "also remove the stroke from the health and shield icons") */
 #hull .hs-line path { stroke-width: var(--hs-wide); }
 #hull.at-arcs { --hs-wide: 4px; }
 #hull.at-sides { --hs-wide: 8px; }
