@@ -3973,7 +3973,7 @@ function shipLookWidgets(pr, look, have = {}) {
   const lone = b.join && have.fit && !have.roll !== !have.thr ? (have.roll ? "roll" : "thr") : "";
   if (lone) { b[lone] = [b.roll[0], b.roll[1], b.roll[2], b.roll[3] + b.thr[3]]; b.join = false; }
   const named = (lone ? b[lone][3] >= 48 : b.roll[3] >= 36 && b.thr[3] >= 36) && (L.row || {}).names !== false || !b.join;
-  const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - (h < 48 ? 10 : 14) - 2 } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, the name (8 px on a row under 48 px, else 12) and 2 px under it, and 2 px spare
+  const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - (h < 48 ? 10 : 14) - (h < 40 ? 0 : 2) } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, the name (8 px on a row under 48 px, else 12) and 2 px under it, and 2 px spare (none on the 36 px rows, whose arc needs it to clear its value)
   const R = cell("roll"), T = cell("thr");
   if (!named && b.roll[3] >= 32) R.room -= b.roll[3] >= 36 ? 6 : 4;   // a full-size plate: the border grows round an arc too near its edge, which would make the plate taller than the sticks
   const cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
@@ -6230,9 +6230,9 @@ function buildWidget(w, grow) {
   else if (w.titlePos === "above" && isPart(w)) root.classList.add("tp-above");   // a stick's job on a bar of its own (PART_SPOTS): its value inside the frame
   else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
   // A small name on a plate row too short for its 12 px line and 4 px gap over a gauge that tall: its line is its own
-  // height, 2 px over the gauge, so the row keeps its size.
+  // height, 2 px over the gauge (0 where the row and its 1 px edges leave no more), so the row keeps its size.
   const snugName = gauge => { const s = w.fonts && w.fonts.title && w.fonts.title.s;
-    if (title && w.titlePos === "above" && w.boxH && s <= 8 && gauge + 16 + 4 > w.boxH) { title.style.lineHeight = s + "px"; title.style.marginBottom = "2px"; } };
+    if (title && w.titlePos === "above" && w.boxH && s <= 8 && gauge + 16 + 4 > w.boxH) { title.style.lineHeight = s + "px"; title.style.marginBottom = gauge + s + 2 + 4 + 2 > w.boxH ? "0" : "2px"; } };
   // A name beside its gauge: the two share one row (.trow).
   const beside = g => title && w.titlePos === "left" ? el("div", { class: "trow" }, title, g) : null;   // a small name sits close to its bar
   let span = key => (rt.spans[key] = styled(el("span", { class: "val" }, "0%"), "values"));
