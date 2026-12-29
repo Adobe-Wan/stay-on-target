@@ -1439,7 +1439,7 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 .view-set .src { color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 /* Fine-Tune Position: setup steps aside to the top, so the layout and the cockpit behind it are in full view. */
 #wizard.tune { align-items: flex-start; padding-top: var(--vg-space-4); background: none; }
-#wizard.tune .tunes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--vg-space-6); } #wizard.tune .ends { display: none; } #wizard.tune .srow { margin-bottom: 0; }
+#wizard.tune .tunes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--vg-space-6); } #wizard.tune .ends { display: none; } #wizard.tune .srow { margin-bottom: 0; } #wizard.tune .srow .top { min-height: var(--vg-size-control); margin-bottom: var(--vg-space-2); } #wizard.tune .srow .top > span:first-child { color: var(--vg-text-1); }
 #ships .ways.reading { grid-template-columns: minmax(0, 1fr); }
 #ships .way { position: relative; padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-12); border: 1px solid var(--vg-line-control); color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
 #ships .way:hover { border-color: var(--vg-line-accent); }
