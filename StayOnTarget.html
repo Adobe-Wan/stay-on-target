@@ -344,6 +344,7 @@ body.quantum-moves #stage { transition: none; }
 #hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: 8px; }
 #hull.at-bar .hs-part + .hs-part { margin-top: 4px; }
 #hull.at-bar .hs-v { display: block; width: 32px; font-size: var(--hs-xs); line-height: 16px; }
+#hull.at-bar.small .hs-v { font-size: var(--hs-sm); }   /* shrunk for a wide Field of View: a step up, so the numbers stay readable */
 #hull.at-bar .hs-t { flex: 1 1 0; height: 8px; margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
 #hull.at-bar .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
 #hull.at-bar .hs-t::after { border: 0; z-index: -2; background: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
@@ -8306,8 +8307,8 @@ const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull 
 // and climb figures as far out as 440 px, measured on two more: Arcs fit inside all of it, Sides stand past it.
 const HULL_AT = { bar: [836, 608], ship: [352, 124], hud: [1308, 598] };
 const HULL_BAR_Y = {
-  "aegis-avenger-titan": 632, "aegis-gladius": 600, "aegis-hammerhead": 764, "aegis-reclaimer": 632, "aegis-sabre-raven-ex": 676,
-  "aegis-vanguard-harbinger": 700, "anvil-arrow": 700, "anvil-f7a-hornet-mk-ii": 608, "anvil-hurricane": 668, "anvil-paladin": 664,
+  "aegis-avenger-titan": 632, "aegis-gladius": 600, "aegis-hammerhead": 668, "aegis-reclaimer": 632, "aegis-sabre-raven-ex": 676,
+  "aegis-vanguard-harbinger": 700, "anvil-arrow": 668, "anvil-f7a-hornet-mk-ii": 608, "anvil-hurricane": 668, "anvil-paladin": 664,
   "aopoa-khartu-al": 668, "aopoa-san-tok-yai": 668, "argo-mole": 664, "argo-raft": 664, "banu-defender": 620,
   "co-mustang-alpha": 608, "co-nomad": 716, "crusader-ares-star-fighter": 740, "crusader-c1-spirit": 620,
   "crusader-c2-hercules": 636, "crusader-intrepid": 612, "crusader-mercury-star-runner": 656, "drake-buccaneer": 652,
@@ -8332,14 +8333,16 @@ const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 4
 // The Hercules's radar reaches Shield's side bar: both bars go up, off it.
 const HULL_SIDES_UP = { "ship-crusader-c2-hercules": 72 };
 const HULL_BOX = { arcs: [304, 224], sides: [976, 208] };
-// The bar sits on the dash, so its bottom edge goes with the cockpit (viewNow), still above the score tally. Beside the ship
-// layout's own widgets it moves as they do, and never onto them.
-const HULL_BAR_H = 36;
+// The bar sits on the dash, so it goes with the cockpit (viewNow), still above the score tally. Beside the ship layout's own widgets it
+// moves as they do, and never onto them. Above FOV 100 the game's readouts shrink and close in on it, so it shrinks with them, and covers what it
+// covers at 100 (AdobeWan, 2026-12-29: "can you fix that with scaling it down or up?"). Below 100 they move away from it, so it keeps its size.
+const HULL_BAR_H = 36, HULL_BAR_W = DESIGN_W - 2 * HULL_AT.bar[0];
 function hullFit(y, ship, v) {
-  const row = boxAround(ship.boxes), d = fitMove(row, v), at = boxMoved(row, d), x = HULL_AT.bar[0], w = DESIGN_W - 2 * x;
-  const by = row.x < x + w && x < row.x + row.w && row.y < y + HULL_BAR_H + 32 && y - 32 < row.y + row.h;
-  const to = clamp(Math.round(by ? y + d.y : fitY(y + HULL_BAR_H, v) - HULL_BAR_H), 0, HULL_TALLY_Y);
-  return at.x < x + w && x < at.x + at.w && at.y < to + HULL_BAR_H + 4 && to < at.y + at.h + 4 ? Math.min(at.y - HULL_BAR_H - 4, HULL_TALLY_Y) : to;
+  const k = Math.min(v.s, 1), w = HULL_BAR_W * k, h = HULL_BAR_H * k, x = (DESIGN_W - w) / 2, cap = HULL_TALLY_Y + HULL_BAR_H - h;
+  const row = boxAround(ship.boxes), d = fitMove(row, v), at = boxMoved(row, d);
+  const by = row.x < HULL_AT.bar[0] + HULL_BAR_W && HULL_AT.bar[0] < row.x + row.w && row.y < y + HULL_BAR_H + 32 && y - 32 < row.y + row.h;
+  const to = by ? y + d.y + (row.y > y ? HULL_BAR_H - h : 0) : fitY(y + HULL_BAR_H, v) - h, top = clamp(Math.round(to), 0, cap);
+  return [x, at.x < x + w && x < at.x + at.w && at.y < top + h + 4 && top < at.y + at.h + 4 ? Math.min(at.y - h - 4, cap) : top, k];
 }
 function hullHome(p, ship) {
   const k = viewNow()?.s ?? 1, mid = DESIGN_W / 2, cy = DESIGN_H / 2;
@@ -8349,7 +8352,7 @@ function hullHome(p, ship) {
   }
   if (p === "hud") { const [x, y] = ship && HULL_HUD[ship.id] || HULL_AT.hud, near = x < mid ? 96 : 0; return [mid + (x + near - mid) * k - near, cy + (y - cy) * k]; }   // its near edge keeps its place in the game's HUD
   const y = p === "bar" && ship && HULL_BAR_Y[ship.id.replace(/^ship-/, "")];
-  const v = p === "bar" && ship && ship.boxes && viewNow(); if (v) return [HULL_AT.bar[0], hullFit(y || HULL_AT.bar[1], ship, v)];
+  const v = p === "bar" && ship && ship.boxes && viewNow(); if (v) return hullFit(y || HULL_AT.bar[1], ship, v);
   return y ? [HULL_AT.bar[0], Math.min(y, HULL_TALLY_Y)] : HULL_AT[p];
 }
 // The ship the pilot sits in; while editing, the one whose cockpit the layout is for.
@@ -8466,6 +8469,7 @@ function hullPaint() {
   };
   set("hull", h.health); set("shield", nav && hullLine(place) ? null : h.shield, nav);   // in NAV the game's quantum arc and its icon are where Shield would be
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
+  e.classList.toggle("small", place === "bar" && (viewNow()?.s ?? 1) < 0.9 && hullSpot().size < 0.9);
   e.classList.toggle("selected", selected.has(HULL_ID));
   e.hidden = false;
 }
