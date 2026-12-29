@@ -28,7 +28,7 @@ Most people need **one** file. Windows 10 or 11.
 
 **Better pedals and mouse.** If a controller's name doesn't say what it is (vJoy, for example), setup lets you say whether it is pedals, a throttle or a joystick. The mouse dot no longer changes mode when you click back into the game, and in Relative mode it reaches the edge on fast monitors.
 
-**Cleaner widgets.** The roll arc shows on the M60 and 25 more ships, borders are even around cut corners, and Roll and Throttle share one panel without a dark band across it. In **Projection**, names and values on 21 ships with a bright dash are easier to read, and the Hull B's beams start on its light strip. In a layout you already have, press **Reset to Ship Layout** to get the new roll arc and the Projection fixes.
+**Cleaner widgets.** The roll arc shows on the M60 and 25 more ships, borders are even around cut corners, and Roll and Throttle share one panel without a dark band across it. In **Projection**, names and values on 21 ships with a bright dash are easier to read, and the Hull B's beams start on its light strip. The Drake Golem's widgets sit at the bottom center of the screen instead of off to the left. In a layout you already have, press **Reset to Ship Layout** to get the new roll arc, the Projection fixes and the Golem's new spot.
 
 ## Experimental Features
 
