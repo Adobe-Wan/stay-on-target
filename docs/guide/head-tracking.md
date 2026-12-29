@@ -35,12 +35,12 @@ One pilot has flown it, with Beam's own game connection and no OpenTrack: the wi
 
 **If the widgets wiggle while you turn your head,** as they did a little for our test pilot:
 
-- **Timing.** If they move before the dash, raise **Timing** under the switch. If they trail behind, lower it. Go in steps of 10. **Set Timing for Me** didn't work with Beam in that first flight: it said the head was barely moving. We're fixing it. Until then, set **Timing** by hand.
+- **Timing.** If they move before the dash, raise **Timing** under the switch. If they trail behind, lower it. Go in steps of 10. **Set Timing for Me** didn't work with Beam in that first flight: it said the head was barely moving. In 3.3.0 it loses track when the view swings far and fast, and a fix is coming. Until then, turn your head slowly and only a little to each side while it measures, or set **Timing** by hand.
 - **Leaning and tilt.** The widgets follow turning only. In Beam's **Immersive Camera → Show Advanced Controls**, turn down how far **X**, **Y**, **Z** and **Roll** move the view. We haven't checked what Beam calls each control.
 
 **On and off:** Stay On Target can't see whether head tracking is on in the game. So leave it on in Star Citizen, and bind Beam's **Pause to Center** under **General → Hotkeys**: it points your view forward, and the widgets with it. To center, use Beam's **Recenter Tracking (while held)**. Not flown yet.
 
-**If the line says the tracker isn't running:** set **Driver** to **Compatibility**, then start Star Citizen again. With **Optimized**, Beam uses an interface of its own, which Stay on the Dash probably can't read. Still nothing? Send us a picture of Beam's **General → Game Connection** page and your Beam version, and use OpenTrack for now, below.
+**If the line says no head tracker was found, or that OpenTrack isn't running:** set **Driver** to **Compatibility**, then start Star Citizen again. With **Optimized**, Beam uses an interface of its own, which Stay on the Dash probably can't read. Still nothing? Send us a picture of Beam's **General → Game Connection** page and your Beam version, and use OpenTrack for now, below.
 
 ### Hand the game to OpenTrack
 
@@ -84,13 +84,13 @@ Turn your head slowly, then quickly. The widgets stay on the dash like stickers.
 
 | What you see | Try |
 |---|---|
-| The line says the tracker isn't running | Press **Start** in OpenTrack, and check that **Output** is **freetrack 2.0 Enhanced** |
+| The line says no head tracker was found, or that OpenTrack isn't running | Press **Start** in OpenTrack, and check that **Output** is **freetrack 2.0 Enhanced** |
 | **Eyeware Beam** isn't in OpenTrack's **Input** list | Update OpenTrack. Beam's help page also names the Microsoft Visual Studio Redistributables it needs, x86 first, then x64 |
 | The octopus moves, the game's view doesn't | Step 7. Then close and start Star Citizen again, with OpenTrack already started |
 | The view turns twice as far, or jumps | Beam is still sending too: step 1 |
 | Widgets turn, the view doesn't, or the other way round | Head tracking is off in the game. Turn it on there, then turn **Stay on the Dash** off and on |
 | Widgets turn the wrong way | Tell us, with your OpenTrack **Options → Output** page. Until then, turn **Stay on the Dash** off |
-| **Set Timing for Me** says **Timing Not Changed**, or that your head barely moved | It failed that way in its first flight, and we're fixing it. Use Borderless, sit parked with the dash in view, and turn your head left and right at an even pace. Or leave **Timing** at 65 and adjust it by hand |
+| **Set Timing for Me** says **Timing Not Changed**, or that your head barely moved | It failed that way in its first flight, and a fix is coming. Turn your head slowly and only a little to each side. Use Borderless, sit parked with the dash in view, and turn your head left and right at an even pace. Or leave **Timing** at 65 and adjust it by hand |
 | OpenTrack closes or crashes while you fly | The widgets go back to their usual place within about a second, and stay there. Start OpenTrack again when you can |
 
 ### Go back
