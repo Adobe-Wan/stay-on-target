@@ -23,7 +23,7 @@ pub fn clock_ms() -> f64 {
     BEGAN.get_or_init(std::time::Instant::now).elapsed().as_secs_f64() * 1000.0
 }
 
-/// Yaw, pitch and roll in degrees, with OpenTrack's own signs: left, down and tilted left are positive.
+/// Yaw, pitch and roll in degrees, as they are in the block: left, down and tilted right are positive (dashMatrix in the page).
 pub type Pose = [f32; 3];
 
 /// The block's count and angles. None when they can't be a head's.

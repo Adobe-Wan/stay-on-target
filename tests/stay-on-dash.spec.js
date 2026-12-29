@@ -33,9 +33,9 @@ test("on, every point goes where a camera turned that far shows it; a tracker th
     await look(page, pose);
     await expect.poll(() => page.evaluate(() => dash.part === 1 && dash.angle.join())).toBe(pose.join());
     await page.waitForTimeout(50);
-    // Worked out here on its own: FOV 100, yaw to the left, pitch down and roll to the left are positive; the neck leans back 7 degrees.
+    // Worked out here on its own: FOV 100, yaw to the left, pitch down and a tilt to the right are positive; the neck leans back 7 degrees.
     const off = await page.evaluate(pose => {
-      const f = innerWidth / 2 / Math.tan(50 * Math.PI / 180), [y, p, r] = pose.map(d => d * Math.PI / 180), m = new DOMMatrix(document.querySelector("#stage").style.transform), k = overlayScale();
+      const f = innerWidth / 2 / Math.tan(50 * Math.PI / 180), [y, p, r] = [pose[0], pose[1], -pose[2]].map(d => d * Math.PI / 180), m = new DOMMatrix(document.querySelector("#stage").style.transform), k = overlayScale();
       return Math.max(...[[300, 900], [960, 800], [1500, 1000]].map(([X, Y]) => {
         let [x, v, z] = [(X * k - innerWidth / 2) / f, (Y * k - innerHeight / 2) / f, 1];
         const lean = d => { const t = d * Math.PI / 180; [v, z] = [v * Math.cos(t) - z * Math.sin(t), v * Math.sin(t) + z * Math.cos(t)]; };
