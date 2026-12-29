@@ -3925,23 +3925,26 @@ function shipLight(b, pr) {
 // SHIP_GROUND: the ground under each pair, [sticks, Roll and Throttle], the 90th percentile of luminance x 1000 on the
 // ship's cockpit image (scripts/measure-ship-ground.py in the project folder). The Buccaneer's is measured 72 px lower than its
 // row: the same part of the dash, which sits that much higher in flight than in the picture.
+// Measured again on 2026-12-29 under each ship's Projection row as it is placed now: since the rows moved to one Row per ship, 21 ships had a pair on
+// a far brighter part of the dash than its number said, so it got no dark backing and its names and values were lost on it (the 890 Jump's Roll on
+// its white console, the Stinger on its lit dash). Only raised: a pair that is darker than the ground under it needs is left as it was.
 const GLASS_TARGET = 0.030;
 const SHIP_GROUND = {
-  "ARGO MOLE": [19, 75], "ARGO RAFT": [26, 8], "Aegis Avenger Titan": [38, 37], "Aegis Gladius": [70, 124], "Aegis Hammerhead": [53, 28],
-  "Aegis Reclaimer": [86, 83], "Aegis Sabre Raven EX": [576, 10], "Aegis Vanguard Harbinger": [86, 488], "Anvil Arrow": [271, 831],
-  "Anvil F7A Hornet Mk II": [6, 6], "Anvil Hurricane": [612, 86], "Anvil Paladin": [24, 18], "AopoA Khartu-al": [1, 1], "AopoA San'tok.yai": [9, 12],
-  "Banu Defender": [181, 376], "C.O. Mustang Alpha": [6, 9], "C.O. Nomad": [114, 175], "Crusader Ares Star Fighter": [39, 106],
+  "ARGO MOLE": [19, 75], "ARGO RAFT": [183, 672], "Aegis Avenger Titan": [38, 37], "Aegis Gladius": [70, 124], "Aegis Hammerhead": [66, 28],
+  "Aegis Reclaimer": [86, 83], "Aegis Sabre Raven EX": [576, 10], "Aegis Vanguard Harbinger": [131, 488], "Anvil Arrow": [271, 831],
+  "Anvil F7A Hornet Mk II": [6, 6], "Anvil Hurricane": [612, 429], "Anvil Paladin": [24, 18], "AopoA Khartu-al": [180, 89], "AopoA San'tok.yai": [9, 12],
+  "Banu Defender": [181, 376], "C.O. Mustang Alpha": [342, 444], "C.O. Nomad": [114, 175], "Crusader Ares Star Fighter": [39, 106],
   "Crusader C1 Spirit": [3, 3], "Crusader C2 Hercules": [31, 76], "Crusader Intrepid": [8, 9], "Crusader Mercury Star Runner": [123, 167],
-  "Drake Buccaneer": [231, 234], "Drake Clipper": [1, 1], "Drake Corsair": [9, 57], "Drake Cutlass Black": [14, 136], "Drake Cutter": [4, 4],
-  "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [4, 55],
-  "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [2, 3], "Esperia Talon": [74, 51], "Gatac Hyun": [36, 5],
-  "Gatac Railen": [26, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [130, 50], "Kruger L-22 Alpha Wolf": [14, 8],
-  "Kruger P-72 Archimedes": [8, 14], "MISC Freelancer": [56, 57], "MISC Hull A": [6, 4], "MISC Hull B": [20, 12], "MISC Hull C": [20, 20],
+  "Drake Buccaneer": [231, 234], "Drake Clipper": [1, 1], "Drake Corsair": [80, 57], "Drake Cutlass Black": [330, 136], "Drake Cutter": [4, 111],
+  "Drake Golem": [2, 48], "Drake Ironclad": [46, 41], "Drake Ironclad Command Module": [48, 11], "Drake Pitbull": [85, 167], "Drake Vulture": [90, 73],
+  "Esperia Blade": [347, 684], "Esperia Prowler": [84, 247], "Esperia Stinger": [856, 813], "Esperia Talon": [74, 51], "Gatac Hyun": [123, 5],
+  "Gatac Railen": [159, 100], "Gatac Syulen": [14, 167], "Grey's Basher": [87, 181], "Grey's Shiv": [130, 50], "Kruger L-22 Alpha Wolf": [14, 8],
+  "Kruger P-72 Archimedes": [104, 109], "MISC Freelancer": [56, 57], "MISC Hull A": [6, 4], "MISC Hull B": [20, 12], "MISC Hull C": [20, 20],
   "MISC Prospector": [6, 22], "MISC Reliant Tana": [9, 5], "MISC Starfarer": [36, 35], "MISC Starlancer Max": [32, 31], "Mirai Fury": [6, 8],
-  "Mirai Guardian": [8, 4], "Mirai Razor": [7, 32], "Origin 125a": [25, 89], "Origin 325a": [7, 10], "Origin 400i": [548, 918],
-  "Origin 600i": [375, 526], "Origin 85X": [55, 430], "Origin 890 Jump": [186, 35], "Origin M50": [13, 24], "Origin M60": [13, 24], "Origin M80": [47, 34],
-  "RSI Aurora Mk I MR": [22, 63], "RSI Aurora Mk II": [14, 89], "RSI Constellation Mk IV Taurus": [9, 9], "RSI Hermes": [26, 97],
-  "RSI Mantis": [115, 810], "RSI Perseus": [912, 10], "RSI Salvation": [13, 80], "RSI Scorpius": [8, 5], "RSI Zeus Mk II CL": [12, 74]
+  "Mirai Guardian": [8, 83], "Mirai Razor": [7, 32], "Origin 125a": [25, 89], "Origin 325a": [7, 146], "Origin 400i": [548, 918],
+  "Origin 600i": [375, 526], "Origin 85X": [55, 430], "Origin 890 Jump": [186, 793], "Origin M50": [13, 24], "Origin M60": [13, 24], "Origin M80": [80, 34],
+  "RSI Aurora Mk I MR": [47, 63], "RSI Aurora Mk II": [14, 89], "RSI Constellation Mk IV Taurus": [114, 103], "RSI Hermes": [26, 97],
+  "RSI Mantis": [115, 810], "RSI Perseus": [912, 66], "RSI Salvation": [13, 80], "RSI Scorpius": [8, 5], "RSI Zeus Mk II CL": [12, 74]
 };
 function shipGlass(pr, k) {
   const G = SHIP_GROUND[pr.name], ground = (G ? G[k === "roll" || k === "thr" ? 1 : 0] : 30) / 1000, drake = pr.theme === "drake";

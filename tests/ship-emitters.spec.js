@@ -54,6 +54,23 @@ test("no ship layout widget sits on the ship's radar, in Instrument Panel or Pro
   expect(bad).toEqual([]);
 });
 
+// Projection's glass rule (design spec, 2026-12-18): over ground brighter than the game's own glass, a dark backing comes first, so names and values
+// can be read. These pairs sit on a bright part of their dash, measured on each cockpit picture where the row is placed now (2026-12-29): the 90th
+// percentile of luminance x 1000, far over the rule's 30. With the numbers from before the rows moved, each had no backing or too little.
+const BRIGHT_GROUND = [["Origin 890 Jump", "Roll", 793], ["Origin 890 Jump", "THR", 793], ["Esperia Stinger", "Roll", 813], ["Esperia Stinger", "Strafe", 856], ["ARGO RAFT", "Roll", 672],
+  ["ARGO RAFT", "Pitch / Yaw", 183], ["C.O. Mustang Alpha", "THR", 444], ["C.O. Mustang Alpha", "Strafe", 342], ["Drake Cutlass Black", "Strafe", 330], ["AopoA Khartu-al", "Pitch / Yaw", 180],
+  ["Origin 325a", "Roll", 146], ["Gatac Railen", "Strafe", 159], ["RSI Constellation Mk IV Taurus", "Strafe", 114], ["Kruger P-72 Archimedes", "THR", 109], ["Drake Cutter", "THR", 111]];
+test("Projection puts a dark backing under a pair that sits on a bright part of its dash", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const backs = await page.evaluate(() => Object.fromEntries(SHIP_TEMPLATES.map(pr => [pr.name, Object.fromEntries(shipLookWidgets(pr, "proj").map(w => [w.label, w.frame.back || 0]))])));
+  const bad = [];
+  for (const [ship, label, ground] of BRIGHT_GROUND) {
+    const want = Math.min(70, Math.round((1 - 1.3 * 30 / ground) * 100));   // the rule: 1 - 1.3 x target / ground, at most 70%
+    if (!(backs[ship][label] >= want - 2)) bad.push(`${ship} ${label}: backing ${backs[ship][label]}%, its ground of ${ground} needs ${want}%`);
+  }
+  expect(bad).toEqual([]);
+});
+
 // AdobeWan, 2026-12-23, after the Shiv's row landed on its radar: "I prefer this on the shiv, making them a bit more
 // opaque. Like those existing elements were purpose-built to house this. The middle 'rectangle' doesn't seem to do
 // anything." Measured in flight, where the dash sits about 84 px higher than in the cockpit picture.
