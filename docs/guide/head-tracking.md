@@ -100,7 +100,7 @@ Star Citizen can read a Tobii by itself. Stay on the Dash can't follow that: the
 
 ## TrackIR
 
-**Stay on the Dash doesn't work with TrackIR today.** TrackIR hands your head's angles to games through its own interface. Using that needs its maker's agreement, as far as we know, and it may serve only one program at a time, which would be the game. OpenTrack can't take a TrackIR camera as its input either: [its maintainer says](https://github.com/opentrack/opentrack/discussions/1422) it won't support one.
+**Stay on the Dash doesn't work with TrackIR today.** Stay on the Dash reads OpenTrack, and TrackIR doesn't go through it: its software hands your head's angles straight to the game, and [OpenTrack's maintainer has said](https://github.com/opentrack/opentrack/discussions/1422) it won't support TrackIR cameras. TrackIR has its own interface for programs like ours. Stay On Target doesn't use it yet, and we don't know if it works while the game is using it too.
 
 You can leave **Stay on the Dash** off: everything else in Stay On Target works as before.
 
