@@ -68,6 +68,28 @@ test("Hull and Shield turns with the cockpit too, in every position, and stands 
   }
 });
 
+// AdobeWan, 2026-12-29, in flight: "The quantum effects are not following eye tracking".
+test("Quantum Travel turns with the cockpit too, whole, from lining up to arrival, and goes back without a tracker", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true, quantumTravel: true });
+  // How far the portal's middle and the canvas's corners are from where the widgets' turn puts them, and whether the canvas ends at the screen's edge.
+  const off = () => page.evaluate(() => {
+    const cv = document.querySelector("#quantum"); if (!cv) return "none";
+    const g = quantum.geo, [l, t, w, h] = ["left", "top", "width", "height"].map(k => parseFloat(cv.style[k])), own = new DOMMatrix(cv.style.transform || "none"), turn = new DOMMatrix(dash.at || "none"), at = (m, x, y) => { const p = m.transformPoint(new DOMPoint(x, y)); return [p.x / p.w, p.y / p.w]; };
+    const far = Math.max(...[[g.x, g.y], [l, t], [l + w, t + h]].map(([X, Y]) => { const a = at(own, X - l, Y - t), b = at(turn, X, Y); return Math.hypot(a[0] + l - b[0], a[1] + t - b[1]); }));
+    return { far: far < 0.05, turned: dash.at !== "" && cv.style.transform !== "", whole: l <= g.x - g.z / 2 && t <= g.y - g.z / 2 && l + w >= g.x + g.z / 2 && t + h >= g.y + g.z / 2 };
+  });
+  await look(page, [15, 8, 0]);
+  await expect.poll(() => page.evaluate(() => dash.part === 1 && dash.angle.join())).toBe("15,8,0");
+  await page.evaluate(() => quantumFeed({ s: "align", cal: 0.6, eta: null, kind: "world" }));
+  await expect.poll(off, "lining up").toEqual({ far: true, turned: true, whole: true });
+  await page.evaluate(() => quantumFeed({ s: "travel", cal: 1, eta: 60, kind: "world" }));
+  await expect.poll(() => page.evaluate(() => quantum.away)).toBe(true);
+  expect(await off(), "in the tunnel").toEqual({ far: true, turned: true, whole: true });
+  await look(page, [-20, 0, 0]); await expect.poll(() => page.evaluate(() => dash.angle.join())).toBe("-20,0,0");
+  expect(await off(), "the head turns in the tunnel").toEqual({ far: true, turned: true, whole: true });
+  await gone(page); await expect.poll(() => page.evaluate(() => [dash.at, document.querySelector("#quantum").style.transform].join())).toBe(",");
+});
+
 test("looking left moves the dash to the right, as far as the pilot's Field of View says", async ({ app, page }) => {
   await start(app, page, { stayOnDash: true });
   // How far the middle of the screen moves.

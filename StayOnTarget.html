@@ -324,10 +324,10 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 .boost-row b { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
 .boost-row .tiles { margin: 0; min-width: 96px; }
 /* Quantum Travel (quantumPaint): over the widgets, under every editor window. The stage's own fade is for Ship Detection. */
-#quantum { position: absolute; pointer-events: none; }
+#quantum { position: absolute; pointer-events: none; transform-origin: 0 0; }
 body.quantum-moves #stage { transition: none; }
 /* Stay on the Dash (dashFrame): turned every frame, so it keeps its own layer and isn't drawn again to be turned. */
-body.on-dash #stage, body.on-dash #hull { will-change: transform; }
+body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: transform; }
 /* Speed Wall (wallDraw): at the edges, over the widgets, under every editor window. */
 .speed-wall { position: absolute; pointer-events: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
@@ -7947,11 +7947,14 @@ function quantumReset() {
 }
 // The widgets fly as one: the whole stage grows and fades around the portal's center.
 function quantumStage(grow, alpha) {
-  const st = $("#stage").style, base = dash.at + `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
+  const st = $("#stage").style, base = `scale(${overlayScale()})`, g = quantum.geo, still = grow === 1 && alpha === 1;
   document.body.classList.toggle("quantum-moves", !still); quantum.grow = grow; quantum.alpha = alpha;
-  st.transform = still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`;
+  st.transform = dash.at + (still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`); quantumTurn();
   st.opacity = still ? "" : alpha.toFixed(3); st.visibility = alpha <= 0.003 ? "hidden" : "";
 }
+// Stay on the Dash: the portal turns with the cockpit, by the same turn as the widgets it stands in for (AdobeWan, 2026-12-29, in
+// flight: "The quantum effects are not following eye tracking"). The turn is around the screen's corner; the canvas has its own.
+function quantumTurn() { const cv = quantum.el; if (cv) cv.style.transform = dash.at && `translate(${-cv._x}px, ${-cv._y}px) ${dash.at}translate(${cv._x}px, ${cv._y}px)`; }
 // While the sticks' dots are on the move, the sticks are drawn without theirs. While the widgets are gone they aren't drawn at all.
 function quantumDots(bare) { if (quantum.bare !== bare) { quantum.bare = bare; wake(true); } }
 function quantumAway(away) { if (quantum.away !== away) { quantum.away = away; hullPaint(); if (!away) wake(true); } }
@@ -7971,13 +7974,15 @@ function quantumGeo() {
     sticks: sticks.map(w => { const b = inputBox(w); return { w, x: b.x * k, y: b.y * k, k: b.w * k }; }) };
 }
 // The canvas: reach is how much of the square's size it needs around the center, wide whether the sticks' dots are on it too.
-// Never sharper than MAX_PX, so a 4K screen costs no more.
+// Never sharper than MAX_PX, so a 4K screen costs no more. It ends at the screen's edge, but not with Stay on the Dash: a turn would
+// bring that cut into view.
 function quantumCanvas(reach, wide) {
   const g = quantum.geo, el0 = quantum.el, r = g.z * reach, [a, b, c, d] = wide ? g.wide : [g.x, g.y, g.x, g.y];
-  const x0 = Math.floor(clamp(Math.min(a, g.x - r), 0, innerWidth)), y0 = Math.floor(clamp(Math.min(b, g.y - r), 0, innerHeight)), w = Math.max(1, Math.ceil(clamp(Math.max(c, g.x + r), 0, innerWidth)) - x0), h = Math.max(1, Math.ceil(clamp(Math.max(d, g.y + r), 0, innerHeight)) - y0);
+  const on = dashWanted() ? v => v : (v, max) => clamp(v, 0, max);
+  const x0 = Math.floor(on(Math.min(a, g.x - r), innerWidth)), y0 = Math.floor(on(Math.min(b, g.y - r), innerHeight)), w = Math.max(1, Math.ceil(on(Math.max(c, g.x + r), innerWidth)) - x0), h = Math.max(1, Math.ceil(on(Math.max(d, g.y + r), innerHeight)) - y0);
   const dpr = Math.min(devicePixelRatio || 1, QT.MAX_PX / g.z), key = [x0, y0, w, h, dpr].join();
   const cv = el0 || Object.assign(el("canvas", { id: "quantum", "aria-hidden": "true" })); if (!el0) { quantum.el = cv; $("#stage").after(cv); }
-  if (cv._key !== key) { cv._key = key; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); Object.assign(cv.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" }); }
+  if (cv._key !== key) { cv._key = key; cv._x = x0; cv._y = y0; cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); Object.assign(cv.style, { left: x0 + "px", top: y0 + "px", width: w + "px", height: h + "px" }); }
   const ctx = cv.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.setTransform(dpr, 0, 0, dpr, (g.x - x0) * dpr, (g.y - y0) * dpr);
   return ctx;
 }
@@ -14607,10 +14612,10 @@ function linkSetBind(a, b) {
 // ---------- Stay on the Dash ----------
 // AdobeWan, 2026-12-28, about head tracking: "Is there a way we could ... have them maintain their 'forward position'". An
 // experimental switch, In-Game only: the widgets and their projector light turn with the cockpit, as one layer with one
-// transform, and Hull and Shield by the same one (hullTurn), as the game's own HUD does around it. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
+// transform, and Hull and Shield and Quantum Travel by the same one (hullTurn, quantumTurn), as the game's own HUD does around it. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
 // off at 1080p), so where a point of the screen goes is K R K^-1: the pilot's Field of View, and the angles OpenTrack gives
-// the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays: Quantum Travel,
-// Speed Wall Indicators and Status Overlays are outside the stage.
+// the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays:
+// Speed Wall Indicators, at its edges.
 // The game shows an angle later than this page could, so the page waits (Timing). In AdobeWan's first flight (2026-12-28) the
 // widgets were some 25 ms ahead of the dash at 40, so it starts at 65.
 // DASH_TILT: the game turns the head around an axis that leans back this far (degrees), as a neck does in a reclined seat, so the
