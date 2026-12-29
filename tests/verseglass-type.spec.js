@@ -71,7 +71,11 @@ const brokenCorners = () => [...document.querySelectorAll("body *")].filter(e =>
   if (parseFloat(cs.borderTopRightRadius) > 0) out.push(name + " is rounded and cut");
   const border = parseFloat(cs.borderTopWidth) > 0 && cs.borderTopColor !== "rgba(0, 0, 0, 0)";
   const line = getComputedStyle(e, "::after");
-  if (border && (line.content === "none" || line.transform === "none")) out.push(name + " has no line across its cut");
+  const drawn = line.content !== "none" && line.borderTopStyle !== "none" && parseFloat(line.borderTopWidth) > 0;
+  if (border && !drawn) out.push(name + " has no line across its cut");
+  // A rotated 1px line passes in software rendering and fades out on a graphics card, so the line must be a cut band.
+  if (border && drawn && (line.transform !== "none" || !line.clipPath.startsWith("polygon"))) out.push(name + " draws its cut as a rotated line");
+  if (!border && drawn && line.borderTopColor !== "rgba(0, 0, 0, 0)") out.push(name + " has no border but draws a line across its cut");
   return out;
 });
 

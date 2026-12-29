@@ -1645,12 +1645,14 @@ button.text:hover { background: var(--vg-accent-soft); border-color: transparent
 button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li {
   clip-path: polygon(0 0, calc(100% - var(--vg-cut-sm)) 0, 100% var(--vg-cut-sm), 100% 100%, 0 100%); }
 /* The clip cuts the border, so each clipped control draws the missing edge: a line across the cut in its own border
-   color, width and style (inherited, so hover, selection and focus colors follow, and a borderless control draws
-   nothing). Without it the top and right edges stop short. */
+   color and style (inherited, so hover, selection and focus colors follow, and a borderless control draws nothing).
+   Without it the top and right edges stop short. The line is a square in the border color, cut to a band 1.75px deep, and 1px longer at each end so it meets both sides.
+   It is not a rotated 1px line: the outer clip fades every pixel it crosses, and on a graphics card at 150% display
+   scaling that left a rotated line at under a third of the border's strength, or gone. */
 :where(button, #panel .fld, .cpick, kbd, .link-chip, #wizard .wsteps > li > *, #wizard .added li) { position: relative; }
 button:not(.theme-tile):not(.look-tile)::after, #panel .fld::after, .cpick::after, kbd::after, .link-chip::after, #wizard .wsteps > li > *::after, #wizard .added li::after {
-  content: ""; position: absolute; top: -1px; left: calc(100% + 1px - var(--vg-cut-sm)); width: calc(var(--vg-cut-sm) * 1.4142); height: 0;
-  border: 0; border-top-style: inherit; border-top-width: inherit; border-top-color: inherit; transform: rotate(45deg); transform-origin: 0 0; pointer-events: none; }
+  content: ""; position: absolute; top: -1px; right: -1px; box-sizing: border-box; width: calc(var(--vg-cut-sm) + 1px); height: calc(var(--vg-cut-sm) + 1px);
+  border: 0; border-top: calc(var(--vg-cut-sm) + 1px); border-top-style: inherit; border-top-color: inherit; clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - 0.75px) 100%, 0 0.75px); pointer-events: none; }
 /* Fields and menus keep square corners: a native field can't draw the line across a cut. */
 select, input[type=text], input[type=number], input[type=search] { clip-path: none; }
 /* Tiles that draw their own corner marks with ::before and ::after keep square corners too. */
@@ -1669,9 +1671,10 @@ input[type=text], input[type=number], input[type=search], select, #panel .fld, .
 select option, select optgroup { background-color: var(--vg-surface-raised); }
 input[type=search]::placeholder { font-family: var(--vg-font-label); font-weight: var(--vg-weight-semibold); letter-spacing: var(--vg-tracking-caps); text-transform: var(--vg-case-label); font-size: var(--vg-text-xs); }
 /* Panels, dialogs, the toolbar and menus: the clip plus a hairline across the cut, so the edge reads as one line. A
-   sticky head draws the same hairline, because its opaque fill covers the panel's. */
+   sticky head draws the same hairline, because its opaque fill covers the panel's. The band starts 1px outside the clip,
+   so it still meets the edge when the browser rounds the clip and the band to different pixels. */
 .paper { border-radius: 0; box-shadow: none; clip-path: polygon(0 0, calc(100% - var(--vg-cut-lg)) 0, 100% var(--vg-cut-lg), 100% 100%, 0 100%); }
-.paper, #panel .p-head { background-image: linear-gradient(225deg, transparent 50%, var(--vg-line-default) 50%, var(--vg-line-default) calc(50% + 1px), transparent calc(50% + 1px));
+.paper, #panel .p-head { background-image: linear-gradient(225deg, transparent calc(50% - 1px), var(--vg-line-default) calc(50% - 1px), var(--vg-line-default) calc(50% + 1px), transparent calc(50% + 1px));
   background-size: var(--vg-cut-lg) var(--vg-cut-lg); background-repeat: no-repeat; background-position: top right; background-origin: border-box; }
 #panel .p-head { background-color: var(--vg-surface-panel); background-position: top -1px right -1px; }
 #panel .p-foot { background-color: var(--vg-surface-panel); }
