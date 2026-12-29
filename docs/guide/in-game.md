@@ -42,32 +42,15 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 - **Mouse movement** shows only while Star Citizen is in front. [Match it to your mouse mode](keys-and-mouse.md#mouse-movement).
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
-- **Recordings.** The overlay is its own window over the game. Tools that record only the game, such as NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md).
+- **Recordings and streams.** The overlay is its own window over the game. Tools that record only the game, such as a Game Capture in OBS, NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md), or [a Display Capture](head-tracking.md#show-it-on-stream) if you want Stay on the Dash on stream.
 - **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.
-- **Speed.** The overlay draws at most 60 times a second.
+- **Speed.** The overlay draws at most 60 times a second, or 120 while **Stay on the Dash** follows your head.
 
 ## Stay on the Dash (Experimental)
 
-If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead.
+If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead. It follows your head through [OpenTrack](https://github.com/opentrack/opentrack), and it is off until you turn it on in **Settings → Experimental Features**.
 
-It works with [OpenTrack](https://github.com/opentrack/opentrack), which takes a webcam, a Tobii or another head tracker as its input.
-
-1. In OpenTrack, set **Output** to **freetrack 2.0 Enhanced** and press **Start**. In Star Citizen, set the head tracking source to **TrackIR**.
-2. In OpenTrack's **Options → Shortcuts**, set **Center** to the key or button you like. It recenters the game's view and your widgets together. The game's own recenter key is for everything "except TrackIR", as the game's key list says, so it isn't used here.
-3. In the same place, set **Zero** to the button that turns head tracking on and off. It turns the game's view and your widgets forward together, and back again. Leave head tracking on in Star Citizen and use only this one: the game doesn't say whether its own is on, so two switches can end up opposite.
-4. In **Options → Output**, set the source of **X**, **Y** and **Z** to **Disabled**, so the game's view turns but doesn't lean. The widgets don't follow leaning, so with it on they slide off their spot.
-5. In Stay On Target's editor, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says whether OpenTrack is running.
-6. Set your **Field of View** in Settings, or follow Star Citizen's.
-7. Press **Set Timing for Me**. Star Citizen has to run in Borderless or Windowed, and you sit in your ship, parked. The editor closes, and a note at the top of the screen says when to turn your head left and right, for about 10 seconds. Your widgets are away until it's done. Then the note says what **Timing** was set to, or what to change before you try again.
-8. Fly, and turn your head quickly. To fine-tune by hand: if the widgets move before the dash, raise **Timing**. If they trail behind, lower it.
-
-Good to know:
-
-- **Set Timing for Me** measures how far the game's view is behind your head. For those seconds only, In-Game looks at small pictures of the screen the overlay is on, while Star Citizen is in front. It compares each one with the one before, and saves and sends nothing.
-- **Hull and Shield** turns with the cockpit too.
-- If you do use your Star Citizen key or button that turns head tracking on and off, the widgets count its presses, once your [bindings come from the game](bindings.md#bindings-from-star-citizen). Until then it is Numpad /, the game's own. If they end up opposite, turn **Stay on the Dash** off and on.
-- Free look and zoom move the view without your head, so the widgets don't follow those.
-- Status Overlays, Speed Wall Indicators and Quantum Travel stay fixed to the screen. In Edit Mode nothing turns.
+[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
 
 ## Update to a new version
 
