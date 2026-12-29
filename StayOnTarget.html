@@ -311,7 +311,7 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 #quantum { position: absolute; pointer-events: none; }
 body.quantum-moves #stage { transition: none; }
 /* Stay on the Dash (dashFrame): turned every frame, so it keeps its own layer and isn't drawn again to be turned. */
-body.on-dash #stage { will-change: transform; }
+body.on-dash #stage, body.on-dash #hull { will-change: transform; }
 /* Speed Wall (wallDraw): at the edges, over the widgets, under every editor window. */
 .speed-wall { position: absolute; pointer-events: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
@@ -8506,6 +8506,8 @@ function hullBuild(place, four, look, cross, beside) {
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
   if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
 }
+// Its place on the screen, turned with the cockpit while Stay on the Dash is on (dashFrame): it stands apart from the stage in flight.
+function hullTurn() { if (hull.el && hull.at) hull.el.style.transform = (editing ? "" : dash.at) + hull.at; }
 function hullPaint() {
   const h = hullReal() ? hull : HULL_SAMPLE, shows = hullShows();
   if (hull.shown !== shows) { hull.shown = shows; if (editing) queueLayers(); }
@@ -8517,7 +8519,7 @@ function hullPaint() {
   if (hull.built !== sig) { hullBuild(place, four, look, cross, beside); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale();
-  e.style.transform = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : "");
+  hull.at = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
   e.style.setProperty("--hs-rem", 1 / uiScale());
   const nav = h.mode === "nav";   // shields are down on purpose there: no alarm
   const set = (id, v, quiet) => {
@@ -14494,7 +14496,7 @@ function linkSetBind(a, b) {
 // ---------- Stay on the Dash ----------
 // AdobeWan, 2026-12-28, about head tracking: "Is there a way we could ... have them maintain their 'forward position'". An
 // experimental switch, In-Game only: the widgets and their projector light turn with the cockpit, as one layer with one
-// transform. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
+// transform, and Hull and Shield by the same one (hullTurn), as the game's own HUD does around it. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
 // off at 1080p), so where a point of the screen goes is K R K^-1: the pilot's Field of View, and the angles OpenTrack gives
 // the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays: Quantum Travel,
 // Speed Wall Indicators and Status Overlays are outside the stage.
@@ -14557,7 +14559,7 @@ function dashFrame(now) {
   if (turns) dash.angle = dashAngle(now);
   const k = dash.part * dash.part * (3 - 2 * dash.part), at = dash.part ? dashMatrix(dash.angle.map(a => a * k)) : "";
   document.body.classList.toggle("on-dash", turns || dash.part > 0);
-  if (at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); }
+  if (at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); hullTurn(); }
   if (turns || dash.part) {
     const newest = dash.buf.at(-1);
     if (turns && dash.part === 1 && newest && now - dash.skew - dashLate() > newest[0]) return;   // a head held still: the app sends the next move

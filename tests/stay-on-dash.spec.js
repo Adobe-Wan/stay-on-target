@@ -52,6 +52,21 @@ test("on, every point goes where a camera turned that far shows it; a tracker th
   expect(await page.evaluate(() => [dash.raf, document.body.classList.contains("on-dash")])).toEqual([0, false]);
 });
 
+// AdobeWan, 2026-12-28, in flight: "it does not affect the HP bars".
+test("Hull and Shield turns with the cockpit too, in every position, and stands still without a tracker", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true, hullShield: true });
+  for (const place of ["arcs", "sides", "bar", "ship", "hud"]) {
+    await page.evaluate(place => { hull.told = true; hull.shield = 0.9; hull.health = 0.8; hull.mode = "scm"; profile.settings.hullPlace = place; hullPaint(); }, place);
+    const at = () => page.evaluate(() => { const e = document.querySelector("#hull"); return e.hidden ? "hidden" : e.style.transform; });
+    const was = await at(); expect(was).toMatch(/^scale/);
+    await look(page, [15, -6, 0]);
+    await expect.poll(() => page.evaluate(() => dash.part === 1 && dash.angle.join())).toBe("15,-6,0");
+    expect(await page.evaluate(was => { const a = new DOMMatrix(document.querySelector("#hull").style.transform).toFloat64Array(), b = new DOMMatrix(dash.at + was).toFloat64Array(); return Math.max(...a.map((v, i) => Math.abs(v - b[i]))); }, was), place).toBeLessThan(0.01);
+    await page.evaluate(() => hullPaint()); expect(await at(), "new numbers don't put it back").toContain("matrix3d");
+    await gone(page); await expect.poll(at).toBe(was);
+  }
+});
+
 test("looking left moves the dash to the right, as far as the pilot's Field of View says", async ({ app, page }) => {
   await start(app, page, { stayOnDash: true });
   // How far the middle of the screen moves.
