@@ -354,14 +354,17 @@ body.quantum-moves #stage { transition: none; }
 #hull .hs-frame { position: absolute; left: 36px; top: 0; }
 #hull .hs-frame svg { display: block; overflow: visible; }
 #hull .hs-frame[data-style="slant-bar"] ~ .hs-part { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
-/* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward, each percent over its line. */
-#hull.at-arcs { width: 304px; height: 216px; }
+/* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward. Sides has its percents on top;
+   Arcs has a green cross and a blue shield on its lower ends, each percent under its sign (hullPath). */
+#hull.at-arcs { width: 304px; height: 240px; }
 #hull.at-sides { width: 976px; height: 208px; }
 #hull .hs-line { position: absolute; inset: 0; }
 #hull .hs-line svg { display: block; width: 100%; height: 100%; overflow: visible; fill: none; }
 #hull .hs-line .hs-v { position: absolute; top: 4px; font-size: var(--hs-md); }
-#hull.at-arcs .hs-hull .hs-v { left: 24px; }
-#hull.at-arcs .hs-shield .hs-v { right: 24px; }
+#hull.at-arcs .hs-v { transform: translateX(-50%); }
+#hull.at-arcs .hs-hull .hs-v.beside { transform: translateX(-100%); }
+#hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
+#hull .hs-line .hs-sign { fill: var(--hs-base); stroke: var(--vg-surface-ground); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
 #hull.at-sides .hs-v { width: 40px; text-align: center; }
 #hull.at-sides .hs-shield .hs-v { right: 0; }
 #hull .hs-line path { stroke-width: var(--hs-wide); }
@@ -8328,10 +8331,10 @@ const HULL_TALLY_Y = 668;
 // Right of the crosshair is a radar on these two: the numbers go left, mirrored.
 const HULL_HUD = { "ship-crusader-c2-hercules": [502, 598], "ship-drake-pitbull": [502, 598] };
 // Where the crosshair is far from the middle of the screen, in the ships' cockpit pictures: Arcs and Sides go with it.
-const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 454, "ship-anvil-paladin": 612 };
+const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 452, "ship-anvil-paladin": 612 };
 // The Hercules's radar reaches Shield's side bar: both bars go up, off it.
 const HULL_SIDES_UP = { "ship-crusader-c2-hercules": 72 };
-const HULL_BOX = { arcs: [304, 216], sides: [976, 208] };
+const HULL_BOX = { arcs: [304, 240], sides: [976, 208] };
 // The bar sits on the dash, so its bottom edge goes with the cockpit (viewNow), still above the score tally. Beside the ship
 // layout's own widgets it moves as they do, and never onto them.
 const HULL_BAR_H = 36;
@@ -8344,7 +8347,7 @@ function hullFit(y, ship, v) {
 function hullHome(p, ship) {
   const k = viewNow()?.s ?? 1, mid = DESIGN_W / 2, cy = DESIGN_H / 2;
   if (hullLine(p)) {
-    const [w, h] = HULL_BOX[p], y = (ship && HULL_CROSS[ship.id] || cy) - (p === "sides" && ship && HULL_SIDES_UP[ship.id] || 0);
+    const [w, h] = HULL_BOX[p], y = hullCross(ship) - (p === "sides" && ship && HULL_SIDES_UP[ship.id] || 0);
     return [mid - w / 2 * k, cy + (y - cy - h / 2) * k, k];
   }
   if (p === "hud") { const [x, y] = ship && HULL_HUD[ship.id] || HULL_AT.hud, near = x < mid ? 96 : 0; return [mid + (x + near - mid) * k - near, cy + (y - cy) * k]; }   // its near edge keeps its place in the game's HUD
@@ -8425,20 +8428,36 @@ function hullFrame({ ship, hand }, BW = 176, BH = 36) {
 // One upright gauge of Arcs or Sides, drawn from its lower end up, 100 long whatever its shape, with a cut between its segments.
 // The arcs are parallel to the game's NAV ring (AdobeWan, 2026-12-29: "can we make the arcs more parallel"). Each half of that ring is a circle of
 // 152.5 px whose middle is 8 px out from the crosshair on its own side, the same in four screenshots from a Field of View of 85 to 116.
-function hullPath(place, k) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = 140, OUT = 8, A = 36 * Math.PI / 180;
-  const at = (v, r = 0) => arcs ? [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)] : [side * 468 + r, 80 - 160 * v], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
-  const d = "M" + p(0) + (arcs ? `A${R} ${R} 0 0 ${side < 0 ? 1 : 0} ` : "L") + p(1), half = arcs ? 3 : 4, line = c => `<path class="${c}" d="${d}" pathLength="100"/>`;
-  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-halo")}${line("hs-gone")}${line("hs-hit up")}${line("hs-under")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}</svg>` });
-  e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" })); return e;
+// The game draws its HUD upright in front of the ship. Where the crosshair is above the screen's middle the pilot looks at it from below, so it leans: wider
+// at the top (AdobeWan, 2026-12-29: "there is a slight angle to the advanced hud"). HULL_EYE is how far away the screen is at a Field of View of 100, in pixels.
+const HULL_EYE = DESIGN_W / 2 / Math.tan(50 * Math.PI / 180);
+const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", shield: "M0 -7.5l6.5 2.5v4.6c0 4 -2.6 6.4 -6.5 8c-3.9 -1.6 -6.5 -4 -6.5 -8v-4.6z" };
+// Under the signs is the afterburner readout on the Gladius and Mustang and the radar on the Paladin: there the percents go beside their signs, on the outer
+// side (AdobeWan, 2026-12-29: "We don't want to occlude the pip when aiming in pitch").
+const HULL_BESIDE = ["ship-aegis-gladius", "ship-co-mustang-alpha", "ship-anvil-paladin"];
+const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
+function hullPath(place, k, cross, beside) {
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = 140, OUT = 8, A = 36 * Math.PI / 180, STEPS = 36;
+  const up = cross - DESIGN_H / 2, cos = Math.cos(Math.atan2(up, HULL_EYE)), sin = Math.sin(Math.atan2(up, HULL_EYE));
+  const lean = (x, y) => { const z = HULL_EYE * cos - y * sin; return [HULL_EYE * x / z, HULL_EYE * (y * cos + HULL_EYE * sin) / z - up]; };
+  const at = (v, r = 0) => arcs ? lean(side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)) : [side * 468 + r, 80 - 160 * v];
+  const p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" "), steps = arcs ? STEPS : 1, path = (from, to) => "M" + Array.from({ length: steps + 1 }, (_, i) => p(from + (to - from) * i / steps)).join("L");
+  // A leaning arc is longer toward its near end. The fill goes by length, so the cuts do too.
+  const long = [0]; for (let i = 1; i <= steps; i++) { const a = at((i - 1) / steps), b = at(i / steps); long.push(long[i - 1] + Math.hypot(b[0] - a[0], b[1] - a[1])); }
+  const along = f => { const to = f * long[steps], i = Math.min(long.findIndex(l => l >= to), steps) || 1; return (i - 1 + (to - long[i - 1]) / (long[i] - long[i - 1])) / steps; };
+  const d = path(0, 1), end = 1 / long[steps], half = arcs ? 3 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;   // end: the outline goes 1 px past both ends, and closes them
+  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p(along((i + 1) / n), -half)}L${p(along((i + 1) / n), half)}`).join("");
+  // The sign's edge is on the outline and off the fill, so the last 1% still shows.
+  const [x, y] = at(-0.054), sign = arcs ? `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)})" d="${HULL_SIGN[k]}"/>` : "";
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-halo", path(-end, 1 + end))}${line("hs-gone")}${line("hs-hit up")}${line("hs-under")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${sign}</svg>` });
+  e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: arcs ? `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : 11)).toFixed(2)}px` : "" })); return e;
 }
-function hullBuild(place, four, look) {
+function hullBuild(place, four, look, cross, beside) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
   const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
-  const parts = hullLine(place) ? [hullPath(place, "shield"), hullPath(place, "hull")] : [part("shield", "Shield"), part("hull", "Hull")];
+  const parts = hullLine(place) ? [hullPath(place, "shield", cross, beside), hullPath(place, "hull", cross, beside)] : [part("shield", "Shield"), part("hull", "Hull")];
   hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
   if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
 }
@@ -8449,8 +8468,8 @@ function hullPaint() {
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
   // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
   const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, sig = place + four + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
-  if (hull.built !== sig) { hullBuild(place, four, look); hull.built = sig; }
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, cross = seat ? hullCross(seat) : DESIGN_H / 2, beside = !!seat && HULL_BESIDE.includes(seat.id), sig = place + four + cross + beside + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  if (hull.built !== sig) { hullBuild(place, four, look, cross, beside); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale();
   e.style.transform = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : "");

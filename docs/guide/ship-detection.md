@@ -96,7 +96,7 @@ Your ship's hull and shield in percent, over the game. Hull is always green and 
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
-- **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right, each with its percent on top. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
+- **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right. A green cross ends Hull and a blue shield ends Shield, each with its percent below it. On the Aegis Gladius, C.O. Mustang Alpha and Anvil Paladin the percents are on the outer side of those signs, because a game readout or the radar is below. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
 - **Sides:** two upright bars farther out, left and right of the game's Advanced HUD.
 - **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
