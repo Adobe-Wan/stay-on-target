@@ -49,6 +49,19 @@ test("what the pilot moved stays, a widget beside the layout goes along, and ano
   await set(page, 116); await page.evaluate(f => switchLayout(profile.layouts.list.find(e => e.id !== f && e.preset).id), first); expect(await spots(page)).toEqual(arrow);
 });
 
+// Those rows went from 64 to 80 px on 2026-12-29. A layout saved before that keeps its row, and still counts as where the ship put it.
+test("a layout saved with the older, lower row moves as one too, and no widget of it counts as moved by the pilot", async ({ app, page }) => {
+  await app.open(); await page.evaluate(() => { setEditing(true); closeWelcome(); });
+  const got = await page.evaluate(() => SHIP_TEMPLATES.filter(t => t.look.row && t.look.row.was).map(t => {
+    delete profile.settings.viewFov; const { was, ...row } = t.look.row;
+    activeLayout().preset = t.id; activeLayout().look = "panel"; buildShipLook({ ...t, look: { ...t.look, row: { ...row, S: was, size: was } } }, "panel");
+    const spots = () => profile.widgets.map(w => [w.x, w.y]), old = spots(), moved = movedLookWidgets(t, "panel").length;
+    profile.settings.viewFov = fovStored(116); viewChanged(); const now = spots();
+    return { name: t.name, moved, left: now.filter((p, i) => p[1] === old[i][1]).length };
+  }));
+  expect(got).toHaveLength(19); for (const g of got) expect([g.moved, g.left], g.name).toEqual([0, 0]);
+});
+
 test("every ship at every view: on the screen, nothing overlaps, the bars stay off the widgets and above the score tally", async ({ app, page }) => {
   await app.open();
   expect(await page.evaluate(() => {
