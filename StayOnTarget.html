@@ -14934,8 +14934,8 @@ function gameStatus(s) {
 }
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
-const GAME_OFFER_TEXT = `Your flight bindings and FOV setting come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation, your mouse and head tracking keys (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
-  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen Bindings and Field of View. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
+const GAME_OFFER_TEXT = `Your flight bindings and FOV come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation, mouse and head tracking keys (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
+  + "Nothing leaves your PC, and the game's files never change. Turn them off in Settings. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {
