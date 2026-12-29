@@ -1380,6 +1380,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .hud-dd figure { margin: 0; display: grid; gap: var(--vg-space-1); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); color: var(--vg-text-2); }
 .hud-dd svg { width: 100%; height: auto; border-radius: var(--vg-radius-xs); border: 1px solid var(--vg-line-default); }
 /* Setup's four screens (AdobeWan's yes, 2026-12-24): one line that says where the pilot is, on each of them. */
+.setup-steps[hidden] { display: none; }   /* the toolbar's Ship Layouts is not a setup screen: display: grid would win over hidden */
 .setup-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--vg-space-2); list-style: none; margin: 0 0 var(--vg-space-4); padding: 0; font: var(--vg-weight-semibold) var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); color: var(--vg-text-3); }
 /* A setup screen stands alone: the editor behind it (toolbar, Layers, panel) has nothing a new pilot can use yet. The
    widgets stay, because Bind Inputs points at them. No :has() here or anywhere: an OBS built on Chromium older than 105
@@ -3569,7 +3570,7 @@ const INPUT_KINDS = [
   { id: "throttle", name: "Throttle", hint: "A throttle unit or lever.", icon: '<rect x="8.5" y="3" width="7" height="5" rx="1.5"/><path d="M12 8v9M6 20h12M9 17h6"/>' },
   { id: "pedals", name: "Pedals", hint: "You say what they do when you bind them.", icon: '<path d="M4 20l2-13h4l-1 13zM15 20l-1-13h4l2 13z"/>' },
   { id: "keyboard", name: "Keyboard", hint: "W A S D, Q E, Space and Ctrl. Rebind any key.", icon: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 11h.01M11 11h.01M15 11h.01M8 14h8"/>' },
-  { id: "mouse", name: "Mouse", hint: "Pitch and yaw, and both buttons.", icon: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>' },
+  { id: "mouse", name: "Mouse", hint: "Pitch and yaw.", icon: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>' },
   { id: "controller", name: "Controller", hint: "A gamepad with two thumbsticks.", icon: '<rect x="3" y="8" width="18" height="9" rx="4"/><path d="M7 12.5h3M8.5 11v3M15.5 12.5h.01M17.5 11.5h.01"/>' }
 ];
 const newInputSel = () => ({ joystick: 0, throttle: false, pedals: false, keyboard: false, mouse: false, controller: false });
@@ -5551,7 +5552,7 @@ function wizardTick(pads) {
       else if (wiz.dev && !wiz.only && !wiz.anyDev && !pads.some(d => sameDev(d, wiz.dev))) wizHint("The device disconnected. Plug it back in to continue.");
       else wizHint(now - det.t0 < DET.HINT_MS ? "" : lead > 0.15 ? "Almost there. Move it all the way to the end."
         : wiz.dev && !wiz.only && !wiz.anyDev && wiz.type === "stick" ? `Nothing is moving on ${devName(wiz.dev)} yet. If this move is on another device, choose It's on Another Device.`
-        : "Nothing is moving yet. Move it all the way, or open Check Devices if it isn't listed.");
+        : "Nothing is moving yet. Move it all the way. If it still isn't seen, close this window and open Check Devices in the panel.");
       return;
     }
     if (now - det.armedAt < DET.GRACE_MS) return;
@@ -14917,7 +14918,7 @@ function gameStatus(s) {
 function gameSlowOff() { clearTimeout(gb.slowT); gb.slowT = 0; gb.slow = false; }
 // What GAME_READS says, short: the bar lies over the pilot's own widgets, so it stays as small as it was without it.
 const GAME_OFFER_TEXT = `Your flight bindings and FOV setting come straight from the game, in a new profile. ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads only which controls fly what, their saturation (actionmaps.xml), and your FOV, to place your widgets (attributes.xml), and follows changes. `
-  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
+  + "Nothing leaves your PC, and the game's files are never changed. Turn them off in Settings \u203a Star Citizen Bindings and Field of View. Unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium.";
 // Due until the pilot answers it, or already uses the game's bindings (on alone isn't that: the page may have closed
 // while it still waited for Link). A first run has the welcome instead.
 function gameOfferDue() {

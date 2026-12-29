@@ -41,6 +41,20 @@ test("the welcome shows where it is in the four screens", async ({ app, page }) 
   await expect(page.locator("#welcome-ships-go")).toHaveCount(0);
 });
 
+// After setup, the toolbar's Ship Layouts is its own window: setup's four steps don't show over it.
+test("Ship Layouts from the toolbar, after setup's Pick Your Ship, shows no setup steps", async ({ app, page }) => {
+  await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
+  await toShip(page);
+  await expect(page.locator("#ships-steps")).toBeVisible();
+  await page.click("#ships [data-setup=own]");
+  await page.locator("#wiz-body .actions button", { hasText: "Edit My Layout" }).click();
+  await page.evaluate(() => document.activeElement && document.activeElement.blur());
+  await page.keyboard.press("s");
+  await expect(page.locator("#ships")).toHaveClass(/open/);
+  await expect(page.locator("#ships [data-ships=close]")).toBeVisible();   // not a setup screen
+  await expect(page.locator("#ships-steps")).toBeHidden();
+});
+
 test("Pick Your Ship: Back returns to Check Your Controls, Arrange My Own goes on to You're Set, nothing turned on", async ({ app, page }) => {
   await app.open({ profile: empty(), devices: [h.DEV.virpil()], query: "?edit" });
   await toShip(page);
