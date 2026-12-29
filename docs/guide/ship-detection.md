@@ -94,7 +94,7 @@ The idea is Yie's.
 
 ## Status Overlays: hull and shield
 
-Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in a muted red for a moment.
+Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Both have the soft green, pale blue and glow of the game's own display. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in a muted red for a moment.
 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
@@ -110,7 +110,7 @@ It needs Ship Detection on, and hides in Quantum while the tunnel is open and in
 
 ### Shield Recharge Countdown (Experimental)
 
-Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin white line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
+Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
 
 - **It learns each ship as you fly.** The game doesn't say how long a shield waits, so the overlay times it. Until a ship's shield has recharged once after a hit, and once after it was down, there is no line for that case. Settings shows the times of the ship you sit in.
 - **A wrong time corrects itself.** It keeps the last five times of each ship. After you change the shield generator, two recharges are enough.

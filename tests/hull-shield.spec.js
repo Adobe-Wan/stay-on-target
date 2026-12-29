@@ -29,7 +29,7 @@ const seen = page => page.evaluate(() => {
 });
 const pcts = async page => { const s = await seen(page); return s && Object.fromEntries(Object.entries(s).map(([k, v]) => [k, v.pct])); };
 const shows = (page, want) => expect.poll(() => pcts(page)).toEqual(want);
-const GREEN = "rgb(69, 226, 155)", BLUE = "rgb(94, 174, 250)", WHITE = "rgb(234, 246, 251)", YELLOW = "rgb(255, 224, 74)", ORANGE = "rgb(255, 147, 38)", RED = "rgb(255, 47, 67)";
+const GREEN = "rgb(103, 168, 96)", BLUE = "rgb(189, 243, 255)", WHITE = "rgb(234, 246, 251)", YELLOW = "rgb(255, 224, 74)", ORANGE = "rgb(255, 147, 38)", RED = "rgb(255, 47, 67)";
 
 test("off until the pilot turns it on: a saved layout looks the same and Link isn't asked", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V({}) });
@@ -447,11 +447,11 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.01, health: 0.01 }); await shows(page, { hull: "1%", shield: "1%" });
     for (const [k, color] of [["hull", GREEN], ["shield", BLUE]]) {
       const g = await page.evaluate(k => {
-        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-lit"), halo = q(".hs-halo"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
+        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-lit"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
         const inSign = (p, t, off = 0) => { const n = p.getTotalLength() * t, o = p.getPointAtLength(n), u = p.getPointAtLength(n + 1), s = new DOMPoint(o.x - (u.y - o.y) * off, o.y + (u.x - o.x) * off).matrixTransform(m).matrixTransform(a); return sign.isPointInFill(s); };
-        return { fill: getComputedStyle(sign).fill, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), longer: halo.getTotalLength() - lit.getTotalLength(), sign: box(sign), n: box(q(".hs-v")) };
+        return { fill: getComputedStyle(sign).fill, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), sign: box(sign), n: box(q(".hs-v")) };
       }, k);
-      expect(g.fill, k + " keeps its color when low").toBe(color); expect(g.covers, k + ": the sign is off the fill").toBe(false); expect(g.longer, k + ": the outline closes both ends").toBeCloseTo(2, 0);
+      expect(g.fill, k + " keeps its color when low").toBe(color); expect(g.covers, k + ": the sign is off the fill").toBe(false);
       near(g.n.x, g.sign.x, k + ": percent centered"); expect(g.n.b, k).toBeGreaterThan(g.sign.b);
     }
   });
@@ -476,13 +476,18 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     const low = await page.evaluate(() => Math.min(...[...document.querySelectorAll("#hull .hs-shield :is(.hs-sign, .hs-v)")].map(e => e.getBoundingClientRect().top - 540))); expect(low, "the sign and percent are under them").toBeGreaterThan(82);
   });
 
-  // "have their brightness/color tone somewhat match that of the advanced hud. It's a little more muted" (AdobeWan, 2026-12-29).
-  test("the arcs are muted like the game's HUD while the ship is well, at full strength on a hit and from half down", async ({ app, page }) => {
+  // "can we update our health bar color to match this- looks like they have a glow. Match the shield blue to the second image", and "remove the strokes from the outer
+  // edges of the arc and side health bars" (AdobeWan, 2026-12-29).
+  test("Arcs and Sides have the game's own green, pale cyan and glow, which drains with them, and no outline", async ({ app, page }) => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
-    const lit = k => page.evaluate(k => +getComputedStyle(document.querySelector(`#hull .hs-${k} .hs-lit`)).opacity, k);
-    l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" }); await expect.poll(() => lit("shield")).toBeCloseTo(0.78, 2);
-    expect(await page.evaluate(() => { hull.shield = 0.9; hullPaint(); return +getComputedStyle(document.querySelector("#hull .hs-shield .hs-lit")).opacity; }), "a hit").toBeGreaterThan(0.99); expect(await lit("hull"), "the part that wasn't hit").toBeCloseTo(0.78, 2);
-    await expect.poll(() => lit("shield")).toBeCloseTo(0.78, 2); l.say({ shield: 0.5, health: 1 }); await shows(page, { hull: "100%", shield: "50%" }); await page.waitForTimeout(900); expect(await lit("shield"), "low").toBe(1);
+    for (const place of ["arcs", "sides"]) {
+      l.say({ shield: 1, health: 1 }); await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place); await shows(page, { hull: "100%", shield: "100%" });
+      const look = k => page.evaluate(k => { const s = c => getComputedStyle(document.querySelector(`#hull .hs-${k} ${c}`)), l = s(".hs-lit"), g = s(".hs-glow"); return { line: l.stroke, strength: +l.opacity, glow: g.stroke, blur: g.filter.includes("8px"), wide: new Set([...document.querySelectorAll(`#hull .hs-${k} svg > :is(.hs-gone, .hs-hit, .hs-glow, .hs-lit)`)].map(e => getComputedStyle(e).strokeWidth)).size, dark: document.querySelectorAll(`#hull .hs-${k} .hs-halo`).length, same: g.strokeDasharray === l.strokeDasharray }; }, k);
+      expect(await look("hull")).toEqual({ line: GREEN, strength: 1, glow: "rgb(21, 112, 16)", blur: true, wide: 1, dark: 0, same: true });
+      expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, same: true });
+      l.say({ shield: 0.2, health: 1 }); await shows(page, { hull: "100%", shield: "20%" }); await page.waitForTimeout(900);
+      const low = await look("shield"); expect(low.glow, "low, the glow takes the warning color").toBe(low.line); expect(low.same).toBe(true);
+    }
   });
 
   // "They're basically just a wider version of the arc" (AdobeWan, 2026-12-29, on Sides).
@@ -666,17 +671,16 @@ test.describe("Shield Recharge Countdown", () => {
   });
 
   // "I hate it when a stroke ends abruptly or looks like it's a mistake/error" (AdobeWan, 2026-12-29, on this line's open end beside the arc's closed one).
-  test("the line ends where the arc ends, and its outline closes both ends", async ({ app, page }) => {
+  test("the line ends where the arc ends", async ({ app, page }) => {
     await start(app, page);
     for (const place of ["arcs", "sides"]) {
       const g = await page.evaluate(p => {
         profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
-        const q = c => document.querySelector("#hull .hs-shield " + c), [halo, track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
+        const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
         const at = (e, t) => { const o = e.getPointAtLength(e.getTotalLength() * t); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; };
-        return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]), over: halo.getTotalLength() - track.getTotalLength(), arcOver: q(".hs-halo").getTotalLength() - arc.getTotalLength() };
+        return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]) };
       }, place);
       for (const e of g.ends) expect(Math.abs(e), place + ": on the arc's own end").toBeLessThan(0.05);
-      expect(g.over, place + ": closed").toBeGreaterThan(1.8); expect(Math.abs(g.over - g.arcOver), "as the arc's").toBeLessThan(0.2);
     }
   });
 

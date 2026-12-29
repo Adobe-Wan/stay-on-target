@@ -37,7 +37,7 @@
   --vg-steel-50: #EAF6FB; --vg-steel-100: #D3E5EE; --vg-steel-200: #B9CDD8; --vg-steel-300: #8FA8B6; --vg-steel-400: #6C8898; --vg-steel-500: #4C6474;
   --vg-cyan-200: #BDF3FF; --vg-cyan-300: #8EEAFF; --vg-cyan-400: #5FD8F5; --vg-cyan-500: #47C3E6; --vg-cyan-600: #3CB4D7; --vg-cyan-700: #2878A0; --vg-cyan-800: #195A73;
   --vg-blue-200: #C4E3FF; --vg-blue-300: #93CBFF; --vg-blue-400: #5EAEFA; --vg-blue-500: #2F8FE6; --vg-blue-600: #1D6FBF; --vg-blue-900: #06111C;
-  --vg-teal-400: #33D1B9; --vg-green-300: #45E29B; --vg-amber-300: #FFB63F; --vg-red-300: #FF4C5F; --vg-gold-300: #FFD84D; --vg-focus: #FFD84D;
+  --vg-teal-400: #33D1B9; --vg-green-300: #45E29B; --vg-green-400: #67A860; --vg-green-700: #157010; --vg-amber-300: #FFB63F; --vg-red-300: #FF4C5F; --vg-gold-300: #FFD84D; --vg-focus: #FFD84D;
   --vg-alert-near: #FFE04A;   /* Alert over the game, first step: a limit is getting close. Marks only. */
   --vg-alert-close: #FF9326;   /* Alert over the game, second step: the limit is close. */
   --vg-alert-wall: #FF2F43;   /* Alert over the game, last step: at the limit. Marks, and a word of 24px or more with a dark edge. */
@@ -351,8 +351,10 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
    Repairs and recharging show at once. */
 #hull .hs-hit { background: var(--vg-alert-wall); opacity: var(--vg-gauge-mark-alpha); transition: width var(--vg-duration-long) var(--vg-ease-out) var(--vg-duration-slow); }
 #hull .hs-hit.up { transition: none; }
-#hull .hs-hull { --hs-base: var(--vg-green-300); }
-#hull .hs-shield { --hs-base: var(--vg-blue-400); }
+/* The game's own colors and glow, in every position (AdobeWan, 2026-12-29: "can we update our health bar color to match this- looks like
+   they have a glow. Match the shield blue to the second image", then on the card with one or all five positions: "Option B"). */
+#hull .hs-hull { --hs-base: var(--vg-green-400); --hs-glow: var(--vg-green-700); }
+#hull .hs-shield { --hs-base: var(--vg-cyan-200); --hs-glow: var(--vg-blue-500); }
 /* Bar: Shield over Hull (AdobeWan, 2026-12-28: "Many games stack the bars"), each percent at its own bar's end, no names. Both drain
    right to left. "Segment the Shield into 5 and the HP into 10". The proportions are AdobeWan's reference picture's (2026-12-29:
    "make the design of the bars plus percentages reflect this sizing"): 20 times as long as tall, hairline cuts, a percent as tall as
@@ -367,7 +369,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-bar .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
 #hull.at-bar .hs-t::after { border: 0; z-index: -2; background: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull.at-bar .hs-lit { background-image: linear-gradient(var(--vg-bevel-light), transparent 60%); }
-#hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-base)); opacity: var(--vg-gauge-mark-alpha); }
+#hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow)); opacity: var(--vg-gauge-mark-alpha); }
 #hull.at-bar .hs-shield { --hs-seg: 32px; }
 #hull.at-bar .hs-hull { --hs-seg: 16px; }
 #hull .hs-frame { position: absolute; left: 36px; top: 0; }
@@ -386,24 +388,19 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull .hs-line path { stroke-width: var(--hs-wide); }
 #hull.at-arcs { --hs-wide: 4px; }
 #hull.at-sides { --hs-wide: 8px; }
-#hull .hs-line .hs-halo { stroke: var(--vg-gauge-halo); stroke-width: calc(var(--hs-wide) + 2px); }
 #hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
-#hull .hs-line .hs-under { stroke: var(--vg-surface-ground); }   /* so no red shows through a muted arc */
+/* No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
 #hull .hs-line .hs-lit { stroke: var(--hs-alert, var(--hs-base)); }
-/* Arcs beside the game's Advanced HUD take its softer tone while the ship is well (AdobeWan, 2026-12-29: "have their brightness/color
-   tone somewhat match that of the advanced hud. It's a little more muted"), and are at full strength from half down and on a hit. */
-#hull .hs-line .hs-lit { opacity: var(--vg-gauge-edge-mark-alpha); transition: opacity var(--vg-duration-long) var(--vg-ease-out) var(--vg-duration-slow); }
-#hull .hs-line:is(.low, .hot) .hs-lit { opacity: 1; transition: none; }
+#hull .hs-line .hs-glow { stroke: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
 #hull .hs-line .hs-cuts { stroke: var(--vg-surface-ground); stroke-width: 1px; }
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
-/* The recharge countdown (rechargePaint): a thin white line beside Shield, on a dim track, while the shield waits to recharge. */
+/* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
 #hull .hs-wait:not(.on) { display: none; }
-#hull .hs-wait path { stroke: var(--vg-text-1); stroke-width: 2px; }
-#hull .hs-wait path:first-child { stroke: var(--vg-gauge-halo); stroke-width: 4px; }
-#hull .hs-wait path:nth-child(2) { opacity: var(--vg-gauge-ring-alpha); }
+#hull .hs-wait path { stroke: var(--vg-blue-400); stroke-width: 2px; }
+#hull .hs-wait path:first-child { opacity: var(--vg-gauge-ring-alpha); }
 #hull div.hs-wait { position: absolute; left: 0; right: 0; top: -5px; height: 2px; background: var(--vg-gauge-edge); box-shadow: 0 0 0 1px var(--vg-gauge-halo); }
-#hull .hs-wait i { position: absolute; inset: 0; background: var(--vg-text-1); transform-origin: 0 0; }
+#hull .hs-wait i { position: absolute; inset: 0; background: var(--vg-blue-400); transform-origin: 0 0; }
 #hull.at-hud .hs-part { position: relative; }
 #hull.at-hud div.hs-wait { right: auto; width: 96px; top: -4px; }
 #hull.at-hud .hs-l { display: flex; align-items: baseline; height: 16px; }
@@ -8543,13 +8540,13 @@ function hullPath(place, k, beside) {
   const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
   const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
   const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
-  const d = path(0, 1), end = 1 / (2 * A * R), half = arcs ? 3 : 5, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;   // end: the outline goes 1 px past both ends, and closes them
+  const d = path(0, 1), half = arcs ? 2 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
   const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
-  // The sign's edge is on the outline and off the fill, so the last 1% still shows.
+  // The sign's edge is off the fill, so the last 1% still shows.
   const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
-  // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own, and its outline closes them as the arc's does.
-  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", path(-end, 1 + end, inner))}${line("", by)}${line("", by)}</g>` : "";
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-halo", path(-end, 1 + end))}${line("hs-gone")}${line("hs-hit up")}${line("hs-under")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
+  // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
+  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-glow")}${line("hs-gone")}${line("hs-hit up")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
 function hullBuild(place, four, look, beside) {
@@ -8584,9 +8581,9 @@ function hullPaint() {
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
     p.querySelector(".hs-v").textContent = pct + "%";
-    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-under, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
+    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-glow, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";
-    p.classList.toggle("low", !!alert); if (v < was && hullLine(place)) { p.classList.add("hot"); void p.offsetWidth; p.classList.remove("hot"); }   // full strength at once, then back
+    p.classList.toggle("low", !!alert);
     hull.was[id] = v;
   };
   set("hull", h.health); set("shield", nav && hullLine(place) ? null : h.shield, nav);   // in NAV the game's quantum arc and its icon are where Shield would be
@@ -8649,7 +8646,7 @@ function renderHullPanel(p) {
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
-  const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "blue-400"], [26, 56, "green-300"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-300", 0.84], [1, "blue-400", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
+  const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "cyan-200"], [26, 56, "green-400"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-400", 0.84], [1, "cyan-200", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
   const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
@@ -13786,7 +13783,7 @@ function renderExperimental(p) {
   toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
     "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
   toggleRow(sec, "Shield Recharge Countdown", { get v() { return rechargeOn(); }, set v(on) { s.shieldRecharge = on; } }, "v", () => { rechargeRead(); hullPaint(); },
-    "After a hit, a thin white line beside Shield fills until your shield starts to recharge. It times each ship by itself, so a ship's first recharge shows no line. Needs Status Overlays on, in Theme.");
+    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It times each ship by itself, so a ship's first recharge shows no line. Needs Status Overlays on, in Theme.");
   const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";
   if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.`));
   if (!IN_GAME) return;   // only the app can read OpenTrack
