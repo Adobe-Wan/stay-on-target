@@ -59,7 +59,13 @@ if (-not $Dir) { throw "Give the folder of the In-Game build: -Dir" }
 $profileJs = Join-Path $Dir "profile.js"; $data = Join-Path $env:LOCALAPPDATA "StayOnTarget\InGame"
 if (Test-Path $data) { throw "This PC has In-Game layouts in $data. Run this on a PC without them, such as GitHub's." }
 Write-Host "Screen $($screen.Width) x $($screen.Height)"
-function Start-App { $script:app = Start-Process (Join-Path $Dir "StayOnTarget-InGame.exe") -PassThru; Wait 12000 }
+# The first start on a fresh PC can take longer than 12 seconds: until the page has its window there is nothing to check.
+function Start-App {
+  $script:app = Start-Process (Join-Path $Dir "StayOnTarget-InGame.exe") -PassThru; Wait 12000
+  $late = [DateTime]::Now.AddSeconds(60)
+  while ([Win]::Tree($app.Id) -notmatch "Chrome_RenderWidgetHostHWND") { if ([DateTime]::Now -gt $late) { throw "The page didn't load in 72 seconds" }; Wait 500; $slow = $true }
+  if ($slow) { Write-Host "The page took longer than 12 seconds to load"; Wait 5000 }
+}
 $chord = [byte[]](0x11, 0x12, 0x45); $hide = [byte[]](0x11, 0x12, 0x48); $e = [byte[]](, 0x45)
 try {
   Start-App
