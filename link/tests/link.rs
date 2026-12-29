@@ -256,11 +256,14 @@ async fn watched_keys_go_to_the_overlay_as_changes_only() {
     tokio::time::sleep(Duration::from_millis(150)).await;
     W_DOWN.store(true, Ordering::Relaxed);
     let mut kd = Vec::new();
+    let mut front = false;
     while kd.is_empty() {
         let m = next(&mut ws).await;
+        front |= m["t"] == "front" && m["on"] == true;
         if m["t"] == "kd" { kd.push(m); }
     }
     assert_eq!((kd[0]["c"].as_str(), kd[0]["d"].as_bool()), (Some("KeyW"), Some(true)));
+    assert!(front, "an overlay that watches keys hears that the game is in front");
     W_DOWN.store(false, Ordering::Relaxed);
     loop {
         let m = next(&mut ws).await;
@@ -354,8 +357,12 @@ async fn keys_are_read_only_while_the_game_is_in_front() {
     tokio::time::sleep(Duration::from_millis(200)).await;
     assert_eq!(READS.load(Ordering::Relaxed), 0, "no key's state is even read");
     FRONT.store(true, Ordering::Relaxed);
+    // W was down before the game came to the front: the key is told first, then the game, so an overlay can tell it from one
+    // pressed in the game. On the way out the game is told first.
     assert_eq!(states.recv().await.unwrap(), ("KeyW".to_string(), true));
+    assert_eq!(states.recv().await.unwrap(), (stay_on_target_link::keys::FRONT.to_string(), true));
     FRONT.store(false, Ordering::Relaxed);
+    assert_eq!(states.recv().await.unwrap(), (stay_on_target_link::keys::FRONT.to_string(), false));
     assert_eq!(states.recv().await.unwrap(), ("KeyW".to_string(), false));
     tokio::time::sleep(Duration::from_millis(100)).await;
     let reads = READS.load(Ordering::Relaxed);

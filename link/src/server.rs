@@ -223,7 +223,7 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                 if let (Ok((x, y)), true) = (m, mouse) { tx.send(send(json!({ "t": "mm", "x": x, "y": y }))).await.map_err(|_| ())?; }
             }
             k = states.recv() => {
-                if let Ok((c, d)) = k { if mine.contains(&c) { tx.send(send(json!({ "t": "kd", "c": c, "d": d }))).await.map_err(|_| ())?; } }
+                if let Ok((c, d)) = k { if c == crate::keys::FRONT { if !mine.is_empty() { tx.send(send(json!({ "t": "front", "on": d }))).await.map_err(|_| ())?; } } else if mine.contains(&c) { tx.send(send(json!({ "t": "kd", "c": c, "d": d }))).await.map_err(|_| ())?; } }
             }
         }
     }

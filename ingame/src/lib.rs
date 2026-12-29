@@ -174,6 +174,12 @@ pub fn keys_script(changes: &[(String, bool)]) -> String {
     format!("window.sotInGame&&sotInGame.keys({})", Value::Array(list))
 }
 
+/// The script that tells the page the game's window came to the front or left it, so a key that is down across the change
+/// isn't taken for one pressed in the game.
+pub fn front_script(on: bool) -> String {
+    format!("window.sotInGame&&sotInGame.front&&sotInGame.front({on})")
+}
+
 /// The page's address: StayOnTarget.html from the app's own folder, as a file URL, in in-game mode.
 pub fn page_url(html: &Path) -> String {
     let s = html.to_string_lossy().replace('\\', "/");
@@ -241,6 +247,11 @@ mod tests {
         } else {
             panic!("keys");
         }
+    }
+
+    #[test]
+    fn front_is_told_as_a_boolean() {
+        assert_eq!(front_script(true), "window.sotInGame&&sotInGame.front&&sotInGame.front(true)");
     }
 
     #[test]
