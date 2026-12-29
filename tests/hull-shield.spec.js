@@ -411,6 +411,8 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     await page.mouse.move(812, 540); await page.mouse.down(); await page.mouse.move(832, 540); await page.mouse.move(872, 600, { steps: 4 }); await page.mouse.up();
     const d = await drawn(page); near(d.hull.l, -88, "dragged along"); near(d.hull.t, -22.3, "and down");
     expect((await app.profile()).settings.hullAt.arcs.size).toBe(1);
+    const spot = await page.evaluate(() => hullSpot()); await app.flushSave(); const saved = await app.storedProfile();   // it was dropped when the page opened again
+    for (const place of ["arcs", "sides"]) expect(await page.evaluate(([p, k]) => { p.settings.hullAt = { [k]: p.settings.hullAt.arcs }; return normalize(p).settings.hullAt[k]; }, [JSON.parse(JSON.stringify(saved)), place]), place).toEqual(spot);
   });
 });
 

@@ -2762,7 +2762,7 @@ const SETTINGS_CHECK = {
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullAt: v => {   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
-    const out = {}; if (isObj(v)) for (const k of ["bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
+    const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
     return Object.keys(out).length ? out : undefined;
   },
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
