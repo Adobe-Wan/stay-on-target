@@ -65,7 +65,8 @@ mod app {
 
     enum Ev {
         Page(FromPage),
-        Hotkey(Action),
+        /// A hotkey, and when it was seen: giving the game its focus back can hold this thread up for a moment.
+        Hotkey(Action, Instant),
         Keys(Vec<(String, bool)>),
         Menu(MenuId),
         Link(Status),
@@ -161,7 +162,7 @@ mod app {
                 let (mut away, t0) = (Away::default(), Instant::now());
                 loop {
                     for a in chords.poll(key_down) {
-                        let _ = proxy.send_event(Ev::Hotkey(a));
+                        let _ = proxy.send_event(Ev::Hotkey(a, Instant::now()));
                     }
                     let here = !follow.on.load(Ordering::Relaxed) || follow.editing.load(Ordering::Relaxed) || front::game_in_front();
                     if let Some(on) = away.poll(here, t0.elapsed()) {
@@ -666,13 +667,13 @@ mod app {
                         self.eval("window.sotInGame&&sotInGame.edit(true)");
                     }
                 }
-                Ev::Hotkey(Action::Edit) => {
-                    if !self.page_closed.take().is_some_and(|t| t.elapsed() < SAME_PRESS) {
+                Ev::Hotkey(Action::Edit, at) => {
+                    if !self.page_closed.take().is_some_and(|t| at.saturating_duration_since(t) < SAME_PRESS) {
                         self.set_edit(!self.editing, false);
                     }
                 }
                 // Nothing would be seen to change while the pilot is in another program, so there it does nothing.
-                Ev::Hotkey(Action::Hide) => {
+                Ev::Hotkey(Action::Hide, _) => {
                     if !self.away {
                         self.set_hidden(!self.hidden);
                     }
