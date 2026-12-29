@@ -8,6 +8,7 @@ use std::sync::Arc;
 use futures_util::{SinkExt, StreamExt};
 use serde_json::{json, Value};
 use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::watch;
 use tokio_tungstenite::tungstenite::handshake::server::{ErrorResponse, Request, Response};
 use tokio_tungstenite::tungstenite::http::StatusCode;
 use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
@@ -15,7 +16,7 @@ use tokio_tungstenite::tungstenite::Message;
 
 use crate::{Hub, PAGE_BUILD, PROTOCOL, VERSION};
 
-pub const MAX_CLIENTS: usize = 8;
+pub const MAX_CLIENTS: usize = 12;   // each overlay holds up to three: telemetry, bindings and field of view
 const MAX_MESSAGE: usize = 4096;
 const ACTIONS: [&str; 3] = ["show", "load", "pause"];
 
@@ -75,18 +76,21 @@ pub fn keys_ok(origin: Option<&str>) -> bool {
 
 /// The connection that carries only the pilot's flight bindings.
 const BINDINGS_PATH: &str = "/bindings";
+/// The connection that carries only the pilot's field of view. A page asks for it only after the pilot said yes to that.
+const VIEW_PATH: &str = "/view";
 
 async fn client(hub: Arc<Hub>, tcp: TcpStream) {
-    if *hub.clients.borrow() + *hub.binding_clients.borrow() >= MAX_CLIENTS {
+    if *hub.clients.borrow() + *hub.binding_clients.borrow() + *hub.view_clients.borrow() >= MAX_CLIENTS {
         return;
     }
-    let mut bindings = false;
+    let (mut bindings, mut view) = (false, false);
     let mut keys = false;
     let check = |req: &Request, resp: Response| -> Result<Response, ErrorResponse> {
         let origin = req.headers().get("origin").and_then(|v| v.to_str().ok());
         if admits(origin, req.uri().query(), hub.page_key.get()) {
             keys = keys_ok(origin);
             bindings = req.uri().path() == BINDINGS_PATH;
+            view = req.uri().path() == VIEW_PATH;
             Ok(resp)
         } else {
             let mut e = ErrorResponse::new(Some("Stay On Target Link only talks to the overlay opened from a file.".into()));
@@ -98,10 +102,11 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     cfg.max_message_size = Some(MAX_MESSAGE);
     cfg.max_frame_size = Some(MAX_MESSAGE);
     let Ok(ws) = tokio_tungstenite::accept_hdr_async_with_config(tcp, check, Some(cfg)).await else { return };
-    if bindings {
-        hub.binding_clients.send_modify(|n| *n += 1);
-        let _ = talk_bindings(&hub, ws).await;
-        hub.binding_clients.send_modify(|n| *n = n.saturating_sub(1));
+    if bindings || view {
+        let (listeners, news, says) = if bindings { (&hub.binding_clients, &hub.bindings, "binds") } else { (&hub.view_clients, &hub.view, "view") };
+        listeners.send_modify(|n| *n += 1);
+        let _ = talk_file(news.subscribe(), says, ws).await;
+        listeners.send_modify(|n| *n = n.saturating_sub(1));
         return;
     }
     hub.clients.send_modify(|n| *n += 1);
@@ -112,13 +117,14 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     hub.clients.send_modify(|n| *n = n.saturating_sub(1));
 }
 
-/// Sends the flight bindings, then again whenever one changes. Nothing the overlay says here does anything but stop it.
-async fn talk_bindings(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>) -> Result<(), ()> {
+/// Sends what one of the game's files says (the flight bindings, or the field of view), then again whenever it changes.
+/// The hello names it (`says`), so the overlay can tell a Link from before it. Nothing the overlay says here does anything
+/// but stop it.
+async fn talk_file(mut news: watch::Receiver<Option<Value>>, says: &str, ws: tokio_tungstenite::WebSocketStream<TcpStream>) -> Result<(), ()> {
     let (mut tx, mut rx) = ws.split();
-    let mut bindings = hub.bindings.subscribe();
     let send = |v: &Value| Message::Text(v.to_string().into());
-    tx.send(send(&json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "page": PAGE_BUILD, "binds": true }))).await.map_err(|_| ())?;
-    let first = bindings.borrow_and_update().clone();
+    tx.send(send(&json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "page": PAGE_BUILD, says: true }))).await.map_err(|_| ())?;
+    let first = news.borrow_and_update().clone();
     if let Some(m) = first {
         tx.send(send(&m)).await.map_err(|_| ())?;
     }
@@ -129,9 +135,9 @@ async fn talk_bindings(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStre
                 Some(Ok(Message::Close(_))) | None | Some(Err(_)) => return Ok(()),
                 _ => {}
             },
-            r = bindings.changed() => {
+            r = news.changed() => {
                 r.map_err(|_| ())?;
-                let m = bindings.borrow_and_update().clone();
+                let m = news.borrow_and_update().clone();
                 if let Some(m) = m { tx.send(send(&m)).await.map_err(|_| ())?; }
             }
         }

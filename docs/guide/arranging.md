@@ -53,7 +53,17 @@ After that it takes one click. The picture matches your stream, with the game wh
 
 In the **▾** menu, choose **Draw Keep-Clear Zones** and drag a box over each screen you want to keep readable. A widget that covers one gets a dashed outline. Zones show only in the editor, and each profile has its own.
 
-A ship layout brings that cockpit's zones along, hidden. **Show Keep-Clear Zones** in the same menu shows them. Check them again after you change aspect ratio or field of view.
+A ship layout brings that cockpit's zones along, hidden. **Show Keep-Clear Zones** in the same menu shows them. They follow your Field of View. Check them again after you change aspect ratio.
+
+## Field of View
+
+Ship layouts are made for a Star Citizen Field of View (FOV) of 100. With another one, the cockpit looks larger or smaller, so the layout has to move. In **Settings › Field of View**:
+
+- **Follow Star Citizen** reads the number from the game and follows changes. It is on if you set up with **Use My Star Citizen Bindings**. It needs Stay On Target Link or In-Game.
+- **Field of View** sets it by hand: the same number as in Star Citizen's options. Setting it turns **Follow Star Citizen** off.
+- **Cockpit Height** moves the layout up or down. Use it when the dash still sits higher or lower than the layout expects, for example with head tracking.
+
+Ship layouts, their keep-clear zones and the Status Overlays bars move. Widgets keep their size, and ones you moved yourself stay where they are.
 
 ## Sample backgrounds
 

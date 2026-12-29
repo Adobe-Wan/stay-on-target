@@ -28,7 +28,7 @@ mod app {
     use std::time::Duration;
 
     use stay_on_target_ingame::*;
-    use stay_on_target_link::{bindings, front, mouse, page_key, passphrase, server, Hub, Status, GAME_ADDR, PORT};
+    use stay_on_target_link::{bindings, front, mouse, page_key, passphrase, server, view, Hub, Status, GAME_ADDR, PORT};
     use tao::dpi::{PhysicalPosition, PhysicalSize};
     use tao::event::{Event, StartCause, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
@@ -198,7 +198,7 @@ mod app {
             .spawn(move || {
                 rt.block_on(async move {
                     let mut status = h.status.subscribe();
-                    stay_on_target_link::spawn_all(&h, listeners, Arc::new(passphrase::lookup), bindings::Watcher::of_the_game(), key_down, front::game_in_front);
+                    stay_on_target_link::spawn_all(&h, listeners, Arc::new(passphrase::lookup), bindings::Watcher::of_the_game(), view::Watcher::of_the_game(), key_down, front::game_in_front);
                     loop {
                         let s = *status.borrow_and_update();
                         let _ = proxy.send_event(Ev::Link(s));
