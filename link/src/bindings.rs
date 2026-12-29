@@ -24,9 +24,9 @@ use crate::{passphrase, Hub};
 /// How often the file's date is checked while an overlay listens.
 pub const POLL: Duration = Duration::from_secs(2);
 /// Every this many checks, look again for the running game (its folder may have changed from LIVE to PTU).
-const RESCAN: u32 = 5;
+pub(crate) const RESCAN: u32 = 5;
 /// A real file is well under 1 MB; anything far larger isn't it.
-const MAX_FILE: u64 = 16 * 1024 * 1024;
+pub(crate) const MAX_FILE: u64 = 16 * 1024 * 1024;
 
 /// One flight job: the word the overlay uses, the game's action, its option tags (where Invert is kept), and the axis
 /// Star Citizen gives it on joystick 1 until the pilot changes it. `ends` are the two actions a button, hat or key can do
@@ -96,7 +96,7 @@ fn device(product: &str) -> Option<Device> {
     Some(Device { key: format!("{}:{}", &ids[4..], &ids[..4]), name })
 }
 
-fn attr(tag: &BytesStart<'_>, name: &str) -> Option<String> {
+pub(crate) fn attr(tag: &BytesStart<'_>, name: &str) -> Option<String> {
     let a = tag.try_get_attribute(name).ok()??;
     a.normalized_value(XmlVersion::Implicit1_0).ok().map(|v| v.into_owned())
 }
@@ -374,16 +374,31 @@ pub fn mouse_keys_in(xml: &str) -> Value {
     out.into()
 }
 
-/// The newest controls file in the first of these folders' newest profiles.
-fn newest(roots: &[PathBuf]) -> Option<(PathBuf, (SystemTime, u64))> {
+/// The newest file of this name in these folders' profiles.
+pub(crate) fn newest(roots: &[PathBuf], name: &str) -> Option<(PathBuf, (SystemTime, u64))> {
     roots
         .iter()
-        .flat_map(|r| passphrase::profile_files(r, "actionmaps.xml"))
+        .flat_map(|r| passphrase::profile_files(r, name))
         .filter_map(|f| {
             let m = fs::metadata(&f).ok()?;
             Some((f, (m.modified().ok()?, m.len())))
         })
         .max_by_key(|(_, (t, _))| *t)
+}
+
+/// The running game's folder, else the default installs.
+pub(crate) fn game_roots() -> impl Fn() -> Vec<PathBuf> + Send {
+    let last: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
+    move || {
+        let mut last = last.lock().unwrap();
+        if let Some(root) = passphrase::running_root() {
+            *last = Some(root);   // kept after the game closes: an install on another drive is found only this way
+        }
+        match &*last {
+            Some(root) => vec![root.clone()],
+            None => passphrase::default_roots(),
+        }
+    }
 }
 
 /// Finds the file and reads it again only when it changed.
@@ -399,19 +414,8 @@ impl Watcher {
     pub fn new(roots: impl Fn() -> Vec<PathBuf> + Send + 'static) -> Watcher {
         Watcher { roots: Box::new(roots), known: Vec::new(), tick: 0, read: None, unreadable: 0 }
     }
-    /// The running game's folder, else the default installs.
     pub fn of_the_game() -> Watcher {
-        let last: std::sync::Mutex<Option<PathBuf>> = std::sync::Mutex::new(None);
-        Watcher::new(move || {
-            let mut last = last.lock().unwrap();
-            if let Some(root) = passphrase::running_root() {
-                *last = Some(root);   // kept after the game closes: an install on another drive is found only this way
-            }
-            match &*last {
-                Some(root) => vec![root.clone()],
-                None => passphrase::default_roots(),
-            }
-        })
+        Watcher::new(game_roots())
     }
     /// The message to send when something is new: `ok` with the jobs, `missing` (no file) or `unreadable`.
     pub fn check(&mut self) -> Option<Value> {
@@ -419,7 +423,7 @@ impl Watcher {
             self.known = (self.roots)();
         }
         self.tick = self.tick.wrapping_add(1);
-        let Some(found) = newest(&self.known) else {
+        let Some(found) = newest(&self.known, "actionmaps.xml") else {
             self.read = None;
             return Some(json!({ "t": "binds", "s": "missing" }));
         };
@@ -442,7 +446,7 @@ impl Watcher {
     }
 }
 
-fn read_text(file: &Path) -> Option<String> {
+pub(crate) fn read_text(file: &Path) -> Option<String> {
     let text = String::from_utf8_lossy(&fs::read(file).ok()?).into_owned();
     Some(text.trim_start_matches('\u{feff}').to_owned())
 }

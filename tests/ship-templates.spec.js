@@ -64,9 +64,9 @@ test.describe("ship layout tiles", () => {
         if (ws.some(w => w.match || w.key || w.mouse || Object.keys(w.axes || {}).length)) out.push(s.id + " " + look + ": a widget is bound");
         // In every look Roll and Throttle carry their names (AdobeWan, 2026-12-16); the sticks show none. Values show,
         // inside the input areas, with no axis letters (AdobeWan, 2026-12-21: "make the % labels appear by default").
-        // A small Row (plate rows under 32 px: the Drake rows, the Shiv, the San'tok and the Archimedes, shrunk on
+        // A small Row (plate rows under 36 px: the Drake rows, the Shiv, the San'tok and the Archimedes, shrunk on
         // AdobeWan's word, 2026-12-21) has no room for names, so its plate shows gauges alone.
-        const small = s.look.row && (s.look.row.size < 64 || s.look.row.names === false);   // names false: the Shiv, as AdobeWan set it (2026-12-23)
+        const small = s.look.row && (s.look.row.size < 72 || s.look.row.names === false);   // names false: the Shiv, as AdobeWan set it (2026-12-23)
         if (ws.some(w => w.showValues !== true || w.valueIn !== true || w.showAxisLabels !== false || w.showTitle !== (w.type === "axis" && !small))) out.push(s.id + " " + look + ": names or values");
         if (ws.find(w => w.label === "Roll").arc !== "half") out.push(s.id + " " + look + ": Roll is not a semicircle");
         if (ws.some(w => { const b = w._b; return b.x < 0 || b.y < 0 || b.x + b.w > 1920 || b.y + b.h > 1080; })) out.push(s.id + " " + look + ": off the screen");
@@ -299,7 +299,7 @@ test.describe("maker border styles v3", () => {
     aegis: ["rail", 1, "#6EDFF3"], anvil: ["inset", 1, "#39BBA9", "#3BC4AE", "#0C1A20", 85],
     aopoa: ["slant-bar", 2.5, "#22DCFE", "#BCFF28", "#0B3A44", 30], argo: ["tag", 2, "#F4EC8B", "#F4EC8B"],
     banu: ["bar-brackets", 2, "#FB7B3B", "#FCFF4A", "#3A140A", 35], consolidated: ["cap-bar", 1, "#E8F2F2", "#EEFF6F", "#3E4C52", 45],
-    crusader: ["side-bar", 2.5, "#15A2E8", "#20DCFE", "#0A2C44", 30], drake: ["brackets", 2.5, "#E59A3C", undefined, "#C47412", 30],
+    crusader: ["side-bar", 2.5, "#15A2E8", "#20DCFE", "#0A2C44", 30], drake: ["brackets", 1.5, "#E59A3C", undefined, "#C47412", 30],
     esperia: ["round-brackets", 2, "#FC7057"], gatac: ["hexagon", 1, "#776EFF"],
     greys: ["crt", 3, "#2B2E27", "#BEFA94", "#0F2A12", 88], kruger: ["rounded", 2, "#95FDDC"],
     mirai: ["slanted", 1, "#3AC2EE"], misc: ["round-brackets", 3, "#F1D256"],

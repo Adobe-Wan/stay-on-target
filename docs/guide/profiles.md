@@ -45,4 +45,4 @@ Edit in one place at a time. If you change the same profile in two windows at on
 
 ## Start over
 
-**Settings → Start Over → Reset All** removes every profile and setting, and turns off Ship Detection and Star Citizen Bindings. It can't be undone, so back up first.
+**Settings → Start Over → Reset All** removes every profile and setting, and turns off Ship Detection, Star Citizen Bindings and following your Field of View. It can't be undone, so back up first.

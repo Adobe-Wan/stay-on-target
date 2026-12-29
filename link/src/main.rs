@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 #[cfg(windows)]
 use stay_on_target_link::startup_outdated;
-use stay_on_target_link::{bindings, front, page_key, passphrase, server, Hub, Lookup, Status, GAME_ADDR, PORT};
+use stay_on_target_link::{bindings, front, page_key, passphrase, server, view, Hub, Lookup, Status, GAME_ADDR, PORT};
 
 struct Args {
     game: String,
@@ -43,7 +43,7 @@ fn start(hub: Arc<Hub>, port: u16, key_down: impl Fn(u16) -> bool + Send + Copy 
         .spawn(move || {
             rt.block_on(async move {
                 let mut status = hub.status.subscribe();
-                stay_on_target_link::spawn_all(&hub, listeners, lookup, bindings::Watcher::of_the_game(), key_down, front::game_in_front);
+                stay_on_target_link::spawn_all(&hub, listeners, lookup, bindings::Watcher::of_the_game(), view::Watcher::of_the_game(), key_down, front::game_in_front);
                 loop {
                     let s = *status.borrow_and_update();
                     changed(s);

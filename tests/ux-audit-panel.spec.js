@@ -144,7 +144,7 @@ test("Settings has a Display section with Editor text size and Reduce transparen
   // Grouped by what a setting changes: the editor (Editing, Display), the overlay (Size, Performance, Page Background),
   // Star Citizen (Ship Detection, telemetry build plan 2026-12-19; first since AdobeWan's go on 2026-12-20), the app.
   expect(await page.evaluate(() => [...document.querySelectorAll("#panel .fam")].map(e => e.textContent))).toEqual(["Star Citizen", "Editor", "Overlay", "App"]);
-  expect(names.slice(0, 7)).toEqual(["Ship Detection", "Experimental Features", "Editing", "Display", "Size", "Performance", "Page Background"]);   // Ship Detection first since 2026-12-20; Experimental Features asked for by AdobeWan, 2026-12-28
+  expect(names.slice(0, 8)).toEqual(["Ship Detection", "Field of View", "Experimental Features", "Editing", "Display", "Size", "Performance", "Page Background"]);   // Ship Detection first since 2026-12-20; Experimental Features asked for by AdobeWan, 2026-12-28; Field of View too, 2026-12-29
   expect(names).not.toContain("Color Theme");   // colors live in the toolbar's Theme window
   const size = secs.find(s => s.name === "Size"), display = secs.find(s => s.name === "Display");
   expect(display.open).toBe(true);
