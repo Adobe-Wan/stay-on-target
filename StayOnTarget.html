@@ -3907,23 +3907,26 @@ function shipLookWidgets(pr, look, have = {}) {
   // centered over its gauge, and the Roll arc and the Throttle track share one center line. Throttle reflects the
   // pedal: a center-zero 8 px track, as wide as the plate allows, whose 4 px marker moves toward REV or FWD. A Row's two
   // rows are one plate: Roll's border runs on into Throttle's (Border Options > Joins).
+  // On a row under 48 px the name is 8 px, the overlay text size, so the arc is wide enough to clear "-100%" inside it
+  // (AdobeWan, 2026-12-29: "shrink the font size if needed to make them fit. We want this to look clean and professional").
   const plate = (k, o, join) => {
     const [, , w, h] = b[k], fr = frame(b.pos[k], k);
     if (b.join && fr.frame) fr.frame.join = join;
-    return at(k, { ...TEMPLATE_W({ ...o, ...formQuiet(), showTitle: named, titlePos: "above", pad: 8, boxW: w, boxH: h, ...c, ...fr }, litOf(k)), ...pj(k) });
+    return at(k, { ...TEMPLATE_W({ ...o, ...formQuiet(), showTitle: named, titlePos: "above", ...(named && h < 48 ? { fonts: { title: { s: 8 } } } : {}), pad: 8, boxW: w, boxH: h, ...c, ...fr }, litOf(k)), ...pj(k) });
   };
-  // A small Row (rows under 32 px, AdobeWan, 2026-12-21: Drake's rows "short enough that they line up with the panel
+  // A small Row (rows under 36 px, AdobeWan, 2026-12-21: Drake's rows "short enough that they line up with the panel
   // right before the glass", the Archimedes' "between the 0 m/s and afterburner widgets") has no room for the 12 px
   // names, so its plate shows the gauges alone, as tall as the sticks. (Names at the left of the gauges were tried: they
   // squeeze the gauges to a few pixels.) Every larger plate keeps its names (AdobeWan, 2026-12-16).
+  // 32 px rows kept their names until 2026-12-29: that left the Roll arc 16 px wide, hidden behind its own value (the M60).
   // row.names false: a larger plate without names too, its gauges as large as the plate allows (the Shiv, as AdobeWan set it).
   // One of the two plates left (Roll on a key, or on pedals that keep a widget of their own): it has the height of both.
   const lone = b.join && have.fit && !have.roll !== !have.thr ? (have.roll ? "roll" : "thr") : "";
   if (lone) { b[lone] = [b.roll[0], b.roll[1], b.roll[2], b.roll[3] + b.thr[3]]; b.join = false; }
-  const named = (lone ? b[lone][3] >= 48 : b.roll[3] >= 32 && b.thr[3] >= 32) && (L.row || {}).names !== false || !b.join;
-  const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - 14 - 2 } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, a 12 px name and 2 px under it, and 2 px spare
+  const named = (lone ? b[lone][3] >= 48 : b.roll[3] >= 36 && b.thr[3] >= 36) && (L.row || {}).names !== false || !b.join;
+  const cell = k => { const [, , w, h] = b[k]; return named ? { g: (w - 20) & ~3, room: h - 4 - (h < 48 ? 10 : 14) - 2 } : { g: (w - 20) & ~3, room: h - 4 - 2 }; };   // 8 px sides and the 1 px edges; 2 px top and bottom, the name (8 px on a row under 48 px, else 12) and 2 px under it, and 2 px spare
   const R = cell("roll"), T = cell("thr");
-  if (!named && b.roll[3] >= 32) R.room -= 6;   // a full-size plate: the border grows round an arc too near its edge, which would make the plate taller than the sticks
+  if (!named && b.roll[3] >= 32) R.room -= b.roll[3] >= 36 ? 6 : 4;   // a full-size plate: the border grows round an arc too near its edge, which would make the plate taller than the sticks
   const cd = Math.max(16, Math.min(R.g, 2 * (R.room - 4)) & ~3);
   const parts = s => {
     if (!PART_SPOTS.some(j => have[j])) return null;   // also while the page loads, before the jobs' names exist
@@ -4219,20 +4222,20 @@ const SHIP_ZONES = {
 const SHIP_LOOKS = [
   { id: "ship-aegis-avenger-titan", name: "Aegis Avenger Titan", theme: "aegis", look: {sh: 0.42, pj: {y: 972}} },   // no emitter in reach: its light bar is 250 px away (design spec, 2026-12-18)
   { id: "ship-aegis-gladius", name: "Aegis Gladius", theme: "aegis", look: {cy: 527, S: 80, sh: 0.41, gs: 1.7, pcols: {lx: 820, rx: 1100, sy: 960, S: 64}, lens: [959, 862]} },   // the point its radar's own beams rise from, measured in flight on AdobeWan's screenshot (2026-12-28)
-  { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {sh: 0.37, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-aegis-hammerhead", name: "Aegis Hammerhead", theme: "aegis", look: {sh: 0.37, row: {y: 992, S: 80}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-aegis-reclaimer", name: "Aegis Reclaimer", theme: "aegis", look: {sh: 0.54, row: {y: 1024, S: 48}} },
   { id: "ship-aegis-sabre-raven-ex", name: "Aegis Sabre Raven EX", theme: "aegis", look: {S: 80, sh: 0.35, gs: 1.7, pj: {y: 982, S: 56, compact: 1}, em: {k: "real", at: [960, 948]}} },
   { id: "ship-aegis-vanguard-harbinger", name: "Aegis Vanguard Harbinger", theme: "aegis", look: {S: 80, sh: 0.62, gs: 1.7, pj: {y: 1000, S: 56}, lens: [957, 858]} },   // the dome of its radar projector
   { id: "ship-anvil-arrow", name: "Anvil Arrow", theme: "anvil", gen: "legacy", look: {sh: 0.62, gs: 2.5, row: {S: 48, y: 1028, ev: [960, 1004]}} },
   { id: "ship-anvil-f7a-hornet-mk-ii", name: "Anvil F7A Hornet Mk II", theme: "anvil", gen: "legacy", look: {S: 80, sh: 0.26, gs: 2.5, pj: {y: 968}, em: {k: "real", at: [958, 819], a: 0.13, far: 1}} },   // the spec keeps the lens, its light fading within 64 px
-  { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {sh: 0.46, row: {y: 992, S: 64, size: 64, sticks: {lx: 688, y: 916}}, lit: "below"} },   // Roll and THR on the lower edge of its screens; the sticks on the dash's edge either side, mirrored (AdobeWan, 2026-12-21)
+  { id: "ship-anvil-hurricane", name: "Anvil Hurricane", theme: "anvil", gen: "legacy", look: {sh: 0.46, row: {y: 992, S: 80, sticks: {lx: 688, y: 916}}, lit: "below"} },   // Roll and THR on the lower edge of its screens; the sticks on the dash's edge either side, mirrored (AdobeWan, 2026-12-21)
   { id: "ship-anvil-paladin", name: "Anvil Paladin", theme: "anvil", look: {sh: 0.45, row: {y: 1020, S: 48}} },
-  { id: "ship-aopoa-khartu-al", name: "AopoA Khartu-al", theme: "aopoa", look: {sh: 0.35, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-aopoa-khartu-al", name: "AopoA Khartu-al", theme: "aopoa", look: {sh: 0.35, row: {y: 992, S: 80}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-aopoa-san-tok-yai", name: "AopoA San'tok.yai", theme: "aopoa", look: {sh: 0.62, row: {y: 616, S: 48, size: 48}, lit: {y: 692}} },   // back over the lit well, smaller (AdobeWan, 2026-12-21: "Restore to where it was but make it smaller"), lit from the dash's lit edge
   { id: "ship-argo-mole", name: "ARGO MOLE", theme: "argo", look: {sh: 0.42, row: {y: 1024, S: 48}} },
-  { id: "ship-argo-raft", name: "ARGO RAFT", theme: "argo", look: {sh: 0.39, row: {y: 992, S: 64, size: 64, cx: 692}, lit: "below"} },   // the bottom edge left of its console screen (AdobeWan, 2026-12-21: "Move to the bottom left of the MFD. Out of the way.")
-  { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {sh: 0.51, row: {y: 992, S: 64, size: 64, cx: 540}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {sh: 0.62, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-argo-raft", name: "ARGO RAFT", theme: "argo", look: {sh: 0.39, row: {y: 992, S: 80, cx: 692}, lit: "below"} },   // the bottom edge left of its console screen (AdobeWan, 2026-12-21: "Move to the bottom left of the MFD. Out of the way.")
+  { id: "ship-banu-defender", name: "Banu Defender", theme: "banu", look: {sh: 0.51, row: {y: 992, S: 80, cx: 540}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-co-mustang-alpha", name: "C.O. Mustang Alpha", theme: "consolidated", look: {sh: 0.62, row: {y: 992, S: 80}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-co-nomad", name: "C.O. Nomad", theme: "consolidated", look: {sh: 0.62, row: {y: 1028, S: 48}} },
   { id: "ship-crusader-ares-star-fighter", name: "Crusader Ares Star Fighter", theme: "crusader", look: {sh: 0.62, row: {y: 1028, S: 48}, lens: [960, 943]} },   // its radar projector's ring lens
   { id: "ship-crusader-c1-spirit", name: "Crusader C1 Spirit", theme: "crusader", look: {sh: 0.42, row: {y: 920, S: 48}} },
@@ -4244,14 +4247,14 @@ const SHIP_LOOKS = [
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {sh: 0.39, fa: 0.28, row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, sh: 0.49, fa: 0.16, row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
   { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
-  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 992, S: 80, cx: 400}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
   { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
   { id: "ship-drake-pitbull", name: "Drake Pitbull", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 1020, S: 56}, drow: 1} },
-  { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {sh: 0.48, fa: 0.24, row: {y: 992, S: 64, size: 64, cx: 300}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {sh: 0.78, gs: 2.5, glass: 0.92, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the bottom center, over its nose lamps, its glass darker so the lamps don't wash it out (AdobeWan, 2026-12-21: "Move to the bottom center and make them a little more opaque")
+  { id: "ship-drake-vulture", name: "Drake Vulture", theme: "drake", look: {sh: 0.48, fa: 0.24, row: {y: 992, S: 80, cx: 300}, drow: 1, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-esperia-blade", name: "Esperia Blade", theme: "esperia", look: {sh: 0.78, gs: 2.5, glass: 0.92, row: {y: 992, S: 80}, lit: "below"} },   // the bottom center, over its nose lamps, its glass darker so the lamps don't wash it out (AdobeWan, 2026-12-21: "Move to the bottom center and make them a little more opaque")
   { id: "ship-esperia-prowler", name: "Esperia Prowler", theme: "esperia", look: {sh: 0.52, row: {y: 976, S: 48}} },
-  { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {sh: 0.32, glass: 0.88, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window; darker glass so it reads over the lit dash (AdobeWan, 2026-12-21: "increase opacity so they are clearly visible")
+  { id: "ship-esperia-stinger", name: "Esperia Stinger", theme: "esperia", gen: "stinger", look: {sh: 0.32, glass: 0.88, row: {y: 992, S: 80}, lit: "below"} },   // on the dash at the bottom edge, off the window; darker glass so it reads over the lit dash (AdobeWan, 2026-12-21: "increase opacity so they are clearly visible")
   { id: "ship-esperia-talon", name: "Esperia Talon", theme: "esperia", look: {cy: 427, S: 80, sh: 0.51, gs: 2.5, pj: {y: 846}, em: {k: "real", at: [961, 930]}} },
   { id: "ship-gatac-hyun", name: "Gatac Hyun", theme: "gatac", look: {cy: 526, sh: 0.33, row: {S: 64, y: 1012, gap: 180, size: 64}} },   // a smaller Row on the bottom edge, off the radar's rim
   { id: "ship-gatac-railen", name: "Gatac Railen", theme: "gatac", look: {sh: 0.38, row: {y: 1012, S: 64, gap: 260, size: 64}} },   // a smaller Row on the bottom edge, off the radar (disc bottom 1010)
@@ -4260,31 +4263,31 @@ const SHIP_LOOKS = [
   { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {sh: 0.28, glass: 0.9, back: 84, row: {y: 676, S: 72, size: 72, W: 104, cx: 960, names: false}, lit: 0} },   // housed in the console over the radar screen (AdobeWan placed it there, 2026-12-23: "Like those existing elements were purpose-built to house this"): the sticks on its two round gauges, the plate as wide as the strip between them, the glass darker so they don't show through. Measured in flight, where the dash sits about 84 px higher than in our cockpit screenshot
   { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, sh: 0.33, gs: 1.7, pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
   { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
-  { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {sh: 0.26, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, sh: 0.21, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {sh: 0.26, row: {y: 992, S: 80}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, sh: 0.21, row: {y: 992, S: 80}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
   { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
   { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {sh: 0.49, row: {y: 980, S: 56}} },
   { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {sh: 0.39, row: {y: 956, S: 56}, lit: {y: 868}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash")
   { id: "ship-misc-hull-c", name: "MISC Hull C", theme: "misc", look: {sh: 0.62, row: {y: 1020, S: 48}} },
-  { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, sh: 0.27, gs: 2.5, em: {k: "none"}, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
-  { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {sh: 0.3, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-misc-prospector", name: "MISC Prospector", theme: "misc", look: {S: 80, sh: 0.27, gs: 2.5, em: {k: "none"}, row: {y: 992, S: 80}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
+  { id: "ship-misc-reliant-tana", name: "MISC Reliant Tana", theme: "misc", look: {sh: 0.3, row: {y: 992, S: 80}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-misc-starfarer", name: "MISC Starfarer", theme: "misc", look: {sh: 0.52, row: {y: 960, S: 56}} },
   { id: "ship-misc-starlancer-max", name: "MISC Starlancer Max", theme: "misc", look: {sh: 0.53, row: {y: 980, S: 56}, lit: {y: 888}} },   // lit from the dash's lit yellow strip over it (AdobeWan, 2026-12-21)
   { id: "ship-origin-125a", name: "Origin 125a", theme: "origin", look: {sh: 0.39, row: {y: 1024, S: 48, ev: [960, 1004]}} },
   { id: "ship-origin-325a", name: "Origin 325a", theme: "origin", look: {sh: 0.37, row: {y: 724, S: 64, size: 64, ev: [962, 722]}} },   // lit from the amber lamp on the frame right over it (at 722 on its picture; 683 was over the window, 2026-12-28), not from the MFD buttons under it (2026-12-21). One smaller Row (AdobeWan, 2026-12-20: "could stand to be a little smaller") on the dark frame band between the speed/boost readouts and the MFD buttons (AdobeWan, 2026-12-20: y 556 was "in the middle of the screen", y 1012 covered "the bottom 5th of the radar")
   { id: "ship-origin-400i", name: "Origin 400i", theme: "origin", look: {sh: 0.62, row: {y: 980, S: 48, ev: [960, 872]}} },
-  { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {sh: 0.62, row: {y: 992, S: 64, size: 64, cx: 300}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-origin-600i", name: "Origin 600i", theme: "origin", look: {sh: 0.62, row: {y: 992, S: 80, cx: 300}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-origin-85x", name: "Origin 85X", theme: "origin", look: {sh: 0.45, row: {y: 1024, S: 48}} },   // lit from below the screen (it was lit from the radar's readout)
   { id: "ship-origin-890-jump", name: "Origin 890 Jump", theme: "origin", look: {sh: 0.62, row: {y: 656, S: 80}} },   // above its radar (disc 962, 862, 200 x 115; AdobeWan, 2026-12-19)
-  { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-origin-m60", name: "Origin M60", shot: "Origin M50", theme: "origin", look: {sh: 0.41, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // the M50's layout (AdobeWan, 2026-12-21: "make the M60 have the same configuration as the M50. New ship, don't have a screenshot but its cockpit is very similar.")
+  { id: "ship-origin-m50", name: "Origin M50", theme: "origin", look: {sh: 0.41, row: {y: 992, S: 80}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-origin-m60", name: "Origin M60", shot: "Origin M50", theme: "origin", look: {sh: 0.41, row: {y: 992, S: 80}, lit: "below"} },   // the M50's layout (AdobeWan, 2026-12-21: "make the M60 have the same configuration as the M50. New ship, don't have a screenshot but its cockpit is very similar.")
   { id: "ship-origin-m80", name: "Origin M80", theme: "origin", look: {S: 80, sh: 0.62, gs: 2.5, pj: {y: 930, S: 56}, em: {k: "real", at: [960, 1006]}} },
   { id: "ship-rsi-aurora-mk-i-mr", name: "RSI Aurora Mk I MR", theme: "rsi", gen: "legacy", look: {sh: 0.31, row: {y: 1024, S: 48}} },
   { id: "ship-rsi-aurora-mk-ii", name: "RSI Aurora Mk II", theme: "rsi", look: {sh: 0.33, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
-  { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, sh: 0.26, gs: 1.7, row: {y: 992, S: 64, size: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-rsi-constellation-mk-iv-taurus", name: "RSI Constellation Mk IV Taurus", theme: "rsi", gen: "classic", look: {B: 996, sh: 0.26, gs: 1.7, row: {y: 992, S: 80}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-rsi-hermes", name: "RSI Hermes", theme: "rsi", look: {sh: 0.31, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
-  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {sh: 0.62, gs: 1.7, row: {y: 992, S: 64, size: 64, cx: 690}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
+  { id: "ship-rsi-mantis", name: "RSI Mantis", theme: "rsi", gen: "legacy", look: {sh: 0.62, gs: 1.7, row: {y: 992, S: 80, cx: 690}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
   { id: "ship-rsi-perseus", name: "RSI Perseus", theme: "rsi", gen: "legacy", look: {sh: 0.59, gs: 1.7, row: {y: 688, S: 80}} },   // Row above the radar; no beam, a beam from below would cross the radar (AdobeWan, 2026-12-21: it did)
   { id: "ship-rsi-salvation", name: "RSI Salvation", theme: "rsi", look: {sh: 0.25, row: {y: 1012, S: 64, size: 64}} },   // a smaller Row on the bottom edge, under the radar and its contacts (AdobeWan, 2026-12-21: RSI "obscures the radar")
   { id: "ship-rsi-scorpius", name: "RSI Scorpius", theme: "rsi", gen: "classic", look: {S: 80, sh: 0.25, gs: 2.5, pj: {y: 948, S: 56}, em: {k: "real", at: [960, 1032]}} },
@@ -6177,6 +6180,10 @@ function buildWidget(w, grow) {
   if (title && w.titlePos && w.type !== "stick") root.classList.add("tp-" + w.titlePos);
   else if (w.titlePos === "above" && isPart(w)) root.classList.add("tp-above");   // a stick's job on a bar of its own (PART_SPOTS): its value inside the frame
   else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
+  // A small name on a plate row too short for its 12 px line and 4 px gap over a gauge that tall: its line is its own
+  // height, 2 px over the gauge, so the row keeps its size.
+  const snugName = gauge => { const s = w.fonts && w.fonts.title && w.fonts.title.s;
+    if (title && w.titlePos === "above" && w.boxH && s <= 8 && gauge + 16 + 4 > w.boxH) { title.style.lineHeight = s + "px"; title.style.marginBottom = "2px"; } };
   // A name beside its gauge: the two share one row (.trow).
   const beside = g => title && w.titlePos === "left" ? el("div", { class: "trow" }, title, g) : null;   // a small name sits close to its bar
   let span = key => (rt.spans[key] = styled(el("span", { class: "val" }, "0%"), "values"));
@@ -6221,6 +6228,9 @@ function buildWidget(w, grow) {
     // Inside: the value in small text under the arc's crown, inside its bowl (AdobeWan, 2026-12-21).
     if (showVals && w.valueIn) { d.classList.add("vin", "vin-s"); d.append(...vals(bk, "va", "lr")); if (rt.ends.length) d.style.setProperty("--kn", (w.boxW && w.titlePos === "above" ? Math.max(w.boxW / 2 - 14, D.cd * k / 2 + 8) : D.cd * k / 2 + 16) + "px"); }
     const ro = showVals && w.valueIn ? null : readout(span("v"));
+    snugName(D.cd * k / 2 + 4);
+    // A plate's top row without a name, the arc 5 px from its edge: 2 px lower, so no maker's border has to grow round it.
+    if (!title && w.titlePos === "above" && w.frame && w.frame.join === "b" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
     const row = beside(d);
     root.append(...(row ? [row, ro] : [w.titlePos ? title : null, d, ro]).filter(Boolean));
   } else if (isBar(w) && isDial(w)) {
@@ -6237,9 +6247,10 @@ function buildWidget(w, grow) {
       // Inside: the value just under the bar's center mark, laid over the box so nothing grows; signed when the bar
       // is centered (AdobeWan, 2026-12-21: "it will go minus or plus based on the input"). A standing bar has it
       // beside its middle, just under the center line.
-      // A ship layout's plate too short for a line under the bar (the 325a's 32 px Row) has the value on the track.
+      // A ship layout's plate too short for a line under the bar (as the 32 px rows were until 2026-12-29) has the value on the track.
       // Key names go on the track of a short plate without a name too (the Cutlass's 24 px): under it they would cross the frame.
       const thick = (w.orient === "h" ? D.bw : D.bh) * k, tight = w.titlePos === "above" && w.boxH && (title ? w.boxH - 4 - 14 - thick < 8 : keyWay(w, bk) && w.orient === "h" && (w.boxH - thick) / 2 < 12);
+      if (!tight && w.orient === "h") snugName(thick + 10);   // the bar, and its value's line under it
       const g = el("div", { class: "vin vin-s" + (w.orient === "h" ? " h" : " v") + (tight ? " tight" : "") }, rt.canvas, ...vals(bk, "vb", w.orient === "h" ? "lr" : "du"));
       if (rt.ends.length) g.classList.add("keyed");
       root.append(...(w.titlePos === "left" && title ? [beside(g)] : [title, g]).filter(Boolean));
