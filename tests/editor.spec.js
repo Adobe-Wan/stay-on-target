@@ -260,11 +260,11 @@ test("Reset All turns off Ship Detection and Star Citizen Bindings, and disconne
   const socks = []; const open = () => socks.filter(s => !s.closed).length;
   await page.routeWebSocket(/^ws:\/\/localhost:2943/, ws => {
     const s = { closed: false }; socks.push(s); ws.onClose(() => { s.closed = true; });
-    ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0", binds: ws.url().endsWith("/bindings") }));
+    ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "0.2.0", binds: ws.url().endsWith("/bindings"), view: ws.url().endsWith("/view") }));
   });
-  const on = JSON.stringify({ on: true, agreed: true });
+  const on = JSON.stringify({ on: true, agreed: true, view: true });   // view: following the Field of View
   await app.open({ profile: FLYER(), query: "?edit", storage: { "joi.shipDetect": on, "joi.gameBinds": on } });
-  await expect.poll(open).toBe(2);
+  await expect.poll(open).toBe(3);
   await page.evaluate(() => { resetAll(); });
   await expect(page.locator("#confirm-body")).toContainText("Ship Detection and Star Citizen Bindings turn off and disconnect");
   await page.click("#confirm [data-confirm=yes]");
@@ -273,7 +273,7 @@ test("Reset All turns off Ship Detection and Star Citizen Bindings, and disconne
   await app.flushSave(); await app.reload("?edit"); await page.waitForTimeout(200);
   // Counted on the page that stays: a load on a throwaway storage (fixtures/storage.js) starts from the switched-on seed.
   await expect.poll(open, "nothing is connected after a reload").toBe(0);
-  expect(await page.evaluate(() => [linkCfg.on, gameCfg.on, link.status, gb.status])).toEqual([false, false, "off", "off"]);
+  expect(await page.evaluate(() => [linkCfg.on, gameCfg.on, gameCfg.view, link.status, gb.status, gv.status])).toEqual([false, false, false, "off", "off", "off"]);
 });
 
 for (const [name, text] of [["cut off", '{"ver":3,"widgets":[{"id":"a"'], ["not a layout", '["x"]'], ["no readable widget", '{"ver":3,"widgets":[1,2]}']])
