@@ -96,7 +96,7 @@ jobs:
           retention-days: 14
 
   try-script:
-    # tools/Get-Test-Build.cmd on real Windows, with the PowerShell that ships with it and the zips built above.
+    # The two scripts pilots double-click, on real Windows, with the PowerShell that ships with it and the zips built above.
     needs: pack
     runs-on: windows-latest
     timeout-minutes: 10
@@ -111,3 +111,18 @@ jobs:
       - name: Run Get-Test-Build.cmd
         shell: powershell
         run: tests/tools/try-get-test-build.ps1 -Zips built
+      - name: Run Check for Updates.cmd
+        shell: powershell
+        run: tests/tools/try-check-for-updates.ps1 -Zips built
+      - name: Update In-Game from inside the app
+        shell: pwsh
+        run: |
+          # The step above opened In-Game on this throwaway PC. This one starts as a new pilot.
+          Get-Process StayOnTarget-InGame, StayOnTarget-Link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
+          Remove-Item "$env:LOCALAPPDATA/StayOnTarget/InGame" -Recurse -Force
+          Expand-Archive built/StayOnTarget-InGame.zip ingame-update
+          # The runner is an administrator, and there WebView2 takes its debugging port only from this policy.
+          $policy = "HKLM:/SOFTWARE/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments"
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy -Name "StayOnTarget-InGame.exe" -Value "--remote-debugging-port=9333 --remote-allow-origins=*"
+          node tests/tools/try-ingame-update.js "ingame-update/Stay On Target In-Game"

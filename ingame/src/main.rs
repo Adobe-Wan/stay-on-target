@@ -65,8 +65,16 @@ mod app {
         Link(Status),
         /// A script with the controllers' current state, from the reader thread.
         Pads(String),
+        /// The game's window came to the front, or left it.
+        Front(bool),
         /// How far the mouse moved in the game since the last one.
         Mouse(i32, i32),
+        /// A newer release was found.
+        Offer(Box<update::Offer>),
+        /// Something about an update for the page to show.
+        Update(serde_json::Value),
+        /// The new version is in place: start it and leave.
+        Updated,
     }
 
     fn w(s: &str) -> Vec<u16> {
@@ -128,18 +136,29 @@ mod app {
             .name("keys".into())
             .spawn(move || {
                 let mut chords = Chords::default();
+                let mut was_front = false;
                 loop {
                     for a in chords.poll(key_down) {
                         let _ = proxy.send_event(Ev::Hotkey(a));
                     }
                     let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
-                    if watching {
+                    if !watching {
+                        was_front = false;   // the editor or a hidden overlay counts as away: coming back is told
+                    } else {
                         let front = front::game_in_front();
+                        let turned = front != was_front;
+                        was_front = front;
+                        if turned && !front {
+                            let _ = proxy.send_event(Ev::Front(false));   // before the keys are let go
+                        }
                         let mut keys = watch.lock().unwrap();
                         let ch = if front { keys.poll(key_down) } else { keys.release_all() };
                         drop(keys);
                         if !ch.is_empty() {
                             let _ = proxy.send_event(Ev::Keys(ch));
+                        }
+                        if turned && front {
+                            let _ = proxy.send_event(Ev::Front(true));   // after the keys that were already down
                         }
                     }
                     std::thread::sleep(Duration::from_millis(if watching { 16 } else { 33 }));
@@ -274,6 +293,54 @@ mod app {
         unsafe { webview.webview().add_WebMessageReceived(&handler, &mut token) }
     }
 
+    /// Asks GitHub for the newest release, only when the page says the pilot wants to know.
+    fn look_for_update(proxy: EventLoopProxy<Ev>, dir: PathBuf) {
+        let _ = std::thread::Builder::new().name("update-check".into()).spawn(move || {
+            let Some(have) = update::installed(&dir) else {
+                let _ = proxy.send_event(Ev::Update(serde_json::json!({ "state": "test" })));
+                return;
+            };
+            let found = (|| {
+                let read = |path: &str| {
+                    let body = net_win::get(&format!("{}{path}", update::API), 8 * 1024 * 1024, |_| {})?;
+                    serde_json::from_slice::<serde_json::Value>(&body).map_err(|_| "GitHub's answer couldn't be read.".to_owned())
+                };
+                let latest = read("/releases/latest")?;
+                match update::offer(&have, &latest, &serde_json::Value::Null)? {
+                    Some(_) => update::offer(&have, &latest, &read("/releases?per_page=50")?),
+                    None => Ok(None),
+                }
+            })();
+            let _ = proxy.send_event(match found {
+                Ok(Some(o)) => Ev::Offer(Box::new(o)),
+                Ok(None) => Ev::Update(serde_json::json!({ "state": "newest" })),
+                Err(e) => Ev::Update(serde_json::json!({ "state": "unknown", "why": e })),
+            });
+        });
+    }
+
+    /// Downloads the offered release, checks it and puts it in the app's folder.
+    fn get_update(proxy: EventLoopProxy<Ev>, dir: PathBuf, offer: update::Offer) {
+        let _ = std::thread::Builder::new().name("update-get".into()).spawn(move || {
+            let mut said = 0;
+            let r = net_win::get(&offer.url, update::MAX_ZIP, |n| {
+                let pct = (n * 100 / offer.size).min(100);
+                if pct > said {
+                    said = pct;
+                    let _ = proxy.send_event(Ev::Update(serde_json::json!({ "state": "downloading", "percent": pct })));
+                }
+            })
+            .and_then(|zip| {
+                let _ = proxy.send_event(Ev::Update(serde_json::json!({ "state": "applying" })));
+                update::install(&dir, &zip, &offer)
+            });
+            let _ = proxy.send_event(match r {
+                Ok(()) => Ev::Updated,
+                Err(e) => Ev::Update(serde_json::json!({ "state": "failed", "why": e })),
+            });
+        });
+    }
+
     struct Items {
         edit: MenuItem,
         hide: MenuItem,
@@ -304,6 +371,14 @@ mod app {
         /// Mouse movement, and whether the page shows a Pitch / Yaw widget the mouse can move.
         mouse: Arc<mouse::Feed>,
         page_mouse: bool,
+        proxy: EventLoopProxy<Ev>,
+        offer: Option<update::Offer>,
+        /// The pilot pressed Update and it is on its way: a second press does nothing.
+        updating: bool,
+        /// Start the new version once this one has let go of everything.
+        restart: bool,
+        /// This is the new version, started by an update: the editor opens, so What's New can ask about the layout.
+        updated: bool,
     }
 
     impl App {
@@ -322,6 +397,7 @@ mod app {
         }
 
         fn release_keys(&self) {
+            self.eval(&front_script(false));
             let up = self.watch.lock().unwrap().release_all();
             if !up.is_empty() {
                 self.eval(&keys_script(&up));
@@ -480,7 +556,9 @@ mod app {
                 Ev::Page(FromPage::Ready) => {
                     self.pads.quiet.store(false, Ordering::Relaxed);
                     self.pads.resend.store(true, Ordering::Relaxed);
-                    if self.editing {
+                    if std::mem::take(&mut self.updated) {
+                        self.set_edit(true, false);
+                    } else if self.editing {
                         self.eval("window.sotInGame&&sotInGame.edit(true)");
                     }
                 }
@@ -491,6 +569,11 @@ mod app {
                         self.eval(&keys_script(&k));
                     }
                 }
+                Ev::Front(on) => {
+                    if !self.editing && !self.hidden {
+                        self.eval(&front_script(on));
+                    }
+                }
                 Ev::Page(FromPage::Mouse(on)) => {
                     self.page_mouse = on;
                     self.sync_active();
@@ -499,6 +582,27 @@ mod app {
                     if self.page_mouse && !self.editing && !self.hidden {
                         self.eval(&format!("window.sotInGame&&sotInGame.mouse&&sotInGame.mouse({x},{y})"));
                     }
+                }
+                Ev::Page(FromPage::UpdateCheck) => look_for_update(self.proxy.clone(), self.dir.clone()),
+                Ev::Page(FromPage::UpdateNow) => {
+                    if let (false, Some(o)) = (self.updating, &self.offer) {
+                        self.updating = true;
+                        get_update(self.proxy.clone(), self.dir.clone(), o.clone());
+                    }
+                }
+                Ev::Offer(o) => {
+                    self.eval(&update::script(&o.to_page()));
+                    self.offer = Some(*o);
+                }
+                Ev::Update(v) => {
+                    if v["state"] == "failed" {
+                        self.updating = false;
+                    }
+                    self.eval(&update::script(&v));
+                }
+                Ev::Updated => {
+                    self.restart = true;
+                    *cf = ControlFlow::Exit;
                 }
                 Ev::Link(s) => self.tooltip(Some(s)),
                 Ev::Pads(js) => {
@@ -532,13 +636,15 @@ mod app {
 
     pub fn run() {
         // One copy at a time.
-        unsafe {
+        let updated = std::env::args().any(|a| a.starts_with("--updated"));
+        let mutex = unsafe {
             let mutex = CreateMutexW(null(), 0, w("Local\\StayOnTargetInGame").as_ptr());
             if mutex.is_null() || GetLastError() == ERROR_ALREADY_EXISTS {
                 message("Stay On Target In-Game is already running. Its icon is in the tray by the clock.");
                 return;
             }
-        }
+            mutex as isize
+        };
         let Some(dir) = std::env::current_exe().ok().and_then(|e| e.parent().map(Path::to_path_buf)) else { return };
         let html = dir.join("StayOnTarget.html");
         if !html.is_file() {
@@ -650,7 +756,15 @@ mod app {
         let watch = Arc::new(Mutex::new(KeyWatch::default()));
         let active = Arc::new(AtomicBool::new(true));
         start_keys(proxy.clone(), watch.clone(), active.clone());
-        let hub = start_link(proxy.clone(), page_key);
+        let mut hub = start_link(proxy.clone(), page_key.clone());
+        // The version before may need a moment to let go of the port.
+        for _ in 0..if updated { 10 } else { 0 } {
+            if hub.is_some() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(200));
+            hub = start_link(proxy.clone(), page_key.clone());
+        }
         let visible = Arc::new(AtomicBool::new(true));
         let pads_proxy = proxy.clone();
         let pads = hid_win::start(Box::new(move |js| { let _ = pads_proxy.send_event(Ev::Pads(js)); }), visible.clone());
@@ -660,7 +774,7 @@ mod app {
         mouse::start(feed.clone());
         start_mouse(proxy.clone(), &feed);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {
@@ -670,6 +784,16 @@ mod app {
                 Event::UserEvent(ev) => app.handle(ev, cf),
                 // Alt+F4 in the editor closes the editor, not the app: Quit is in the tray.
                 Event::WindowEvent { event: WindowEvent::CloseRequested, .. } => app.set_edit(false, false),
+                Event::LoopDestroyed if app.restart => {
+                    // The next copy must not find this one still running.
+                    unsafe { CloseHandle(mutex as HANDLE) };
+                    // Flying again already? Then the new one doesn't take the mouse; the pilot opens the editor when they like.
+                    let how = if app.editing { "--updated" } else { "--updated-in-flight" };
+                    let exe = app.dir.join("StayOnTarget-InGame.exe");
+                    if std::process::Command::new(&exe).arg(how).current_dir(&app.dir).spawn().is_err() {
+                        message("Stay On Target was updated, but Windows didn't start it. Open StayOnTarget-InGame.exe in its folder.");
+                    }
+                }
                 _ => {}
             }
         });

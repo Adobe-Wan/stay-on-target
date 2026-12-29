@@ -32,11 +32,11 @@ They also run with `npm test` and in CI.
 To prove a test describes behavior that really shipped, run it against a released build:
 
 ```
-git worktree add ../v1.14.0 v1.14.0
-GOLDEN_APP=../v1.14.0/JOI.html npx playwright test tests/golden
+git worktree add ../v3.2.0 v3.2.0
+GOLDEN_APP=../v3.2.0/StayOnTarget.html npx playwright test tests/golden
 ```
 
-All 81 tests pass on v1.14.0 (run 2026-12-15).
+The first 81 tests all passed on v1.14.0 (run 2026-12-15). That release is older than this repository. For tests added since, use the release their feature shipped in.
 
 ## Parts
 

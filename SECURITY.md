@@ -11,6 +11,8 @@ Link and In-Game read the keys your widgets show, and mouse movement, only while
 
 The OBS WebSocket password is kept in memory until the page reloads, unless you choose **Remember the Password on This PC**. Then it's in the browser's local storage, which other local HTML files can read. It's never written to a layout or profile file.
 
+Two things go on the internet, both only to GitHub. **Check for Updates** is a separate script in each download and does so when the pilot runs it. **Update Notices** in In-Game are off until the pilot turns them on: then the app, never the page, asks for the newest release at start, and downloads it when the pilot presses **Update and Restart** (`ingame/src/update.rs`). Both download from this repository's releases, refuse a file whose SHA-256 isn't the one GitHub lists, and never install an older version. Someone who took over this repository's releases could change both the file and its checksum. The attestation below shows which code a zip was built from.
+
 ## Reporting a problem
 
 Please report security problems privately through GitHub: open the repository's **Security** tab and choose **Report a vulnerability**. Don't open a public issue for them.
@@ -26,6 +28,14 @@ Get-FileHash StayOnTarget.zip -Algorithm SHA256
 ```
 
 The hash it prints should match the line for that file in `SHA256SUMS.txt`.
+
+Releases after 3.2.0 also carry a build attestation: GitHub's signed record that the zip was built by this repository's Release workflow, and from which commit. With the [GitHub CLI](https://cli.github.com/):
+
+```
+gh attestation verify StayOnTarget.zip --repo Adobe-Wan/stay-on-target
+```
+
+It proves where the zip came from. It isn't a Windows code signature, so Windows can still warn about an unknown publisher.
 
 ## Sharing layouts safely
 

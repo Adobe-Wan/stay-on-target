@@ -482,3 +482,30 @@ test.describe("What Do You Want to Show?", () => {
     await at(5000); expect(await turns()).toEqual([13, 13, 13]);
   });
 });
+
+// A pilot's pedals reached the game through vJoy and setup drew them as a joystick (reported 2026-12-28).
+test("a controller whose name doesn't say what it is: a plain picture, and This Is on Check Your Controls names it without touching a binding", async ({ app, page }) => {
+  const V = dev("vJoy Device (Vendor: 1234 Product: bead)", 8);
+  await helper(page, JSON.parse(JSON.stringify(SETUPS["hosam-pedals"]).replaceAll("231d:011f", "1234:bead").replaceAll('"Pedals"', '"vJoy Device"')));
+  await app.open({ devices: [L, V], query: "?edit" });
+  await page.click("#welcome-binds-go");
+  const card = page.locator("#wiz-shows [data-show=mix]"), pics = () => card.locator("[data-ic]").evaluateAll(e => e.map(x => x.dataset.ic));
+  expect(await pics()).toEqual(["joystick", "controller", "mouse"]);
+  await expect(card).toContainText("Joystick, Controller and Mouse");
+  await card.click();
+  await expect(title(page)).toHaveText("Check Your Controls");
+  const gear = page.locator("#wiz-review .gear"), lead = page.locator("#wiz-body .lead");
+  await expect(gear).toHaveCount(1);   // not asked of the stick or the mouse
+  await expect(row(page, "Throttle").locator(".gear")).toHaveCount(1);
+  await expect(lead).toContainText("a stick, a controller and a mouse.");
+  const binds = () => page.evaluate(() => JSON.stringify(profile.widgets)), was = await binds();
+  await gear.getByRole("button", { name: "Pedals" }).click();
+  await expect(lead).toContainText("a stick, a mouse and pedals (HOSAM).");
+  await expect(gear.locator("[data-ic]")).toHaveAttribute("data-ic", "pedals");
+  expect(await binds()).toBe(was);
+  await page.reload();   // kept on this PC
+  expect(await page.evaluate(() => gameCfg.kinds)).toEqual({ "1234:bead#2": "pedals" });
+  await expect.poll(() => page.evaluate(() => gb.status)).toBe("ok");
+  await page.evaluate(() => { setEditing(true); gb.want = true; gameBuild(); });
+  expect(await pics()).toEqual(["joystick", "pedals", "mouse"]);
+});

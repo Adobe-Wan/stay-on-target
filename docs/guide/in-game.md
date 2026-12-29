@@ -48,6 +48,17 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 ## Update to a new version
 
-Right-click the tray icon → **Quit**, replace the folder's files with the new ones, and start the app again. Your layouts are kept in `%LOCALAPPDATA%\StayOnTarget\InGame`, not in the folder. The first time, it asks **Keep My Layout** or **Start Fresh**.
+**From inside the app.** Turn on **Update Notices**: the switch is on the last screen of setup, in What's New after an update, and in **Settings → Updates**. It starts off, and while it's off In-Game stays offline. With it on, In-Game asks GitHub for the newest version each time it starts.
+
+1. When there is a newer one, a note says **Update Available** over the game for 12 seconds. Press **Ctrl+Alt+E**.
+2. Press **Update Available** in the toolbar. The window lists what changed between your version and the newest.
+3. Press **Update and Restart**. In-Game downloads it, checks it against the checksum GitHub lists, replaces the files, and closes and opens again.
+4. **What's New** opens, with a switch for each new overlay. Then choose to keep your layout or start over.
+
+**Without it.** In your Stay On Target In-Game folder, double-click **Check for Updates**. It says which version you have and which is newest, lists what's new, and changes nothing until you type **Y**. Then it downloads the same version of Stay On Target you have, checks it against the checksum GitHub lists, and replaces the files. In-Game closes and opens again by itself if it was running. Either way, the files it replaced are in `docs\Previous Version`: to go back, quit In-Game and copy them over your folder.
+
+Your layouts are kept in `%LOCALAPPDATA%\StayOnTarget\InGame`, not in the folder. The first time you open the editor after an update, **What's New** shows what your version didn't have. **Keep My Layout** leaves everything as it is. **Reset My Layout** puts a ship layout's widgets back in their standard places: your bindings stay, and a copy of the layout you had stays in **Profiles**. A layout that isn't from Ship Layouts has **Start Over** instead: a new setup, and the layout you had stays in **Profiles**.
+
+**No Check for Updates in your folder**, or Windows blocks it? It came after 3.2. Update by hand: right-click the tray icon → **Quit**, replace the folder's files with the ones from the [newest zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest), and start the app again.
 
 A stick is missing? See [troubleshooting](troubleshooting.md#a-device-isnt-showing-up).

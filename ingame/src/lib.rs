@@ -9,8 +9,11 @@ use serde_json::Value;
 use std::path::Path;
 
 pub mod pads;
+pub mod update;
 #[cfg(windows)]
 pub mod hid_win;
+#[cfg(windows)]
+pub mod net_win;
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -95,6 +98,10 @@ pub enum FromPage {
     Quiet(bool),
     /// The page's half of the Controller Report: what WebView2's own Gamepad API lists, one line per controller.
     Report(Vec<String>),
+    /// Look for a newer release. The page says this only while the pilot's Update Notices are on.
+    UpdateCheck,
+    /// The pilot pressed Update: get and apply the release that was offered.
+    UpdateNow,
 }
 
 /// Reads one page message. Anything unexpected is ignored: the page is ours, but the check costs nothing.
@@ -107,6 +114,8 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "mouse" => Some(FromPage::Mouse(v.get("on")?.as_bool()?)),
         "ready" => Some(FromPage::Ready),
+        "update-check" => Some(FromPage::UpdateCheck),
+        "update-now" => Some(FromPage::UpdateNow),
         "quiet" => Some(FromPage::Quiet(v.get("on")?.as_bool()?)),
         "report" => Some(FromPage::Report(
             v.get("lines")?.as_array()?.iter().filter_map(Value::as_str).take(64).map(|l| l.chars().take(300).collect()).collect(),
@@ -172,6 +181,12 @@ impl KeyWatch {
 pub fn keys_script(changes: &[(String, bool)]) -> String {
     let list: Vec<Value> = changes.iter().map(|(c, d)| serde_json::json!([c, d])).collect();
     format!("window.sotInGame&&sotInGame.keys({})", Value::Array(list))
+}
+
+/// The script that tells the page the game's window came to the front or left it, so a key that is down across the change
+/// isn't taken for one pressed in the game.
+pub fn front_script(on: bool) -> String {
+    format!("window.sotInGame&&sotInGame.front&&sotInGame.front({on})")
 }
 
 /// The page's address: StayOnTarget.html from the app's own folder, as a file URL, in in-game mode.
@@ -241,6 +256,11 @@ mod tests {
         } else {
             panic!("keys");
         }
+    }
+
+    #[test]
+    fn front_is_told_as_a_boolean() {
+        assert_eq!(front_script(true), "window.sotInGame&&sotInGame.front&&sotInGame.front(true)");
     }
 
     #[test]
