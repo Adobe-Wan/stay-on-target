@@ -1,5 +1,6 @@
 # Checks with real clicks and key presses that they reach the window behind the overlay whenever the editor is closed, by
-# any way of closing it, and never while it is open. Run by test-builds.yml on every In-Game build. It moves the mouse and needs the screen to itself:
+# any way of closing it, and never while it is open. Then checks Hide Outside Star Citizen against a stand-in for the game: a
+# window of a program named StarCitizen.exe. Run by test-builds.yml on every In-Game build. It moves the mouse and needs the screen to itself:
 #   pwsh ingame/Check-ClickThrough.ps1 -Dir "dist/Stay On Target In-Game"
 param([string]$Dir, [string]$Shots = "")   # Shots: a folder for a picture of each step
 $ErrorActionPreference = "Stop"
@@ -25,6 +26,8 @@ public static class Win {
   static string Say(IntPtr h) { var c = new StringBuilder(200); GetClassName(h, c, 200); var t = new StringBuilder(200); GetWindowText(h, t, 200); uint pid; GetWindowThreadProcessId(h, out pid);
     int x = GetWindowLong(h, -20); return c + " \"" + t + "\" pid " + pid + " ex " + x.ToString("X8") + ((x & 0x20) != 0 ? " TRANSPARENT" : "") + ((x & 0x80000) != 0 ? " LAYERED" : "") + (IsWindowVisible(h) ? "" : " hidden"); }
   public static string Tree(uint pid) { var s = new StringBuilder(); EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) { s.AppendLine("    " + Say(h)); EnumChildWindows(h, (c, m) => { s.AppendLine("      " + Say(c)); return true; }, IntPtr.Zero); } return true; }, IntPtr.Zero); return s.ToString(); }
+  // Whether the overlay's window is on the screen.
+  public static bool Shown(uint pid) { bool on = false; EnumWindows((h, l) => { uint p; GetWindowThreadProcessId(h, out p); var t = new StringBuilder(200); GetWindowText(h, t, 200); if (p == pid && t.ToString() == "Stay On Target In-Game" && IsWindowVisible(h)) on = true; return true; }, IntPtr.Zero); return on; }
   public static string Under(int x, int y) { return Say(WindowFromPoint(new P { X = x, Y = y })); }
   public static string Front() { return Say(GetForegroundWindow()); }
   public static void Click(int x, int y) { SetCursorPos(x, y); System.Threading.Thread.Sleep(60); mouse_event(2, 0, 0, 0, UIntPtr.Zero); System.Threading.Thread.Sleep(40); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
@@ -54,6 +57,22 @@ function Check($what, $through) {
   Write-Host "    in front: $front"
   Write-Host ([Win]::Tree($app.Id))
 }
+function See($what, $want) {
+  $on = [Win]::Shown($app.Id); if ($on -ne $want) { $script:bad++ }
+  Write-Host "$(if ($on -eq $want) { 'ok  ' } else { 'FAIL' }) $what`: the overlay is $(if ($on) { 'showing' } else { 'hidden' }) (want $(if ($want) { 'showing' } else { 'hidden' }))"
+  Write-Host "    in front: $([Win]::Front())"
+}
+# The app knows the game by its program's name, so this stand-in is built under that name. The real game is never needed.
+function New-Game {
+  $dir = Join-Path ([IO.Path]::GetTempPath()) "sot-stand-in"; New-Item $dir -ItemType Directory -Force | Out-Null
+  $exe = Join-Path $dir "StarCitizen.exe"
+  'using System.Windows.Forms; static class P { [System.STAThread] static void Main() { Application.Run(new Form { Text = "Stand-in for the game", FormBorderStyle = FormBorderStyle.None, WindowState = FormWindowState.Maximized }); } }' | Set-Content "$dir\game.cs"
+  & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /out:$exe "$dir\game.cs" | Out-Host
+  if (-not (Test-Path $exe)) { throw "The stand-in for the game wasn't built" }
+  $exe
+}
+function Start-Game { $script:game = Start-Process $exe -PassThru; Wait 3000 }
+function Stop-Game { if ($script:game -and -not $game.HasExited) { $game.Kill(); $game.WaitForExit() }; $script:game = $null }
 if (-not $Dir) { throw "Give the folder of the In-Game build: -Dir" }
 # A saved layout next to the page, so the app starts flying; without it the first setup opens.
 $profileJs = Join-Path $Dir "profile.js"; $data = Join-Path $env:LOCALAPPDATA "StayOnTarget\InGame"
@@ -78,9 +97,32 @@ try {
   [Win]::Keys($chord); Wait 2500; Check "Editor open (Ctrl+Alt+E)" $false
   [Win]::Keys($chord); Wait 1500; Check "Editor closed (Ctrl+Alt+E)" $true
   [Win]::Keys($chord); Wait 2500; [Win]::Keys($e); Wait 1500; Check "Editor closed from the page (E)" $true
+  [Win]::Keys($chord); Wait 2500; [Win]::Keys($e); [Win]::Keys($chord); Wait 2000; Check "Closed by E and Ctrl+Alt+E in one press" $true
   [Win]::Keys($chord); Wait 2500; [Win]::Keys($e); Wait 1500; [Win]::Keys($chord); Wait 2500; Check "Editor open again after that (Ctrl+Alt+E)" $false
   [Win]::Keys($chord); Wait 1500
   [Win]::Keys($hide); Wait 800; [Win]::Keys($hide); Wait 1500; Check "Hidden and shown again (Ctrl+Alt+H)" $true
   [Win]::Keys($chord); Wait 2000; [Win]::Keys($hide); Wait 800; [Win]::Keys($hide); Wait 1500; Check "Hidden while editing, then shown" $true
-} finally { if (-not $app.HasExited) { $app.Kill() }; $form.Close(); Remove-Item $profileJs -ErrorAction SilentlyContinue }
+  See "Hide Outside Star Citizen is off, another program in front" $true
+
+  $app.Kill(); $app.WaitForExit(); Wait 2000; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+  $layout = Get-Content (Join-Path $PSScriptRoot "../tests/fixtures/valid.json") -Raw | ConvertFrom-Json -AsHashtable
+  if (-not $layout.settings) { $layout.settings = @{} }; $layout.settings.hideAway = $true
+  "window.JOI_PROFILE = " + ($layout | ConvertTo-Json -Depth 50) + ";" | Set-Content $profileJs
+  $exe = New-Game; $form.Activate(); Start-App
+  See "Switch on, just started, the first note is up" $true
+  [Win]::Keys($chord); Wait 2500; See "Editor open, no game" $true
+  [Win]::Keys($chord); Wait 2000; See "Editor closed, no game" $false
+  Check "Hidden, no game" $true
+  Start-Game; See "The game in front" $true
+  Stop-Game; Wait 1500; See "The game closed, another program in front" $false
+  [Win]::Keys($chord); Wait 2500; See "Editor opened while hidden" $true
+  [Win]::Keys($chord); Wait 2000; See "Editor closed again, no game" $false
+  Start-Game; [Win]::Keys($chord); Wait 2500; See "Editor open over the game" $true
+  # From the editor back to the game: nothing may blink.
+  [Win]::Keys($chord); $gaps = 0; $t = [DateTime]::Now.AddSeconds(2); while ([DateTime]::Now -lt $t) { if (-not [Win]::Shown($app.Id)) { $gaps++ }; Wait 10 }
+  if ($gaps) { $script:bad++; Write-Host "FAIL Back to the game: the overlay was gone $gaps times" } else { Write-Host "ok   Back to the game: the overlay stayed" }
+  See "Editor closed, the game in front" $true
+  [Win]::Keys($hide); Wait 1000; See "Hidden by Ctrl+Alt+H, the game in front" $false
+  [Win]::Keys($hide); Wait 1000; See "Shown again by Ctrl+Alt+H" $true
+} finally { Stop-Game; if (-not $app.HasExited) { $app.Kill() }; $form.Close(); Remove-Item $profileJs -ErrorAction SilentlyContinue }
 if ($script:bad) { throw "$($script:bad) click-through checks failed" }

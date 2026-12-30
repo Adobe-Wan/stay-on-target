@@ -1215,9 +1215,9 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 :is(#news, #update) .foot p { margin: 0 0 var(--vg-space-4); }
 :is(#news, #update) .foot .btns { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 /* The switch under setup's and What's New's overlays reads like their rows. */
-:is(#wizard, #news) .updates-row { margin-top: var(--vg-space-3); }
-:is(#wizard, #news) .updates-row .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
-:is(#wizard, #news) .updates-row .lab small { font-weight: var(--vg-weight-regular); }
+:is(#wizard, #news) :is(.updates-row, .away-row) { margin-top: var(--vg-space-3); }
+:is(#wizard, #news) :is(.updates-row, .away-row) .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
+:is(#wizard, #news) :is(.updates-row, .away-row) .lab small { font-weight: var(--vg-weight-regular); }
 #update .live { height: var(--vg-size-meter-h); margin: 0 0 var(--vg-space-4); background: var(--vg-surface-ink-2); border-radius: var(--vg-radius-xs); overflow: hidden; }
 #update .live i { display: block; height: 100%; width: 0; background: var(--vg-accent-default); }
 #update .live[hidden] { display: none; }
@@ -2627,7 +2627,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2817,6 +2817,7 @@ const SETTINGS_CHECK = {
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
+  hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, in new setups too
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   shieldRecharge: optBool,   // Shield Recharge Countdown (rechargeOn): as speedWallEarly
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
@@ -7092,7 +7093,7 @@ function applySettings() {
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   quantum.geo = null;   // measured again
-  dashAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
+  dashAsk(); awayAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   // On the center, not beside it: where a line is drawn two or more pixels thick, half of it goes to each side.
   const px = overlayScale() * (window.devicePixelRatio || 1), half = Math.floor(Math.max(1, Math.round(px)) / 2) / px;
   $("#center-lines .v").style.left = Math.round(C.w / 2 * px) / px - half + "px";
@@ -9887,7 +9888,7 @@ document.addEventListener("keydown", e => {
   if (zoneDraw && e.key !== "Escape" && !(mod && (k === "z" || k === "y"))) return;
   // Single-key shortcuts act only with nothing focused (WCAG 2.1.4): on a focused button, E or Escape belongs to it.
   const onCanvas = e.target === document.body || e.target === document.documentElement || !!e.target.closest("#stage");
-  if (onCanvas && !mod && !e.altKey && k === "e") setEditing(!editing);
+  if (onCanvas && !mod && !e.altKey && k === "e") { if (!IN_GAME || editing) setEditing(!editing); }   // In-Game it only closes: Ctrl+Alt+E, heard by the app, opens
   else if (onCanvas && !mod && !e.altKey && k === "h") toggleHeat();
   else if (onCanvas && !mod && !e.altKey && k === "r") resetHeat();
   else if (!editing) return;
@@ -11363,8 +11364,10 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // What to call out, newest first; add to it with each release (RELEASING.md). since: the first version that told pilots
 // about it. row and key: an overlay's switch and its setting. It shows only while the setting was never set: a pilot who
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
+// app: only In-Game has it.
 const NEWS = [
   { since: "3.3.1", name: "Separate Hull and Shield", text: "Give each its own position and size. In Edit Mode, pick Hull and Shield under Layers, then press Separate Hull and Shield on the right. Segments and Bar Width are there too." },
+  { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
@@ -11380,7 +11383,7 @@ const NEWS = [
   { since: "3.1.0", name: "Mouse", text: "Pitch / Yaw follows your mouse when you fly with it." }
 ];
 const newerVersion = (a, b) => { const p = v => String(v).split("-")[0].split(".").map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-const newsSince = seen => NEWS.filter(n => newerVersion(n.since, seen) && (!n.key || profile.settings[n.key] === undefined));
+const newsSince = seen => NEWS.filter(n => newerVersion(n.since, seen) && (!n.app || IN_GAME) && (!n.key || profile.settings[n.key] === undefined));
 let carryChecked = false, newsBack = null;
 // Will checkCarryover open What's New? Then nothing else speaks up as the editor opens.
 function carryDue() {
@@ -11393,11 +11396,12 @@ function checkCarryover() {
   openNews(/^\d+(\.\d+){0,2}/.test(ver || "") ? ver : "0");
 }
 function openNews(seen) {
-  const news = newsSince(seen), rows = news.filter(n => n.row), rest = news.filter(n => !n.row), e = activeLayout(), pr = shipOf(e), full = profile.layouts.list.length >= LAYOUTS_MAX;
+  const news = newsSince(seen), rows = news.filter(n => n.row && !n.app), own = news.filter(n => n.app), rest = news.filter(n => !n.row), e = activeLayout(), pr = shipOf(e), full = profile.layouts.list.length >= LAYOUTS_MAX;
   $("#news-ver").textContent = `Stay On Target was updated to ${JOI_VERSION}, build ${JOI_BUILD}` + (newerVersion(JOI_VERSION, seen) && seen !== "0" ? `. You had ${seen}.` : ".");
   $("#news-mid").replaceChildren(...[
     rows.length ? el("div", { class: "set-shows", role: "group", "aria-labelledby": "news-shows" }, el("h3", { id: "news-shows" }, "New Over Your Game"), linkOn() ? null : el("small", {}, "These need Ship Detection, in Settings."), ...rows.map(n => n.row())) : null,
-    rest.length ? el("h3", {}, rows.length ? "Also New" : "New Since Your Last Version") : null,
+    own.length ? el("div", {}, el("h3", {}, "New in the In-Game App"), ...own.map(n => n.row())) : null,
+    rest.length ? el("h3", {}, rows.length || own.length ? "Also New" : "New Since Your Last Version") : null,
     rest.length ? el("dl", {}, ...rest.map(n => el("div", {}, el("dt", {}, n.name), el("dd", {}, n.text)))) : null,
     news.length ? null : el("p", { class: "sub" }, "Fixes and small improvements. There is nothing new to turn on."),
     IN_GAME && updatesPref() === null ? el("div", {}, el("h3", {}, "The Next Update"), updatesRow()) : null
@@ -13935,6 +13939,7 @@ function renderSettingsPanel(p) {
   // Display: how the editor itself reads (its own key, open by default, so Size's remembered state carries over).
   const display = section(p, "Display", { key: "s-display" });
   scope("Overlay");
+  if (IN_GAME) awayRow(section(p, "Outside the Game", { key: "s-away" }));
   const size = section(p, "Size", { key: "s-size" });
   toggleRow(size, "Fit overlay to screen size", { get v() { return s.scaleMode === "auto"; }, set v(x) { s.scaleMode = x ? "auto" : "manual"; } }, "v", () => { rebuildAll(); setSelection([], "settings"); },
     "A layout made at 1080p keeps the same proportions at 1440p or 4K.");
@@ -14046,6 +14051,21 @@ let inGameQuietSent = false;
 function inGameQuiet() {
   const on = linkHidden && !editing;
   if (on !== inGameQuietSent) { inGameQuietSent = on; inGameSay({ t: "quiet", on }); }
+}
+// Hide Outside Star Citizen (AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus"). The app
+// looks which window is in front and takes the whole overlay away; the editor always shows. A note the pilot should read
+// stays until its time is up, wherever they are: without it, a start before the game would show nothing at all.
+let awaySent = false, awayBoot = false;   // awayBoot: the page has started, so the note at launch is up if there is one
+function awayAsk() {
+  if (!IN_GAME || !awayBoot) return;
+  const on = profile.settings.hideAway === true && $("#ingame-hint").hidden && $("#dash-time").hidden;
+  if (on !== awaySent) { awaySent = on; inGameSay({ t: "away", on }); }
+}
+if (IN_GAME) for (const id of ["#ingame-hint", "#dash-time"]) new MutationObserver(awayAsk).observe($(id), { attributeFilter: ["hidden"] });
+function awayRow(p) {
+  toggleRow(p, "Hide Outside Star Citizen", { get v() { return profile.settings.hideAway === true; }, set v(on) { profile.settings.hideAway = on; } }, "v", awayAsk,
+    "The overlay shows only while Star Citizen is the window you are using. It hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows.");
+  return p;
 }
 let inGameSent = "";
 let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
@@ -15529,6 +15549,7 @@ remember({ ...bootSave, revs: revsOf(bootSave.base), apart: false });
 if (new URLSearchParams(location.search).has("edit")) setEditing(true);
 wake(true);
 if (IN_GAME && !editing) inGameHint();
+awayBoot = true; awayAsk();
 // First run (no saved setup and no profile.js): open the editor with the getting-started dialog.
 window.addEventListener("load", () => { if (firstRun && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) { const lost = setAside; setEditing(true); if (!lost) openWelcome("first"); } if (editing) tellSetAside(); });
 </script>

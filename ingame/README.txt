@@ -25,6 +25,10 @@ Hotkeys (they work while the game has focus)
                Press again (or Done / E in the editor) to give the mouse back to the game.
 - Ctrl+Alt+H   Hide / Show Overlay. Hidden means the window is gone, so Windows stops drawing it at all.
 
+Only over the game (optional)
+Edit Layout > Settings > Outside the Game > Hide Outside Star Citizen: the overlay hides when you switch to another
+program, on any monitor, and comes back with the game. It starts off. The editor always shows.
+
 Tray menu (right-click the icon)
 - Edit Layout, Hide Overlay, Move to Next Monitor, Paste Telemetry Passphrase, Controller Report, Open Folder,
   Read Me, Quit.
@@ -64,6 +68,7 @@ What it reads
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
+- Windows: whether Star Citizen is the window in front, by its program's name (StarCitizen.exe).
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head

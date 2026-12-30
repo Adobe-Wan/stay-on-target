@@ -309,3 +309,53 @@ test("in-game: hidden by Ship Detection, the app is asked for button changes onl
   await expect.poll(() => page.evaluate(() => linkHidden)).toBe(false);
   expect(await quiet()).toEqual([true, false, true, false]);
 });
+
+// On Windows Ctrl+Alt+E now and then reached the page as a plain E as well, and the editor opened again right after it closed.
+test("E closes the editor in-game and never opens it", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: VALID });
+  await page.keyboard.press("e");
+  await expect(page.locator("body")).not.toHaveClass(/editing/);
+  await page.evaluate(() => sotInGame.edit(true));
+  await page.keyboard.press("e");
+  await expect(page.locator("body")).not.toHaveClass(/editing/);
+});
+
+// AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus". The app watches the windows and hides its own
+// (ingame/src/lib.rs, Away; Check-ClickThrough.ps1 tries it on Windows); the page says when that is wanted.
+test("Hide Outside Star Citizen: off until turned on, and a note the pilot should read holds it", async ({ app, page }) => {
+  await fakeIpc(page);
+  const away = async () => (await said(page)).filter(m => m.t === "away").map(m => m.on);
+  await app.open({ query: "?ingame", profile: VALID });
+  await expect(page.locator("#ingame-hint")).toBeVisible();
+  await page.evaluate(() => inGameHintEdited());
+  expect(await away()).toEqual([]);
+  await page.evaluate(() => { setEditing(true); setSelection([], "settings"); });
+  const box = page.getByRole("checkbox", { name: "Hide Outside Star Citizen" }).or(page.getByRole("switch", { name: "Hide Outside Star Citizen" }));
+  await expect(box).not.toBeChecked();
+  await page.locator(".trow .lab", { hasText: "Hide Outside Star Citizen" }).click();
+  await expect(box).toBeChecked();
+  expect(await away()).toEqual([true]);
+  // Leaving the editor says the way back: the overlay stays until that note is gone.
+  await page.evaluate(() => setEditing(false));
+  await expect.poll(away).toEqual([true, false]);
+  await page.evaluate(() => { $("#ingame-hint").hidden = true; });
+  await expect.poll(away).toEqual([true, false, true]);
+  // Kept, and the note at the next start holds it again.
+  await app.reload("?ingame");
+  await expect(page.locator("#ingame-hint")).toBeVisible();
+  expect(await away()).toEqual([]);
+  await page.evaluate(() => { $("#ingame-hint").hidden = true; });
+  await expect.poll(away).toEqual([true]);
+});
+
+test("Hide Outside Star Citizen is in In-Game's What's New only", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame&edit", profile: VALID });
+  const row = page.locator("#news .trow", { hasText: "Hide Outside Star Citizen" });
+  await page.evaluate(() => openNews("3.3.0"));
+  await expect(row).toBeVisible();
+  await expect(page.locator("#news-mid")).not.toContainText("need Ship Detection");
+  await page.evaluate(() => { closeNews(); profile.settings.hideAway = false; openNews("3.3.0"); });
+  await expect(row).toHaveCount(0);   // the pilot has chosen
+});
