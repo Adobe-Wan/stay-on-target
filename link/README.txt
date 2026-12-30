@@ -18,7 +18,8 @@ Cloud Imperium Games. Free, with no ads, accounts or paid features.
 
 What it shares
 - Only the ship's name, its maker and type, your seat (pilot, gunner, crew, on foot, in a menu) and
-  whether the ship is landed or boosting.
+  whether the ship is landed or boosting. The game doesn't say when its pause menu is open, so Link checks your Esc key
+  and whether the mouse pointer shows, only while Star Citizen is the window in front. It passes on neither.
 - Only with Quantum Travel on in Stay On Target (it is, until you turn it off): how far your ship has calibrated for a
   Quantum jump, the seconds to arrival and what kind of place is ahead (planet, station, surface, asteroids or a marker). Never the place's name.
 - Only with Speed Wall on in Stay On Target: your ship's speed, Gs and master mode while
@@ -68,7 +69,8 @@ Tray menu (right-click the icon)
 Keys
 Show Anyway (Insert by default), Load Offered Layout and Pause Ship Detection are set in Stay On Target's
 Settings > Ship Detection > Controls. Stay On Target Link checks those keys 25 times a second while the game is
-connected, and the keys your widgets show 40 times a second while an overlay asks for them. It checks no other
+connected, and the keys your widgets show 40 times a second while an overlay asks for them. It also checks Esc, 25
+times a second, to notice the pause menu. It checks no other
 keys, and doesn't take any from the game or other apps.
 
 Resource use

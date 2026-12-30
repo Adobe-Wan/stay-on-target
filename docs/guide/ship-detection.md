@@ -31,6 +31,8 @@ Sticks and pedals work without it. **In-Game has it built in.**
 - **Custom** lets you choose for each situation.
 - **Controls** sets a key or button for **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**.
 
+**In the pause menu** (Esc), Auto hides the overlay after about 2 seconds, and it comes back about a second after you close the menu. The game doesn't tell other programs that this menu is open, so Link or In-Game notices your Esc press and then the mouse pointer. Opened another way, such as from a gamepad, the menu isn't noticed and the overlay stays.
+
 **Picked a ship yourself?** It shows until you sit in another. To go back sooner, open **Ship Layouts** (S) and press **Let Telemetry Pick My Ship**: the layout for the ship you're in loads, and yours stays in your profiles.
 
 While you are in the editor, nothing switches or hides. It offers the ship's layout instead.
@@ -138,6 +140,7 @@ This note works offline: it only compares the overlay with the Link that is runn
 Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
+- whether you are in a menu. For the pause menu, Link checks your Esc key and whether the mouse pointer shows, only while Star Citizen is in front, and passes on neither
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
 - with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth), whether its hit warning light is on, and whether you are scanning, mining or salvaging

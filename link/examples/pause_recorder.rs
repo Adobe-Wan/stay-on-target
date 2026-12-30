@@ -14,7 +14,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use sc_telemetry_client::{connect, service_client, Passphrase};
 use sc_telemetry_proto::v1::{TelemetryStreamRequest, TelemetryStreamResponse};
-use stay_on_target_link::{front, passphrase, seat::Seat, GAME_ADDR};
+use stay_on_target_link::{front, passphrase, pause, seat::Seat, GAME_ADDR};
 
 const HELP: &str = "\
 Stay On Target: pause menu recorder
@@ -28,21 +28,9 @@ const COLUMNS: &str = "ms,arriving,numbered,state,menu_open,locomotion,role,vehi
 /// No new frame for this long counts as stopped. The game sends 20 a second.
 const STILL: Duration = Duration::from_millis(500);
 
-#[cfg(windows)]
-fn pointer() -> bool {
-    use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorInfo, CURSORINFO, CURSOR_SHOWING};
-    let mut c: CURSORINFO = unsafe { std::mem::zeroed() };
-    c.cbSize = std::mem::size_of::<CURSORINFO>() as u32;
-    unsafe { GetCursorInfo(&mut c) != 0 && c.flags & CURSOR_SHOWING != 0 }
-}
-#[cfg(not(windows))]
-fn pointer() -> bool {
-    false
-}
-
 /// One row, without its time. `arriving`: "new" frames, the "same" frame again (its number holds still), or "none".
 fn row(f: Option<&TelemetryStreamResponse>, arriving: &str) -> String {
-    let here = format!("{},{}", u8::from(front::game_in_front()), u8::from(pointer()));
+    let here = format!("{},{}", u8::from(front::game_in_front()), u8::from(pause::pointer_shows()));
     let Some(f) = f else { return format!("{arriving},,,,,,,,{here}") };
     let game = f.game.as_ref();
     let actor = f.actor.as_ref().and_then(|a| a.state.as_ref());
