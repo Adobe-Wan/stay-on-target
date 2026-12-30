@@ -69,6 +69,8 @@ What it reads
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
+- Pause menu: with Ship Detection on, your Esc key and whether the mouse pointer shows, only while Star Citizen is the
+  window in front, so the overlay can hide while the menu is open.
 - Windows: whether Star Citizen is the window in front, by its program's name (StarCitizen.exe).
 - Mouse: how far it moves, only while a Pitch / Yaw widget is showing (here, or in your overlay in OBS) and Star Citizen is in
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.

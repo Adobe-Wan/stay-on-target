@@ -1448,6 +1448,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 body:not(.editing) #link-note, #link-note[hidden] { display: none; }
 body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
 #stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
+body.link-menu:not(.editing) :is(#quantum, .speed-wall) { display: none !important; }   /* the game's menu: nothing of the overlay's over it */
 body:is(.link-hidden, .behind-mobiglas):not(.editing) #stage { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
 body.no-inputs:not(.editing) #stage { visibility: hidden !important; }   /* Input Overlays off: the editor still shows them */
 body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
@@ -14509,7 +14510,7 @@ function shipForSeat(seat) {
 }
 
 // ---- runtime ----
-const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
+const link = { ws: null, status: "off", seat: null, decided: null, flown: null, hidden: false, forceShow: false, paused: false, offer: null,
   settleT: 0, retryT: 0, retry: 0, helper: "", page: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false, motionSent: false, conditionSent: false };   // mouseOk: this Link answered that it reads the mouse
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
@@ -14557,7 +14558,7 @@ function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
   const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
-  link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
+  link.seat = link.decided = link.offer = link.flown = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
 }
 function linkSendKeys() {
@@ -14696,20 +14697,23 @@ function linkSeat(seat, gone) {
   const same = JSON.stringify(seat) === JSON.stringify(link.seat);
   if (same && !gone) return;
   mouseSeat(seat);
+  const back = !!seat && !!link.seat && link.seat.state === "menu" && !!seat.cls && seat.cls === link.flown;
   link.seat = seat; clearTimeout(link.settleT); hullPaint();   // another ship may have another spot for Hull and Shield
   if (!seat) {   // no game: only setup's stand-in stays hidden
-    link.decided = null; if (gone) linkSetHidden(linkClosed());
+    link.decided = link.flown = null; if (gone) linkSetHidden(linkClosed());
     const h = $("#ingame-hint"); if (IN_GAME && !editing && h && !h.hidden && linkClosed()) inGameHint();   // the hint at launch came before Link's answer
     syncLinkUi(); return;
   }
   if (link.paused) { syncLinkUi(); return; }
   const d = linkDecide(seat, linkCfg); if (!d) return;
+  if (back && d.layout === "switch") d.layout = "keep";   // back from the pause menu in the same ship: a profile the pilot picked by hand stays
   if (d.situation === "pilot" || d.situation === "nolayout" || d.situation === "ground") link.forceShow = false;   // taking a seat ends Show Anyway
   link.settleT = setTimeout(() => linkApply(d), d.visible ? LINK_SETTLE_SHOW : LINK_SETTLE_HIDE);
   syncLinkUi();
 }
 function linkApply(d) {
   link.decided = d;
+  if (d.situation !== "menu") link.flown = link.seat ? link.seat.cls : "";
   if (d.layout === "switch" && d.ship) {
     if (editing) { linkQueueOffer(d); if (link.offer) link.offer.auto = true; }   // never change the layout under the pilot's hands: in the editor it is an offer, and linkOnEdit switches after it
     else linkSwitch(d.ship);
@@ -14760,6 +14764,7 @@ function linkSetHidden(on) {
   if (hide === link.hidden) { syncLinkUi(); return; }
   link.hidden = linkHidden = hide;
   document.body.classList.toggle("link-hidden", hide);
+  document.body.classList.toggle("link-menu", hide && !!link.decided && link.decided.situation === "menu");
   if (hide) linkWatchPads(); else { clearTimeout(link.padT); wake(true); }
   inGameQuiet();
   syncLinkUi();
@@ -14912,6 +14917,7 @@ const LINK_NEEDS = IN_GAME ? "Needs Game Telemetry set to Yes in the game's opti
   : "Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html. Needs Game Telemetry set to Yes in the game's options.";
 const LINK_READS = [
   ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
+  ["Pause menu", "Your Esc key and whether the mouse pointer shows, only while Star Citizen is in front"],
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
   ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
   ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],
