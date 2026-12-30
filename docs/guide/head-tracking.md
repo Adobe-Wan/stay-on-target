@@ -29,13 +29,13 @@ One pilot has flown it, with Beam's own game connection and no OpenTrack: the wi
 
 1. In Beam, open **General → Game Connection**. Keep **Head Tracking Device Emulation**, and set **Driver** to **Compatibility**. That is what our test pilot flew, and Beam says it uses the same interface as OpenTrack.
 2. Start Beam's Tracker, then Star Citizen, and sit in your ship. Turn your head: the view turns.
-3. Press **Ctrl+Alt+E**, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it starts with **Following your head**. It may name OpenTrack although you don't run it.
+3. Press **Ctrl+Alt+E**, open **Settings → Experimental Features** and turn on **Stay on the Dash**. The line under it says **Following your head.**
 4. Set your **Field of View** in Settings, or let it follow Star Citizen's.
 5. Close the editor and look around. The widgets stay on the dash.
 
 **If the widgets wiggle while you turn your head,** as they did a little for our test pilot:
 
-- **Timing.** If they move before the dash, raise **Timing** under the switch. If they trail behind, lower it. Go in steps of 10. **Set Timing for Me** didn't work with Beam in that first flight: it said the head was barely moving. In 3.3.0 it loses track when the view swings far and fast, or when your Beam profile holds the view still and then snaps it. A fix is coming. Until then, set **Timing** by hand.
+- **Timing.** If they move before the dash, raise **Timing** under the switch. If they trail behind, lower it. Go in steps of 10. **Set Timing for Me** does it for you. It didn't work with Beam in that first flight, on 3.3.0: it said the head was barely moving. 3.3.1 is made to follow views that swing far and fast, or that hold still and then snap. Nobody has tried that with a real Beam yet, so if it says **Timing Not Changed**, set **Timing** by hand.
 - **Leaning and tilt.** The widgets follow turning only. In Beam's **Immersive Camera → Show Advanced Controls**, turn down how far **X**, **Y**, **Z** and **Roll** move the view. We haven't checked what Beam calls each control.
 
 **On and off:** Stay On Target can't see whether head tracking is on in the game. So leave it on in Star Citizen, and bind Beam's **Pause to Center** under **General → Hotkeys**: it points your view forward, and the widgets with it. To center, use Beam's **Recenter Tracking (while held)**. Not flown yet.
@@ -90,7 +90,7 @@ Turn your head slowly, then quickly. The widgets stay on the dash like stickers.
 | The view turns twice as far, or jumps | Beam is still sending too: step 1 |
 | Widgets turn, the view doesn't, or the other way round | Head tracking is off in the game. Turn it on there, then turn **Stay on the Dash** off and on |
 | Widgets turn the wrong way | Tell us, with your OpenTrack **Options → Output** page. Until then, turn **Stay on the Dash** off |
-| **Set Timing for Me** says **Timing Not Changed**, or that your head barely moved | It failed that way in its first flight, and a fix is coming. In 3.3.0, leave **Timing** at 65 and adjust it by hand |
+| **Set Timing for Me** says **Timing Not Changed**, or that your head barely moved | Update to 3.3.1 or newer. The message says what was missing. If it still can't tell, leave **Timing** at 65 and adjust it by hand |
 | OpenTrack closes or crashes while you fly | The widgets go back to their usual place within about a second, and stay there. Start OpenTrack again when you can |
 
 ### Go back

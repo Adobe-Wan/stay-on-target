@@ -118,10 +118,12 @@ It needs Ship Detection on, and hides in Quantum while the tunnel is open and in
 
 Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
 
-- **It learns each ship as you fly.** The game doesn't say how long a shield waits, so the overlay times it. Until a ship's shield has recharged once after a hit, and once after it was down, there is no line for that case. Settings shows the times of the ship you sit in.
+- **It has two timers.** A shield that was hit and still holds waits one time. A shield that is down waits almost twice as long. If you are hit again while it is down, the line can slide back, because the wait gets longer.
+- **It learns each ship as you fly.** The game doesn't say how long a shield waits. A ship starts with the time of the shield it comes with, from the [Star Citizen Wiki](https://starcitizen.tools), and one recharge is enough to set both of its times. A new ship of the same kind, as after each duel in Arena Commander, keeps them, and so does closing the overlay. Settings shows the times of the ship you sit in.
 - **A wrong time corrects itself.** It keeps the last five times of each ship. After you change the shield generator, two recharges are enough.
-- **While the shield is down,** the game doesn't report hits on it. If those hits start the wait over, the line fills too soon and then goes away.
-- In NAV mode there is no line, because shields are down there on purpose.
+- **Going to NAV and back is ignored,** because shields go down there on purpose. The line is back once your shield has started to come back.
+
+It needs the newest Stay On Target Link or In-Game to know about hits on a shield that is down.
 
 The times stay in this browser or OBS on your PC.
 
@@ -138,7 +140,7 @@ Only between the game and the overlay, on your PC:
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
-- with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth) and whether you are scanning, mining or salvaging
+- with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth), whether its hit warning light is on, and whether you are scanning, mining or salvaging
 - the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 
