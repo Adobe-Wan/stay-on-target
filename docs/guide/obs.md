@@ -95,7 +95,7 @@ When you like it, [back it up](profiles.md#back-up).
 1. Open **Profiles** and press **Download profile.js**. That is your backup.
 2. In your Stay On Target folder, double-click **Check for Updates**. It says which version you have and which is newest, lists what's new, and changes nothing until you type **Y**. Then it downloads the same version of Stay On Target you have, checks it against the checksum GitHub lists, and replaces the files. Link closes and opens again by itself if it was running.
 3. In the Browser source's properties, press **Refresh cache of current page**.
-4. Open **Interact**. The first time, **What's New** shows what your version didn't have, with switches for the new overlays. **Keep My Layout** leaves everything as it is. **Reset My Layout** puts a ship layout's widgets back in their standard places: your bindings stay, and a copy of the layout you had stays in **Profiles**.
+4. Open **Interact**. The first time, **What's New** shows what your version didn't have, with switches for the new overlays. **Keep My Layout** leaves everything as it is. **Reset My Layout** puts a ship layout's widgets back in their standard places: your bindings stay, and a copy of the layout you had stays in **Profiles**. **Reset Everything** asks first, then removes every profile, binding and setting and opens setup. It can't be undone.
 
 `profile.js` and pictures you added stay. The files it replaced are in `docs\Previous Version`: to go back, copy them over your folder.
 
