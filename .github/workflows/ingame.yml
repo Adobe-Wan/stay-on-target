@@ -1,4 +1,4 @@
-# Stay On Target In-Game (ingame/): Rust tests on Linux. The Windows build is made by test-builds.yml for every pull request
+# Stay On Target In-Game (ingame/): Rust tests on Linux, and on Windows the ones that read OpenTrack's angles and the screen. The Windows build is made by test-builds.yml for every pull request
 # (docs/TEST-BUILDS.md) and by release.yml for each release.
 name: In-Game
 
@@ -30,3 +30,21 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y protobuf-compiler
       - run: rustup toolchain install stable --profile minimal && rustc -V
       - run: cargo test --locked
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults: { run: { working-directory: ingame } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: protoc 29.3 (checked by SHA-256)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/protocolbuffers/protobuf/releases/download/v29.3/protoc-29.3-win64.zip -OutFile protoc.zip -MaximumRetryCount 6 -RetryIntervalSec 10
+          if ((Get-FileHash protoc.zip -Algorithm SHA256).Hash -ne "57EA59E9F551AD8D71FFAA9B5CFBE0CA1F4E720972A1DB7EC2D12AB44BFF9383") { throw "protoc.zip checksum mismatch" }
+          Expand-Archive protoc.zip -DestinationPath "$env:RUNNER_TEMP\protoc"
+          "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
+      - run: rustup toolchain install stable --profile minimal && rustc -V
+      - run: cargo test --locked --lib win

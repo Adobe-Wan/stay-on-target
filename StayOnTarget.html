@@ -11382,7 +11382,7 @@ const NEWS = [
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. With your bindings from the game, its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Let Telemetry Pick My Ship", text: "Picked a ship yourself? The way back to telemetry is now at the top of Ship Layouts." },
-  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators, and Shield Recharge Countdown shows when your shield starts to come back. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
+  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators, and Shield Recharge Countdown shows when your shield starts to come back. In Stay On Target In-Game, Stay on the Dash is for head tracking with Beam Eye Tracker or OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
   { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
   { since: "3.1.0", key: "quantumTravel", row: () => quantumRow(true) },
@@ -13939,9 +13939,9 @@ function renderExperimental(p) {
     "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It times each ship by itself, so a ship's first recharge shows no line. Needs Status Overlays on, in Theme.");
   const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";
   if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.`));
-  if (!IN_GAME) return;   // only the app can read OpenTrack
+  if (!IN_GAME) return;   // only the app can read the tracker
   toggleRow(sec, "Stay on the Dash", { get v() { return dashWanted(); }, set v(on) { s.stayOnDash = on; dash.on = true; } }, "v", () => { dashAsk(); renderPanel(); },
-    "With OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from OpenTrack, and your Star Citizen key or button for head tracking on and off, on this PC only.");
+    "With Beam Eye Tracker or OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from your tracker, and your Star Citizen key or button for head tracking on and off, on this PC only.");
   if (!dashWanted()) return;
   sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
   sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", undefined, { hint: "How long the widgets wait for the game's view. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it." });
@@ -14831,8 +14831,10 @@ function dashHead(list, front) {
   if (was !== dash.live) dashSay();
   dashRun();
 }
-const dashStatus = () => !dash.live ? "OpenTrack isn't running, so the widgets stay where they are on the screen. Start it, with freetrack 2.0 Enhanced as its output."
-  : dash.on ? "Following your head through OpenTrack." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
+// AdobeWan, 2026-12-29: a friend's widgets follow their head by Beam Eye Tracker's built-in connection, without OpenTrack. Both leave the
+// angles in the same block of memory, which doesn't say whose they are, so the line names neither.
+const dashStatus = () => !dash.live ? "No head tracker found, so the widgets stay where they are on the screen. Start Beam's Tracker, with its Driver on Compatibility, or OpenTrack, with freetrack 2.0 Enhanced as its output."
+  : dash.on ? "Following your head." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
 function dashSay() { const o = $("#dash-status"); if (o) o.textContent = dashStatus(); const b = $("#dash-time-go"); if (b) b.disabled = !dash.live; }
 // The head's angles as the game shows them now: what was sent Timing ago, between the two times around it.
 function dashAngle(now) {
@@ -14875,7 +14877,11 @@ function dashFrame(now) {
 // stays". The pilot turns their head for ten seconds. The app looks at the screen (ingame/src/look.rs) and says how far the
 // cockpit moved from one picture to the next; that trails the tracker by the game's lag. A square in the note goes light and dark at
 // times known here and seen there: that is this overlay's own lag. Timing is the one less the other.
-const DASH_TIME = { wait: 10000, run: 10000, mark: 350, span: 270, turn: 20, wide: 40 };   // ms, but turn (degrees that count as turning) and wide (past it the picture's edge says little)
+// Eye trackers such as Beam make a small turn of the head a big one in the game: 90 degrees and more, there and back in two seconds. So the
+// moments compared (span) are short, and count wherever the head points. With 270 ms, and only within 40 degrees of the middle, such a
+// pilot was told their head hardly turned (AdobeWan, 2026-12-29, watching a friend's try: "he panned his head several times"). Nor does the
+// view have to turn evenly: "a pretty large deadzone, and then a 'snap'", AdobeWan's guess at the cause, "is not uncommon for star citizen players".
+const DASH_TIME = { wait: 10000, run: 10000, mark: 350, span: 90, turn: 20 };   // ms, but turn: the degrees that count as turning
 let dashTimer = null, dashTimeT = 0;
 function dashTimeSay(title, text) { const o = $("#dash-time"); o.querySelector("[role=status]").replaceChildren(el("b", {}, title), text); o.hidden = false; }
 function dashTime() {
@@ -14910,13 +14916,15 @@ function dashLook(list) {
 }
 const DASH_TIME_WHY = {
   blind: "Stay On Target couldn't see the game. Star Citizen has to be in front, in Borderless or Windowed.",
-  still: "Your head hardly turned. Look well to the left and right, a few times.",
+  still: got => `Your tracker reported ${Math.round(got.deg)}\u00b0 of turning, and this needs ${DASH_TIME.turn}\u00b0. Look further to the left and right. If you did, look at your tracker's own settings.`,
+  quick: got => `Your head turned (${Math.round(got.deg)}\u00b0), but there was too little of it to measure, or it was too fast. Keep looking from side to side without stopping, until the bar is full. Smaller turns are easier to follow.`,
   unsure: "The view didn't follow your head closely enough. Check that head tracking is on in the game, stay parked, and don't move the mouse."
 };
+const dashTimeWhy = got => { const w = DASH_TIME_WHY[got.why]; return typeof w === "function" ? w(got) : w; };
 function dashTimed(got) {
   dashTimeEnd();
   if (got.ms != null) { profile.settings.dashTiming = got.ms; save(); dashRun(); }
-  dashTimeSay(got.ms != null ? `Timing Set to ${got.ms} ms` : "Timing Not Changed", got.ms != null ? "Look around to check it. You can fine-tune it in Settings \u203a Experimental Features." : DASH_TIME_WHY[got.why] + " Then press Set Timing for Me again.");
+  dashTimeSay(got.ms != null ? `Timing Set to ${got.ms} ms` : "Timing Not Changed", got.ms != null ? "Look around to check it. You can fine-tune it in Settings \u203a Experimental Features." : dashTimeWhy(got) + " Then press Set Timing for Me again.");
   dashTimeT = setTimeout(() => { $("#dash-time").hidden = true; }, 12000);
 }
 const middle = l => l.slice().sort((a, b) => a - b)[l.length >> 1];
@@ -14928,14 +14936,14 @@ function dashOwnLag(marks, seen) {
   for (const [t, lit] of marks) { const s = seen.find(s => s[0] >= t && s[2] > half === lit); if (s && s[0] - t < DASH_TIME.mark * 0.8) lags.push(s[0] - t); }
   return lags.length < 8 ? null : middle(lags);
 }
-// The lag at which the head's turns, over a quarter of a second at a time, are most like the cockpit's. Moments that don't fit (a
+// The lag at which the head's turns, over a tenth of a second at a time, are most like the cockpit's. Moments that don't fit (a
 // light, something passing) count for less each round.
 function dashGameLag(head, seen) {
   const t0 = head[0][0], n = Math.max(0, Math.ceil(head.at(-1)[0] - t0)) + 1, yaw = new Float32Array(n);
   for (let i = 0, j = 0; i < n; i++) { while (j < head.length - 2 && head[j + 1][0] < t0 + i) j++; const a = head[j], b = head[j + 1] || a, k = b[0] > a[0] ? clamp((t0 + i - a[0]) / (b[0] - a[0]), 0, 1) : 0; yaw[i] = a[1] + (b[1] - a[1]) * k; }
   const at = t => yaw[clamp(Math.round(t - t0), 0, n - 1)], on = [], LAGS = 200;
   let run = [], sum = 0;
-  const cut = () => { let j = 0, last = -Infinity; for (let i = 0; i < run.length; i++) { while (j < run.length && run[j][0] - run[i][0] < DASH_TIME.span) j++; if (j === run.length) break; if (run[i][0] - last < 30) continue; last = run[i][0]; if (Math.abs(at(run[i][0])) < DASH_TIME.wide && Math.abs(at(run[j][0])) < DASH_TIME.wide && run[i][0] - LAGS > t0) on.push([run[i][0], run[j][0], run[j][1] - run[i][1]]); } run = []; sum = 0; };
+  const cut = () => { let j = 0, last = -Infinity; for (let i = 0; i < run.length; i++) { while (j < run.length && run[j][0] - run[i][0] < DASH_TIME.span) j++; if (j === run.length) break; if (run[i][0] - last < 30) continue; last = run[i][0]; if (run[i][0] - LAGS > t0) on.push([run[i][0], run[j][0], run[j][1] - run[i][1]]); } run = []; sum = 0; };
   for (const [t, moved] of seen) { if (moved === null) cut(); sum += moved || 0; run.push([t, sum]); }
   cut();
   const w = on.map(() => 1); let best = null;
@@ -14946,17 +14954,17 @@ function dashGameLag(head, seen) {
       const like = qo / Math.sqrt(qq * oo + 1e-9); if (like > best.like) best = { lag, like, per: qo / (qq + 1e-9) };
     }
     const q = on.map(([a, b]) => at(b - best.lag) - at(a - best.lag)), e = on.map((o, i) => Math.abs(o[2] - best.per * q[i])), far = e.filter((_, i) => Math.abs(q[i]) > 1); best.turns = far.length;
-    if (far.length < 20) return null;
+    if (far.length < 12) return null;
     const s = Math.max(0.5, 1.48 * middle(far)); e.forEach((v, i) => { w[i] = 1 / (1 + (v / (2 * s)) ** 2); });
   }
-  return best;   // null: hardly any turning
+  return best;   // null: too few moments to compare
 }
 function dashFit({ head, seen, marks }) {
-  if (head.length < 2 || turned(head) < DASH_TIME.turn) return { why: "still" };
+  const deg = head.length ? turned(head) : 0; if (deg < DASH_TIME.turn) return { why: "still", deg };
   const own = dashOwnLag(marks, seen); if (own == null) return { why: "blind" };
   // Each half on its own has to say the same, or it was luck.
   const mid = (seen[0][0] + seen.at(-1)[0]) / 2, all = dashGameLag(head, seen), one = dashGameLag(head, seen.filter(s => s[0] < mid)), two = dashGameLag(head, seen.filter(s => s[0] >= mid));
-  if (!all || !one || !two) return { why: "still", all, one, two, own };
+  if (!all || !one || !two) return { why: "quick", deg, all, one, two, own };
   if (all.like < 0.9 || Math.abs(one.lag - two.lag) > 16) return { why: "unsure", all, one, two, own };
   // An answer on the edge of what can be measured (the search ends at 199 ms) or of what Timing can hold was not measured:
   // saving the nearest limit would replace a good Timing with a guess.
