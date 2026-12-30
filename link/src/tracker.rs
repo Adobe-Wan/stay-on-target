@@ -1,12 +1,12 @@
 //! What stands between the pilot's head and Stay on the Dash, so its status line can name the thing to fix: whether a
 //! tracker program is open, and what Star Citizen's own head tracking options say.
 //!
-//! - Only while Stay on the Dash is on. From the list of running programs only the names in [`app`] are kept, and once
+//! - Only while Stay on the Dash is on. From the list of running programs only the names in [`app`] are kept, and while
 //!   angles arrive the list isn't looked at.
 //! - From the game's options file (`attributes.xml`) only the four settings in [`game_in`] leave this module. The same file
 //!   holds the telemetry passphrase, which is never touched here. The file is only ever read.
 //! - The game saves an option about a second after it is changed (measured 2026-12-30). A setting that isn't in the file is
-//!   at its default, which isn't known here, so it is left out and the overlay claims nothing about it.
+//!   at its default, so it is left out. Head tracking itself was missing while it was off (seen on one PC).
 
 use std::path::PathBuf;
 use std::time::SystemTime;
@@ -74,8 +74,10 @@ impl Options {
         Options { roots: Box::new(roots), known: Vec::new(), tick: 0, read: None, game: None }
     }
     /// What the file says now. One that can't be read this time is read the next time, and what it said last stands.
-    pub fn look(&mut self) -> Option<Value> {
-        if self.tick % RESCAN == 0 {
+    /// `flying`: angles arrive. Then a file that was found is followed without looking for the game's folder again, which
+    /// takes a walk through every running program.
+    pub fn look(&mut self, flying: bool) -> Option<Value> {
+        if self.tick % RESCAN == 0 && !(flying && self.read.is_some()) {
             self.known = (self.roots)();
         }
         self.tick = self.tick.wrapping_add(1);
@@ -139,13 +141,13 @@ mod tests {
         let write = |s: &str| std::fs::write(dir.join("attributes.xml"), s).unwrap();
         let r = root.clone();
         let mut o = Options::new(move || vec![r.clone()]);
-        assert_eq!(o.look(), None);
+        assert_eq!(o.look(false), None);
         write(r#"<Attributes><Attr name="HeadtrackingSource" value="1"/></Attributes>"#);
-        assert_eq!(o.look(), Some(json!({ "source": 1 })));
+        assert_eq!(o.look(false), Some(json!({ "source": 1 })));
         write(r#"<Attributes><Attr name="HeadtrackingSource" value="3"/>"#);
-        assert_eq!(o.look(), Some(json!({ "source": 1 })));
+        assert_eq!(o.look(false), Some(json!({ "source": 1 })));
         write(r#"<Attributes><Attr name="HeadtrackingSource" value="3"/><Attr name="HeadtrackingToggle" value="1"/></Attributes>"#);
-        assert_eq!(o.look(), Some(json!({ "source": 3, "on": 1 })));
+        assert_eq!(o.look(false), Some(json!({ "source": 3, "on": 1 })));
         let _ = std::fs::remove_dir_all(root.parent().unwrap());
     }
 }

@@ -81,7 +81,7 @@ Turn it on under **Experimental Features**, in **Settings** or folded away on **
 - **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
 - **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
 
-Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental), [Hide Behind the mobiGlas](#hide-behind-the-mobiglas-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
+Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental), [Hide Behind the mobiGlas](#hide-behind-the-mobiglas-experimental) and [Stay on the Dash](head-tracking.md), for head tracking.
 
 Good to know:
 

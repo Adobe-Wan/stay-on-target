@@ -234,7 +234,7 @@ async fn the_head_is_read_only_for_the_overlay_that_asked() {
     assert!(first["block"].is_null(), "answered at once, before anything was looked for: {first}");
     assert!(hub.head.wanted());
     hub.head.state.send_replace(tracker::message("still", &["opentrack"], None));
-    hub.head.said.send(head::message(Some(&[(8.0, [1.0, 2.0, 0.0])]), true)).unwrap();
+    hub.head.say(head::message(Some(&[(8.0, [1.0, 2.0, 0.0])]), true));
     let (mut angles, mut state) = (false, false);
     while !(angles && state) {
         let m = next(&mut asked).await;
@@ -243,6 +243,10 @@ async fn the_head_is_read_only_for_the_overlay_that_asked() {
     }
     let heard = tokio::time::timeout(Duration::from_millis(300), async { loop { let m = next(&mut other).await; if m["t"] == "head" || m["t"] == "tracker" { return; } } }).await;
     assert!(heard.is_err(), "the other overlay never asked");
+    // One that asks later hears where the head is at once, though it is held still.
+    other.send(Message::Text(r#"{"t":"head","on":true}"#.into())).await.unwrap();
+    loop { let m = next(&mut other).await; if m["t"] == "head" { assert_eq!(m["a"][0][1], 1.0); break; } }
+    drop(other);
     drop(asked);
     for _ in 0..50 {
         if !hub.head.wanted() { return; }

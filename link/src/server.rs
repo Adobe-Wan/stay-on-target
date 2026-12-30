@@ -213,6 +213,8 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                         hub.head.want(id, on);
                         let s = tracker.borrow_and_update().clone();
                         if on { tx.send(send(json!({ "t": "tracker", "block": s["block"], "apps": s["apps"], "game": s["game"] }))).await.map_err(|_| ())?; }   // the answer tells the overlay this Link can
+                        let last = hub.head.last.lock().unwrap().clone();
+                        if let (true, Some(m)) = (on, last) { tx.send(send(m)).await.map_err(|_| ())?; }
                     }
                     if let Some(on) = feed_ask(&t, "condition") {
                         meter = on;

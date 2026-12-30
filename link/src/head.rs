@@ -121,13 +121,15 @@ pub struct Hub {
     wants: Mutex<(HashSet<u64>, Option<Arc<AtomicBool>>)>,
     /// The angles, for every overlay that asked.
     pub said: broadcast::Sender<Value>,
+    /// The last of them, for an overlay that asks later: a head held still sends nothing new.
+    pub last: Mutex<Option<Value>>,
     /// What may be missing ([`crate::tracker::message`]), null until it was looked for.
     pub state: watch::Sender<Value>,
 }
 
 impl Hub {
     pub fn new() -> Arc<Hub> {
-        Arc::new(Hub { wants: Mutex::default(), said: broadcast::channel(64).0, state: watch::channel(Value::Null).0 })
+        Arc::new(Hub { wants: Mutex::default(), said: broadcast::channel(64).0, last: Mutex::new(None), state: watch::channel(Value::Null).0 })
     }
     pub fn want(self: &Arc<Self>, who: u64, on: bool) {
         let mut w = self.wants.lock().unwrap();
@@ -136,6 +138,7 @@ impl Hub {
             if let Some(run) = w.1.take() {
                 run.store(false, Ordering::Relaxed);
                 self.state.send_replace(Value::Null);
+                *self.last.lock().unwrap() = None;
             }
         } else if w.1.is_none() {
             let (run, hub) = (Arc::new(AtomicBool::new(true)), self.clone());
@@ -143,10 +146,14 @@ impl Hub {
             start(run.clone(), Arc::new(AtomicBool::new(true)), crate::front::game_in_front, move |m| {
                 // A reader that was stopped may have one more thing to say.
                 if run.load(Ordering::Relaxed) {
-                    if m["t"] == "head" { let _ = hub.said.send(m); } else { hub.state.send_replace(m); }
+                    if m["t"] == "head" { hub.say(m); } else { hub.state.send_replace(m); }
                 }
             });
         }
+    }
+    pub fn say(&self, m: Value) {
+        *self.last.lock().unwrap() = Some(m.clone());
+        let _ = self.said.send(m);
     }
     pub fn wanted(&self) -> bool {
         !self.wants.lock().unwrap().0.is_empty()
@@ -251,7 +258,7 @@ mod win {
     fn look_around(on: Arc<AtomicBool>, visible: Arc<AtomicBool>, state: Arc<AtomicU8>, send: impl Fn(Value) + Send + 'static) {
         use crate::{bindings::game_roots, tracker};
         let _ = std::thread::Builder::new().name("tracker".into()).spawn(move || {
-            let (mut options, mut told, mut n) = (tracker::Options::new(game_roots()), Value::Null, 3u32);
+            let (mut options, mut apps, mut told, mut n) = (tracker::Options::new(game_roots()), Vec::new(), Value::Null, 3u32);
             loop {
                 std::thread::sleep(Duration::from_millis(500));
                 if !on.load(Ordering::Relaxed) {
@@ -267,8 +274,10 @@ mod win {
                 }
                 let block = state.load(Ordering::Relaxed);
                 // Once angles arrive, the list of programs is looked at no more. The first time says which tracker it is.
-                let apps = if block == 2 && !told.is_null() { Vec::new() } else { tracker::apps() };
-                let now = tracker::message(["none", "still", "live"][block as usize], &apps, options.look().as_ref());
+                if block != 2 || told.is_null() {
+                    apps = tracker::apps();
+                }
+                let now = tracker::message(["none", "still", "live"][block as usize], &apps, options.look(block == 2).as_ref());
                 if now != told {
                     send(now.clone());
                     told = now;
