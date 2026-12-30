@@ -95,11 +95,11 @@ test("Duplicate copies the look, Ungroup removes it, Undo brings it back, a new 
   expect(await page.evaluate(() => [profile.settings.groupStyles, document.querySelectorAll(".gplate").length])).toEqual([undefined, 0]);
 });
 
-test("adding a widget to a styled group keeps its look; a file's bad values and lost groups are dropped", async ({ app, page }) => {
+test("grouping a styled group with another widget keeps its look inside; a file's bad values and lost groups are dropped", async ({ app, page }) => {
   await open(app, pair({ groupStyles: { g1: { on: true, bg: "red; }", bgAlpha: 900, frame: { k: "inset", join: "b", wt: 1e9 }, fx: { boxGlow: { on: true, b: 9999 }, textGlow: { on: true } }, evil: "<img>" }, gone: { on: true }, constructor: { on: true }, "a b": { on: true } } }, [bar("lone", 700, { group: undefined })]));
   expect(await page.evaluate(() => profile.settings.groupStyles)).toEqual({ g1: { on: true, bgAlpha: 100, frame: { k: "inset", wt: 8 }, fx: { boxGlow: { on: true, b: 64 } } } });
   await page.evaluate(() => { setSelection(["roll", "thr", "lone"]); groupSelected(); });
-  expect(await page.evaluate(() => { const g = profile.widgets[0].group; return [g === "g1", Object.keys(profile.settings.groupStyles).join() === g, document.querySelectorAll(".gplate").length]; })).toEqual([false, true, 1]);
+  expect(await page.evaluate(() => { const g = profile.widgets[0].group; return [g === "g1", profile.widgets.map(w => w.inner), Object.keys(profile.settings.groupStyles), document.querySelectorAll(".gplate").length]; })).toEqual([false, [["g1"], ["g1"], undefined], ["g1"], 1]);
 });
 
 test("a projector that stands on the background stays in front of it and can be dragged; its light fades with the group", async ({ app, page }) => {
