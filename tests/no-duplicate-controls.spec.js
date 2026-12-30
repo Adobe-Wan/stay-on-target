@@ -43,6 +43,9 @@ const VIEWS = {
   "Home panel with widgets": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }) },
   "Background menu open": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#bg-menu-btn") },
   "Widget selected": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => setSelection(["s1"])) },
+  "Hull and Shield selected": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => { profile.settings.hullShield = true; hullMessage({ shield: 0.6, health: 0.8 }); setSelection(["@hull"]); }) },
+  "Shield picked in the pair": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => { profile.settings.hullShield = true; hullMessage({ shield: 0.6, health: 0.8 }); setSelection(["@hull.shield"]); }) },
+  "Hull and Shield separated": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.evaluate(() => { profile.settings.hullShield = true; hullMessage({ shield: 0.6, health: 0.8 }); hullSeparate(true); setSelection(["@hull.hull"]); }) },
   "Settings panel": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click('#toolbar [data-act="settings"]') },
   "Profiles panel": { open: app => app.open({ profile: withWidgets(), devices: [h.DEV.virpil()], query: "?edit" }), then: p => p.click("#profile-btn") },
   // The dialogs a pilot meets on the way in (Fable review of PR 50, 2026-12-17): each one's buttons, together with
@@ -84,7 +87,7 @@ async function reach(app, page, view) {
 // What is open now, outside the side panel's own fold-outs.
 const state = page => page.evaluate(() => ({
   open: [...document.querySelectorAll(".open[id]")].filter(e => !e.closest("#panel")).map(e => e.id === "confirm" ? "confirm: " + e.querySelector("#confirm-title").textContent : e.id).sort(),   // one box asks every question: which one is what counts
-  panel: typeof panelMode === "string" ? panelMode : "", profile: typeof activeLayout === "function" ? activeLayout().id : "", sel: [...selected].sort().join(","),
+  panel: typeof panelMode === "string" ? panelMode : "", profile: typeof activeLayout === "function" ? activeLayout().id : "", sel: [...selected].sort().join(",") + (typeof hullSplit === "function" && hullSplit() ? ", in two layers" : ""),
   zone: document.body.classList.contains("zone-draw"), wiz: typeof wiz !== "undefined" && wiz ? [wiz.kind, wiz.stage, wiz.remap ? "rebinding " + wiz.remap : "", wiz.queue ? "bind all" : ""].filter(Boolean).join(" ") : ""
 }));
 const visibleControls = page => page.evaluate(sel => [...document.querySelectorAll(sel)].map((b, i) => {
@@ -209,12 +212,16 @@ test("the right-click menu adds no feature of its own: every item is a panel but
     await read();
     await page.keyboard.press("Escape");
   }
+  await page.evaluate(() => { profile.settings.hullShield = true; hullMessage({ shield: 0.6, health: 0.8 }); });   // Hull and Shield, together and apart: its items are its panel's buttons
+  const onPanel = [];
+  for (const apart of [false, true]) { await page.evaluate(on => { hullSeparate(on); setSelection([on ? "@hull.shield" : "@hull"]); }, apart); onPanel.push(...await page.locator("#panel button").allInnerTexts()); await page.evaluate(() => openCtx(600, 300, "@hull.shield")); await read(); await page.keyboard.press("Escape"); }
   // Each key the menu shows is a real shortcut, listed in Help.
   await page.evaluate(() => closeCtx());
   await page.click('#toolbar [data-act="help"]');
   const help = (await page.locator("#help").innerText()).replace(/\s+/g, " ");
-  const KEYLESS = { "Bind": "Bind", "Rebind": "Rebind", "Select Just This Widget": null };   // null: a plain click on its Layers row
-  expect([...seen.keys()].sort()).toEqual(["Bind", "Bring to Front", "Duplicate", "Group", "Remove", "Rename", "Select Just This Widget", "Send to Back", "Ungroup"]);
+  const KEYLESS = { "Bind": "Bind", "Rebind": "Rebind", "Select Just This Widget": null, "Select Just Shield": null, "Reset Position and Size": "Reset Position and Size" };   // null: a plain click on its Layers row
+  expect([...seen.keys()].sort()).toEqual(["Bind", "Bring to Front", "Combine Hull and Shield", "Duplicate", "Group", "Remove", "Rename", "Reset Position and Size", "Select Just Shield", "Select Just This Widget", "Send to Back", "Separate Hull and Shield", "Turn Off Status Overlays", "Ungroup"]);
+  for (const name of ["Combine Hull and Shield", "Separate Hull and Shield", "Reset Position and Size"]) expect(onPanel, name).toContain(name);
   for (const [name, key] of seen) {
     if (key) expect(help, `${name} (${key}) is in Help's shortcuts`).toContain(key.replace("Del", "Delete"));
     else expect(Object.keys(KEYLESS), name).toContain(name);

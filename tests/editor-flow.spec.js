@@ -79,6 +79,35 @@ test.describe("Theme window", () => {
     expect(c.x + c.width).toBeLessThanOrEqual(vp.width);
     expect(c.y + c.height).toBeLessThanOrEqual(vp.height);
   });
+  test("never covers the toolbar, and its bottom edge makes it shorter", async ({ app, page }) => {
+    await open(app);
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.click("#theme-btn");
+    const win = page.locator("#theme-win"), grip = win.locator(".tw-size");
+    const clear = async () => {
+      const [w, bar] = [await win.boundingBox(), await page.locator("#toolbar").boundingBox()];
+      expect(w.y).toBeGreaterThanOrEqual(bar.y + bar.height + 8);
+      expect(w.y + w.height).toBeLessThanOrEqual(page.viewportSize().height);
+      return w;
+    };
+    const full = await clear();
+    expect(await page.evaluate(() => { const b = document.querySelector("#theme-win .tw-body"); return b.scrollHeight > b.clientHeight; })).toBe(true);   // taller than the room: it scrolls
+    const drag = async (loc, dy) => { const b = await loc.boundingBox(); await page.mouse.move(b.x + 80, b.y + 8); await page.mouse.down(); await page.mouse.move(b.x + 80, b.y + 8 + dy, { steps: 4 }); await page.mouse.up(); };
+    await drag(grip, -240);
+    const short = await clear();
+    expect([short.y, short.height]).toEqual([full.y, full.height - 240]);
+    await drag(win.locator(".tw-head"), -300);   // up over the toolbar: it stops below
+    await clear();
+    await app.reload("?edit");
+    expect((await win.boundingBox()).height).toBe(short.height);
+    await page.setViewportSize({ width: 800, height: 600 });   // the toolbar wraps to more rows
+    await expect(clear).toPass({ timeout: 2000 });   // the wrap is instant; the page's resize event comes with the next frame
+    await grip.focus();
+    await page.keyboard.press("ArrowUp");
+    expect((await win.boundingBox()).height).toBe(short.height - 16);
+    await page.evaluate(() => { themeWin.y = 8; themeWin.h = null; placeThemeWin(); });   // a place saved over the toolbar by an earlier version
+    await clear();
+  });
   test("hides with the editor and Settings points to it", async ({ app, page }) => {
     await open(app);
     await page.click("#theme-btn");

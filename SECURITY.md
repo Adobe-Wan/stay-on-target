@@ -9,7 +9,7 @@ Link accepts connections from this PC only and refuses websites. A page opened f
 
 Link and In-Game read the keys your widgets show, and mouse movement, only while Star Citizen is the window in front. In-Game also listens for its own two hotkeys, Ctrl+Alt+E and Ctrl+Alt+H, at any time.
 
-In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from OpenTrack's shared memory on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
+In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from the shared memory where Beam Eye Tracker or OpenTrack leaves them for games on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
 
 **Hide Behind the mobiGlas**, off until you turn it on, lets In-Game, or Link for OBS, look at the bottom of the screen Star Citizen is on, four times a second and only while the game is in front, to see whether the mobiGlas is open. Each picture is dropped as soon as it has been checked; none is saved or sent. The page is told only open, closed, still looking or can't see.
 

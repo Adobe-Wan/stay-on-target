@@ -25,8 +25,8 @@ What it shares
 - Only with Speed Wall on in Stay On Target: your ship's speed, Gs and master mode while
   you fly in space.
 - Only with Status Overlays on in Stay On Target: your ship's hull, its shield and each
-  shield face, in percent, its master mode (SCM, NAV or stealth), and whether you are scanning,
-  mining or salvaging.
+  shield face, in percent, its master mode (SCM, NAV or stealth), its hit warning light, and whether
+  you are scanning, mining or salvaging.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
   buttons or keys fly pitch, yaw, roll, strafe and throttle, which way, and each axis's saturation. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on

@@ -1,9 +1,9 @@
-//! What the overlay is told about the ship's condition: its shield, each shield face, and its hull, and whether the pilot is
-//! scanning, mining or salvaging, when the game's own HUD needs the room.
+//! What the overlay is told about the ship's condition: its shield, each shield face, and its hull, whether the pilot is
+//! scanning, mining or salvaging, when the game's own HUD needs the room, and whether the HIT warning light is on.
 //!
 //! The game reports no armor (checked against sc-stardeck-plugin 8e7c47f), so none is sent and none is guessed.
 
-use sc_telemetry_proto::v1::{ActorOperatorMode, TelemetryStreamResponse, VehicleMasterMode, VehicleState};
+use sc_telemetry_proto::v1::{vehicle_annunciator::AnnunciatorState, ActorOperatorMode, TelemetryStreamResponse, VehicleMasterMode, VehicleState};
 use serde_json::{json, Value};
 
 /// Compared frame to frame, so the overlay hears only changes, in whole percents. `None` means that the game didn't say,
@@ -20,6 +20,8 @@ pub struct Condition {
     pub mode: &'static str,
     /// "scan", "mine", "salvage" or "" (anything else the seat is doing, which is not passed on).
     pub work: &'static str,
+    /// The ship's HIT light is on or flashing. It is the only sign of a hit while the shield is down.
+    pub hit: bool,
 }
 
 /// A ship has at most this many shield faces. A longer list is something this build doesn't understand.
@@ -67,20 +69,21 @@ impl Condition {
             health: v.health.and_then(percent),
             mode: mode_name(v),
             work: work_name(frame),
+            hit: v.annunciators.as_ref().is_some_and(|a| !matches!(a.hit(), AnnunciatorState::Unspecified | AnnunciatorState::Nominal | AnnunciatorState::Off)),
         }
     }
 
     /// The message the overlay reads (protocol version 1).
     pub fn message(&self) -> Value {
         let ratio = |p: u8| f64::from(p) / 100.0;
-        json!({ "t": "condition", "shield": self.shield.map(ratio), "faces": self.faces.iter().copied().map(ratio).collect::<Vec<_>>(), "health": self.health.map(ratio), "mode": self.mode, "work": self.work })
+        json!({ "t": "condition", "shield": self.shield.map(ratio), "faces": self.faces.iter().copied().map(ratio).collect::<Vec<_>>(), "health": self.health.map(ratio), "mode": self.mode, "work": self.work, "hit": self.hit })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_telemetry_proto::v1::{ActorFrame, ActorState, VehicleFrame, VehicleMasterModeState, VehicleShields};
+    use sc_telemetry_proto::v1::{ActorFrame, ActorState, VehicleAnnunciator, VehicleFrame, VehicleMasterModeState, VehicleShields};
 
     fn frame(v: VehicleState) -> TelemetryStreamResponse {
         TelemetryStreamResponse { vehicle: Some(VehicleFrame { state: Some(v) }), ..Default::default() }
@@ -102,8 +105,8 @@ mod tests {
             master_mode: Some(mode),
             ..Default::default()
         }));
-        assert_eq!(c, Condition { shield: Some(62), faces: vec![90, 30, 100, 28], health: Some(84), mode: "scm", work: "" });
-        assert_eq!(c.message().to_string(), r#"{"faces":[0.9,0.3,1.0,0.28],"health":0.84,"mode":"scm","shield":0.62,"t":"condition","work":""}"#);
+        assert_eq!(c, Condition { shield: Some(62), faces: vec![90, 30, 100, 28], health: Some(84), mode: "scm", work: "", hit: false });
+        assert_eq!(c.message().to_string(), r#"{"faces":[0.9,0.3,1.0,0.28],"health":0.84,"hit":false,"mode":"scm","shield":0.62,"t":"condition","work":""}"#);
     }
 
     #[test]
@@ -113,6 +116,16 @@ mod tests {
         let odd = Condition::from_frame(&frame(VehicleState { shields: Some(VehicleShields { level: 1.0, faces: vec![1.0; 9], ..Default::default() }), ..Default::default() }));
         assert_eq!((odd.shield, odd.faces.len()), (Some(100), 0), "too many faces: only the total");
         assert!(Condition::default().message()["health"].is_null());
+    }
+
+    #[test]
+    fn the_hit_light_counts_while_it_is_on_or_flashing() {
+        use AnnunciatorState as A;
+        for (state, lit) in [(A::Unspecified, false), (A::Nominal, false), (A::Off, false), (A::MinorFlashing, true), (A::MinorOn, true), (A::MajorFlashing, true), (A::MajorOn, true)] {
+            let c = Condition::from_frame(&frame(VehicleState { annunciators: Some(VehicleAnnunciator { hit: state as i32, ..Default::default() }), ..Default::default() }));
+            assert_eq!((c.hit, c.message()["hit"].as_bool()), (lit, Some(lit)), "{state:?}");
+        }
+        assert!(!Condition::from_frame(&frame(VehicleState::default())).hit, "no lights reported");
     }
 
     #[test]

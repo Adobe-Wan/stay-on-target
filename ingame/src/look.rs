@@ -53,7 +53,7 @@ impl Edges {
         if self.w != next.w {
             return None;
         }
-        let far = (self.w / 12) as i32;
+        let far = (self.w / 6) as i32;   // a fast turn, as an eye tracker makes one, at 30 pictures a second
         let like: Vec<f32> = (-far..=far).map(|s| {
             let (a0, b0, n) = ((-s).max(0) as usize, s.max(0) as usize, self.w - s.unsigned_abs() as usize);
             let (mut ab, mut aa, mut bb) = (0f32, 0f32, 0f32);

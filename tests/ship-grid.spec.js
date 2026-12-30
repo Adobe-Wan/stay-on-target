@@ -77,6 +77,15 @@ test("every ship, every look: a Row's Roll and Throttle are one plate, 8 px gaps
   expect(bad).toEqual([]);
 });
 
+// "Minimalist's gaps are uneven on the Drake Clipper, Drake Cutter, P-72 and Razor" (known limit of 3.3.0). The five left out stand
+// far left of the crosshair on purpose, off the window (AdobeWan, 2026-12-21).
+test("Minimalist: Roll and Throttle stand midway between the sticks, both gaps equal", async ({ app, page }) => {
+  await app.open({ query: "?edit" });
+  const got = await page.evaluate(() => SHIP_TEMPLATES.map(pr => { const b = Object.fromEntries(shipLookWidgets(pr, "minimal").map(w => [w.label, w._b])), r = b.Roll, t = b.THR, s = b.Strafe, f = b["Pitch / Yaw"];
+    return [pr.name, Math.min(r.x, t.x) - (s.x + s.w), f.x - Math.max(r.x + r.w, t.x + t.w)]; }));
+  expect(got.filter(([, l, r]) => l !== r).map(g => g[0]).sort()).toEqual(["ARGO RAFT", "Banu Defender", "Drake Vulture", "Origin 600i", "RSI Mantis"]);
+});
+
 test("as built (AdobeWan's mockup, 2026-12-18): each name is centered over its gauge, and both rows share one center line", async ({ app, page }) => {
   test.setTimeout(240_000);
   await app.open({ profile: { ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets: [] }, query: "?edit" });

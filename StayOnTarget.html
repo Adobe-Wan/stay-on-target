@@ -360,21 +360,23 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
    "make the design of the bars plus percentages reflect this sizing"): 20 times as long as tall, hairline cuts, a percent as tall as
    its bar, a soft glow, dim red for what is gone, square ends. The ship's own widget border (hullFrame) goes around them, 8 px out.
    The box is as wide on the left as the border and percents are on the right: its middle is the bars' middle, on the crosshair. */
-#hull.at-bar { box-sizing: border-box; width: 248px; height: 36px; padding: 8px 0 8px 44px; }
-#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: 8px; }
-#hull.at-bar .hs-part + .hs-part { margin-top: 4px; }
+#hull.at-bar { box-sizing: border-box; width: 248px; height: var(--hs-tall); padding: 8px 0 8px 44px; }
+#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: var(--hs-wide); }
+#hull.at-bar .hs-part + .hs-part { margin-top: var(--hs-gap); }
 #hull.at-bar .hs-v { display: block; width: 32px; font-size: var(--hs-xs); line-height: 16px; }
 #hull.at-bar.small .hs-v { font-size: var(--hs-sm); }   /* shrunk for a wide Field of View: a step up, so the numbers stay readable */
-#hull.at-bar .hs-t { flex: 1 1 0; height: 8px; margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
-#hull.at-bar .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
+#hull.at-bar .hs-t { flex: 1 1 0; height: var(--hs-wide); margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
+#hull.at-bar .hs-t::before, #hull.at-ship .hs-part.cut > .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
 #hull.at-bar .hs-t::after { border: 0; z-index: -2; background: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull.at-bar .hs-lit { background-image: linear-gradient(var(--vg-bevel-light), transparent 60%); }
 #hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow)); opacity: var(--vg-gauge-mark-alpha); }
-#hull.at-bar .hs-shield { --hs-seg: 32px; }
-#hull.at-bar .hs-hull { --hs-seg: 16px; }
 #hull .hs-frame { position: absolute; left: 36px; top: 0; }
 #hull .hs-frame svg { display: block; overflow: visible; }
-#hull .hs-frame[data-style="slant-bar"] ~ .hs-part { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
+#hull .hs-frame[data-style="slant-bar"] ~ .hs-part, #hull .hs-part.slant { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
+/* Separated, or one moved in the pair (hullParts): each part is placed on its own (hullPaint), and on the bar each has the ship's border, 8 px out as around the pair. */
+#hull.apart .hs-part { transform-origin: 0 0; }
+#hull.apart .hs-part > .hs-frame { margin: -8px 0 0 -44px; }
+#hull .hs-box { position: absolute; pointer-events: none; }   /* the part's own box, for the editor's outline and pointer */
 /* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward. Sides has its percents on top;
    Arcs has a green cross and a blue shield on its lower ends, each percent under its sign (hullPath). */
 #hull.at-arcs { width: 304px; height: 240px; }
@@ -385,19 +387,19 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-arcs .hs-hull .hs-v.beside { transform: translateX(-100%); }
 #hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
 #hull .hs-line .hs-sign { fill: var(--hs-base); }   /* no outline either (AdobeWan, 2026-12-29: "also remove the stroke from the health and shield icons") */
+/* The bars, their cuts and the countdown are filled shapes, not strokes (hullPath): on some graphics cards a stroke is drawn at half its width in part of
+   the picture (AdobeWan, 2026-12-29, in the L-21 Wolf: "weird color on the hp bar"), and the glow under it showed as a dark green edge. Only the last hit, there for a moment, is a stroke. */
 #hull .hs-line path { stroke-width: var(--hs-wide); }
-#hull.at-arcs { --hs-wide: 4px; }
-#hull.at-sides { --hs-wide: 8px; }
-#hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
+#hull .hs-line .hs-gone { fill: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
 /* The glow lies over the red, so none of it shows at the lit part's edges. No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
-#hull .hs-line .hs-lit { stroke: var(--hs-alert, var(--hs-base)); }
-#hull .hs-line .hs-glow { stroke: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
-#hull .hs-line .hs-cuts { stroke: var(--vg-surface-ground); stroke-width: 1px; }
+#hull .hs-line .hs-lit { fill: var(--hs-alert, var(--hs-base)); }
+#hull .hs-line .hs-glow { fill: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
+#hull .hs-line .hs-cuts { fill: var(--vg-surface-ground); }
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
 /* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
 #hull .hs-wait:not(.on) { display: none; }
-#hull .hs-wait path { stroke: var(--vg-blue-400); stroke-width: 2px; }
+#hull .hs-wait path { fill: var(--vg-blue-400); }
 #hull .hs-wait path:first-child { opacity: var(--vg-gauge-ring-alpha); }
 #hull div.hs-wait { position: absolute; left: 0; right: 0; top: -5px; height: 2px; background: var(--vg-gauge-edge); box-shadow: 0 0 0 1px var(--vg-gauge-halo); }
 #hull .hs-wait i { position: absolute; inset: 0; background: var(--vg-blue-400); transform-origin: 0 0; }
@@ -408,6 +410,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
 /* Beside the game's ship diagram, on the same slant. */
 #hull.at-ship { width: 104px; }
+#hull.at-ship .hs-part > .hs-t { height: var(--hs-wide); }
 #hull.at-ship .hs-n { letter-spacing: var(--vg-tracking-caps); }
 #hull.at-ship .hs-l { display: flex; flex-direction: column; }
 #hull.at-ship .hs-l .hs-v { font-size: var(--hs-xl); line-height: 28px; }
@@ -436,7 +439,8 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #wizard .fit-3 .boost-row > canvas { display: none; }
 #wizard .fit-4 .set-shows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--vg-space-6); }
 #wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
-#wizard .fit-4 .boost-row small, #wizard .fit-4 .set-shows > b { display: none; }
+#wizard .fit-4 :is(.boost-row, .away-row) small, #wizard .fit-4 .set-shows > b { display: none; }
+#wizard .fit-4 .away-row { margin-top: var(--vg-space-1); align-content: center; }   /* the sixth place in the two columns */
 #wizard .fit-3 .set-next { margin-top: var(--vg-space-2); padding: var(--vg-space-2) var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #wizard .fit-3 .warn-box { margin-top: var(--vg-space-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .vrow { display: flex; align-items: center; gap: 8px; }
@@ -699,8 +703,11 @@ body.editing #hull { cursor: move; pointer-events: auto; z-index: 1; }
 /* Only its lines and numbers are picked up: the space between them belongs to the crosshair and to what lies there. */
 body.editing #hull:is(.at-arcs, .at-sides) { pointer-events: none; }
 body.editing #hull .hs-line :is(.hs-grab, .hs-v) { pointer-events: auto; }
-body.editing .widget:hover, body.editing #hull:hover, body.editing #hull.layer-hover { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
-body.editing .widget.selected, body.editing #hull.selected { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
+/* Then each part is picked up by its own box, and the space between the two is nobody's. */
+body.editing #hull.apart { pointer-events: none; }
+body.editing #hull.apart .hs-part:not(.none, .hs-line) > .hs-box { pointer-events: auto; }
+body.editing .widget:hover, body.editing #hull:not(.apart):hover, body.editing #hull.layer-hover:not(.apart), body.editing #hull.apart.layer-hover .hs-part:not(.none) > .hs-box, body.editing #hull.apart .hs-part:hover > .hs-box, body.editing #hull .hs-part.layer-hover > .hs-box { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
+body.editing .widget.selected, body.editing #hull.selected:not(.apart), body.editing #hull.apart.selected .hs-part:not(.none) > .hs-box, body.editing #hull .hs-part.selected > .hs-box { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
 /* A widget with an input area (grid, bar, dial) is framed around that, not around its name and values. */
 body.editing .widget.has-input:hover, body.editing .widget.has-input.selected { outline: none; }
 body.editing.zones-on .widget.has-input.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); }   /* covering a zone is about the whole widget, name and values included */
@@ -1152,15 +1159,20 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 /* Theme window: floats over the stage while editing, dragged by its head. 18rem wide: 1rem padding and six 2.25rem
    swatches on 0.5rem gaps. */
 #theme-win { position: fixed; z-index: 30; left: 0; top: 0; width: 18rem; display: none; }
-#theme-win.open { display: block; }
-#theme-win .tw-head { display: flex; align-items: center; gap: var(--vg-space-2); height: 2.5rem; padding: 0 var(--vg-space-2); border-bottom: 1px solid var(--vg-line-subtle); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#theme-win.open { display: flex; flex-direction: column; }
+#theme-win .tw-head { flex: none; display: flex; align-items: center; gap: var(--vg-space-2); height: 2.5rem; padding: 0 var(--vg-space-2); border-bottom: 1px solid var(--vg-line-subtle); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 #theme-win .tw-head.dragging { cursor: grabbing; }
 #theme-win .tw-head h3 { flex: 1; margin: 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
 #theme-win .tw-head button { flex: none; width: var(--vg-size-control-sm); min-height: var(--vg-size-control-sm); padding: 0; border-color: transparent; color: var(--vg-text-2); display: grid; place-items: center; }
 #theme-win .tw-head button:hover { color: var(--vg-text-1); background: var(--vg-surface-ink-2); }
 #theme-win .tw-move { cursor: grab; }
 #theme-win .tw-move i { width: 0.5rem; height: 1rem; background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 0.25rem 0.25rem; }
-#theme-win .tw-body { max-height: calc(100vh - 3.5rem - 1px); overflow-y: auto; display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
+#theme-win .tw-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-color: var(--vg-surface-ink-3) transparent; display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
+/* The bottom edge: drag it to make the window shorter. */
+#theme-win .tw-size { flex: none; display: grid; place-items: center; height: var(--vg-space-4); border-top: 1px solid var(--vg-line-subtle); border-radius: 0 0 var(--vg-radius-lg) var(--vg-radius-lg); cursor: ns-resize; touch-action: none; color: var(--vg-text-3); }
+#theme-win .tw-size:hover, #theme-win .tw-size.dragging { color: var(--vg-text-1); background: var(--vg-surface-ink-2); }
+#theme-win .tw-size:focus-visible { outline: 0.125rem solid var(--vg-focus-ring); outline-offset: -0.125rem; }
+#theme-win .tw-size i { width: var(--vg-space-8); height: var(--vg-space-1); border-radius: var(--vg-radius-pill); background: currentColor; }
 #theme-win .tiles, #theme-win .fam { margin: 0; }
 #theme-win .tw-sws { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-2); }
 .tw-sw { position: relative; display: flex; align-items: center; height: 2rem; min-height: 0; min-width: 0; padding: 0 0.25rem 0 1.25rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; line-height: 1rem; color: var(--p); border-radius: var(--vg-radius-xs); border: 1px solid var(--b); background: var(--g); }
@@ -1209,9 +1221,9 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 :is(#news, #update) .foot p { margin: 0 0 var(--vg-space-4); }
 :is(#news, #update) .foot .btns { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 /* The switch under setup's and What's New's overlays reads like their rows. */
-:is(#wizard, #news) .updates-row { margin-top: var(--vg-space-3); }
-:is(#wizard, #news) .updates-row .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
-:is(#wizard, #news) .updates-row .lab small { font-weight: var(--vg-weight-regular); }
+:is(#wizard, #news) :is(.updates-row, .away-row) { margin-top: var(--vg-space-3); }
+:is(#wizard, #news) :is(.updates-row, .away-row) .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
+:is(#wizard, #news) :is(.updates-row, .away-row) .lab small { font-weight: var(--vg-weight-regular); }
 #update .live { height: var(--vg-size-meter-h); margin: 0 0 var(--vg-space-4); background: var(--vg-surface-ink-2); border-radius: var(--vg-radius-xs); overflow: hidden; }
 #update .live i { display: block; height: 100%; width: 0; background: var(--vg-accent-default); }
 #update .live[hidden] { display: none; }
@@ -1420,7 +1432,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .link-chip[hidden] { display: none; }
 .link-chip.warn { border-color: var(--vg-amber-300); color: var(--vg-amber-300); }
 #link-note { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 30; padding: var(--vg-space-2) var(--vg-space-4); color: var(--vg-amber-300);
-  font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+  font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); pointer-events: none; }   /* it can stay all stream long: clicks reach what is under it */
 body:not(.editing) #link-note, #link-note[hidden] { display: none; }
 body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
 #stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
@@ -1947,18 +1959,18 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <div class="card paper"><h2 id="tour-title"></h2><p id="tour-body"></p>
     <div class="foot"><span class="count" id="tour-count"></span><button data-tour="skip">Skip</button><button data-tour="back">Back</button><button class="primary" data-tour="next">Next</button></div></div>
 </div>
+<div id="news" role="dialog" aria-modal="true" aria-labelledby="news-title">
+  <div class="dialog paper pinned">
+    <div class="head"><h2 id="news-title" tabindex="-1">What's New</h2><p class="sub" id="news-ver"></p></div>
+    <div class="mid" id="news-mid"></div>
+    <div class="foot"><p class="sub" id="news-layout"></p><div class="btns"><button data-news="reset">Reset My Layout</button><button class="danger" data-news="all">Reset Everything</button><button class="primary" data-news="keep">Keep My Layout</button></div></div>
+  </div>
+</div>
 <div id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
   <div class="dialog paper">
     <h2 id="confirm-title"></h2>
     <p id="confirm-body"></p>
     <div class="foot"><button data-confirm="no">Cancel</button><button class="danger solid" data-confirm="yes"></button></div>
-  </div>
-</div>
-<div id="news" role="dialog" aria-modal="true" aria-labelledby="news-title">
-  <div class="dialog paper pinned">
-    <div class="head"><h2 id="news-title" tabindex="-1">What's New</h2><p class="sub" id="news-ver"></p></div>
-    <div class="mid" id="news-mid"></div>
-    <div class="foot"><p class="sub" id="news-layout"></p><div class="btns"><button data-news="reset">Reset My Layout</button><button class="primary" data-news="keep">Keep My Layout</button></div></div>
   </div>
 </div>
 <div id="update" role="dialog" aria-modal="true" aria-labelledby="update-title">
@@ -1983,7 +1995,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 <div id="obs-dlg" role="dialog" aria-modal="true" aria-labelledby="obs-title" aria-describedby="obs-body">
   <div class="dialog paper">
     <h2 id="obs-title">Capture Your Cockpit</h2>
-    <p id="obs-body">Puts a picture of your game behind the editor, so you can place widgets around its radar and MFDs. Viewers never see it. Choose how Stay On Target gets the picture; it remembers your choice.</p>
+    <p id="obs-body">Puts a picture of your game behind the editor, so you can place widgets around its radar and MFDs. It shows only in Edit Mode. If you edit while you're live, viewers see the editor and this picture. Choose how Stay On Target gets the picture; it remembers your choice.</p>
     <div class="cap-ways" role="radiogroup" aria-label="How to capture">
       <label class="cap-way" id="cap-way-window"><input type="radio" name="cap-way" value="window"><span><b>Pick the Game Window</b><span>Your browser asks which window to share. Pick Star Citizen (or any game). Stay On Target takes one picture and stops sharing.</span></span></label>
       <label class="cap-way" id="cap-way-obs"><input type="radio" name="cap-way" value="obs"><span><b>From OBS</b><span id="cap-obs-state">Asks OBS for a picture of your game's capture source. Uses OBS's WebSocket server.</span></span></label>
@@ -2057,6 +2069,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <div id="theme-win" class="paper" role="region" aria-labelledby="theme-win-title">
     <div class="tw-head"><button type="button" class="tw-move" aria-label="Move the Theme window" title="Drag to move. With the keyboard: arrow keys"><i aria-hidden="true"></i></button><h3 id="theme-win-title">Theme</h3><button type="button" class="tw-dock" aria-label="Put the Theme window back under the toolbar" title="Back under the toolbar">⤒</button><button type="button" class="tw-close" aria-label="Close the Theme window" title="Close (T)">✕</button></div>
     <div class="tw-body"></div>
+    <div class="tw-size" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the Theme window" title="Drag to make the window shorter or taller. With the keyboard: up and down arrows"><i aria-hidden="true"></i></div>
   </div>
   <div id="fab-wrap">
     <div id="fab-menu" role="menu" aria-label="Add to Overlay" inert></div>
@@ -2621,7 +2634,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2780,7 +2793,21 @@ const zoneList = v => { if (!Array.isArray(v)) return undefined;
 const MOUSE_FIELDS = ["mouseMode", "mouseTravel", "mouseKey", "mouseToo"];
 const VIEW_UP_MAX = 200;
 function hullSpots(v) {
-  const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
+  const spot = o => { const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); return x != null && y != null ? { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 } : {}; };
+  const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) {
+    const o = v[k]; if (!isObj(o)) continue; const at = spot(o);
+    if (isObj(o.parts)) at.parts = Object.fromEntries(["hull", "shield"].map(p => [p, isObj(o.parts[p]) ? spot(o.parts[p]) : {}]));   // a spot of its own for each (hullParts)
+    if (at.parts && o.grouped === true) at.grouped = true;
+    if (Object.keys(at).length) out[k] = at;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+const HULL_SEGS = [1, 20], HULL_WIDE = [2, 12];   // the least and most segments, and px of bar width
+function hullBarsOk(v) {
+  const out = {}; if (isObj(v)) for (const p of ["arcs", "sides", "bar", "ship"]) for (const k of ["hull", "shield"]) {
+    const o = isObj(v[p]) && isObj(v[p][k]) ? v[p][k] : {}, n = intRange(...HULL_SEGS)(o.n), w = intRange(...HULL_WIDE)(o.w);
+    if (n != null || w != null) (out[p] ||= {})[k] = { ...(n != null && { n }), ...(w != null && { w }) };
+  }
   return Object.keys(out).length ? out : undefined;
 }
 const SETTINGS_CHECK = {
@@ -2798,12 +2825,14 @@ const SETTINGS_CHECK = {
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
+  hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, so a saved layout shows as it did. Setup in In-Game turns it on
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   shieldRecharge: optBool,   // Shield Recharge Countdown (rechargeOn): as speedWallEarly
   behindMobiglas: optBool,   // Hide Behind the mobiGlas (mobiglasOn): as speedWallEarly
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
-  hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
+  hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places, and whether its two parts are separated there; a place without one is at HULL_AT
+  hullBars: v => hullBarsOk(v),   // Segments and Bar Width of each part (hullBar), for each of those places but the numbers; unset: HULL_BARS
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
   hullAsked: optBool,   // the pilot has said where a move counts (hullAsk)
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
@@ -3642,6 +3671,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
   if (!pr.template) hullFirst();
   if (!pr.template) for (const k of ["boostGlow", "speedWall", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
+  if (!pr.template && IN_GAME) profile.settings.hideAway ??= true;   // AdobeWan, 2026-12-30: "Make hide outside star citizen the default"
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -3845,6 +3875,9 @@ function shipLookBoxes(pr, look) {
   else if (look === "minimal") Object.assign(b, rowBoxes(cx, B));
   else Object.assign(b, stackBoxes(cx, B));
   if (L.sbs) { b.roll = [cx - 74, L.sbs, 70, 55]; b.thr = [cx + 15, L.sbs, 70, 55]; delete b.join; }   // Corsair: Roll and Throttle side by side under its speed gauges (AdobeWan, 2026-12-16)
+  // mid (Clipper, Cutter, P-72, Razor): Minimalist centers Roll and Throttle between its sticks, on plates mid px wide. Their
+  // own spot is beside that line for the dash's sake, and the two gaps came out uneven. Other ships' far-off rows are meant.
+  if (look === "minimal" && L.mid) { const at = k => b[k][0] + b[k][2] / 2, by = cx - (at("roll") + at("thr")) / 2; for (const k of ["roll", "thr"]) b[k] = [at(k) + by - L.mid / 2, b[k][1], L.mid, b[k][3]]; }
   if (look === "minimal") { const S = MIN_STICK; b.strafe = [cx - MIN_SPREAD - S / 2, cy - S / 2, S, S]; b.flight = [cx + MIN_SPREAD - S / 2, cy - S / 2, S, S]; }
   return b;
 }
@@ -4082,9 +4115,10 @@ function shipZones(pr, v = viewNow()) {
 const atSpot = (w, t) => { if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) <= 4 && Math.abs(w.y - p.y) <= 4; };
 // 19 ships' rows went from 64 to 80 px on 2026-12-29 (row.was; wasAt: where the row was then, if it moved too), and a saved layout keeps the row it was placed with. Measured against
 // the new row, three of its four widgets would count as moved by the pilot, and a new Field of View would leave them behind.
+// The same for Minimalist on the four ships with mid, saved before 3.3.1 centered Roll and Throttle.
 function placedAs(pr, look, have, v = viewNow()) {
-  const row = pr.look && pr.look.row; if (!row || !row.was) return pr;
-  const old = { ...pr, look: { ...pr.look, row: { ...row, ...row.wasAt, S: row.was, size: row.was } } };
+  const L = pr.look || {}, row = L.row, mid = look === "minimal" && L.mid; if (!mid && !(row && row.was)) return pr;
+  const old = { ...pr, look: { ...L, mid: 0, ...(row && row.was && { row: { ...row, ...row.wasAt, S: row.was, size: row.was } }) } };
   const fits = p => { const t = lookRoles(shipLookWidgets(p, look, have, v)); return LOOK_SPOTS.filter(k => atSpot(have[k], t[k])).length; };
   return fits(old) > fits(pr) ? old : pr;
 }
@@ -4101,7 +4135,7 @@ function refitShip() {
     const ws = ks.map(k => have[k]), own = Object.values(have), U = unionBox(ws), beside = besideOf(profile.widgets.filter(w => !own.includes(w)), U);
     for (const k of ks) { const p = lookSpot(have[k], to[k]._b); have[k].x = p.x; have[k].y = p.y; positionWidget(have[k]); }
     const V = unionBox(ws), C = canvasSize(), at = beside.length ? unionBox(beside) : null;
-    if (at) moveWidgets(beside, clamp(Math.round(V.x - U.x), -at.x, Math.max(-at.x, C.w - at.x - at.w)), clamp(Math.round(V.y - U.y), -at.y, Math.max(-at.y, C.h - at.y - at.h)));
+    if (at) moveWidgets(beside, clamp(Math.round(V.x - U.x), -at.x, Math.max(-at.x, C.w - at.x - at.w)), clamp(Math.round(V.y - U.y), -at.y, Math.max(-at.y, C.h - at.y - at.h - hangOf(beside))));
     for (const k of ks) { const a = to[k]._aim; if (a && !mine[k]) aimBaseAt(have[k], cockpitX(a.x / DESIGN_W), cockpitY(a.y / DESIGN_H)); }
   }
   if (pr.zones && canon(zonesOf()) === canon(zoneList(shipZones(pr, was)) || [])) { const z = zoneList(shipZones(pr, now)); if (z) profile.settings.zones = z; else delete profile.settings.zones; renderZones(); }
@@ -4492,10 +4526,10 @@ const SHIP_LOOKS = [
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
   { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {sh: 0.46, row: {y: 1024, S: 48}} },
   { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, sh: 0.62, fa: 0.24, gs: 1.7, row: {y: 728, S: 56, size: 56}, lit: 0} },   // between the game's speed and afterburner boxes, as tall as they are, level with them and about 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"). Measured in flight, where the dash sits about 72 px higher than in our cockpit picture (boxes at y 728 there, 800 in the picture); at y 772, fitted to the picture, it was "still way too low" (AdobeWan, 2026-12-26)
-  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
+  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {mid: 72, sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {sh: 0.39, fa: 0.28, row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, sh: 0.49, fa: 0.16, row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
-  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
+  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {mid: 72, sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
   { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 976, S: 80, was: 64, wasAt: {y: 992, cx: 400}}, drow: 1, lit: "below"} },   // the bottom center, under the window's lower frame, where AdobeWan put it in flight (2026-12-29: "placed off to the left, seems like they could be centered and affixed to the bottom")
   { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
   { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
@@ -4511,10 +4545,10 @@ const SHIP_LOOKS = [
   { id: "ship-greys-basher", name: "Grey's Basher", theme: "greys", look: {sh: 0.62, row: {y: 1024, S: 48}} },
   { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {sh: 0.28, glass: 0.9, back: 84, row: {y: 676, S: 72, size: 72, W: 104, cx: 960, names: false}, lit: 0} },   // housed in the console over the radar screen (AdobeWan placed it there, 2026-12-23: "Like those existing elements were purpose-built to house this"): the sticks on its two round gauges, the plate as wide as the strip between them, the glass darker so they don't show through. Measured in flight, where the dash sits about 84 px higher than in our cockpit screenshot
   { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, sh: 0.33, gs: 1.7, pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
-  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
+  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {mid: 64, sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
   { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {sh: 0.26, row: {y: 992, S: 80, was: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, sh: 0.21, row: {y: 992, S: 80, was: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
+  { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {mid: 96, sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
   { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
   { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {sh: 0.49, row: {y: 980, S: 56}} },
   { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {sh: 0.39, row: {y: 956, S: 56}, lit: {y: 834}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash"). The strip is at 834 on its picture, where the radar's own rays meet it; 868 was the dark dash 34 px under it (2026-12-29)
@@ -6347,7 +6381,7 @@ function applyPerspective(root, w) {
 // size: the widget's {w, h} when the caller already knows it (a drag, a batch rebuild), so the handles don't have
 // to measure right after the position write, which would force a layout.
 function positionWidget(w, size) {
-  if (w === hullItem) { placeResize(); return; }   // it drew itself as x and y were set
+  if (isHull(w)) { placeResize(); return; }   // it drew itself as x and y were set
   const rt = runtime[w.id]; if (!rt || !rt.root) return;
   if (selected.size === 1 && selected.has(w.id)) placeResize(size);
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
@@ -6953,7 +6987,7 @@ function syncMotionRate() {
 
 // A widget that was replaced or removed can't stay selected: the panel and the shortcuts read the selection as widgets.
 function pruneSelection() {
-  const n = selected.size; for (const id of selected) if (id === HULL_ID ? !hullShows() : !profile.widgets.some(w => w.id === id)) selected.delete(id);
+  const n = selected.size; for (const id of selected) if (isHullId(id) ? !hullShows() || !hullPicks().includes(id) : !profile.widgets.some(w => w.id === id)) selected.delete(id);
   if (selected.size < n && (panelMode === "multi" || panelMode === "widget")) panelMode = selected.size > 1 ? "multi" : selected.size ? "widget" : "home";
 }
 function rebuildAll() {
@@ -7069,7 +7103,7 @@ function applySettings() {
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   quantum.geo = null;   // measured again
-  dashAsk(); mobiglasAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
+  dashAsk(); awayAsk(); mobiglasAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   // On the center, not beside it: where a line is drawn two or more pixels thick, half of it goes to each side.
   const px = overlayScale() * (window.devicePixelRatio || 1), half = Math.floor(Math.max(1, Math.round(px)) / 2) / px;
   $("#center-lines .v").style.left = Math.round(C.w / 2 * px) / px - half + "px";
@@ -7078,7 +7112,7 @@ function applySettings() {
   drawGrid();
   hullPaint();
   syncMotionRate();
-  fitToolbar(); placeThemeWin();   // the editor's text size may have changed
+  fitToolbar();   // the editor's text size may have changed
 }
 // The grid shows only while editing. Outside it the canvas holds no bitmap at all: at 4K a full-window one is 32 MB.
 function drawGrid() {
@@ -7518,7 +7552,8 @@ function setFit() {
 }
 function overlayList() {
   return el("div", { class: "set-shows", role: "group", "aria-labelledby": "set-shows-title" }, el("b", { id: "set-shows-title" }, "Show Over Your Game"),
-    linkOn() ? null : el("small", {}, "All but Input Overlays need Ship Detection, in Settings."), ...overlayRows(true));
+    linkOn() ? null : el("small", {}, `All but Input Overlays ${IN_GAME ? "and Hide Outside Star Citizen " : ""}need Ship Detection, in Settings.`), ...overlayRows(true),
+    IN_GAME ? awayRow(el("div", { class: "away-row" }), "The overlay hides while you use another program. Turn this off if you fly another game.") : null);
 }
 // A small still picture for a switch: lit when on.
 function overlayPic(draw) {
@@ -8349,9 +8384,9 @@ function wallRow(setup) {
 // percentage"). Hull is always green and Shield always blue, on every maker. From half down, each blends from yellow (50%)
 // through orange (25%) to red (0%). The numbers come from the game's telemetry (Link's "condition" message); it reports no
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
-const hull = { shield: null, faces: [], health: null, mode: "", work: "", told: false, el: null, built: "", was: {} };
+const hull = { shield: null, faces: [], health: null, mode: "", work: "", hit: false, told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
-const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, thicker and farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
+const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
   ["bar", "Bar", "Two bars just above the dash: Shield in blue, over Hull in green, in the border of your ship's maker."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
@@ -8391,7 +8426,7 @@ const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 4
 // Where the dash's own readouts, screens or radar would be under Sides' lower ends, in the ships' cockpit pictures: both go up, just clear of them.
 const HULL_SIDES_UP = {
   "ship-aegis-reclaimer": 148, "ship-aegis-vanguard-harbinger": 48, "ship-anvil-paladin": 36, "ship-aopoa-khartu-al": 104, "ship-aopoa-san-tok-yai": 28, "ship-co-mustang-alpha": 32,
-  "ship-crusader-c1-spirit": 12, "ship-crusader-c2-hercules": 132, "ship-drake-ironclad": 16, "ship-drake-pitbull": 132, "ship-misc-freelancer": 56, "ship-misc-hull-c": 84,
+  "ship-crusader-c1-spirit": 12, "ship-crusader-c2-hercules": 132, "ship-drake-ironclad": 16, "ship-drake-pitbull": 132, "ship-mirai-fury": 240, "ship-misc-freelancer": 56, "ship-misc-hull-c": 84,
   "ship-origin-325a": 20, "ship-origin-400i": 56, "ship-origin-85x": 148, "ship-origin-890-jump": 112, "ship-rsi-aurora-mk-i-mr": 52, "ship-rsi-constellation-mk-iv-taurus": 12
 };
 const HULL_BOX = { arcs: [304, 240], sides: [1024, 272] };
@@ -8427,7 +8462,20 @@ const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
 // A spot for the bar is saved by the corner of v3.2.0's smaller box (144 x 24), so one picked there keeps the bars in place.
 const hullLine = p => p === "arcs" || p === "sides";
 // Sides by that of its first box, 24 px narrower on each side and 32 px less at the top and bottom.
-const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [24, 32] : [0, 0];
+// Segments and Bar Width of a part (AdobeWan, 2026-12-29: "make the number of segments and bar width configurable"), for each position and every
+// profile. "As default, make the side bars as thin as the arc bars": picking Sides sets that (hullThin). Unset is 8 px there, so a layout that had Sides looks the same.
+const HULL_BARS = { arcs: { w: 4, hull: 10, shield: 5 }, sides: { w: 8, hull: 10, shield: 5 }, bar: { w: 8, hull: 10, shield: 5 }, ship: { w: 4, hull: 1, shield: 1 } };
+const hullBar = (k, p = hullPlace()) => { const d = HULL_BARS[p] || HULL_BARS.arcs, o = ((profile.settings.hullBars || {})[p] || {})[k] || {}; return { n: o.n ?? d[k], w: o.w ?? d.w }; };
+function hullBarPut(ks, to) {   // to: { n } or { w }, or null for the defaults
+  const p = hullPlace(), all = { ...profile.settings.hullBars }, o = { ...all[p] };
+  for (const k of ks) if (to) o[k] = { ...o[k], ...to }; else if (p === "sides") o[k] = { w: HULL_BARS.arcs.w }; else delete o[k];
+  if (Object.keys(o).length) all[p] = o; else delete all[p];
+  if (Object.keys(all).length) profile.settings.hullBars = all; else delete profile.settings.hullBars;
+}
+const hullThin = () => { if (hullPlace() === "sides" && !(profile.settings.hullBars || {}).sides) hullBarPut(["hull", "shield"], null); };
+// The bar's box: 8 px, Shield, a gap, Hull, 8 px. The gap is 4 px, more under thin bars, so the percents stay 12 px apart. Another height keeps its lower edge, above the dash.
+const hullStack = () => { const s = hullBar("shield", "bar").w, h = hullBar("hull", "bar").w, gap = Math.max(4, 12 - (s + h) / 2); return { s, h, gap, tall: 16 + s + gap + h }; };
+const hullOff = p => p === "bar" ? [52, hullStack().tall - HULL_BAR_H + 6] : p === "sides" ? [24, 32] : [0, 0];
 // Hull and Shield is one element for every profile, and a move counts in all of them (hullAt), unless a profile has its own spot (hullOwn): that
 // goes first, and moves of the others never touch it. Layers says which, and whether it was moved (AdobeWan, 2026-12-29: "put the health indicators
 // in the layer UI on an 'All Interfaces' Group", "a user may not remember weeks after the fact that they moved a thing").
@@ -8438,22 +8486,93 @@ function hullSeen(p, at, to) {
   if (p !== "bar") return to;
   const w = innerWidth / hullScale() / 2, h = innerHeight / hullScale() / 2, [l, r, t, b] = [DESIGN_W / 2 - w, DESIGN_W / 2 + w, DESIGN_H / 2 - h, DESIGN_H / 2 + h], k = at.size;
   if (at.x >= l && at.x + 144 * k <= r) to.x = clamp(to.x, l - 36 * k, r - 248 * k);
-  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - 36 * k);
+  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - hullStack().tall * k);
   return to;
 }
+// Separated, Hull and Shield are two layers, each with its own spot and size (AdobeWan, 2026-12-29: "have an option to 'separate hull and shields' into
+// two layers"). `parts` beside the pair's spot says so, for that position. A part without a spot of its own is where it belongs on this ship, and the pair's
+// spot is kept for Combine. A part's x and y are its own box's corner, in the same 1920 x 1080 as the pair's.
+const HULL_PARTS = { hull: "Hull", shield: "Shield" }, isHullId = id => typeof id === "string" && id.startsWith(HULL_ID);
+const hullEntry = () => hullOwned() || hullShared(), hullParts = () => (hullEntry() || {}).parts || null, hullSplit = () => hullEntry()?.grouped ? null : hullParts();
+const hullIds = () => hullSplit() ? Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k) : [HULL_ID];   // what there is to pick
+// A part moved by itself stays in the group, as a widget does ("Stay grouped", AdobeWan, 2026-12-30): `grouped` beside `parts` says so. Then the pair is
+// the box around both, and the pair's own spot goes along with it, for a part that never moved.
+// Combined, it is a group like any other: the pair, or one part picked inside it (AdobeWan, 2026-12-30: "double clicking on the elements should select the sub-elements").
+const hullPicks = () => hullSplit() ? hullIds() : [HULL_ID, ...Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k)];
+const hullItems = () => (hullPicked() && hullOf(hullPicked()).part ? Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k) : hullIds()).map(hullOf), hullPicked = () => [...selected].find(isHullId);
+// A part's box and where it starts, in the pair's own pixels: [x, y, w, h], [x, y]. On the bar the two borders need room, so Shield goes up
+// 20 px and Hull stays, no closer to the dash than the pair was: 8 px between them, because some makers draw a line outside their border.
+function hullPart(k) {
+  const p = hullPlace(), right = k === "shield";
+  if (hullLine(p)) { const [w, h] = HULL_BOX[p], b = [0, 0, p === "arcs" ? 52 : 64, h]; if (right) b[0] = w - b[2]; return { b, home: [b[0], 0] }; }
+  if (p === "bar") { const { s, h, gap } = hullStack(), y = 8 + s + gap / 2;
+    if (!hullParts()) return right ? { b: [0, 0, 248, y], home: [0, 0] } : { b: [0, y, 248, h + 8 + gap / 2], home: [0, y] };   // inside one border: they meet halfway
+    return right ? { b: [0, 0, 248, s + 16], home: [0, gap - 24] } : { b: [0, s + gap, 248, h + 16], home: [0, s + gap] }; }
+  const e = hull.el && hull.el.querySelector(".hs-" + k), b = e ? [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight] : [0, 0, 0, 0]; return { b, home: [b[0], b[1]] };
+}
+function hullPartSpot(k) {
+  const at = (hullParts() || {})[k]; if (at && at.x != null) return at;
+  const o = hullSpot(), { home } = hullPart(k); return { x: o.x + home[0] * o.size, y: o.y + home[1] * o.size, size: o.size };
+}
+function hullSeparate(on) {
+  const p = hullPlace(), was = hullEntry(), key = hullOwned() || !profile.settings.hullAsked ? "hullOwn" : "hullAt"; if (on === !!hullSplit()) return;
+  if (on) {   // a pair the pilot moved comes apart where it is
+    const had = was?.parts, parts = Object.fromEntries(Object.keys(HULL_PARTS).map(k => [k, had?.[k].x != null || was?.x != null ? { ...hullPartSpot(k) } : {}])), rest = { ...was }; delete rest.grouped;
+    if (!had && parts.shield.y != null && p === "bar") { parts.shield.y -= (24 - hullStack().gap) * parts.shield.size; parts.hull.y -= (8 - hullStack().gap / 2) * parts.hull.size; }   // room for their borders (hullPart)
+    hullKeep(key, p, { ...rest, parts });
+  } else {
+    hullKeep(key, p, was.x != null ? { x: was.x, y: was.y, size: was.size } : null);
+    if (key === "hullOwn" && was.x == null && hullShared()) hullPut("hullOwn");   // every profile's spot is another one: this profile keeps the pair where it belongs
+  }
+  hullPaint(); queueLayers();
+}
+// The panel's button, Ctrl+Shift+G and Ctrl+G, and the right-click menu. A part that was picked stays picked.
+function hullToggle() {
+  const split = !!hullSplit(), part = hullOf(hullPicked())?.part; hullSeparate(!split); saveStep(); setSelection([split ? HULL_ID : part ? HULL_ID + "." + part : hullIds()[0]]);
+}
+const hullPairName = () => (hullSplit() ? "Combine" : "Separate") + " Hull and Shield", hullResetPicked = () => { hullReset(hullOf(hullPicked()).part); save(); syncSelectionClasses(); renderPanel(); };
+// The id under the pointer: the part it is on, or the nearest one when it is on the border around the two.
+function hullAt(e) {
+  const on = e.target.closest(".hs-part"), far = p => { const r = p.querySelector(".hs-box").getBoundingClientRect(); return Math.hypot(e.clientX - clamp(e.clientX, r.left, r.right), e.clientY - clamp(e.clientY, r.top, r.bottom)) + Math.abs(e.clientY - (r.top + r.bottom) / 2) / 1e4; };
+  return HULL_ID + "." + (on || [...hull.el.querySelectorAll(".hs-part:not(.none)")].sort((a, b) => far(a) - far(b))[0]).dataset.part;
+}
 const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
-const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y, size }; };
+const hullSpot = () => { const p = hullPlace(), own = hullEntry(), at = own && own.x != null && !hullSplit() ? own : null, [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y: p === "bar" ? y + (HULL_BAR_H - hullStack().tall) * size : y, size }; };
 function hullPut(key, to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; hullKeep(key, p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); }
-function hullMove(to) {
-  const was = hullOwned() || hullShared(), asked = profile.settings.hullAsked;
-  hullPut(hullOwned() || !asked ? "hullOwn" : "hullAt", to); hullPaint(); if (!was && editing) queueLayers();
+// Where the pair is: its spot, or the box around both once a part has moved in it. w and h are for size 1.
+function hullPair() {
+  const o = hullSpot(); if (!hullParts()) return { ...o, w: hull.el ? hull.el.offsetWidth : 0, h: hull.el ? hull.el.offsetHeight : 0 };
+  const bs = Object.keys(HULL_PARTS).filter(k => !hull.el?.querySelector(`.hs-${k}.none`)).map(k => { const at = hullPartSpot(k), [, , w, h] = hullPart(k).b; return [at.x, at.y, at.x + w * at.size, at.y + h * at.size]; });
+  const [x, y, r, b] = [0, 1, 2, 3].map(i => Math[i < 2 ? "min" : "max"](...bs.map(v => v[i]))); return { x, y, size: o.size, w: (r - x) / o.size, h: (b - y) / o.size };
+}
+// Before the first move of one part: from here each has its own spot and box, and this one starts where it is drawn.
+function hullLoosen(k) {
+  if (!k || hullParts()) return false;
+  const at = { ...hullPartSpot(k) }, parts = { hull: {}, shield: {} }; if (hullPlace() === "bar" && k === "hull") at.y -= (8 - hullStack().gap / 2) * at.size;   // its own border is 8 px out
+  parts[k] = at; hullKeep(hullOwned() || !profile.settings.hullAsked ? "hullOwn" : "hullAt", hullPlace(), { ...hullEntry(), grouped: true, parts }); hullPaint(); queueLayers(); return true;
+}
+function hullMove(to, k) {
+  const asked = profile.settings.hullAsked, key = hullOwned() || !asked ? "hullOwn" : "hullAt", p = hullPlace(), round = o => Object.fromEntries(Object.entries(o).map(([i, v]) => [i, Math.round(v * 100) / 100])), was = hullEntry();
+  if (k) { hullLoosen(k); const at = hullEntry(); hullKeep(key, p, { ...at, parts: { ...at.parts, [k]: round({ ...hullPartSpot(k), ...to }) } }); }
+  else if (hullParts()) {   // both, and the spot they started from, by the same step and the same growth. No part leaves the sizes there are
+    const from = hullPair(), o = { ...from, ...to }, all = Object.values(was.parts).filter(v => v.x != null), n = [from, ...all].map(v => v.size), m = clamp(o.size / from.size, 0.5 / Math.min(...n), 2.5 / Math.max(...n));
+    const step = v => ({ x: o.x + (v.x - from.x) * m, y: o.y + (v.y - from.y) * m, size: v.size * m }), parts = Object.fromEntries(Object.entries(was.parts).map(([i, v]) => [i, v.x == null ? {} : round(step(v))]));
+    hullPut(key, step(hullSpot())); hullKeep(key, p, { ...profile.settings[key][p], grouped: true, parts });
+  } else hullPut(key, to);
+  hullPaint(); if (editing && (k ? was?.parts?.[k].x == null : !was)) queueLayers();
   if (!asked) { clearTimeout(hullAsk.t); hullAsk.t = setTimeout(hullAsk, HULL_ASK_MS); }
 }
-function hullReset() { hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers(); }
+function hullReset(k) {
+  if (k) {   // with no part moved any more, the pair is whole again
+    const { parts: had, grouped, ...pair } = hullEntry() || {}; if (!had) return; const parts = { ...had, [k]: {} }, any = !grouped || Object.values(parts).some(v => v.x != null);
+    hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace(), any ? { ...pair, ...(grouped && { grouped }), parts } : pair.x != null ? pair : null); hullPaint(); return queueLayers();
+  }
+  hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers();
+}
 // Between the two: its spot goes along, so nothing moves on the screen. For this profile alone that also pins a spot it never moved.
 function hullOnly(one) {
   profile.settings.hullAsked = true; const p = hullPlace(), at = hullOwned(); if (one === !!at) return;
-  if (one) hullPut("hullOwn"); else { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); }
+  if (one) { if (hullParts()) hullKeep("hullOwn", p, hullShared()); else hullPut("hullOwn"); } else { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); }
   hullPaint(); queueLayers(); toast(one ? "Hull and Shield now has its own spot in this profile." : "This spot now counts in every profile without its own. Ctrl+Z undoes it.", 4000);
 }
 // The first move asks, once the hand has left it (AdobeWan, 2026-12-29: "Groups and the pop-up"). Until the answer it counts in this profile only, so
@@ -8467,18 +8586,23 @@ async function hullAsk() {
   if (all) hullOnly(false); else profile.settings.hullAsked = true;
   hist.at = performance.now(); save(); syncSelectionClasses(); queueLayers(); renderPanel();
 }
-const hullItem = { id: HULL_ID, type: "hull", label: "Hull and Shield",
-  get x() { return (innerWidth / 2 + (hullSpot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }); },
-  get y() { return (innerHeight / 2 + (hullSpot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }); },
-  get size() { return hullSpot().size; }, set size(v) { const o = hullSpot(), e = hull.el, half = (v - o.size) / 2; hullMove({ x: o.x - (e ? e.offsetWidth : 0) * half, y: o.y - (e ? e.offsetHeight : 0) * half, size: v }); } };   // around its center
+// k: the part it stands for, or none for the pair.
+const hullStand = k => {
+  const spot = () => k ? hullPartSpot(k) : hullPair(), box = () => k ? hullPart(k).b.slice(2) : [spot().w, spot().h];
+  return { id: k ? HULL_ID + "." + k : HULL_ID, type: "hull", part: k, label: k ? HULL_PARTS[k] : "Hull and Shield",
+    get x() { return (innerWidth / 2 + (spot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }, k); },
+    get y() { return (innerHeight / 2 + (spot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }, k); },
+    get size() { return spot().size; }, set size(v) { hullLoosen(k); const o = spot(), half = (v - o.size) / 2, [w, h] = box(); hullMove({ x: o.x - w * half, y: o.y - h * half, size: v }, k); } };   // around its center
+};
+const hullItem = hullStand(), hullStands = [hullItem, ...Object.keys(HULL_PARTS).map(hullStand)], hullOf = id => hullStands.find(w => w.id === id), isHull = w => hullStands.includes(w);
 // Mining and salvage have a HUD of their own, so Hull and Shield step aside (AdobeWan, 2026-12-29: "Telemetry will tell us when they enter mining
 // or salvage modes - I would think the health could be hidden for those"). Scanning puts its angle and "No Target" exactly on the two arcs, 105 to
 // 162 px out, and on nothing else, so only Arcs hide there. An older Link doesn't say, and then nothing hides.
 const hullAside = () => hull.work === "mine" || hull.work === "salvage" || hull.work === "scan" && hullPlace() === "arcs";
 const hullReal = () => hull.shield != null || hull.health != null, hullShows = () => hullOn() && !quantum.away && (editing || !hullAside()) && (hullReal() || editing && linkOn());
-function hullBox() {
-  const e = hull.el, k = hullScale() * hullSpot().size / overlayScale(), w = e ? e.offsetWidth : 0, h = e ? e.offsetHeight : 0;
-  return { x: hullItem.x, y: hullItem.y, w: w * k, h: (h + (hullPlace() === "ship" ? w * Math.tan(4 * Math.PI / 180) : 0)) * k };   // its slant reaches lower at the right
+function hullBox(o) {
+  const k = hullScale() * o.size / overlayScale(), [w, h] = o.part ? hullPart(o.part).b.slice(2) : (({ w, h }) => [w, h])(hullPair());
+  return { x: o.x, y: o.y, w: w * k, h: (h + (hullPlace() === "ship" ? w * Math.tan(4 * Math.PI / 180) : 0)) * k };   // its slant reaches lower at the right
 }
 const HULL_FACES = ["Front", "Back", "Left", "Right"];
 const hullOn = () => profile.settings.hullShield === true, hullPlace = () => {
@@ -8497,10 +8621,10 @@ function hullAlert(v) {   // "" above half: the part keeps its own color
 }
 function hullMessage(m) {
   const part = v => typeof v === "number" && v >= 0 ? Math.min(v, 1) : null, faces = Array.isArray(m.faces) && m.faces.length <= 4 ? m.faces.map(part) : [];
-  Object.assign(hull, { told: true, shield: part(m.shield), health: part(m.health), faces: faces.includes(null) ? [] : faces, mode: m.mode === "nav" ? "nav" : "", work: ["scan", "mine", "salvage"].includes(m.work) ? m.work : "" });
+  Object.assign(hull, { told: true, shield: part(m.shield), health: part(m.health), faces: faces.includes(null) ? [] : faces, mode: m.mode === "nav" ? "nav" : "", work: ["scan", "mine", "salvage"].includes(m.work) ? m.work : "", hit: m.hit === true });
   rechargeRead(); hullPaint();
 }
-function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "", work: "" }); rechargeRead(); hullPaint(); }
+function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "", work: "", hit: false }); rechargeRead(); hullPaint(); }
 // The border around the bars is the ship's own flight widgets': the maker's whole frame from Verseglass, at its own radius, line
 // weight and opacity, over the same glass as Instrument Panel (AdobeWan, 2026-12-29: "Widgets whole border + background, but make
 // the radius and border thickness reflect the widgets"). It is 176 x 36, 8 px around the bars. Two styles draw bars beside the
@@ -8538,28 +8662,51 @@ const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", 
 const HULL_BESIDE = ["ship-aegis-gladius", "ship-co-mustang-alpha", "ship-anvil-paladin"];
 const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
 function hullPath(place, k, beside) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, { n, w: wide } = hullBar(k), arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
   const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
-  const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
-  const d = path(0, 1), half = arcs ? 2 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
-  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
+  const half = wide / 2, arc = (from, to, r) => `A${R + r} ${R + r} 0 0 ${(side < 0) === (to > from) ? 1 : 0} ${p(to, r)}`;
+  // From one point of the line to another as a filled band, h px to each side of it. Empty when there is nothing to show.
+  const band = (from, to, h = half, r = 0) => to > from ? `M${p(from, r + h)}${arc(from, to, r + h)}L${p(to, r - h)}${arc(to, from, r - h)}Z` : "";
+  const line = (c, by = band(0, 1)) => `<path class="${c}" d="${by}"/>`, stroke = c => `<path class="${c}" d="M${p(0)}${arc(0, 1, 0)}" pathLength="100"/>`;
+  const px = 0.5 / (2 * A * R), cuts = Array.from({ length: n - 1 }, (_, i) => band((i + 1) / n - px, (i + 1) / n + px)).join("");   // 1 px each
   // The sign's edge is off the fill, so the last 1% still shows.
   const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
   // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
-  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${line("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
+  const inner = -half - 5, wait = k === "shield" ? `<g class="hs-wait">${line("", band(0, 1, 1, inner))}${line("", "")}</g>` : "";
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${stroke("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${stroke("hs-grab")}${wait}${sign}</svg>` });
+  e.lit = v => band(0, v); e.wait = v => band(0, v, 1, inner);
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
-function hullBuild(place, four, look, beside) {
+function hullBuild(place, four, look, beside, apart) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
   const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
   const wait = () => el("div", { class: "hs-wait" }, el("i", {}));
   const parts = hullLine(place) ? [hullPath(place, "shield", beside), hullPath(place, "hull", beside)] : [part("shield", "Shield"), part("hull", "Hull")];
-  hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
+  hull.el.className = "at-" + place + (apart ? " apart" : ""); hull.el.replaceChildren(...parts); hull.was = {};
   if (!hullLine(place)) hull.el.querySelector(place === "hud" ? ".hs-shield" : ".hs-shield > .hs-t").append(wait());
-  if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
+  for (const e of parts) if (place !== "hud") {
+    const { n, w } = hullBar(e.dataset.part); e.style.setProperty("--hs-wide", w + "px"); e.classList.toggle("cut", n > 1);
+    if (!hullLine(place)) e.style.setProperty("--hs-seg", (place === "bar" ? 160 : 104) / n + "px");
+  }
+  const { gap, tall } = hullStack(); hull.el.style.setProperty("--hs-gap", gap + "px"); hull.el.style.setProperty("--hs-tall", tall + "px");
+  for (const e of parts) {
+    if (apart && place === "bar") { e.insertAdjacentHTML("afterbegin", hullFrame(look, 176, hullBar(e.dataset.part).w + 16)); e.classList.toggle("slant", e.firstChild.dataset.style === "slant-bar"); }
+    e.append(el("div", { class: "hs-box" }));
+  }
+  if (!apart && place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look, 176, tall));
+}
+// Each part's box, for the editor. Separated, each part to its own spot and size too, within the pair's transform. e's own corner is f, its box's is b. Beside the ship diagram the pair is slanted, so a step to the side is taken back out.
+function hullSpread() {
+  const o = hullSpot(), slant = hullPlace() === "ship" ? Math.tan(4 * Math.PI / 180) : 0;
+  for (const k in HULL_PARTS) {
+    const e = hull.el.querySelector(".hs-" + k), at = hullPartSpot(k), { b } = hullPart(k), f = [e.offsetLeft, e.offsetTop], m = at.size / o.size, x = (at.x - o.x) / o.size, y = (at.y - o.y) / o.size - x * slant;
+    e.style.transform = !hullParts() ? "" : `translate(${x + m * (f[0] - b[0]) - f[0]}px, ${y + m * (f[1] - b[1]) - f[1]}px) scale(${m})`;
+    const [l, t] = hullParts() || getComputedStyle(e).position !== "static" ? f : [0, 0];   // what the box is placed from: the part, or the pair
+    Object.assign(e.lastChild.style, { left: b[0] - l + "px", top: b[1] - t + "px", width: b[2] + "px", height: b[3] + "px" });
+    e.classList.toggle("selected", selected.has(HULL_ID + "." + k));
+  }
 }
 // Its place on the screen, turned with the cockpit while Stay on the Dash is on (dashFrame): it stands apart from the stage in flight.
 function hullTurn() { if (hull.el && hull.at) hull.el.style.transform = (editing ? "" : dash.at) + hull.at; }
@@ -8570,11 +8717,11 @@ function hullPaint() {
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
   // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
   const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), sig = place + four + beside + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
-  if (hull.built !== sig) { hullBuild(place, four, look, beside); hull.built = sig; }
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), apart = !!hullParts(), sig = place + four + beside + apart + JSON.stringify((profile.settings.hullBars || {})[place] || 0) + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  if (hull.built !== sig) { hullBuild(place, four, look, beside, apart); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
-  const sc = overlayScale();
-  hull.at = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
+  const sc = overlayScale(), at = (i, full, design) => (full / 2 + (hullSpot()[i] - design / 2) * hullScale()) / sc;
+  hull.at = (editing ? "" : `scale(${sc}) `) + `translate(${at("x", innerWidth, DESIGN_W)}px, ${at("y", innerHeight, DESIGN_H)}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
   e.style.setProperty("--hs-rem", 1 / uiScale());
   const nav = h.mode === "nav";   // shields are down on purpose there: no alarm
   const set = (id, v, quiet) => {
@@ -8582,7 +8729,7 @@ function hullPaint() {
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
     p.querySelector(".hs-v").textContent = pct + "%";
-    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-glow, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
+    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) { hit.style.strokeDasharray = pct + " 200"; for (const x of p.querySelectorAll(".hs-glow, .hs-lit")) x.setAttribute("d", p.lit(pct / 100)); } else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";
     p.classList.toggle("low", !!alert);
     hull.was[id] = v;
@@ -8591,14 +8738,19 @@ function hullPaint() {
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
   e.classList.toggle("small", place === "bar" && (viewNow()?.s ?? 1) < 0.9 && hullSpot().size < 0.9);
   e.classList.toggle("selected", selected.has(HULL_ID));
-  e.hidden = false; rechargePaint();
+  e.hidden = false; if (apart || editing) hullSpread(); rechargePaint();
 }
 // Shield Recharge Countdown (AdobeWan, 2026-12-29: "for all shields, implement the design you proposed that tracks the countdown to regen"). The game
-// doesn't say how long a shield waits before it recharges, so this times it: from the last hit, or from the moment the shield is gone, to the first percent
-// back. Each ship keeps its last five of both on this PC. A hit too small to change a percent makes a time too long, never too short, so a low one counts:
+// doesn't say how long a shield waits before it recharges, so this times it, on two timers (AdobeWan, 2026-12-30: "it gets confused between a shield tap and
+// a shield down. they are different timers"): from the last hit, or from the moment the shield is gone, to the first percent back. A hit on a shield that is
+// down only counts if its own wait would end later: in AdobeWan's flight a shield down for 13.4 s waited 17, 7.2 s after the last hit. Link says when the
+// ship's HIT light is on; an older Link doesn't, and then those hits aren't known. Each ship keeps its last five of both on this PC, and a low one counts:
 // the lowest, or with four and more the second lowest, so one odd time can't stay. Two in a row that agree win, which is how it follows another shield generator.
-const RECHARGE_KEY = "joi.shieldRecharge", RECHARGE = { MIN: 1, MAX: 60, KEEP: 5, SHIPS: 60, SAME: 0.1, GRACE: 1, TICK: 50 };   // s; TICK: ms between steps
-const recharge = { cls: "", level: null, from: 0, down: false, timer: 0, known: null };
+const RECHARGE_KEY = "joi.shieldRecharge", RECHARGE = { MIN: 1, MAX: 60, KEEP: 5, SHIPS: 60, SAME: 0.1, GRACE: 1, TICK: 50, JUMP: 0.25, RATIO: 1.862, LIGHT: 1 };   // s; TICK: ms between steps; JUMP: this much at once is a new ship, as after a duel in Arena Commander; RATIO: down / hit, 1.849 to 1.885 on all 46 generators (wiki); LIGHT: how long the HIT light stays on after a hit, from AdobeWan's flight
+// Until a ship is timed: the wait after a hit, in seconds, of the shield it comes with. Star Citizen Wiki, game 5.0.0 (api.star-citizen.wiki, 2026-12-30).
+// A variant that isn't here counts as the ship its name starts with. tools/shield-times.py writes this line.
+const RECHARGE_STOCK = "4.4 ANVL_Hornet_F7A_Mk2_Exec_Stealth GAMA_Syulen_Exec_Stealth; 4.8 AEGS_Eclipse ANVL_Lightning_F8C_Collector_Stealth ANVL_Lightning_F8C_Exec_Stealth DRAK_Cutlass_Black_Exec_Stealth DRAK_Pitbull_Collector_Stealth KRIG_L21_Wolf_Collector_Stealth RSI_Scorpius_Stealth; 5.3 AEGS_Avenger_Stalker AEGS_Avenger_Warlock AEGS_Sabre AEGS_Vanguard_Sentinel ANVL_C8R_Pisces ANVL_C8X_Pisces_Expedition ANVL_C8_Pisces ANVL_Hornet_F7CS ANVL_Lightning_F8 ANVL_Lightning_F8C CRUS_Starfighter_Ion_Collector_Stealth DRAK_Herald ESPR_Talon MISC_Reliant_Mako ORIG_315p ORIG_m80_Collector_Stealth RSI_Apollo_Triage_Collector_Stealth; 5.8 AEGS_Sabre_Peregrine_Collector_Competition ESPR_Prowler MISC_Fury ORIG_m60; 6.3 CRUS_Intrepid_Collector_Indust DRAK_Command_Module DRAK_Golem_BTALA MISC_Fortune_Collector_Industrial MISC_Prospector_BTALA; 6.4 ANVL_Hornet_F7CR KRIG_P72_Archimedes MISC_Razor MRAI_Guardian_QI_Collector_Indust ORIG_350r ORIG_85X ORIG_m50 RSI_Aurora_GS_LX; 6.8 ANVL_Auxilia ANVL_Ballista ANVL_Centurion ANVL_Spartan ARGO_CSV_Cargo CRUS_Intrepid DRAK_Cutter GAMA_Syulen GRIN_MDC GRIN_MFC GRIN_MTC KRIG_L21_Wolf KRIG_L22_AlphaWolf MISC_Prospector_Collector_Indust MISC_Starlite_Collector_Industrial ORIG_X1_Force RSI_Lynx RSI_Ursa_Medivac RSI_Ursa_Rover TMBL_Cyclone TMBL_Nova TMBL_Storm; 6.9 CRUS_Spirit_C1_Civilian RSI_Zeus_CL_Collector_Indust RSI_Zeus_ES_Collector_Indust; 7 CNOU_Mustang_Gamma CNOU_Mustang_Omega MISC_Fury_LX; 7.1 VNCL_Mauler; 7.2 AEGS_Sabre_Firebird_Collector_Milt ANVL_Hornet_F7A_Mk2_Exec_Military ANVL_Hornet_F7_Mk2_Collector_Mod GAMA_Syulen_Exec_Military KRIG_L21_Wolf_Collector_Military; 7.5 AEGS_Avenger_Titan ANVL_Hornet_F7A_Mk1 ANVL_Hornet_F7C ANVL_Terrapin_Medic_Collector_Medic ARGO_MPUV ARGO_RAFT_Collector_Indust CNOU_Nomad DRAK_Buccaneer DRAK_Golem DRAK_Marauder DRAK_Pitbull DRAK_Vulture ESPR_Prowler_Utility_Collector_Indust GLSN_Basher KRIG_S65_Stingray MISC_Fortune MISC_Hull_B MISC_Prospector MISC_Reliant MISC_Starlite ORIG_100i ORIG_135c ORIG_300i RSI_Aurora_GS_CL RSI_Aurora_GS_MR RSI_Aurora_Mk2 RSI_Salvation RSI_Skylark; 7.6 ARGO_MOLE_BTALA DRAK_Corsair_Exec_StealthIndustrial MISC_Starlancer_Max_Collector_Indust; 7.8 ANVL_Hornet_F7CM_Heartseeker DRAK_Clipper_Collector_Military KRIG_L22_AlphaWolf_Collector_Military RSI_Meteor_Collector_Military XIAN_Scout; 7.9 ANVL_Lightning_F8C_Collector_Military ANVL_Lightning_F8C_Exec_Military DRAK_Cutlass_Black_Exec_Military MRAI_Guardian_Military; 8.3 AEGS_Reclaimer ANVL_Carrack ANVL_Terrapin ARGO_RAFT ARGO_SRV CNOU_Mustang_Alpha CNOU_Mustang_Beta DRAK_Clipper DRAK_Cutlass_Black DRAK_Cutlass_Blue DRAK_Cutlass_Red DRAK_Ironclad_Collector_Industrial GAMA_Hyun GLSN_Shiv MISC_Freelancer ORIG_m80 RSI_Apollo_Medivac RSI_Apollo_Triage RSI_Aurora_GS_ES RSI_Hermes RSI_Zeus_CL RSI_Zeus_ES; 8.6 AEGS_Gladius AEGS_Sabre_Raven_EX ANVL_Arrow ANVL_Asgard_Collector_Military ANVL_Hawk ANVL_Hornet_F7A_Mk2 ANVL_Hornet_F7CM ANVL_Hornet_F7CR_Mk2 ANVL_Hornet_F7C_Mk2 CRUS_Starfighter_Inferno_Collector_Military MISC_Reliant_Tana MRAI_Guardian_MX_Collector_Military ORIG_125a ORIG_325a RSI_Mantis RSI_Meteor VNCL_Blade VNCL_Glaive VNCL_Scythe; 8.7 CRUS_Starlifter_A2_Collector_Military DRAK_Corsair_Exec_Military RSI_Constellation_Taurus_GS_Military; 9.1 ANVL_Paladin ARGO_MOLE ARGO_MOTH CRUS_Star_Runner CRUS_Starlifter_C2 DRAK_Caterpillar DRAK_Corsair DRAK_Ironclad GAMA_Railen GAMA_Tyilui MISC_Hull_A MISC_Hull_C MISC_Starfarer MISC_Starlancer_Max MISC_Starlancer_TAC ORIG_400i ORIG_600i RSI_Constellation_Andromeda_GS RSI_Constellation_Aquila_GS RSI_Constellation_Mk5_Centaurus RSI_Constellation_Phoenix RSI_Constellation_Taurus RSI_Galaxy; 9.2 ORIG_890Jump RSI_Polaris; 9.5 AEGS_Gladius_PIR AEGS_Redeemer AEGS_Retaliator AEGS_Tiburon_Collector_Military AEGS_Vanguard ANVL_Asgard ANVL_Gladiator ANVL_Hurricane ANVL_Valkyrie BANU_Defender CNOU_Mustang_Delta CRUS_Spirit_A1 CRUS_Spirit_C1 CRUS_Starfighter_Inferno CRUS_Starfighter_Ion CRUS_Starlifter_A2 CRUS_Starlifter_M2 DRAK_Cutlass_Steel DRAK_Ironclad_Assault_Collector_Military KRIG_P52_Merlin MISC_Freelancer_MIS MISC_Starlancer_TAC_Collector_Military MRAI_Guardian RSI_Aurora_GS_LN RSI_Aurora_GS_SE RSI_Scorpius VNCL_Stinger XNAA_SanTokYai; 10.4 AEGS_Hammerhead_GS AEGS_Tiburon AEGS_Vanguard_Harbinger ANVL_Liberator RSI_Perseus; 11.6 AEGS_Idris_M AEGS_Idris_P";
+const recharge = { cls: "", level: null, from: 0, down: false, timer: 0, known: null, stock: null, mode: null, ready: true, lit: false, hitAt: 0, light: false };   // hitAt: the last hit by the HIT light; light: this Link reports it
 const rechargeOn = () => profile.settings.shieldRecharge === true;
 const rechargeTimes = a => Array.isArray(a) ? a.filter(t => typeof t === "number" && t >= RECHARGE.MIN && t <= RECHARGE.MAX).slice(-RECHARGE.KEEP) : [];
 function rechargeKnown() {   // ship class -> { hit: [s], down: [s] }, the last ship timed at the end
@@ -8606,9 +8758,19 @@ function rechargeKnown() {   // ship class -> { hit: [s], down: [s] }, the last 
   let o; try { o = JSON.parse(localStorage.getItem(RECHARGE_KEY)); } catch (e) {}
   return recharge.known = new Map(isObj(o) ? Object.entries(o).filter(([k, v]) => /^\w{1,80}$/.test(k) && isObj(v)).slice(-RECHARGE.SHIPS).map(([k, v]) => [k, { hit: rechargeTimes(v.hit), down: rechargeTimes(v.down) }]) : []);
 }
-function rechargeWait(cls, down) {   // seconds, or 0 while it isn't known
+function rechargeTimed(cls, down) {   // seconds, or 0 while it isn't timed
   const t = (rechargeKnown().get(cls) || {})[down ? "down" : "hit"] || [], [a, b] = t.slice(-2), low = [...t].sort((x, y) => x - y);
   return t.length > 1 && Math.abs(a - b) <= RECHARGE.SAME * Math.min(a, b) ? Math.min(a, b) : low[low.length > 3 ? 1 : 0] || 0;
+}
+function rechargeStock(cls) {
+  recharge.stock ??= new Map(RECHARGE_STOCK.split("; ").flatMap(g => { const [t, ...ships] = g.split(" "); return ships.map(c => [c, +t]); }));
+  for (let c = cls; c; c = c.slice(0, Math.max(0, c.lastIndexOf("_")))) if (recharge.stock.has(c)) return recharge.stock.get(c);
+  return 0;
+}
+// Seconds, or 0 when nothing is known: this wait as timed, or from the ship's other one, or the wiki's.
+function rechargeWait(cls, down) {
+  const other = rechargeTimed(cls, !down);
+  return rechargeTimed(cls, down) || (down ? other * RECHARGE.RATIO : other / RECHARGE.RATIO) || rechargeStock(cls) * (down ? RECHARGE.RATIO : 1);
 }
 function rechargeLearn(cls, down, s) {
   if (!/^\w{1,80}$/.test(cls) || !(s >= RECHARGE.MIN && s <= RECHARGE.MAX)) return;
@@ -8616,41 +8778,63 @@ function rechargeLearn(cls, down, s) {
   o[k] = [...o[k], Math.round(s * 10) / 10].slice(-RECHARGE.KEEP); all.delete(cls); all.set(cls, o);
   try { localStorage.setItem(RECHARGE_KEY, JSON.stringify(Object.fromEntries([...all].slice(-RECHARGE.SHIPS)))); } catch (e) {}
 }
-// Each condition message. In NAV the shield is down on purpose, and another ship is another shield: both start over, and time nothing.
+// Each condition message. The shield goes down for NAV and comes back after it on purpose (AdobeWan, 2026-12-30: "that event should get ignored", "As well as
+// when switching from nav to SCM"), so a new master mode starts over and nothing counts until the shield has come back. Another ship is another shield.
 function rechargeRead() {
-  const r = recharge, cls = link.seat ? link.seat.cls || "" : "", v = rechargeOn() && hull.mode !== "nav" ? hull.shield : null, now = performance.now();
-  if (v == null || cls !== r.cls) { Object.assign(r, { cls, level: v, from: 0 }); return; }
-  if (r.level != null && v < r.level) { r.from = now; r.down = v === 0; }
-  else if (r.level != null && v > r.level && r.from) { rechargeLearn(cls, r.down, (now - r.from) / 1000); r.from = 0; }
+  const r = recharge, cls = link.seat ? link.seat.cls || "" : "", v = rechargeOn() ? hull.shield : null, now = performance.now(), nav = hull.mode === "nav";
+  if (v == null || cls !== r.cls) { Object.assign(r, { cls, level: v, from: 0, mode: v == null ? null : hull.mode, ready: !nav, lit: v != null && hull.hit, hitAt: 0 }); return; }
+  if (hull.hit) r.lit = r.light = true; else if (r.lit) { r.lit = false; r.hitAt = now - RECHARGE.LIGHT * 1000; }
+  if (nav || hull.mode !== r.mode) { Object.assign(r, { level: v, from: 0, mode: hull.mode, ready: false }); return; }
+  if (!r.ready) r.ready = v === 1 || v > r.level;
+  else if (v < r.level) { r.from = now; r.down = v === 0; }
+  else if (v > r.level && r.from) {
+    if (rechargeHit() && !r.lit && v - r.level < RECHARGE.JUMP) { const s = (now - r.from) / 1000, hit = (now - rechargeLast()) / 1000; rechargeLearn(cls, r.down, r.down ? Math.min(s, hit * RECHARGE.RATIO) : hit); }
+    r.from = 0;
+  }
   r.level = v;
 }
-// How much of the wait is over, 0 to 1, or null for no line: not waiting, not timed in this ship yet, or over with no recharge, when the time was wrong.
+// The last hit: the last percent lost, or a later one that only the HIT light tells of. Half a second is as well as the light can be read.
+function rechargeLast() { const r = recharge, at = r.lit ? performance.now() - RECHARGE.LIGHT * 1000 : r.hitAt; return at > r.from + 500 ? at : r.from; }
+// Whether a hit took the shield, not the ship's power or a mode. Only a Link that reports the HIT light can tell.
+const rechargeHit = () => !recharge.light || recharge.lit || recharge.hitAt > recharge.from - (RECHARGE.LIGHT + 0.5) * 1000;
+// How much of the wait is over, 0 to 1, or null for no line: not waiting, nothing known for this ship, or over with no recharge, when the time was wrong.
 function rechargeDone() {
   if (!rechargeOn()) return null; if (editing && !hullReal()) return 0.4;   // a sample to place it by
-  const r = recharge, all = r.from ? rechargeWait(r.cls, r.down) : 0, t = (performance.now() - r.from) / 1000;
-  return !all || t > all + RECHARGE.GRACE ? null : Math.min(t / all, 1);
+  const r = recharge; if (!r.from || !rechargeHit()) return null;
+  const last = rechargeLast(), from = r.down ? r.from : last, wait = rechargeWait(r.cls, r.down); if (!wait) return null;
+  const all = r.down && last > from ? Math.max(wait, (last - from) / 1000 + rechargeWait(r.cls, false)) : wait, t = (performance.now() - from) / 1000;
+  return t > all + RECHARGE.GRACE ? null : Math.min(t / all, 1);
 }
 function rechargePaint() {
   clearTimeout(recharge.timer); recharge.timer = 0;
   const g = hull.el && !hull.el.hidden && hull.el.querySelector(".hs-wait"); if (!g) return;
   const u = rechargeDone(); g.classList.toggle("on", u != null); if (u == null) return;
-  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.style.strokeDasharray = (u * 100).toFixed(1) + " 200";
+  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.setAttribute("d", g.closest(".hs-part").wait(u));
   if (recharge.from) recharge.timer = setTimeout(rechargePaint, RECHARGE.TICK);
 }
 // The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.
 function renderHullPanel(p) {
   const row = el("div", { class: "place-row" }, el("span", { class: "hint small", "aria-hidden": "true" }, "Place")); placeRow(row);
-  p.append(el("div", { class: "p-head" }, el("h3", {}, hullItem.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
-  const at = positionSection(p, [hullItem]), scope = { get v() { return hullOwned() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
+  const it = hullOf(hullPicked()), split = !!hullSplit();
+  p.append(el("div", { class: "p-head" }, el("h3", {}, it.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
+  const at = positionSection(p, [it]), scope = { get v() { return hullOwned() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
   choiceRow(at, "Moves Count In", scope, "v", [["all", "All Profiles", "This spot and size count in every profile that has none of its own."], ["one", "This Profile", "This profile keeps its own spot and size."]], () => { placeResize(); }, { aria: "Where Hull and Shield moves count" });
-  p.append(el("div", { class: "actions" }, el("button", { onclick: () => { hullReset(); save(); syncSelectionClasses(); renderPanel(); } }, "Reset Position and Size")));
+  if (hullPlace() !== "hud") {
+    const ks = it.part ? [it.part] : Object.keys(HULL_PARTS), bars = section(p, "Bars", { key: "hullbars", icon: "layout" }), done = () => { hullPaint(); placeResize(); };
+    for (const k of ks) sliderRow(bars, it.part ? "Segments" : HULL_PARTS[k] + " Segments", { get v() { return hullBar(k).n; }, set v(n) { hullBarPut([k], { n }); } }, "v", ...HULL_SEGS, "", done);
+    const same = () => ks.every(k => hullBar(k).w === hullBar(ks[0]).w);
+    sliderRow(bars, "Bar Width", { get v() { return hullBar(ks[0]).w; }, set v(w) { hullBarPut(ks, { w }); } }, "v", ...HULL_WIDE, " px", done, { fmt: v => same() ? v + " px" : "Mixed" });
+    bars.append(el("div", { class: "hint small" }, "For this position, in every profile."), el("div", { class: "actions" }, el("button", { onclick: () => { hullBarPut(ks, null); done(); save(); renderPanel(); } }, "Reset Bars")));
+  }
+  p.append(el("div", { class: "actions" }, it.part && !hullParts() ? null : el("button", { onclick: hullResetPicked }, "Reset Position and Size"),
+    el("button", { title: split ? "One layer again, back where the two were together" : "Two layers, each with its own position and size", onclick: hullToggle }, hullPairName())));
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
   const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "cyan-200"], [26, 56, "green-400"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-400", 0.84], [1, "cyan-200", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
-  const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
-  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
+  const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (hullPicked() && !hullOn()) setSelection([]); } };
+  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullThin(); hullPaint(); queueLayers(); if (hullPicked()) setSelection(hullIds().includes(hullPicked()) ? [hullPicked()] : [hullIds()[0]]); } };
   const where = el("div", { class: "wide" }), paint = () => {
     if (c) c._paint(hullOn());
     hint.textContent = setup ? OVERLAY_HINT.hull : "Your ship's hull and shield, in percent, over the game."
@@ -9110,7 +9294,8 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length 
 
 // ---------- selection ----------
 function setSelection(ids, mode) {
-  selected.clear(); for (const id of ids) if (id !== HULL_ID || ids.length === 1) selected.add(id);   // Hull and Shield is picked on its own: what several widgets share isn't for it
+  if (ids.length > 1 && ids.every(isHullId)) ids = ids.slice(-1);
+  selected.clear(); for (const id of ids) if (!isHullId(id) || ids.length === 1) selected.add(id);   // Hull and Shield is picked on its own: what several widgets share isn't for it
   panelMode = mode || (selected.size > 1 ? "multi" : selected.size === 1 ? "widget" : "home");
   syncSelectionClasses(); renderPanel();
 }
@@ -9127,25 +9312,26 @@ function syncSelectionClasses() {
   placeResize();
   document.querySelectorAll(".widget").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.id)));
   document.querySelectorAll(".holo-rig").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.for)));   // outlines the base while editing
-  if (hull.el) hull.el.classList.toggle("selected", selected.has(HULL_ID));
+  if (hull.el) { hull.el.classList.toggle("selected", selected.has(HULL_ID)); for (const k in HULL_PARTS) hull.el.querySelector(".hs-" + k)?.classList.toggle("selected", selected.has(HULL_ID + "." + k)); }
 }
 const selectedWidgets = () => profile.widgets.filter(w => selected.has(w.id));
-const selectedItems = () => selected.has(HULL_ID) ? [hullItem] : selectedWidgets();   // what moves and resizes: Hull and Shield too
+const selectedItems = () => hullPicked() ? [hullOf(hullPicked())] : selectedWidgets();   // what moves and resizes: Hull and Shield too
 // Groups: a click selects every widget in the widget's group; a second click on it picks just that one (as Figma
 // enters a group), so it can still be moved and styled on its own.
-const groupMates = id => { const w = profile.widgets.find(o => o.id === id); return w && w.group ? profile.widgets.filter(o => o.group === w.group).map(o => o.id) : [id]; };
+const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? profile.widgets.filter(o => o.group === w.group).map(o => o.id) : [id]; };
 const withGroups = ids => [...new Set(ids.flatMap(groupMates))];
 // The first three times a Group is picked on the canvas, say how to get inside it and back out.
 const GROUP_HINT_KEY = "joi.groupHint";
-function groupHint() {
+function groupHint(what = "a widget") {
   let n = 0; try { n = +localStorage.getItem(GROUP_HINT_KEY) || 0; } catch (e) {}
   if (n >= 3) return;
   try { localStorage.setItem(GROUP_HINT_KEY, String(n + 1)); } catch (e) {}
-  toast("Double-click a widget to edit it on its own. Esc steps back out.", 6000);
+  toast(`Double-click ${what} to edit it on its own. Esc steps back out.`, 6000);
 }
 const wholeGroup = ws => ws.length > 1 && !!ws[0].group && ws.every(w => w.group === ws[0].group) && groupMates(ws[0].id).length === ws.length;
 const groupName = (g, n) => ((profile.settings.groupNames || {})[g]) || `Group of ${n}`;
 function groupSelected() {
+  if (hullPicked()) return hullSplit() ? hullToggle() : toast("Hull and Shield are together already.");
   const ws = selectedWidgets();
   if (ws.length < 2) { toast("Select two or more widgets to group them."); return; }
   const g = uid(); for (const w of ws) w.group = g;
@@ -9153,6 +9339,7 @@ function groupSelected() {
   toast(`Grouped ${ws.length} widgets. Ctrl+Shift+G ungroups them.`);
 }
 function ungroupSelected() {
+  if (hullPicked() && !hullSplit()) return hullToggle();
   const gs = new Set(selectedWidgets().map(w => w.group).filter(Boolean));
   if (!gs.size) { toast("Nothing selected is in a group."); return; }
   const ws = profile.widgets.filter(w => gs.has(w.group)); for (const w of ws) delete w.group;
@@ -9197,10 +9384,15 @@ function renderLayers() {
   box.innerHTML = ""; box.append(...[displayStyle(), el("h3", { id: "layers-title" }, "Layers")].filter(Boolean));
   const list = el("div", { role: "listbox", "aria-labelledby": "layers-title", "aria-multiselectable": "true" });
   // Under All Profiles, or under this profile's name once it has its own spot here.
-  const own = !!hullOwned(), moved = own || !!hullShared(), head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
-  const row = hullShows() && el("div", { class: "lrow" + (selected.has(HULL_ID) ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": HULL_ID, "aria-selected": String(selected.has(HULL_ID)), title: hullItem.label + (moved ? ", moved from its usual spot" : "") },
-    el("span", { "aria-hidden": "true", style: "display:contents", html: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>' }), el("span", { class: "nm" }, hullItem.label), moved ? el("i", { class: "moved" }, "Moved") : null);
-  if (row) list.append(...[head("All Profiles", "all"), own ? el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.") : row, head(activeLayout().name, "one"), own ? row : null].filter(Boolean));
+  // Combined it is a group's row with Hull and Shield inside; separated, two rows of their own (hullSplit).
+  const own = !!hullOwned(), split = hullSplit(), moved = k => (hullParts() || {})[k]?.x != null, head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
+  const sign = d => el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="-12 -12 24 24"><path transform="scale(1.2)" d="${d}"/></svg>` });
+  const hullLayer = (id, name, o) => { const sel = selected.has(id) || !!o.member && selected.has(HULL_ID); return el("div", { class: "lrow" + (o.group ? " group" : "") + (o.member ? " member" : "") + (sel ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": id, "aria-selected": String(sel), ...(o.group ? { "aria-expanded": String(!layersClosed.has(HULL_ID)) } : {}),
+    title: name + (o.moved ? ", moved from its usual spot" : "") },
+    o.group ? el("span", { class: "caret", "data-fold": HULL_ID, title: layersClosed.has(HULL_ID) ? "Unfold this group" : "Fold this group", "aria-hidden": "true" }, layersClosed.has(HULL_ID) ? "▸" : "▾") : sign(HULL_SIGN[o.part]), el("span", { class: "nm" }, name), o.moved ? el("i", { class: "moved" }, "Moved") : null); };
+  const parts = o => Object.keys(HULL_PARTS).map(k => hullLayer(HULL_ID + "." + k, HULL_PARTS[k], { part: k, ...o(k) }));
+  const rows = !hullShows() ? null : split ? parts(k => ({ moved: moved(k) })) : [hullLayer(HULL_ID, hullItem.label, { group: true, moved: !!hullEntry() }), ...(layersClosed.has(HULL_ID) ? [] : parts(k => ({ member: true, moved: moved(k) })))];
+  if (rows) list.append(...[head("All Profiles", "all"), ...(own ? [el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.")] : rows), head(activeLayout().name, "one"), ...(own ? rows : [])]);
   for (const r of layerList()) {
     if (r.group) {
       const open = !layersClosed.has(r.group), all = r.ms.every(m => selected.has(m.id));
@@ -9269,6 +9461,7 @@ function moveLayers(ids, before) {
 }
 // Bring to Front / Send to Back, for the selection.
 function restack(front) {
+  if (hullPicked()) return toast("Hull and Shield are always in front of your widgets.");
   const ids = selectedWidgets().map(w => w.id); if (!ids.length) return;
   const set = new Set(ids), first = profile.widgets.find(w => !set.has(w.id));
   if (!moveLayers(ids, front ? null : first ? first.id : null)) return toast(front ? "Already in front" : "Already at the back");
@@ -9296,18 +9489,18 @@ function restack(front) {
     else if (e.key === "F2" && row.dataset.id) { e.preventDefault(); layerRename(row.dataset.id); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); const rows = [...box.querySelectorAll(".lrow")], n = rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); }
   });
-  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = id === HULL_ID ? { root: hull.el } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
+  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = isHullId(id) ? { root: hull.el && (id === HULL_ID ? hull.el : hull.el.querySelector(`[data-part="${hullOf(id).part}"]`)) } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
   box.addEventListener("mouseover", e => hover(e, true)); box.addEventListener("mouseout", e => hover(e, false));
   // Drag a row: above another row puts it in front of that widget, below puts it behind.
   const clear = () => box.querySelectorAll(".over-top, .over-bottom").forEach(r => r.classList.remove("over-top", "over-bottom")), over = k => box.querySelectorAll(".lhead").forEach(h => h.classList.toggle("over", h.dataset.scope === k));
   // Hull and Shield goes between the two headings: under All Profiles, or under this profile's name.
-  const scopeAt = e => { const h = box.querySelector('.lhead[data-scope="one"]'); return h && e.clientY >= h.getBoundingClientRect().top ? "one" : "all"; }, hullDrag = () => !!layerDrag && layerDrag[0] === HULL_ID;
+  const scopeAt = e => { const h = box.querySelector('.lhead[data-scope="one"]'); return h && e.clientY >= h.getBoundingClientRect().top ? "one" : "all"; }, hullDrag = () => !!layerDrag && isHullId(layerDrag[0]);
   box.addEventListener("dragstart", e => { const row = e.target.closest(".lrow"); if (!row) return; layerDrag = layerIds(row); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "layer"); });
-  box.addEventListener("dragover", e => { if (hullDrag()) { e.preventDefault(); return over(scopeAt(e)); } const row = e.target.closest(".lrow"); if (!layerDrag || !row || row.dataset.id === HULL_ID) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
+  box.addEventListener("dragover", e => { if (hullDrag()) { e.preventDefault(); return over(scopeAt(e)); } const row = e.target.closest(".lrow"); if (!layerDrag || !row || isHullId(row.dataset.id)) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
   box.addEventListener("dragend", () => { layerDrag = null; clear(); over(); });
   box.addEventListener("drop", e => {
     if (hullDrag()) { e.preventDefault(); layerDrag = null; over(); hullOnly(scopeAt(e) === "one"); save(); return renderPanel(); }
-    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row || row.dataset.id === HULL_ID) return; e.preventDefault();
+    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row || isHullId(row.dataset.id)) return; e.preventDefault();
     const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2, target = layerIds(row).filter(i => !ids.includes(i)); if (!target.length) return;
     // In the drawing order, "in front of" is "after". The dragged widgets go behind `before`.
     const order = profile.widgets.map(w => w.id).filter(i => !ids.includes(i)), idx = target.map(i => order.indexOf(i));
@@ -9321,15 +9514,20 @@ function restack(front) {
 // key beside it, so it counts like a hotkey under the one-way-in rule (AdobeWan's yes, 2026-12-16).
 function closeCtx() { const m = $("#ctx"); if (m.hidden) return; m.hidden = true; m.innerHTML = ""; }
 function openCtx(x, y, hit) {
-  const ws = selectedWidgets(); if (!ws.length) return;
+  const ws = selectedWidgets(), hs = hullOf(hullPicked()); if (!ws.length && !hs) return;
   const one = ws.length === 1 ? ws[0] : null, inGroup = ws.some(w => w.group), items = [];
   if (one && one.type !== "label" && !one.mouse) items.push([toBind(one) ? "Bind" : "Rebind", "", () => startRemap(one)]);
   if (one) items.push(["Rename", "F2", () => { showPanel(); renderLayers(); layerRename(one.id); }]);
   if (hit && ws.length > 1 && ws.some(w => w.id === hit)) items.push(["Select Just This Widget", "", () => setSelection([hit])]);
-  items.push(null, ["Duplicate", "Ctrl+D", duplicateSelected]);
+  if (hs) {   // one of each, always in front, under their own names: so no Duplicate, no order and no Rename
+    if (!hs.part && isHullId(hit) && hit !== HULL_ID) items.push([`Select Just ${hullOf(hit).label}`, "", () => setSelection([hit])]);
+    items.push([hullPairName(), hullSplit() ? "Ctrl+G" : "Ctrl+Shift+G", hullToggle]);
+    if (!hs.part || hullParts()) items.push(["Reset Position and Size", "", hullResetPicked]);
+    items.push(null, ["Turn Off Status Overlays", "Del", deleteSelected]);
+  } else items.push(null, ["Duplicate", "Ctrl+D", duplicateSelected]);
   if (ws.length > 1 && !wholeGroup(ws)) items.push(["Group", "Ctrl+G", groupSelected]);
   if (inGroup) items.push(["Ungroup", "Ctrl+Shift+G", ungroupSelected]);
-  items.push(null, ["Bring to Front", "Ctrl+]", () => restack(true)], ["Send to Back", "Ctrl+[", () => restack(false)], null, ["Remove", "Del", deleteSelected]);
+  if (!hs) items.push(null, ["Bring to Front", "Ctrl+]", () => restack(true)], ["Send to Back", "Ctrl+[", () => restack(false)], null, ["Remove", "Del", deleteSelected]);
   while (items[0] === null) items.shift();
   const m = $("#ctx"); m.innerHTML = "";
   for (const it of items) m.append(it ? el("button", { type: "button", role: "menuitem", onclick: () => { closeCtx(); it[2](); } }, it[0], it[1] ? el("kbd", {}, it[1]) : null) : el("hr"));
@@ -9342,10 +9540,10 @@ document.addEventListener("contextmenu", e => {
   if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #news, #update, #obs-dlg")) return;
   // A resize handle belongs to the one selected widget; on a slim bar the handles cover most of it.
   const rz = e.target.closest("#resize") && selected.size === 1 ? runtime[[...selected][0]] : null;
-  const wEl = e.target.closest("#stage .widget") || (rz && rz.root), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
+  const wEl = e.target.closest("#stage :is(.widget, #hull)") || (rz && rz.root) || (e.target.closest("#resize") && hullPicked() ? hull.el : null), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
   e.preventDefault();
-  const ids = wEl ? [wEl.dataset.id] : layerIds(row);
-  if (!ids.every(i => selected.has(i))) setSelection(wEl ? groupMates(ids[0]) : ids);
+  const ids = wEl ? [wEl === hull.el ? hullAt(e) : wEl.dataset.id] : layerIds(row);
+  if (!(wEl === hull.el && selected.has(HULL_ID)) && !ids.every(i => selected.has(i))) setSelection(wEl ? groupMates(ids[0]) : ids);
   openCtx(e.clientX, e.clientY, wEl ? ids[0] : row.dataset.id);
 });
 document.addEventListener("pointerdown", e => { if (!e.target.closest("#ctx")) closeCtx(); }, true);
@@ -9400,7 +9598,7 @@ $("#pick").addEventListener("click", e => { e.stopPropagation(); if (!picking) r
 
 // ---------- geometry, snapping, alignment ----------
 function boxOf(w) {
-  if (w === hullItem) return hullBox();
+  if (isHull(w)) return hullBox(w);
   const r = runtime[w.id] && runtime[w.id].root;
   return { x: w.x, y: w.y, w: r ? r.offsetWidth : 0, h: r ? r.offsetHeight : 0 };
 }
@@ -9425,7 +9623,7 @@ function inputBox(w) {
   const rr = rt.root.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = rr.width / rt.root.offsetWidth || 1;
   return { x: w.x + (cr.left - rr.left) / k, y: w.y + (cr.top - rr.top) / k, w: cr.width / k, h: cr.height / k };
 }
-function moveWidgets(ws, dx, dy) { const whole = v => ws[0] === hullItem ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
+function moveWidgets(ws, dx, dy) { const whole = v => isHull(ws[0]) ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
 
 // Snap a moving box: smart guides first (screen center/edges/safe margin and other
 // widgets' edges and centers), then the grid. Returns the adjusted delta and guide lines.
@@ -9498,7 +9696,7 @@ function align(edge) {
     if (edge === "top") w.y = ref.y + oy;
     if (edge === "vcenter") w.y = ref.y + (ref.h - b.h) / 2 + oy;
     if (edge === "bottom") w.y = ref.y + ref.h - b.h + oy;
-    if (w !== hullItem) { w.x = Math.round(w.x); w.y = Math.round(w.y); }   // Hull and Shield keeps the exact center: a whole canvas pixel is up to 1.5 screen pixels off when the overlay's size isn't Auto
+    if (!isHull(w)) { w.x = Math.round(w.x); w.y = Math.round(w.y); }   // Hull and Shield keeps the exact center: a whole canvas pixel is up to 1.5 screen pixels off when the overlay's size isn't Auto
     positionWidget(w);
   }
   save();
@@ -9599,7 +9797,7 @@ document.addEventListener("pointerdown", e => {
   if (hd) {
     const w = selectedItems()[0]; if (!w) return;
     const b = boxOf(w), rt = runtime[w.id];
-    if (w === hullItem) { sizing = { w, c: hd.dataset.c, b, s0: w.size, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId); return; }
+    if (isHull(w)) { sizing = { w, c: hd.dataset.c, b, s0: w.size, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId); return; }
     // What the content needs with no box size set: a corner pulled in past this shrinks the widget itself.
     const keepW = rt.root.style.minWidth, keepH = rt.root.style.minHeight; rt.root.style.minWidth = rt.root.style.minHeight = "";
     const nat = { w: rt.root.offsetWidth, h: rt.root.offsetHeight }; rt.root.style.minWidth = keepW; rt.root.style.minHeight = keepH;
@@ -9610,7 +9808,7 @@ document.addEventListener("pointerdown", e => {
   }
   const wEl = e.target.closest(".widget, #hull");
   if (wEl) {
-    const id = wEl === hull.el ? HULL_ID : wEl.dataset.id;
+    const at = wEl === hull.el ? hullAt(e) : null, id = at && !hullSplit() && !hullOf(hullPicked())?.part ? HULL_ID : at || wEl.dataset.id;   // inside the pair already, a click stays inside
     const mates = groupMates(id);
     let enter = null;
     if (e.shiftKey || e.ctrlKey || e.metaKey) {   // a group goes in or out of the selection as one
@@ -9619,15 +9817,16 @@ document.addEventListener("pointerdown", e => {
       setSelection([...selected]); if (!add) return;
     } else if (!selected.has(id)) {
       // Inside a group already (one of its widgets picked alone), a click on another of its widgets stays inside.
-      const inside = selected.size === 1 && mates.length > 1 && mates.includes([...selected][0]);
+      const inside = at ? id === at : selected.size === 1 && mates.length > 1 && mates.includes([...selected][0]);
       setSelection(inside ? [id] : mates);
-      if (!inside && mates.length > 1) groupHint();
-    } else if (mates.length > 1 && selected.size === mates.length && mates.every(m => selected.has(m))) enter = id;   // on release, unless it moved
+      if (!inside && (mates.length > 1 || at)) groupHint(at ? "Hull or Shield" : undefined);
+    } else if (at && id === HULL_ID) enter = at;
+    else if (mates.length > 1 && selected.size === mates.length && mates.every(m => selected.has(m))) enter = id;   // on release, unless it moved
     const ws = selectedItems();
     // Sizes can't change during a move: measure everything once here, so pointermove never forces a layout.
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf);
     drag = { start: ws.map(w => ({ w, x: w.x, y: w.y })), box: unionBox(ws, bs), ext: unionBox(ws, ws.map(footprintOf)), inp: unionBox(ws, ws.map(inputBox)), ids, size: bs.length === 1 ? bs[0] : null,
-      others: [...profile.widgets, ...(hullShows() ? [hullItem] : [])].filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
+      others: [...profile.widgets, ...(hullShows() ? hullItems() : [])].filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
       fab: $("#fab-wrap").getBoundingClientRect(), enter };
     wEl.setPointerCapture(e.pointerId);
     return;
@@ -9640,9 +9839,10 @@ document.addEventListener("pointermove", e => {
     const dx = (e.clientX - z.sx) / z.sc, dy = (e.clientY - z.sy) / z.sc;
     const east = z.c.includes("e"), west = z.c.includes("w"), south = z.c.includes("s"), north = z.c.includes("n");
     const horiz = east || west, vert = north || south;
-    if (w === hullItem) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center). Arcs and Sides stay around the crosshair
-      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey || hullLine(hullPlace()), grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
+    if (isHull(w)) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center). Arcs and Sides stay around the crosshair
+      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey || !w.part && hullLine(hullPlace()), grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
       const size = clamp(Math.round(z.s0 * (1 + grow) * 20) / 20, 0.5, 2.5), k = size / z.s0; if (size === w.size) return;
+      if (hullLoosen(w.part)) z.b = boxOf(w);
       w.size = size;
       w.x = z.b.x + z.b.w * (1 - k) * (mid || !horiz ? 0.5 : west ? 1 : 0); w.y = z.b.y + z.b.h * (1 - k) * (mid || !vert ? 0.5 : north ? 1 : 0);
       placeResize(); return;
@@ -9717,12 +9917,13 @@ document.addEventListener("pointermove", e => {
   if (drag) {
     const rdx = (e.clientX - drag.sx) / drag.sc, rdy = (e.clientY - drag.sy) / drag.sc;
     if (!drag.moved && Math.hypot(rdx, rdy) < 2) return;
+    if (!drag.moved && hullLoosen(drag.start[0].w.part)) { const w = drag.start[0].w, b = boxOf(w); Object.assign(drag, { start: [{ w, x: w.x, y: w.y }], box: b, ext: b, inp: b, size: b }); }
     drag.moved = true;
     // Ctrl or Shift held while moving lets go of the grid and the guides, as in Figma (Alt does too, as before).
     const free = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
     const r = snapMove(drag.box, rdx, rdy, drag.ids, free, drag.others, drag.ext, drag.inp);
     const dh = $("#drag-hint"); dh.classList.add("open"); dh.classList.toggle("free", free);
-    const met = v => drag.start[0].w === hullItem && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
+    const met = v => isHull(drag.start[0].w) && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
     for (const s of drag.start) { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
     drawGuides(r.guides);
     // Dragged under the +: it yields until the drop, then placeFab finds it a spot.
@@ -9738,7 +9939,7 @@ document.addEventListener("pointermove", e => {
   }
 });
 document.addEventListener("pointerup", () => {
-  if (sizing && sizing.w === hullItem) { sizing = null; $("#resize").classList.remove("busy"); save(); renderPanel(); return; }
+  if (sizing && isHull(sizing.w)) { sizing = null; $("#resize").classList.remove("busy"); save(); renderPanel(); return; }
   if (sizing) {
     const w = sizing.w, b = boxOf(w); sizing = null; $("#resize").classList.remove("busy");
     w.boxW = Math.round(b.w); w.boxH = Math.round(b.h);   // keep what it actually came to, not a size below the content
@@ -9755,7 +9956,7 @@ document.addEventListener("pointerup", () => {
       const b = e.getBoundingClientRect();
       if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(e.dataset.id);
     });
-    if (!hit.size && hullShows()) { const b = hull.el.getBoundingClientRect(); if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(HULL_ID); }
+    if (!hit.size && hullShows()) for (const k in HULL_PARTS) { const id = HULL_ID + "." + k, b = hull.el.querySelector(`[data-part="${k}"]:not(.none) > .hs-box`)?.getBoundingClientRect(); if (b && b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(id); }
     marquee = null; setSelection(withGroups([...hit]));
   }
 });
@@ -9776,7 +9977,7 @@ document.addEventListener("keydown", e => {
   if (zoneDraw && e.key !== "Escape" && !(mod && (k === "z" || k === "y"))) return;
   // Single-key shortcuts act only with nothing focused (WCAG 2.1.4): on a focused button, E or Escape belongs to it.
   const onCanvas = e.target === document.body || e.target === document.documentElement || !!e.target.closest("#stage");
-  if (onCanvas && !mod && !e.altKey && k === "e") setEditing(!editing);
+  if (onCanvas && !mod && !e.altKey && k === "e") { if (!IN_GAME || editing) setEditing(!editing); }   // In-Game it only closes: Ctrl+Alt+E, heard by the app, opens
   else if (onCanvas && !mod && !e.altKey && k === "h") toggleHeat();
   else if (onCanvas && !mod && !e.altKey && k === "r") resetHeat();
   else if (!editing) return;
@@ -9794,13 +9995,13 @@ document.addEventListener("keydown", e => {
   else if (mod && e.key === "]" && selected.size) { e.preventDefault(); restack(true); }
   else if (mod && e.key === "[" && selected.size) { e.preventDefault(); restack(false); }
   else if (e.key === "F2" && selected.size === 1 && !mod) { e.preventDefault(); showPanel(); renderLayers(); layerRename([...selected][0]); }
-  else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && selectedWidgets().length) { e.preventDefault(); const b = runtime[[...selected][0]].root.getBoundingClientRect(); openCtx(b.left + b.width / 2, b.top + b.height / 2); }
+  else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && selectedItems().length) { e.preventDefault(); const hb = hullPicked() && boxOf(selectedItems()[0]), z = overlayScale(), b = hb ? { left: hb.x * z, top: hb.y * z, width: hb.w * z, height: hb.h * z } : runtime[[...selected][0]].root.getBoundingClientRect(); openCtx(b.left + b.width / 2, b.top + b.height / 2); }
   else if (e.key === "Escape") {
     // One step back at a time: the Theme window, then the selection, then a focused toolbar or panel control
     // (so the single-key shortcuts work again), and only from the bare canvas, Edit Mode itself.
     if (zoneDraw) endZoneDraw();
     else if (themeWin.open) toggleThemeWin(false);
-    else if (selected.size === 1 && groupMates([...selected][0]).length > 1) setSelection(groupMates([...selected][0]));   // from a member back to its Group (design spec, 2026-12-18)
+    else if (selected.size === 1 && (groupMates([...selected][0]).length > 1 || !selected.has(groupMates([...selected][0])[0]))) setSelection(groupMates([...selected][0]));   // from a member back to its Group (design spec, 2026-12-18)
     else if (selected.size) setSelection([]);
     else if (!onCanvas) { if (!e.target.closest("input, select, textarea, [role=dialog]")) e.target.blur(); }
     else if (panelMode === "review" || panelMode === "profiles" || panelMode === "settings" || panelMode === "devices") setSelection([]);   // back to the home panel first
@@ -9850,7 +10051,7 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on); if (!inputsOn()) wake(true);   // they weren't drawn while hidden
   $("#edit-switch").checked = on;
-  if (on) dashTimeEnd();
+  if (on) { dashTimeEnd(); askObsLive(); }
   if (!on) { clearStage(); closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
   else { setTimeout(checkCarryover, 0); offerGameBinds(); if (document.readyState === "complete") tellSetAside(); }   // before that, the load event tells
   // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it. On stream
@@ -9911,7 +10112,7 @@ function resetHeat() {
   wake(true); toast("Heatmap reset");
 }
 function deleteSelected() {
-  if (selected.has(HULL_ID)) { profile.settings.hullShield = false; linkSendCondition(); save(); hullPaint(); setSelection([]); return toast("Status Overlays off. Turn them on again in Theme, under In Flight.", 5000); }
+  if (hullPicked()) { profile.settings.hullShield = false; linkSendCondition(); save(); hullPaint(); setSelection([]); return toast("Status Overlays off. Turn them on again in Theme, under In Flight.", 5000); }
   const gone = selectedWidgets(); if (!gone.length) return;
   profile.widgets = profile.widgets.filter(w => !selected.has(w.id)); pruneGroups(profile.widgets);
   for (const id of selected) delete runtime[id];
@@ -9919,7 +10120,7 @@ function deleteSelected() {
   toast(gone.length === 1 ? `Removed ${gone[0].label || "the widget"}. Ctrl+Z brings it back.` : `Removed ${gone.length} widgets. Ctrl+Z brings them back.`);
 }
 function duplicateSelected() {
-  if (selected.has(HULL_ID)) return toast("There is one Hull and Shield.");
+  if (hullPicked()) return toast("There is one Hull and Shield.");
   if (!roomForWidgets(selected.size)) return;
   const regroup = Object.create(null);   // copies of a group's widgets form a new group of their own
   const copies = selectedWidgets().map(w => ({ ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE, ...(w.group ? { group: regroup[w.group] ||= uid() } : {}) }));
@@ -10960,6 +11161,11 @@ function besideOf(ws, U) {
   for (let i; (i = left.findIndex(w => { const b = boxOf(w), g = { x: b.x - gap, y: b.y - gap, w: b.w + 2 * gap, h: b.h + 2 * gap }; return near.some(n => boxesHit(g, n)); })) >= 0;) { const w = left.splice(i, 1)[0]; out.push(w); near.push(boxOf(w)); }
   return out;
 }
+// How far these widgets' readouts hang below their box (the pedals' percent does), in canvas px plus 4 px of air; 0 when none does.
+function hangOf(ws) {
+  const low = Math.max(...ws.map(w => { const e = runtime[w.id] && runtime[w.id].root; return e ? Math.max(0, ...[...e.querySelectorAll(".val")].map(v => v.getBoundingClientRect()).filter(q => q.height).map(q => (q.bottom - e.getBoundingClientRect().top) / overlayScale())) + w.y : 0; }));
+  const B = unionBox(ws); return low > B.y + B.h ? low - B.y - B.h + 4 : 0;
+}
 // Moves widgets beside a box as one block. Clusters that sat together (the W A S D keys, the mouse buttons) keep their
 // shape and close up into one row, bottoms level, 16 px apart. The block goes on the side asked ("left", "right" or
 // "center" on the box), else the other side, else above it; on the 4 px grid and on the screen.
@@ -10979,7 +11185,7 @@ function placeBeside(ws, U, side = "right") {
     x = side === "left" ? right : left;
     if (x < m || x + B.w > C.w - m) { x = U.x + (U.w - B.w) / 2; y = U.y - gap - B.h; }
   }
-  x = clamp(Math.round(x / 4) * 4, 0, Math.max(0, C.w - B.w)); y = clamp(Math.round(y / 4) * 4, 0, Math.max(0, C.h - B.h));
+  x = clamp(Math.round(x / 4) * 4, 0, Math.max(0, C.w - B.w)); y = clamp(Math.round(y / 4) * 4, 0, Math.max(0, Math.floor((C.h - B.h - hangOf(ws)) / 4) * 4));
   moveWidgets(ws, x - B.x, y - B.y);
 }
 // Let Telemetry Pick My Ship, over the ships (AdobeWan, 2026-12-29: "'use ship telemetry' should still be an option, in case
@@ -11125,7 +11331,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "3.3.0";
+const JOI_VERSION = "3.3.1";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build. link/build.rs computes the same id: change both together.
@@ -11247,8 +11453,11 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // What to call out, newest first; add to it with each release (RELEASING.md). since: the first version that told pilots
 // about it. row and key: an overlay's switch and its setting. It shows only while the setting was never set: a pilot who
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
+// app: only In-Game has it.
 const NEWS = [
-  { since: "3.3.1", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
+  { since: "3.4.0", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
+  { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
+  { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
@@ -11257,14 +11466,14 @@ const NEWS = [
   { since: "3.3.0", name: "Field of View", text: "Ship layouts line up with your cockpit at any Field of View. Set yours, or follow Star Citizen's, in Settings." },
   { since: "3.3.0", name: "Match In-Game Saturation", text: "Widgets bound from the game reach 100% where your Star Citizen saturation does. With your bindings from the game, its switch is in Settings, under Star Citizen Bindings." },
   { since: "3.3.0", name: "Let Telemetry Pick My Ship", text: "Picked a ship yourself? The way back to telemetry is now at the top of Ship Layouts." },
-  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators, and Shield Recharge Countdown shows when your shield starts to come back. In Stay On Target In-Game, Stay on the Dash is for head tracking with OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
+  { since: "3.3.0", name: "Experimental Features", text: "New ideas to try early, in Settings. Early Warning is for Speed Wall Indicators, and Shield Recharge Countdown shows when your shield starts to come back. In Stay On Target In-Game, Stay on the Dash is for head tracking with Beam Eye Tracker or OpenTrack, and Set Timing for Me lines it up with your game. They are off until you turn them on." },
   { since: "3.3.0", name: "Check for Updates", text: "A file in your Stay On Target folder. Double-click it to get the next version." },
   { since: "3.2.0", name: "Keys Only in the Game", text: "In flight, keys and mouse buttons light up only while Star Citizen is in front." },
   { since: "3.1.0", key: "quantumTravel", row: () => quantumRow(true) },
   { since: "3.1.0", name: "Mouse", text: "Pitch / Yaw follows your mouse when you fly with it." }
 ];
 const newerVersion = (a, b) => { const p = v => String(v).split("-")[0].split(".").map(Number), x = p(a), y = p(b); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
-const newsSince = seen => NEWS.filter(n => newerVersion(n.since, seen) && (!n.key || profile.settings[n.key] === undefined));
+const newsSince = seen => NEWS.filter(n => newerVersion(n.since, seen) && (!n.app || IN_GAME) && (!n.key || profile.settings[n.key] === undefined));
 let carryChecked = false, newsBack = null;
 // Will checkCarryover open What's New? Then nothing else speaks up as the editor opens.
 function carryDue() {
@@ -11277,11 +11486,12 @@ function checkCarryover() {
   openNews(/^\d+(\.\d+){0,2}/.test(ver || "") ? ver : "0");
 }
 function openNews(seen) {
-  const news = newsSince(seen), rows = news.filter(n => n.row), rest = news.filter(n => !n.row), e = activeLayout(), pr = shipOf(e), full = profile.layouts.list.length >= LAYOUTS_MAX;
+  const news = newsSince(seen), rows = news.filter(n => n.row && !n.app), own = news.filter(n => n.app), rest = news.filter(n => !n.row), e = activeLayout(), pr = shipOf(e), full = profile.layouts.list.length >= LAYOUTS_MAX;
   $("#news-ver").textContent = `Stay On Target was updated to ${JOI_VERSION}, build ${JOI_BUILD}` + (newerVersion(JOI_VERSION, seen) && seen !== "0" ? `. You had ${seen}.` : ".");
   $("#news-mid").replaceChildren(...[
     rows.length ? el("div", { class: "set-shows", role: "group", "aria-labelledby": "news-shows" }, el("h3", { id: "news-shows" }, "New Over Your Game"), linkOn() ? null : el("small", {}, "These need Ship Detection, in Settings."), ...rows.map(n => n.row())) : null,
-    rest.length ? el("h3", {}, rows.length ? "Also New" : "New Since Your Last Version") : null,
+    own.length ? el("div", {}, el("h3", {}, "New in the In-Game App"), ...own.map(n => n.row())) : null,
+    rest.length ? el("h3", {}, rows.length || own.length ? "Also New" : "New Since Your Last Version") : null,
     rest.length ? el("dl", {}, ...rest.map(n => el("div", {}, el("dt", {}, n.name), el("dd", {}, n.text)))) : null,
     news.length ? null : el("p", { class: "sub" }, "Fixes and small improvements. There is nothing new to turn on."),
     IN_GAME && updatesPref() === null ? el("div", {}, el("h3", {}, "The Next Update"), updatesRow()) : null
@@ -11290,6 +11500,7 @@ function openNews(seen) {
   $("#news-layout").textContent = !pr ? "Your profiles came along, just as you left them. Keep flying with this layout, or start over with a new setup. " + (full ? `To start over, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "The one you have stays in Profiles.") :
     `Your profiles came along. Keep ${e.name} as it is, or put its widgets back in the standard ${shipLabel(pr)} layout. ` +
     (full ? `To reset, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "Your bindings stay, and a copy of today's layout stays in Profiles.");
+  $("#news-layout").append(" Reset Everything removes every profile, binding and setting, then opens setup.");
   newsBack = document.activeElement;
   $("#news").classList.add("open"); $("#news-mid").scrollTop = 0;
   setTimeout(() => $("#news [data-news=keep]").focus(), 0);   // the safe choice gets focus
@@ -11309,6 +11520,7 @@ function resetMyLayout() {
 }
 $("#news").addEventListener("click", e => {
   const act = e.target.closest("[data-news]")?.dataset.news; if (!act && e.target.id !== "news") return;
+  if (act === "all") return resetAll();   // asks first, over this window: Cancel comes back here
   closeNews(); if (act === "reset") resetMyLayout(); else if (act === "over") startFresh();
 });
 $("#news").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeNews(); } trapTab(e, $("#news")); e.stopPropagation(); });
@@ -11394,7 +11606,7 @@ async function resetAll() {
     body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect, and so does following your Field of View." + (IN_GAME ? " Update Notices turn off." : "") + " This can't be undone. To keep a copy, cancel and use Profiles first.",
     ok: "Reset All" });
   if (!ok) return;
-  closeWizard();
+  closeNews(); closeWizard();
   try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); localStorage.removeItem(RECHARGE_KEY); } catch (e) {}
   recharge.known = null;
   if (live) stopLive(false);
@@ -11428,7 +11640,7 @@ $("#welcome").addEventListener("keydown", e => {
 function togglePanel() {
   const hidden = document.body.classList.toggle("panel-hidden");
   $("#panel-btn span").textContent = hidden ? "Show Panel" : "Hide Panel";
-  fitToolbar(); placeThemeWin(); queueFab();
+  fitToolbar(); queueFab();
 }
 $("#toolbar").addEventListener("click", e => {
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
@@ -11856,7 +12068,7 @@ const centerAnchors = new WeakMap();
 // Reads and writes don't interleave: the anchors are measured in one layout, the rebuilt boxes in another, then the
 // positions are written. The caller saves, after this has moved the widgets.
 function refreshKeepingCenters(ws) {
-  if (ws[0] === hullItem) return syncPositionFields(ws);   // its size keeps the center by itself
+  if (isHull(ws[0])) return syncPositionFields(ws);   // its size keeps the center by itself
   const anchors = ws.map(w => {
     const a = centerAnchors.get(w);
     if (a && a.x === w.x && a.y === w.y) return a;
@@ -12153,7 +12365,7 @@ function fitToolbar() {
   if (rows()) tb.classList.add("compact3");
   // A small window still wraps it: Layers and the zone bar start under the last row, on the 4 px grid.
   if (rows()) document.body.style.setProperty("--tb-below", Math.ceil((tb.getBoundingClientRect().bottom + 4) / 4) * 4 + "px");
-  placeNotes();
+  placeNotes(); placeThemeWin();   // the Theme window starts under the toolbar, however many rows it has
 }
 function showPanel() { if (document.body.classList.contains("panel-hidden")) togglePanel(); }
 // The widget panel's tabs: its option families, one at a time. The choice is kept between selections and sessions,
@@ -12185,7 +12397,7 @@ function renderPanelView(p) {
   closeColorPop(); clearInterval(devTimer); devTimer = 0; famNow = null; tabbed = false;
   p.innerHTML = "";
   if (!editing) return;
-  if (panelMode === "widget" && selected.has(HULL_ID)) return renderHullPanel(p);
+  if (panelMode === "widget" && hullPicked()) return renderHullPanel(p);
   if (panelMode === "widget" && selected.size === 1) return renderWidgetPanel(p);
   if (panelMode === "multi" && selected.size > 1) return renderMultiPanel(p);
   if (panelMode === "settings") return renderSettingsPanel(p);
@@ -12333,17 +12545,31 @@ function pointTo(sel, msg, focus = true) {
 // Colors are what changes most between ships, so they float: a small window over the stage that stays open while
 // you click from widget to widget. It colors every widget or just the selection, and remembers where it was left.
 const THEME_WIN_KEY = "joi.themeWin";
-let themeWin = { open: false, x: null, y: null, scope: "all" };
-try { const t = JSON.parse(localStorage.getItem(THEME_WIN_KEY) || "{}") || {}; themeWin = { open: !!t.open, x: Number.isFinite(t.x) ? t.x : null, y: Number.isFinite(t.y) ? t.y : null, scope: t.scope === "sel" ? "sel" : "all" }; } catch (e) {}
+let themeWin = { open: false, x: null, y: null, h: null, scope: "all" };   // h: the height the pilot dragged it to; null is as tall as its content
+try { const t = JSON.parse(localStorage.getItem(THEME_WIN_KEY) || "{}") || {}; themeWin = { open: !!t.open, x: Number.isFinite(t.x) ? t.x : null, y: Number.isFinite(t.y) ? t.y : null, h: Number.isFinite(t.h) ? t.h : null, scope: t.scope === "sel" ? "sel" : "all" }; } catch (e) {}
 const saveThemeWin = () => { try { localStorage.setItem(THEME_WIN_KEY, JSON.stringify(themeWin)); } catch (e) {} };
 function placeThemeWin() {
   const box = $("#theme-win"); if (!box.classList.contains("open")) return;
-  const m = 8, g = 4, bw = box.offsetWidth, bh = box.offsetHeight;
+  const m = 8, g = 4, top = themeWinTop(), room = Math.floor((innerHeight - m - top) / g) * g;
+  // Never over the toolbar: it starts below it and is at most as tall as what is left. Its content scrolls.
+  box.style.maxHeight = (themeWin.h == null ? room : Math.min(room, Math.max(themeWin.h, themeWinMin()))) + "px";
+  const bw = box.offsetWidth, bh = box.offsetHeight, size = $(".tw-size", box);
+  size.setAttribute("aria-valuemin", Math.min(room, themeWinMin())); size.setAttribute("aria-valuemax", room); size.setAttribute("aria-valuenow", bh);
   let x = themeWin.x, y = themeWin.y;
-  if (x == null || y == null) { x = $("#theme-btn").getBoundingClientRect().left; y = $("#toolbar").getBoundingClientRect().bottom + 12; }   // docked: under the toolbar, below its button
+  if (x == null || y == null) { x = $("#theme-btn").getBoundingClientRect().left; y = top; }   // docked: under the toolbar, below its button
   const fit = room => Math.floor(Math.max(m, room) / g) * g;   // clamped against the screen edge, still on the 4 px grid
   box.style.left = clamp(Math.round(x / g) * g, m, fit(innerWidth - bw - m)) + "px";
-  box.style.top = clamp(Math.round(y / g) * g, m, fit(innerHeight - bh - m)) + "px";
+  box.style.top = clamp(Math.round(y / g) * g, top, Math.max(top, fit(innerHeight - bh - m))) + "px";
+}
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+const themeWinTop = () => Math.ceil(($("#toolbar").getBoundingClientRect().bottom + rem() / 2) / 4) * 4;
+const themeWinMin = () => 12 * rem();   // its head and the first themes
+// The bottom edge moves and the top stays. At its full height again, the window goes back to following its content.
+function sizeThemeWin(h) {
+  const box = $("#theme-win"), body = $(".tw-body", box);
+  themeWin.h = clamp(Math.round(h / 4) * 4, themeWinMin(), Math.max(themeWinMin(), innerHeight - 8 - box.getBoundingClientRect().top));
+  placeThemeWin();
+  if (body.scrollHeight <= body.clientHeight) themeWin.h = null;
 }
 function toggleThemeWin(on = !themeWin.open) {
   queueSnap();
@@ -12429,6 +12655,16 @@ function editThemeColors() {
   head.addEventListener("pointerup", drop); head.addEventListener("pointercancel", drop);
   $(".tw-close", box).addEventListener("click", () => { toggleThemeWin(false); $("#theme-btn").focus(); });
   $(".tw-dock", box).addEventListener("click", () => { themeWin.x = themeWin.y = null; saveThemeWin(); placeThemeWin(); });
+  const size = $(".tw-size", box); let pull = null;
+  size.addEventListener("pointerdown", e => { if (e.button) return; pull = box.getBoundingClientRect().bottom - e.clientY; size.setPointerCapture(e.pointerId); size.classList.add("dragging"); });
+  size.addEventListener("pointermove", e => { if (pull != null) sizeThemeWin(e.clientY + pull - box.getBoundingClientRect().top); });
+  const letGo = () => { if (pull == null) return; pull = null; size.classList.remove("dragging"); saveThemeWin(); };
+  size.addEventListener("pointerup", letGo); size.addEventListener("pointercancel", letGo);
+  size.addEventListener("keydown", e => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault(); e.stopPropagation();
+    sizeThemeWin(box.offsetHeight + (e.key === "ArrowUp" ? -16 : 16)); saveThemeWin();
+  });
   // Keyboard: Escape closes; on the Move handle the arrow keys move the window 16 px a press.
   box.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.stopPropagation(); toggleThemeWin(false); $("#theme-btn").focus(); return; }
@@ -12440,7 +12676,7 @@ function editThemeColors() {
     themeWin.y = r.top + (e.key === "ArrowUp" ? -st : e.key === "ArrowDown" ? st : 0);
     placeThemeWin(); saveThemeWin();
   });
-  window.addEventListener("resize", () => { setFit(); fitToolbar(); placeThemeWin(); closeBgMenu(); if ($("#tour").classList.contains("open")) placeTour(); });
+  window.addEventListener("resize", () => { setFit(); fitToolbar(); closeBgMenu(); if ($("#tour").classList.contains("open")) placeTour(); });
 }
 
 // ---------- Cockpit background menu ----------
@@ -12589,7 +12825,7 @@ function openBgMenu() {
   if (refImage) item("No Background", clearReference);
   m.append(el("hr", { role: "separator" }));
   item(zonesOf().length ? "Edit Keep-Clear Zones" : "Draw Keep-Clear Zones", startZoneDraw, { title: "Box in your MFDs, radar and HUD. Stay On Target warns you when a widget covers one." });
-  if (zonesOf().length) m.append(el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(zonesShown), title: "Show the boxes and the warnings while you edit. Viewers never see them.", onclick: () => { closeBgMenu(); showZones(!zonesShown); } }, "Show Keep-Clear Zones"));
+  if (zonesOf().length) m.append(el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(zonesShown), title: "Show the boxes and the warnings in Edit Mode. If you edit while you're live, viewers see them too.", onclick: () => { closeBgMenu(); showZones(!zonesShown); } }, "Show Keep-Clear Zones"));
   m.classList.add("open"); btn.setAttribute("aria-expanded", "true");
   const r = btn.getBoundingClientRect();
   m.style.top = r.bottom + 8 + "px"; m.style.left = clamp(r.right - m.offsetWidth, 8, Math.max(8, innerWidth - m.offsetWidth - 8)) + "px";
@@ -13786,15 +14022,15 @@ function renderExperimental(p) {
   toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
     "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
   toggleRow(sec, "Shield Recharge Countdown", { get v() { return rechargeOn(); }, set v(on) { s.shieldRecharge = on; } }, "v", () => { rechargeRead(); hullPaint(); },
-    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It times each ship by itself, so a ship's first recharge shows no line. Needs Status Overlays on, in Theme.");
-  const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";
-  if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.`));
+    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It starts with each ship's usual times from the Star Citizen Wiki, then times yours by itself. Needs Status Overlays on, in Theme.");
+  const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";   // the wiki's numbers say so
+  if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.${hit && !rechargeTimed(cls, false) && !rechargeTimed(cls, true) ? " From the Star Citizen Wiki, until yours is timed." : ""}`));
   toggleRow(sec, "Hide Behind the mobiGlas", { get v() { return mobiglasOn(); }, set v(on) { s.behindMobiglas = on; } }, "v", () => { mobiglasAsk(); renderPanel(); },
     `The overlay hides while your mobiGlas is open and comes back when it closes. To know that, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} looks at the bottom of your game's screen four times a second, only while Star Citizen is in front. The pictures are never saved or sent.`);
   if (mobiglasOn()) sec.append(el("div", { class: "hint small", id: "mobiglas-status", role: "status" }, mobiglasStatus()));
-  if (!IN_GAME) return;   // only the app can read OpenTrack
+  if (!IN_GAME) return;   // only the app can read the tracker
   toggleRow(sec, "Stay on the Dash", { get v() { return dashWanted(); }, set v(on) { s.stayOnDash = on; dash.on = true; } }, "v", () => { dashAsk(); renderPanel(); },
-    "With OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from OpenTrack, and your Star Citizen key or button for head tracking on and off, on this PC only.");
+    "With Beam Eye Tracker or OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from your tracker, and your Star Citizen key or button for head tracking on and off, on this PC only.");
   if (!dashWanted()) return;
   sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
   sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", undefined, { hint: "How long the widgets wait for the game's view. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it." });
@@ -13822,6 +14058,7 @@ function renderSettingsPanel(p) {
   // Display: how the editor itself reads (its own key, open by default, so Size's remembered state carries over).
   const display = section(p, "Display", { key: "s-display" });
   scope("Overlay");
+  if (IN_GAME) awayRow(section(p, "Outside the Game", { key: "s-away" }));
   const size = section(p, "Size", { key: "s-size" });
   toggleRow(size, "Fit overlay to screen size", { get v() { return s.scaleMode === "auto"; }, set v(x) { s.scaleMode = x ? "auto" : "manual"; } }, "v", () => { rebuildAll(); setSelection([], "settings"); },
     "A layout made at 1080p keeps the same proportions at 1440p or 4K.");
@@ -13934,6 +14171,24 @@ function inGameQuiet() {
   const on = (linkHidden || mobiglasOpen) && !editing;
   if (on !== inGameQuietSent) { inGameQuietSent = on; inGameSay({ t: "quiet", on }); }
 }
+// Hide Outside Star Citizen (AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus"). The app
+// looks which window is in front and takes the whole overlay away; the editor always shows. A note the pilot should read
+// stays until its time is up, wherever they are: without it, a start before the game would show nothing at all.
+let awaySent = false, awayBoot = false;   // awayBoot: the page has started, so the note at launch is up if there is one
+function awayAsk() {
+  if (!IN_GAME || !awayBoot) return;
+  const on = awayOn() && $("#ingame-hint").hidden && $("#dash-time").hidden;
+  if (on !== awaySent) { awaySent = on; inGameSay({ t: "away", on }); }
+}
+if (IN_GAME) for (const id of ["#ingame-hint", "#dash-time"]) new MutationObserver(awayAsk).observe($(id), { attributeFilter: ["hidden"] });
+const awayOn = () => profile.settings.hideAway === true;
+// Said once as the pilot leaves the editor, and at each launch: with no game running yet, a hidden overlay looks broken.
+const AWAY_SAYS = " The overlay shows only while <b>Star Citizen</b> is in front.", AWAY_TOLD = "sot.ingame.away";
+function awayRow(p, hint) {
+  toggleRow(p, "Hide Outside Star Citizen", { get v() { return awayOn(); }, set v(on) { profile.settings.hideAway = on; } }, "v", awayAsk,
+    hint || "The overlay shows only while Star Citizen is the window you are using. It hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows.");
+  return p;
+}
 let inGameSent = "";
 let inGameActions = {};   // Ship Detection's hotkeys while it is connected, { KeyboardEvent.code: action }: Link gives this page no keys
 function inGameKeys() {
@@ -13996,7 +14251,7 @@ function inGameHint(left) {
   const h = $("#ingame-hint");
   if (!IN_GAME || !h) return;
   let fresh = true;
-  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed()) return; } catch (e) { /* storage off: say it all */ }
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed() && !(awayOn() && !localStorage.getItem(AWAY_TOLD))) return; if (left && awayOn()) localStorage.setItem(AWAY_TOLD, "1"); } catch (e) { /* storage off: say it all */ }
   const empty = !(profile && profile.widgets.length);
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
@@ -14004,6 +14259,7 @@ function inGameHint(left) {
   if (left && !empty) h.innerHTML = "<b>Ctrl+Alt+E</b> opens the editor.";
   else if (updateNeeded()) h.innerHTML += " <b>Update needed:</b> " + updateNeeded();
   else if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
+  if (!empty && awayOn()) h.innerHTML += AWAY_SAYS;
   if (linkClosed()) h.innerHTML += CLOSED_HINT;
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));
@@ -14033,6 +14289,15 @@ function updateHint() {
   if (!window.obsstudio) return say();
   try { window.obsstudio.getStatus(s => { if (s && !(s.streaming || s.recording || s.replaybuffer || s.virtualcam)) say(); }); } catch (e) { /* an OBS that can't say: kept for Edit Mode */ }
 }
+// OBS's Interact window and the stream show one page, so viewers see the editor while it is open. Edit Mode says so while OBS
+// streams, records or feeds a virtual camera (the note under the toolbar, syncLinkUi). Asked again whenever that changes.
+let obsLive = false;
+function askObsLive() {
+  if (IN_GAME || !window.obsstudio) return;
+  const say = on => { if (on !== obsLive) { obsLive = on; syncLinkUi(); } };
+  try { window.obsstudio.getStatus(s => say(!!s && !!(s.streaming || s.recording || s.virtualcam))); } catch (e) { /* an OBS that can't say */ }
+}
+for (const e of ["Streaming", "Recording", "Virtualcam"]) for (const did of ["Started", "Stopped"]) window.addEventListener("obs" + e + did, askObsLive);
 function updateHide() { if (IN_GAME) return; clearTimeout(inGameHintT); const h = $("#ingame-hint"); h.classList.remove("show"); h.hidden = true; }
 for (const e of ["obsStreamingStarting", "obsRecordingStarting", "obsStreamingStarted", "obsRecordingStarted", "obsReplaybufferStarting", "obsVirtualcamStarted"]) window.addEventListener(e, updateHide);
 function inGameHintEdited() {
@@ -14520,14 +14785,15 @@ function keyName(code) {
 }
 // The Edit Mode chip says what the link sees (status only, never a control); the note says when the overlay would be
 // hidden on stream right now. Edit Mode itself never hides.
+const LIVE_NOTE = "You're live: viewers can see the editor.";
 function syncLinkUi() {
   const chip = $("#link-chip"), note = $("#link-note");
   if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && (link.status !== "connected" || !!updateNeeded())); }
   if (note) {
     const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : link.hidden && linkClosed() ? "Star Citizen isn't open, or its Game Telemetry is off" : "";
     const key = linkCfg.binds.show ? ` ${bindText(linkCfg.binds.show)} (Show Anyway) shows it.` : "";
-    note.textContent = why ? `Hidden on stream: ${why}.${key}` : "";
-    note.hidden = !why;
+    note.textContent = [obsLive && LIVE_NOTE, why && `Hidden on stream: ${why}.${key}`].filter(Boolean).join(" ");
+    note.hidden = !note.textContent;
     document.body.classList.toggle("link-hidden-edit", !!why);
   }
   const st = $("#link-status"), ms = $("#mobiglas-status"); if (st) st.textContent = linkStatusLine(); if (ms) ms.textContent = mobiglasStatus();
@@ -14576,7 +14842,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -14584,7 +14850,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -14602,7 +14868,7 @@ const LINK_READS = [
   ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
   ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
-  ["Status Overlays on", "Your ship's hull, shield and master mode, and whether you are scanning, mining or salvaging"],
+  ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],
   ["Hide Behind the mobiGlas on", "The bottom of your game's screen, to see if the mobiGlas is open. Never saved or sent"],
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
@@ -14688,8 +14954,10 @@ function dashHead(list, front) {
   if (was !== dash.live) dashSay();
   dashRun();
 }
-const dashStatus = () => !dash.live ? "OpenTrack isn't running, so the widgets stay where they are on the screen. Start it, with freetrack 2.0 Enhanced as its output."
-  : dash.on ? "Following your head through OpenTrack." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
+// AdobeWan, 2026-12-29: a friend's widgets follow their head by Beam Eye Tracker's built-in connection, without OpenTrack. Both leave the
+// angles in the same block of memory, which doesn't say whose they are, so the line names neither.
+const dashStatus = () => !dash.live ? "No head tracker found, so the widgets stay where they are on the screen. Start Beam's Tracker, with its Driver on Compatibility, or OpenTrack, with freetrack 2.0 Enhanced as its output."
+  : dash.on ? "Following your head." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
 function dashSay() { const o = $("#dash-status"); if (o) o.textContent = dashStatus(); const b = $("#dash-time-go"); if (b) b.disabled = !dash.live; }
 // The head's angles as the game shows them now: what was sent Timing ago, between the two times around it.
 function dashAngle(now) {
@@ -14732,7 +15000,11 @@ function dashFrame(now) {
 // stays". The pilot turns their head for ten seconds. The app looks at the screen (ingame/src/look.rs) and says how far the
 // cockpit moved from one picture to the next; that trails the tracker by the game's lag. A square in the note goes light and dark at
 // times known here and seen there: that is this overlay's own lag. Timing is the one less the other.
-const DASH_TIME = { wait: 10000, run: 10000, mark: 350, span: 270, turn: 20, wide: 40 };   // ms, but turn (degrees that count as turning) and wide (past it the picture's edge says little)
+// Eye trackers such as Beam make a small turn of the head a big one in the game: 90 degrees and more, there and back in two seconds. So the
+// moments compared (span) are short, and count wherever the head points. With 270 ms, and only within 40 degrees of the middle, such a
+// pilot was told their head hardly turned (AdobeWan, 2026-12-29, watching a friend's try: "he panned his head several times"). Nor does the
+// view have to turn evenly: "a pretty large deadzone, and then a 'snap'", AdobeWan's guess at the cause, "is not uncommon for star citizen players".
+const DASH_TIME = { wait: 10000, run: 10000, mark: 350, span: 90, turn: 20 };   // ms, but turn: the degrees that count as turning
 let dashTimer = null, dashTimeT = 0;
 function dashTimeSay(title, text) { const o = $("#dash-time"); o.querySelector("[role=status]").replaceChildren(el("b", {}, title), text); o.hidden = false; }
 function dashTime() {
@@ -14767,13 +15039,15 @@ function dashLook(list) {
 }
 const DASH_TIME_WHY = {
   blind: "Stay On Target couldn't see the game. Star Citizen has to be in front, in Borderless or Windowed.",
-  still: "Your head hardly turned. Look well to the left and right, a few times.",
+  still: got => `Your tracker reported ${Math.round(got.deg)}\u00b0 of turning, and this needs ${DASH_TIME.turn}\u00b0. Look further to the left and right. If you did, look at your tracker's own settings.`,
+  quick: got => `Your head turned (${Math.round(got.deg)}\u00b0), but there was too little of it to measure, or it was too fast. Keep looking from side to side without stopping, until the bar is full. Smaller turns are easier to follow.`,
   unsure: "The view didn't follow your head closely enough. Check that head tracking is on in the game, stay parked, and don't move the mouse."
 };
+const dashTimeWhy = got => { const w = DASH_TIME_WHY[got.why]; return typeof w === "function" ? w(got) : w; };
 function dashTimed(got) {
   dashTimeEnd();
   if (got.ms != null) { profile.settings.dashTiming = got.ms; save(); dashRun(); }
-  dashTimeSay(got.ms != null ? `Timing Set to ${got.ms} ms` : "Timing Not Changed", got.ms != null ? "Look around to check it. You can fine-tune it in Settings \u203a Experimental Features." : DASH_TIME_WHY[got.why] + " Then press Set Timing for Me again.");
+  dashTimeSay(got.ms != null ? `Timing Set to ${got.ms} ms` : "Timing Not Changed", got.ms != null ? "Look around to check it. You can fine-tune it in Settings \u203a Experimental Features." : dashTimeWhy(got) + " Then press Set Timing for Me again.");
   dashTimeT = setTimeout(() => { $("#dash-time").hidden = true; }, 12000);
 }
 const middle = l => l.slice().sort((a, b) => a - b)[l.length >> 1];
@@ -14785,14 +15059,14 @@ function dashOwnLag(marks, seen) {
   for (const [t, lit] of marks) { const s = seen.find(s => s[0] >= t && s[2] > half === lit); if (s && s[0] - t < DASH_TIME.mark * 0.8) lags.push(s[0] - t); }
   return lags.length < 8 ? null : middle(lags);
 }
-// The lag at which the head's turns, over a quarter of a second at a time, are most like the cockpit's. Moments that don't fit (a
+// The lag at which the head's turns, over a tenth of a second at a time, are most like the cockpit's. Moments that don't fit (a
 // light, something passing) count for less each round.
 function dashGameLag(head, seen) {
   const t0 = head[0][0], n = Math.max(0, Math.ceil(head.at(-1)[0] - t0)) + 1, yaw = new Float32Array(n);
   for (let i = 0, j = 0; i < n; i++) { while (j < head.length - 2 && head[j + 1][0] < t0 + i) j++; const a = head[j], b = head[j + 1] || a, k = b[0] > a[0] ? clamp((t0 + i - a[0]) / (b[0] - a[0]), 0, 1) : 0; yaw[i] = a[1] + (b[1] - a[1]) * k; }
   const at = t => yaw[clamp(Math.round(t - t0), 0, n - 1)], on = [], LAGS = 200;
   let run = [], sum = 0;
-  const cut = () => { let j = 0, last = -Infinity; for (let i = 0; i < run.length; i++) { while (j < run.length && run[j][0] - run[i][0] < DASH_TIME.span) j++; if (j === run.length) break; if (run[i][0] - last < 30) continue; last = run[i][0]; if (Math.abs(at(run[i][0])) < DASH_TIME.wide && Math.abs(at(run[j][0])) < DASH_TIME.wide && run[i][0] - LAGS > t0) on.push([run[i][0], run[j][0], run[j][1] - run[i][1]]); } run = []; sum = 0; };
+  const cut = () => { let j = 0, last = -Infinity; for (let i = 0; i < run.length; i++) { while (j < run.length && run[j][0] - run[i][0] < DASH_TIME.span) j++; if (j === run.length) break; if (run[i][0] - last < 30) continue; last = run[i][0]; if (run[i][0] - LAGS > t0) on.push([run[i][0], run[j][0], run[j][1] - run[i][1]]); } run = []; sum = 0; };
   for (const [t, moved] of seen) { if (moved === null) cut(); sum += moved || 0; run.push([t, sum]); }
   cut();
   const w = on.map(() => 1); let best = null;
@@ -14803,17 +15077,17 @@ function dashGameLag(head, seen) {
       const like = qo / Math.sqrt(qq * oo + 1e-9); if (like > best.like) best = { lag, like, per: qo / (qq + 1e-9) };
     }
     const q = on.map(([a, b]) => at(b - best.lag) - at(a - best.lag)), e = on.map((o, i) => Math.abs(o[2] - best.per * q[i])), far = e.filter((_, i) => Math.abs(q[i]) > 1); best.turns = far.length;
-    if (far.length < 20) return null;
+    if (far.length < 12) return null;
     const s = Math.max(0.5, 1.48 * middle(far)); e.forEach((v, i) => { w[i] = 1 / (1 + (v / (2 * s)) ** 2); });
   }
-  return best;   // null: hardly any turning
+  return best;   // null: too few moments to compare
 }
 function dashFit({ head, seen, marks }) {
-  if (head.length < 2 || turned(head) < DASH_TIME.turn) return { why: "still" };
+  const deg = head.length ? turned(head) : 0; if (deg < DASH_TIME.turn) return { why: "still", deg };
   const own = dashOwnLag(marks, seen); if (own == null) return { why: "blind" };
   // Each half on its own has to say the same, or it was luck.
   const mid = (seen[0][0] + seen.at(-1)[0]) / 2, all = dashGameLag(head, seen), one = dashGameLag(head, seen.filter(s => s[0] < mid)), two = dashGameLag(head, seen.filter(s => s[0] >= mid));
-  if (!all || !one || !two) return { why: "still", all, one, two, own };
+  if (!all || !one || !two) return { why: "quick", deg, all, one, two, own };
   if (all.like < 0.9 || Math.abs(one.lag - two.lag) > 16) return { why: "unsure", all, one, two, own };
   // An answer on the edge of what can be measured (the search ends at 199 ms) or of what Timing can hold was not measured:
   // saving the nearest limit would replace a good Timing with a guess.
@@ -15436,6 +15710,7 @@ remember({ ...bootSave, revs: revsOf(bootSave.base), apart: false });
 if (new URLSearchParams(location.search).has("edit")) setEditing(true);
 wake(true);
 if (IN_GAME && !editing) inGameHint();
+awayBoot = true; awayAsk();
 // First run (no saved setup and no profile.js): open the editor with the getting-started dialog.
 window.addEventListener("load", () => { if (firstRun && !window.JOI_PROFILE && !window.STAYONTARGET_PROFILE && !window.JOYVIZ_PROFILE) { const lost = setAside; setEditing(true); if (!lost) openWelcome("first"); } if (editing) tellSetAside(); });
 </script>

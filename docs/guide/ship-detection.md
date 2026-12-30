@@ -99,12 +99,18 @@ Your ship's hull and shield in percent, over the game. Hull is always green and 
 Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
 
 - **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right. A green cross ends Hull and a blue shield ends Shield, each with its percent below it. On the Aegis Gladius, C.O. Mustang Alpha and Anvil Paladin the percents are on the outer side of those signs, because a game readout or the radar is below. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
-- **Sides:** the same two arcs, thicker and farther out, left and right of the game's Advanced HUD.
+- **Sides:** the same two arcs, farther out, left and right of the game's Advanced HUD.
 - **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
 
 It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. The first time you move or resize it, choose where that counts: **This Profile** or **All Profiles**. **Layers** shows it under the one you chose. Drag it under your profile's name, or pick **This Profile** under **Moves Count In** on the right, to give that profile its own spot; moving it elsewhere then leaves it alone. Drag it back to share its spot. Layers marks it **Moved** when it isn't where it started, and **Reset Position and Size** takes back only the spot this profile uses. A corner handle resizes Arcs and Sides around the crosshair.
+
+Hull and Shield is a group. To move one by itself, double-click it, or pick it under **Layers**, then drag it. It stays in the group: click once to move both, and **Esc** goes back from one to the pair. **Reset Position and Size** on one puts only that one back.
+
+To make them two layers, right-click them, or pick **Hull and Shield** under **Layers**, and press **Separate Hull and Shield** on the right. Each is then a layer of its own, with its own position and size. On **Bar**, each gets your ship's border. **Combine Hull and Shield** puts the pair back where it was. Each position (Arcs, Sides, Bar, Diagram, Crosshair) is separated by itself, and **Moves Count In** covers both parts.
+
+**Bars**, in the same panel, sets how each bar is drawn: **Segments**, from 1 to 20, and **Bar Width**, from 2 to 12 px. They count for the position you are on, in every profile. While the two are combined, Bar Width sets both; separated, each has its own. **Reset Bars** goes back to the start: Hull in 10 segments and Shield in 5. If you already used Sides before its bars became thinner, they stay as they were until you pick Sides again under **Position** or press **Reset Bars**. Crosshair has numbers only, so it has no bars to set.
 
 It needs Ship Detection on, and hides in Quantum while the tunnel is open and in mining and salvage modes, where the game needs the room. Arcs hide while you scan too, because the game's scan readouts sit on them. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
 
@@ -112,10 +118,12 @@ It needs Ship Detection on, and hides in Quantum while the tunnel is open and in
 
 Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
 
-- **It learns each ship as you fly.** The game doesn't say how long a shield waits, so the overlay times it. Until a ship's shield has recharged once after a hit, and once after it was down, there is no line for that case. Settings shows the times of the ship you sit in.
+- **It has two timers.** A shield that was hit and still holds waits one time. A shield that is down waits almost twice as long. If you are hit again while it is down, the line can slide back, because the wait gets longer.
+- **It learns each ship as you fly.** The game doesn't say how long a shield waits. A ship starts with the time of the shield it comes with, from the [Star Citizen Wiki](https://starcitizen.tools), and one recharge is enough to set both of its times. A new ship of the same kind, as after each duel in Arena Commander, keeps them, and so does closing the overlay. Settings shows the times of the ship you sit in.
 - **A wrong time corrects itself.** It keeps the last five times of each ship. After you change the shield generator, two recharges are enough.
-- **While the shield is down,** the game doesn't report hits on it. If those hits start the wait over, the line fills too soon and then goes away.
-- In NAV mode there is no line, because shields are down there on purpose.
+- **Going to NAV and back is ignored,** because shields go down there on purpose. The line is back once your shield has started to come back.
+
+It needs the newest Stay On Target Link or In-Game to know about hits on a shield that is down.
 
 The times stay in this browser or OBS on your PC.
 
@@ -141,7 +149,7 @@ Only between the game and the overlay, on your PC:
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
-- with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth) and whether you are scanning, mining or salvaging
+- with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth), whether its hit warning light is on, and whether you are scanning, mining or salvaging
 - with **Hide Behind the mobiGlas** on: whether your mobiGlas is open. Link looks at the bottom of your game's screen to know, and never saves or sends the picture
 - the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off

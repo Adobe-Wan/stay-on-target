@@ -7,6 +7,7 @@
 
 use serde_json::Value;
 use std::path::Path;
+use std::time::Duration;
 
 pub mod head;
 pub mod look;
@@ -94,6 +95,8 @@ pub enum FromPage {
     Keys(Vec<(String, u16)>),
     /// Whether the page shows a Pitch / Yaw widget the mouse can move. The mouse's movement is read only then.
     Mouse(bool),
+    /// Whether the window goes away while Star Citizen isn't in front (Hide Outside Star Citizen).
+    Away(bool),
     /// Whether Hide Behind the mobiGlas is on: the screen is looked at only then, while you fly.
     MobiGlas(bool),
     /// Whether Stay on the Dash is on: OpenTrack's head angles are read only then.
@@ -121,6 +124,7 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
     match v.get("t")?.as_str()? {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "mouse" => Some(FromPage::Mouse(v.get("on")?.as_bool()?)),
+        "away" => Some(FromPage::Away(v.get("on")?.as_bool()?)),
         "mobiglas" => Some(FromPage::MobiGlas(v.get("on")?.as_bool()?)),
         "head" => Some(FromPage::Head(v.get("on")?.as_bool()?)),
         "look" => Some(FromPage::Look(if v.get("on")?.as_bool()? { Some(look::mark(v.get("mark"))?) } else { None })),
@@ -146,6 +150,26 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
             Some(FromPage::Keys(out))
         }
         _ => None,
+    }
+}
+
+/// How long another window must be in front before the overlay goes. Windows can have none, or a passing one, in front for a
+/// moment while the pilot goes from the editor to the game. Back in the game it shows at once.
+pub const AWAY_AFTER: Duration = Duration::from_millis(300);
+
+/// Turns "is the pilot in the game" into the moments the overlay goes and comes back.
+#[derive(Default)]
+pub struct Away {
+    since: Option<Duration>,
+    away: bool,
+}
+
+impl Away {
+    /// `here`: the game is in front, or nothing asks for hiding. `now` runs forward from any start. Some: it changed.
+    pub fn poll(&mut self, here: bool, now: Duration) -> Option<bool> {
+        self.since = if here { None } else { self.since.or(Some(now)) };
+        let away = self.since.is_some_and(|t| now.saturating_sub(t) >= AWAY_AFTER);
+        (away != std::mem::replace(&mut self.away, away)).then_some(away)
     }
 }
 
@@ -253,6 +277,8 @@ mod tests {
         assert_eq!(parse_page(r#"{"t":"ready"}"#), Some(FromPage::Ready));
         assert_eq!(parse_page(r#"{"t":"mouse","on":true}"#), Some(FromPage::Mouse(true)));
         assert_eq!(parse_page(r#"{"t":"mouse"}"#), None);
+        assert_eq!(parse_page(r#"{"t":"away","on":true}"#), Some(FromPage::Away(true)));
+        assert_eq!(parse_page(r#"{"t":"away"}"#), None);
         assert_eq!(parse_page(r#"{"t":"mobiglas","on":true}"#), Some(FromPage::MobiGlas(true)));
         assert_eq!(parse_page(r#"{"t":"mobiglas"}"#), None);
         assert_eq!(parse_page(r#"{"t":"head","on":true}"#), Some(FromPage::Head(true)));
@@ -273,6 +299,20 @@ mod tests {
         } else {
             panic!("keys");
         }
+    }
+
+    #[test]
+    fn away_after_a_moment_and_back_at_once() {
+        let mut a = Away::default();
+        let mut at = |here, ms| a.poll(here, Duration::from_millis(ms));
+        assert_eq!(at(false, 0), None);
+        assert_eq!(at(true, 200), None, "a passing window doesn't hide it");
+        assert_eq!(at(false, 250), None);
+        assert_eq!(at(false, 549), None);
+        assert_eq!(at(false, 550), Some(true));
+        assert_eq!(at(false, 9000), None, "told once");
+        assert_eq!(at(true, 9001), Some(false));
+        assert_eq!(at(true, 9999), None);
     }
 
     #[test]
