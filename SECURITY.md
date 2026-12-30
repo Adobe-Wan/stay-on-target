@@ -7,7 +7,7 @@ Stay On Target is a single HTML file. It loads no remote code and stores your la
 
 Link accepts connections from this PC only and refuses websites. A page opened from a file in a normal browser must say a random key to connect. Link writes that key into `link-key.js` beside `StayOnTarget.html`, where a website can't read it. That page then gets your ship, seat, flight bindings and Field of View, but no keys and no mouse movement: those go only to an OBS Browser source with **Local file** ticked.
 
-Link and In-Game read the keys your widgets show, and mouse movement, only while Star Citizen is the window in front. In-Game also listens for its own two hotkeys, Ctrl+Alt+E and Ctrl+Alt+H, at any time.
+Link and In-Game read the keys your widgets show, and mouse movement, only while Star Citizen is the window in front. In-Game also listens for its own two hotkeys, Ctrl+Alt+E and Ctrl+Alt+H, at any time. With Ship Detection on, they also check the Esc key and whether the mouse pointer shows, only while Star Citizen is in front, to notice the pause menu. The page is told only that the game is in a menu.
 
 In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from the shared memory where Beam Eye Tracker or OpenTrack leaves them for games on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
 

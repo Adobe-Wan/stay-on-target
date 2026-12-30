@@ -24,6 +24,7 @@ pub mod motion;
 pub mod mouse;
 pub mod page_key;
 pub mod passphrase;
+pub mod pause;
 pub mod quantum;
 pub mod seat;
 pub mod server;
@@ -99,6 +100,8 @@ pub type WatchList = Vec<(String, u16)>;
 pub struct Hub {
     pub status: watch::Sender<Status>,
     pub seat: watch::Sender<Option<Seat>>,
+    /// The pause menu is open ([`pause`]), which the live game's telemetry doesn't say. The seat is "menu" meanwhile.
+    pub paused: std::sync::atomic::AtomicBool,
     /// Quantum travel, for the overlays that asked for it.
     pub quantum: watch::Sender<Quantum>,
     /// Speed, Gs and boost, for the overlays that asked for them (the speed wall warning).
@@ -144,6 +147,7 @@ impl Hub {
         Arc::new(Hub {
             status: watch::channel(Status::Idle).0,
             seat: watch::channel(None).0,
+            paused: Default::default(),
             quantum: watch::channel(Quantum::default()).0,
             motion: watch::channel(Motion::default()).0,
             condition: watch::channel(Condition::default()).0,
@@ -215,7 +219,7 @@ impl Hub {
 }
 
 /// Starts everything the overlay can ask for, on the current runtime: the socket, the ship and seat, the flight
-/// bindings, the three hotkeys and the keycap widgets' keys. Link and In-Game both start here, so OBS gets the same from
+/// bindings, the pause menu, the three hotkeys and the keycap widgets' keys. Link and In-Game both start here, so OBS gets the same from
 /// either. `down` reads one key's state; `in_front` says whether the game is the window in front, and no key is read
 /// while it isn't.
 pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup: Lookup, controls: bindings::Watcher, options: view::Watcher, down: impl Fn(u16) -> bool + Copy + Send + 'static, in_front: impl Fn() -> bool + Copy + Send + 'static) {
@@ -225,6 +229,7 @@ pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup
     tokio::spawn(view::run(hub.clone(), options));
     tokio::spawn(keys::watch(hub.clone(), down, in_front));
     tokio::spawn(keys::watch_display(hub.clone(), down, in_front));
+    tokio::spawn(pause::watch(hub.clone(), down, pause::pointer_shows, in_front));
 }
 
 /// Where the passphrase comes from: the game's profile first (it follows Regenerate), then a pasted one.
@@ -311,7 +316,7 @@ async fn session(hub: &Hub, pass: &Passphrase) -> Outcome {
     loop {
         match tokio::time::timeout(QUIET_AFTER, stream.message()).await {
             Ok(Ok(Some(frame))) => {
-                hub.set_seat(Some(Seat::from_frame(&frame)));
+                hub.set_seat(Some(if hub.paused.load(Ordering::Relaxed) { Seat::quiet() } else { Seat::from_frame(&frame) }));
                 hub.set_quantum(travel.read(&frame));
                 hub.set_motion(Motion::from_frame(&frame));
                 hub.set_condition(Condition::from_frame(&frame));

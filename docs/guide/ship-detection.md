@@ -31,6 +31,8 @@ Sticks and pedals work without it. **In-Game has it built in.**
 - **Custom** lets you choose for each situation.
 - **Controls** sets a key or button for **Show Anyway** (Insert by default), **Load Offered Layout** and **Pause Ship Detection**.
 
+**In the pause menu** (Esc), Auto hides the overlay after about 2 seconds, and it comes back about a second after you close the menu. The game doesn't tell other programs that this menu is open, so Link or In-Game notices your Esc press and then the mouse pointer. Opened another way, such as from a gamepad, the menu isn't noticed and the overlay stays.
+
 **Picked a ship yourself?** It shows until you sit in another. To go back sooner, open **Ship Layouts** (S) and press **Let Telemetry Pick My Ship**: the layout for the ship you're in loads, and yours stays in your profiles.
 
 While you are in the editor, nothing switches or hides. It offers the ship's layout instead.
@@ -73,13 +75,13 @@ Its switch is **Speed Wall Indicators**. In the **Theme** window, **Red Below** 
 
 ### Early Warning (Experimental)
 
-Turn it on in **Settings** under **Experimental Features**, with Speed Wall Indicators on. It warns sooner, so you can stay off the wall:
+Turn it on under **Experimental Features**, in **Settings** or folded away on **You're Set**, the last step of setup, with Speed Wall Indicators on. It warns sooner, so you can stay off the wall:
 
 - **Without boost,** a ship pushes at full strength until its top speed and then stops dead. The glow counts down to that speed instead, from about a second before. This needs the ship's top speed, which only the Gladius has so far, and it works in SCM mode.
 - **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
 - **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
 
-Experimental features are off until you turn them on, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental), [Hide Behind the mobiGlas](#hide-behind-the-mobiglas-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
+Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental), [Hide Behind the mobiGlas](#hide-behind-the-mobiglas-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
 
 Good to know:
 
@@ -116,7 +118,7 @@ It needs Ship Detection on, and hides in Quantum while the tunnel is open and in
 
 ### Shield Recharge Countdown (Experimental)
 
-Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
+Turn it on under **Experimental Features**, in **Settings** or on **You're Set**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
 
 - **It has two timers.** A shield that was hit and still holds waits one time. A shield that is down waits almost twice as long. If you are hit again while it is down, the line can slide back, because the wait gets longer.
 - **It learns each ship as you fly.** The game doesn't say how long a shield waits. A ship starts with the time of the shield it comes with, from the [Star Citizen Wiki](https://starcitizen.tools), and one recharge is enough to set both of its times. A new ship of the same kind, as after each duel in Arena Commander, keeps them, and so does closing the overlay. Settings shows the times of the ship you sit in.
@@ -129,7 +131,7 @@ The times stay in this browser or OBS on your PC.
 
 ## Hide Behind the mobiGlas (Experimental)
 
-Turn it on in **Settings** under **Experimental Features**. The overlay hides while your mobiGlas is open and comes back when it closes, however you close it. The editor always shows.
+Turn it on under **Experimental Features**, in **Settings** or on **You're Set**, the last step of setup. The overlay hides while your mobiGlas is open and comes back when it closes, however you close it. The editor always shows.
 
 - **How it knows.** The game doesn't tell other programs when the mobiGlas is open. So when you press what you have set in the game for **mobiGlas**, **Map** or **CommLink App**, on any key, stick or gamepad, Link or In-Game looks at the bottom of the screen Star Citizen is on for the mobiGlas's row of tabs. It looks four times a second, for 8 seconds and while the mobiGlas is open, and never saves or sends a picture. It follows changes to those bindings within a minute.
 - **What it costs.** Looking takes some of your processor and graphics card. The rest of the time it only checks those few bindings. If the game stutters when you open your mobiGlas, turn it off.
@@ -149,6 +151,7 @@ This note works offline: it only compares the overlay with the Link that is runn
 Only between the game and the overlay, on your PC:
 
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
+- whether you are in a menu. For the pause menu, Link checks your Esc key and whether the mouse pointer shows, only while Star Citizen is in front, and passes on neither
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
 - with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth), whether its hit warning light is on, and whether you are scanning, mining or salvaging
