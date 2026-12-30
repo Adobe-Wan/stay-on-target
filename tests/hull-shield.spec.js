@@ -728,7 +728,7 @@ test.describe("Shield Recharge Countdown", () => {
     expect(await fight(page, [[0, 1], [1, 1, nav], [2, 0.5, nav], [3, 0, nav], [20, 0, nav], [21, 0.2], [22, 0], [30, 0.01], [32, 0.3], [40, 1]], [2.5, 4, 21.5, 23, 31, 33])).toEqual([null, null, null, null, null, null]);
     expect(await times(page)).toBeNull(); expect(await fight(page, [[41, 1], [42, 0.6]], [46.3]), "a real hit after it").toEqual([50]);
     await page.evaluate(() => { recharge.level = null; });   // the shield falls before the game says NAV: no hit, no line
-    expect(await fight(page, [[0, 1], [1, 0.6, lit], [2.5, 0.6], [10, 1], [20, 0.4], [21, 0], [22, 0, nav]], [20.5, 21.5, 23])).toEqual([null, null, null]);
+    expect(await fight(page, [[0, 1], [1, 0.6, lit], [2.5, 0.6], [8.2, 0.61], [10, 1], [20, 0.4], [21, 0], [22, 0, nav]], [20.5, 21.5, 23])).toEqual([null, null, null]);
     expect((await times(page)).AEGS_Gladius.down).toEqual([]);
   });
 
