@@ -1959,18 +1959,18 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <div class="card paper"><h2 id="tour-title"></h2><p id="tour-body"></p>
     <div class="foot"><span class="count" id="tour-count"></span><button data-tour="skip">Skip</button><button data-tour="back">Back</button><button class="primary" data-tour="next">Next</button></div></div>
 </div>
+<div id="news" role="dialog" aria-modal="true" aria-labelledby="news-title">
+  <div class="dialog paper pinned">
+    <div class="head"><h2 id="news-title" tabindex="-1">What's New</h2><p class="sub" id="news-ver"></p></div>
+    <div class="mid" id="news-mid"></div>
+    <div class="foot"><p class="sub" id="news-layout"></p><div class="btns"><button data-news="reset">Reset My Layout</button><button class="danger" data-news="all">Reset Everything</button><button class="primary" data-news="keep">Keep My Layout</button></div></div>
+  </div>
+</div>
 <div id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-body">
   <div class="dialog paper">
     <h2 id="confirm-title"></h2>
     <p id="confirm-body"></p>
     <div class="foot"><button data-confirm="no">Cancel</button><button class="danger solid" data-confirm="yes"></button></div>
-  </div>
-</div>
-<div id="news" role="dialog" aria-modal="true" aria-labelledby="news-title">
-  <div class="dialog paper pinned">
-    <div class="head"><h2 id="news-title" tabindex="-1">What's New</h2><p class="sub" id="news-ver"></p></div>
-    <div class="mid" id="news-mid"></div>
-    <div class="foot"><p class="sub" id="news-layout"></p><div class="btns"><button data-news="reset">Reset My Layout</button><button class="primary" data-news="keep">Keep My Layout</button></div></div>
   </div>
 </div>
 <div id="update" role="dialog" aria-modal="true" aria-labelledby="update-title">
@@ -11419,6 +11419,7 @@ function openNews(seen) {
   $("#news-layout").textContent = !pr ? "Your profiles came along, just as you left them. Keep flying with this layout, or start over with a new setup. " + (full ? `To start over, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "The one you have stays in Profiles.") :
     `Your profiles came along. Keep ${e.name} as it is, or put its widgets back in the standard ${shipLabel(pr)} layout. ` +
     (full ? `To reset, delete a profile first: you have ${LAYOUTS_MAX}, the most Stay On Target keeps.` : "Your bindings stay, and a copy of today's layout stays in Profiles.");
+  $("#news-layout").append(" Reset Everything removes every profile, binding and setting, then opens setup.");
   newsBack = document.activeElement;
   $("#news").classList.add("open"); $("#news-mid").scrollTop = 0;
   setTimeout(() => $("#news [data-news=keep]").focus(), 0);   // the safe choice gets focus
@@ -11438,6 +11439,7 @@ function resetMyLayout() {
 }
 $("#news").addEventListener("click", e => {
   const act = e.target.closest("[data-news]")?.dataset.news; if (!act && e.target.id !== "news") return;
+  if (act === "all") return resetAll();   // asks first, over this window: Cancel comes back here
   closeNews(); if (act === "reset") resetMyLayout(); else if (act === "over") startFresh();
 });
 $("#news").addEventListener("keydown", e => { if (e.key === "Escape") { e.preventDefault(); closeNews(); } trapTab(e, $("#news")); e.stopPropagation(); });
@@ -11523,7 +11525,7 @@ async function resetAll() {
     body: "This removes every profile and its widgets, and puts the settings, colors, reference screenshot and OBS connection back to their defaults. Ship Detection and Star Citizen Bindings turn off and disconnect, and so does following your Field of View." + (IN_GAME ? " Update Notices turn off." : "") + " This can't be undone. To keep a copy, cancel and use Profiles first.",
     ok: "Reset All" });
   if (!ok) return;
-  closeWizard();
+  closeNews(); closeWizard();
   try { localStorage.removeItem(STORE_KEY); localStorage.removeItem(OLD_STORE_KEY); localStorage.removeItem(REF_KEY); localStorage.removeItem(OBS_KEY); localStorage.removeItem(CAP_KEY); localStorage.removeItem(LINK_KEY); localStorage.removeItem(UPDATES_KEY); localStorage.removeItem(GAME_BINDS_KEY); localStorage.removeItem(RECHARGE_KEY); } catch (e) {}
   recharge.known = null;
   if (live) stopLive(false);
