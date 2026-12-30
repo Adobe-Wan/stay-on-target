@@ -73,13 +73,13 @@ Its switch is **Speed Wall Indicators**. In the **Theme** window, **Red Below** 
 
 ### Early Warning (Experimental)
 
-Turn it on in **Settings** under **Experimental Features**, with Speed Wall Indicators on. It warns sooner, so you can stay off the wall:
+Turn it on under **Experimental Features**, in **Settings** or folded away on **You're Set**, the last step of setup, with Speed Wall Indicators on. It warns sooner, so you can stay off the wall:
 
 - **Without boost,** a ship pushes at full strength until its top speed and then stops dead. The glow counts down to that speed instead, from about a second before. This needs the ship's top speed, which only the Gladius has so far, and it works in SCM mode.
 - **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
 - **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
 
-Experimental features are off until you turn them on, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
+Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
 
 Good to know:
 
@@ -116,7 +116,7 @@ It needs Ship Detection on, and hides in Quantum while the tunnel is open and in
 
 ### Shield Recharge Countdown (Experimental)
 
-Turn it on in **Settings** under **Experimental Features**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
+Turn it on under **Experimental Features**, in **Settings** or on **You're Set**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
 
 - **It has two timers.** A shield that was hit and still holds waits one time. A shield that is down waits almost twice as long. If you are hit again while it is down, the line can slide back, because the wait gets longer.
 - **It learns each ship as you fly.** The game doesn't say how long a shield waits. A ship starts with the time of the shield it comes with, from the [Star Citizen Wiki](https://starcitizen.tools), and one recharge is enough to set both of its times. A new ship of the same kind, as after each duel in Arena Commander, keeps them, and so does closing the overlay. Settings shows the times of the ship you sit in.
