@@ -2745,12 +2745,14 @@ const PUSH_MAP = v => { const o = {}; if (isObj(v)) for (const k of ["x", "y", "
 const pushKeys = w => w.push ? Object.values(w.push).flat().filter(s => !PUSH_DEV.test(s)) : [];   // the keys and mouse buttons a widget listens to beside its device
 const keyWay = (w, k) => { const e = w.push && w.push[k]; return e && !e.some(s => PUSH_DEV.test(s)) ? e : null; };   // the two keys that fly a direction, or null
 const keysOnly = w => !!w.push && !w.match;   // nothing but keys: never "not connected"
-// "hat left and right", "buttons 9 and 10", "A and D". upDown: the job goes up or forward, and that end is said first.
-function pushWords(ends, upDown) {
+// A gamepad's triggers go by their names; every other button by its number. id: the device's id.
+const buttonName = (i, id) => (i === 6 || i === 7) && /STANDARD GAMEPAD/i.test(id || "") ? (i === 6 ? "left" : "right") + " trigger" : "button " + (i + 1);
+// "hat left and right", "buttons 9 and 10", "right trigger and left trigger", "A and D". upDown: the job goes up or forward, and that end is said first.
+function pushWords(ends, upDown, id) {
   const e = upDown ? [ends[1], ends[0]] : ends, dirs = { u: "up", r: "right", d: "down", l: "left" };
   if (e.every(s => /^h/.test(s))) return `hat ${dirs[e[0].at(-1)]} and ${dirs[e[1].at(-1)]}`;
-  if (e.every(s => /^b/.test(s))) return `buttons ${+e[0].slice(1) + 1} and ${+e[1].slice(1) + 1}`;
-  return e.map(s => !PUSH_DEV.test(s) ? keyLabel(s) : s[0] === "b" ? "button " + (+s.slice(1) + 1) : "hat " + dirs[s.at(-1)]).join(" and ");
+  if (e.every(s => /^b/.test(s)) && !e.some(s => / trigger/.test(buttonName(+s.slice(1), id)))) return `buttons ${+e[0].slice(1) + 1} and ${+e[1].slice(1) + 1}`;
+  return e.map(s => !PUSH_DEV.test(s) ? keyLabel(s) : s[0] === "b" ? buttonName(+s.slice(1), id) : "hat " + dirs[s.at(-1)]).join(" and ");
 }
 const waysOf = w => ((TYPES[w.type] || {}).steps || []).map(s => s.key).filter(k => hasWay(w, k));   // the directions it reads, on an axis, buttons, a hat or keys
 const goesUp = (w, k) => k === "y" || k === "t" || (k === "a" && ["updown", "fwd", "pitch"].includes(jobOf(w, "a")));
@@ -3244,6 +3246,7 @@ function recordHistory() {
 function stepHistory(from, to, what) {
   if (!editing) return;
   if (!from.length) { toast(`Nothing to ${what}`); return; }
+  const wasShip = shipOf(activeLayout());
   to.push(hist.last); hist.last = from.pop(); hist.at = 0;
   const s = JSON.parse(hist.last);
   profile.settings = s.settings; profile.widgets = s.widgets; profile.layouts = s.layouts; profile.savedAt = Date.now();
@@ -3254,6 +3257,7 @@ function stepHistory(from, to, what) {
   if (panelMode === "home" || panelMode === "widget" || panelMode === "multi") setSelection(ids);
   else { selected.clear(); ids.forEach(id => selected.add(id)); syncSelectionClasses(); renderPanel(); }
   syncUndoButtons();
+  shipShotBack(wasShip);
 }
 // A save that is always an undo step of its own, never merged with an edit just before or after it: opening,
 // adding or removing a whole profile.
@@ -5478,8 +5482,8 @@ function wrongMove(pads, det, step) {
     });
     d.pad.buttons.forEach((b, i) => {
       if (!b.pressed) { o.held[i] = false; o.n["b" + i] = 0; return; }
-      if (o.held[i] || moved || (b.value > 0 && b.value < 1)) return;   // a switch left on, a detent on the way of a real move, a trigger
-      if (three(o.n, "b" + i, true)) press("b" + i, "button " + (i + 1));
+      if (o.held[i] || moved || (b.value > 0 && b.value < DET.END)) return;   // a switch left on, a detent on the way of a real move, a trigger
+      if (three(o.n, "b" + i, true)) press("b" + i, (n => (/trigger/.test(n) ? "the " : "") + n)(buttonName(i, d.id)));
     });
   }
   return det.said && now - det.said.at < DET.HINT_MS ? det.said.text : "";
@@ -5491,7 +5495,10 @@ function wrongMove(pads, det, step) {
 const pushOk = () => !!wiz && wiz.kind === "device" && wiz.stage === "steps" && wiz.type !== "pedals";
 const OTHER_WAY = { right: "left", up: "down", forward: "back" };
 const otherWay = t => /\b(right|up|forward)\b/i.test(t) ? t.replace(/\b(right|up|forward)\b/i, m => { const o = OTHER_WAY[m.toLowerCase()]; return m[0] === m[0].toUpperCase() ? o[0].toUpperCase() + o.slice(1) : o; }) : "The other way";
-const pushOne = s => !PUSH_DEV.test(s) ? "the " + keyLabel(s) + " key" : s[0] === "b" ? "button " + (+s.slice(1) + 1) : "the hat";
+const pushOne = (s, id) => !PUSH_DEV.test(s) ? "the " + keyLabel(s) + " key" : s[0] === "b" ? (n => (/trigger/.test(n) ? "the " : "") + n)(buttonName(+s.slice(1), id)) : "the hat";
+// A trigger pulls one way only, so a job that goes two ways takes two of them, like two buttons (AdobeWan's pick, 2026-12-30: "Ask
+// for both triggers"). A plain bar with no flight job takes one, from end to end.
+const twoWay = key => pushOk() && (wiz.type !== "axis" || !!jobOf(wizWidget(), key, wiz.job));
 function foundPush(dev, s) {
   if (s[0] !== "h" && !wiz.half) { Object.assign(wiz, { half: { dev, s }, det: null }); return renderWiz(); }
   const ends = wiz.half ? [s, wiz.half.s] : [s.slice(0, -1) + "urdl"[("urdl".indexOf(s.at(-1)) + 2) % 4], s];   // every step asks for the way that reads positive
@@ -5617,6 +5624,7 @@ function wizardTick(pads) {
     det.pick = { ...c[0], at: now, last: null, also: c[1] && Math.abs(c[1].e) >= CLEAN * Math.abs(c[0].e) ? c[1] : null };
   }
   const p = det.pick;
+  if (p.i >= BTN_AXIS && twoWay(step.key)) return foundPush(p.ps.d, "b" + (p.i - BTN_AXIS));
   let sign = Math.sign(p.e);
   if (step.stays) {   // a throttle stays where it is left, so where it settles says which end is forward
     const x = axisValue(p.ps.d.pad, p.i);
@@ -5781,9 +5789,9 @@ function checkTick(pads, now) {
   const f = wiz.found; if (!f) return;
   if (f.push) {
     const use = $("#wiz-use"), out = $("#wiz-bstate"), d = f.dev && pads.find(o => sameDev(o, f.dev)), v = pushed(f.push, d && d.pad), cur = stepShort(wizSteps()[wiz.step]);
-    const t = f.dev && !d ? "Disconnected" : v > 0 ? cur : v < 0 ? otherWay(cur) : "Released";
-    if (out && out.textContent !== t) { out.textContent = t; out.classList.toggle("on", !!v); }
-    if (use && use.disabled && now - f.at >= CHECK.GRACE_MS && !v) { use.disabled = false; const a = document.activeElement; if (!a || a === document.body || !a.closest("#wizard")) use.focus(); }
+    const t = f.dev && !d ? "Disconnected" : Math.abs(v) < 0.05 ? "Released" : (v > 0 ? cur : otherWay(cur)) + (Math.abs(v) < 0.995 ? " " + Math.round(Math.abs(v) * 100) + "%" : "");
+    if (out && out.textContent !== t) { out.textContent = t; out.classList.toggle("on", t !== "Released" && t !== "Disconnected"); }
+    if (use && use.disabled && now - f.at >= CHECK.GRACE_MS && Math.abs(v) < 0.05) { use.disabled = false; const a = document.activeElement; if (!a || a === document.body || !a.closest("#wizard")) use.focus(); }
     return;
   }
   const d = pads.find(o => sameDev(o, f.dev)), val = $("#wiz-check-val"), bar = $("#wiz-check-bar"), warn = $("#wiz-check-noise"), use = $("#wiz-use");
@@ -5849,12 +5857,16 @@ function sharedAxes() {
   }
   return dup;
 }
+const gamepadLeftOut = pads => !!gb.jobs && pads.some(d => d.pad.mapping === "standard") && profile.widgets.some(w => w.game) && !profile.widgets.some(w => w.match);
 const reviewSeen = pads => profile.widgets.map(w => w.match && twinFor(w, pads) ? 1 : 0).join("");
 function reviewTick(pads) {
   // A browser lists a controller only once it moves, so bindings read from the game can come before their device: its
   // row is drawn again when it turns up.
   if (wiz.seen !== undefined && wiz.seen !== reviewSeen(pads) && profile.widgets.some(w => w.game)) return renderWiz();
   gameReviewTick(pads);
+  // Star Citizen's file names no gamepad, so setup from it shows a gamepad pilot the mouse and keyboard: say so, and the way out.
+  const pad = $("#wiz-gamepad"), show = !!pad && gamepadLeftOut(pads);
+  if (pad && pad.hidden === show) { pad.hidden = !show; pad.textContent = show ? "Flying with a gamepad? Star Citizen's file doesn't name it, so these lines show your mouse and keyboard. Press Rebind on a line, then move the gamepad control for it." : ""; }
   for (const row of document.querySelectorAll("#wiz-review [data-rid]")) {
     const w = profile.widgets.find(o => o.id === row.dataset.rid); if (!w) continue;
     const pad = w.mouse ? null : padFor(w, pads), out = row.querySelector(".rv");
@@ -5983,14 +5995,15 @@ function splitStick(w, sp) {
 }
 // New widgets join a row along the bottom middle of the screen, where most streamers keep
 // their input overlay. A centered row stays centered as it grows; when it is full, the widget
-// goes above it. Widgets the user placed elsewhere are never moved.
+// goes above it. Widgets the user placed elsewhere are never moved, and nor is a ship layout: its gauges sit where
+// that cockpit has room, so a new widget goes beside them (clearSpot).
 function addAndPlace(w) {
   if (!roomForWidgets(1)) return;
   profile.widgets.push(w); rebuildAll();
   const C = canvasSize(), m = profile.settings.margin, gap = PLACE_GAP, b = boxOf(w), floor = C.h - m;
   const row = profile.widgets.filter(o => o !== w && Math.abs(o.y + boxOf(o).h - floor) <= 2);
   w.x = Math.round((C.w - b.w) / 2); w.y = Math.round(floor - b.h);
-  if (row.length) {
+  if (row.length && !shipOf(activeLayout())) {
     const u = unionBox(row), total = u.w + gap + b.w;
     const centered = Math.abs(u.x + u.w / 2 - C.w / 2) <= 2;
     if (centered && total <= C.w - 2 * m) {
@@ -6000,9 +6013,27 @@ function addAndPlace(w) {
     } else if (!centered && u.x + u.w + gap + b.w <= C.w - m) w.x = Math.round(u.x + u.w + gap);
     else w.y = Math.round(u.y - gap - b.h);
   }
+  const beside = clearSpot([w]);
   while (profile.widgets.some(o => o !== w && o.x === w.x && o.y === w.y)) { w.x += CASCADE; w.y -= CASCADE; }
   positionWidget(w); save(); setSelection([w.id]);
+  if (beside) toast(besideWords(1), 5000);
 }
+// New widgets whose spot is on top of others go beside them instead, the way a ship's extra widgets do (placeBeside):
+// right, or left, or above, where the screen has room. What they land on next counts as one block with the first.
+// True when they moved.
+function clearSpot(ws) {
+  const boxes = profile.widgets.filter(o => !ws.includes(o)).concat(hullOn() ? hullItem : []).map(boxOf), block = new Set();
+  const near = (a, b, g) => boxesHit({ x: a.x - g, y: a.y - g, w: a.w + 2 * g, h: a.h + 2 * g }, b);
+  for (let n = 0; n <= boxes.length; n++) {
+    const hit = boxes.filter(b => !block.has(b) && ws.some(w => boxesHit(boxOf(w), b)));
+    if (!hit.length) break;
+    for (const h of hit) block.add(h);
+    for (const b of block) for (const o of boxes) if (near(b, o, 2 * LOOK_GAP)) block.add(o);   // a Set hands over what is added while it is read
+    placeBeside(ws, unionBox(null, [...block]));
+  }
+  return block.size > 0;
+}
+const besideWords = n => `Placed beside your other widgets, so ${n > 1 ? "they cover" : "it covers"} none of them.`;
 
 // ---------- rendering ----------
 const DUMMY_SPAN = document.createElement("span");   // sink for readouts that are switched off
@@ -6042,8 +6073,13 @@ function pushedOne(s, pad) {
   if (!PUSH_DEV.test(s)) return keysDown.has(s);
   return !!pad && buttonOn(s[0] === "b" ? { button: +s.slice(1) } : { hat: +s.slice(1, -1), hatDir: "urdl".indexOf(s.at(-1)) * 2 }, pad);
 }
-// All the way one way, the other way, or the middle: with both held, too, as in the game.
-const pushed = (ends, pad) => (pushedOne(ends[1], pad) ? 1 : 0) - (pushedOne(ends[0], pad) ? 1 : 0);
+// How far one end is pushed: a trigger says, anything else is all or nothing.
+function pushedBy(s, pad) {
+  const b = pad && PUSH_DEV.test(s) && s[0] === "b" && pad.buttons[+s.slice(1)];
+  return b && b.value > 0 ? Math.min(b.value, 1) : pushedOne(s, pad) ? 1 : 0;
+}
+// One way, the other way, or the middle: with both held, too, as in the game.
+const pushed = (ends, pad) => pushedBy(ends[1], pad) - pushedBy(ends[0], pad);
 function readAxis(pad, w, key) {
   if (pad && pad.mouse && !w.mouse) return pad.axes[key === "x" || (key === "a" && jobOf(w, "a") === "yaw") ? 0 : 1];   // the mouse leads: the stick's axes, Invert and center aren't the mouse's
   if (w.push && w.push[key]) return pushed(w.push[key], pad);
@@ -10117,8 +10153,9 @@ function addWasd() {
   Object.assign(A, { x: x0, y: y0 + b.h + gap }); Object.assign(S, { x: x0 + b.w + gap, y: A.y }); Object.assign(D, { x: x0 + 2 * (b.w + gap), y: A.y });
   Object.assign(W, { x: S.x, y: y0 });
   for (const w of ws) positionWidget(w);
+  const beside = clearSpot(ws);
   save(); setSelection(ws.map(w => w.id));
-  toast("Added W, A, S and D keys");
+  toast("Added W, A, S and D keys" + (beside ? ". " + besideWords(4) : ""));
 }
 function toggleHeat() { showHeat = !showHeat; applySettings(); wake(true); renderPanel(); toast(showHeat ? "Session heatmap on (H to hide, R to reset)" : "Session heatmap off"); }
 function resetHeat() {
@@ -10173,19 +10210,35 @@ const shipShot = pr => SAMPLE_DIR + "Ships/" + (pr.shot || pr.name) + ".jpg";
 // The pilot's own capture (a data URL) and a live OBS feed are never replaced: a ship pick only swaps out a
 // shipped sample, another ship's cockpit or an empty background (Fable review, 2026-12-17).
 const ownReference = () => !!live || (typeof refImage === "string" && refImage.startsWith("data:"));
+let shotAsk = 0, shotBefore = null;   // shotAsk: only the last picture asked for may land. shotBefore: what a ship's cockpit took the place of
+const onShipShot = () => String(refImage).startsWith(SAMPLE_DIR + "Ships/");
 function useShipShot(pr) {
+  const ask = ++shotAsk;
   if (ownReference()) return;
   const src = shipShot(pr), img = new Image();
-  img.onload = () => { if (ownReference()) return; refImage = src; autoPicked = false; applyReference(); if (editing) renderPanel(); try { localStorage.setItem(REF_KEY, src); } catch (e) {} };
+  img.onload = () => { if (ask !== shotAsk || ownReference()) return; if (!onShipShot()) shotBefore = { refImage, autoSample, autoPicked }; refImage = src; autoPicked = false; applyReference(); if (editing) renderPanel(); try { localStorage.setItem(REF_KEY, src); } catch (e) {} };
   img.src = encodeURI(src);
 }
 try { const v = localStorage.getItem(REF_KEY); if (v === "none") autoSample = false; else if (okReference(v)) refImage = v; } catch (e) {}
 // Start Over in What's New: the last ship's cockpit goes, and the standard sample is back. The pilot's own capture, a sample they picked
 // and no background at all are their choices, so they stay.
 function dropShipShot() {
-  if (ownReference() || !String(refImage).startsWith(SAMPLE_DIR + "Ships/")) return;
+  if (ownReference() || !onShipShot()) return;
   try { localStorage.removeItem(REF_KEY); } catch (e) {}
   refImage = null; autoSample = true; applyReference(); pickSampleForScreen();
+}
+// Undo and Redo of a ship take its cockpit along: back to the ship the layout is for now, or to the picture from before
+// any ship. Only the picture of the ship just left is swapped, never one the pilot chose since.
+function shipShotBack(was) {
+  const pr = shipOf(activeLayout()); if (pr === was) return;
+  shotAsk++;   // a cockpit still loading for the step just taken back stays away
+  if (pr && !was) { if (autoPicked || shotBefore && refImage === shotBefore.refImage) useShipShot(pr); return; }
+  if (!was || refImage !== shipShot(was)) return;
+  if (pr) return useShipShot(pr);
+  const b = shotBefore; if (!b) return dropShipShot();
+  ({ refImage, autoSample, autoPicked } = b);
+  try { if (autoPicked || !refImage && autoSample) localStorage.removeItem(REF_KEY); else localStorage.setItem(REF_KEY, refImage || "none"); } catch (e) {}
+  applyReference(); renderPanel();
 }
 // Frees the room a remembered screenshot takes when the layout needs it. It stays on screen until reload.
 function dropStoredReference() {
@@ -11470,6 +11523,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
+  { since: "3.4.0", name: "Gamepad Triggers", text: "Throttle, Roll and Strafe can use both triggers, one for each way, and show how far each is pulled. Press Rebind on the widget and pull them." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
@@ -13065,7 +13119,7 @@ function renderWiz() {
       const mouseBtn = w.key && /^Mouse/.test(w.key);
       const what = () => w.key ? (mouseBtn ? ({ MouseLeft: "Left", MouseRight: "Right", MouseMiddle: "Middle" })[w.key] + " mouse button" : `${keyLabel(w.key)} key`) : mouseOwn(w) ? "The mouse" : isUnbound(w) ? "Not bound" : (!w.match ? "" : t ? devNameFull(t) : deviceLabel(w.match, w.nth) + ", not connected")
         + (w.type === "button" ? (w.hat != null ? ", hat " + HAT_DIRS[w.hatDir].toLowerCase() : `, button ${(w.button || 0) + 1}`)
-          : (w.match ? ", " : "") + waysOf(w).map(k => (readoutNames(w)[k] || k) + " on " + (w.push && w.push[k] ? (w.push[k].some(s => PUSH_DEV.test(s)) ? "" : "keys ") + pushWords(w.push[k], goesUp(w, k)) : axisDesc(t, w.axes[k]).replace(/ \(.*\)$/, "").toLowerCase())).join(", "));
+          : (w.match ? ", " : "") + waysOf(w).map(k => (readoutNames(w)[k] || k) + " on " + (w.push && w.push[k] ? (w.push[k].some(s => PUSH_DEV.test(s)) ? "" : "keys ") + pushWords(w.push[k], goesUp(w, k), w.match) : axisDesc(t, w.axes[k]).replace(/ \(.*\)$/, "").toLowerCase())).join(", "));
       const from = w.game ? " \u00b7 from Star Citizen" : "", desc = el("small", {}, what() + from), pair = flightPair();
       // The game has a stick and the mouse on it: which one shows. Two bars, pitch and yaw, are set together, under the second.
       const show = gb.jobs && gb.mouse && mouseChoice(w) && (isFlight(w) || w === ws.filter(o => pair.includes(o)).at(-1)) ? mouseShowTiles(w, () => { desc.textContent = what() + from; }) : null;
@@ -13077,7 +13131,7 @@ function renderWiz() {
         (w.mouse && !isFlight(w)) || mouseBtn ? null : el("button", { onclick: () => startRemapFromReview(w), ...(w.key ? { title: "Pick the key you set for this in the game" } : {}) }, toBind(w) ? "Bind" : "Rebind"), show, gear));
     }
     wiz.seen = reviewSeen(pads);
-    b.append(list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
+    b.append(el("p", { class: "tip", id: "wiz-gamepad", role: "status", hidden: "" }), list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
     if (layoutFork) {
       if (anyPad) b.append(valuesSwitch("setup"));
       b.append(keyStyleRow());
@@ -13098,7 +13152,7 @@ function renderWiz() {
     b.append(g);
     actions(queued && layoutFork && setupStart && !bindBack.length ? el("button", { onclick: setupToStart }, "Back") : wiz.remap ? el("button", { onclick: wizCancel }, "Cancel") : el("button", { onclick: startDeviceWizard }, "Back"), skip(), drop());
   } else if (wiz.stage === "check" && wiz.found.push) {
-    const f = wiz.found, cur = wizSteps()[wiz.step], t = pushWords(f.push, goesUp(wizWidget() || { type: wiz.type }, f.key)), other = wiz.dev && f.dev && !sameDev(f.dev, wiz.dev), text = f.dev ? t[0].toUpperCase() + t.slice(1) : t;
+    const f = wiz.found, cur = wizSteps()[wiz.step], t = pushWords(f.push, goesUp(wizWidget() || { type: wiz.type }, f.key), f.dev && f.dev.id), other = wiz.dev && f.dev && !sameDev(f.dev, wiz.dev), text = f.dev ? t[0].toUpperCase() + t.slice(1) : t;
     head(...st(2, wiz.label || TYPES[wiz.type].name), "Is This the Right Control?", "Press it both ways: the state below should follow.");
     b.append(el("dl", { class: "found", id: "wiz-card" }, el("dt", {}, "Move"), el("dd", {}, stepShort(cur)), ...(f.dev ? [el("dt", {}, "Device"), el("dd", {}, devNameFull(f.dev))] : []),
       el("dt", {}, f.dev ? "Control" : "Keys"), el("dd", {}, text), el("dt", {}, "Now"), el("dd", { id: "wiz-bstate", "aria-live": "polite" }, "Released")));
@@ -13108,7 +13162,7 @@ function renderWiz() {
       el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again"), el("button", { class: "primary", id: "wiz-use", disabled: "", onclick: useFound }, "Use This"));
   } else if (wiz.stage === "steps" && wiz.half) {
     const cur = stepShort(wizSteps()[wiz.step]), h = wiz.half;
-    head(...st(2, wiz.label || TYPES[wiz.type].name), `Now Press ${otherWay(cur) === "The other way" ? "the Other Way" : "the One for " + otherWay(cur)}`, `${pushOne(h.s)[0].toUpperCase() + pushOne(h.s).slice(1)}${h.dev ? " on " + devName(h.dev) : ""} is ${cur.toLowerCase()}. Press the ${h.dev ? "button" : "key"} for the other way.`);
+    head(...st(2, wiz.label || TYPES[wiz.type].name), `Now Press ${otherWay(cur) === "The other way" ? "the Other Way" : "the One for " + otherWay(cur)}`, `${(n => n[0].toUpperCase() + n.slice(1))(pushOne(h.s, h.dev && h.dev.id))}${h.dev ? " on " + devName(h.dev) : ""} is ${cur.toLowerCase()}. ${/trigger/.test(pushOne(h.s, h.dev && h.dev.id)) ? "Pull the trigger" : `Press the ${h.dev ? "button" : "key"}`} for the other way.`);
     b.append(el("p", { class: "readout", id: "wiz-read", "aria-label": "What the widget reads now" }), el("p", { class: "tip", id: "wiz-hint", "aria-live": "polite" }));
     actions(el("button", { onclick: retryFound, title: "Listen again for this move" }, "Try Again"), skip(), drop());
   } else if (wiz.stage === "check") {
@@ -13834,7 +13888,7 @@ function renderWidgetPanel(p) {
     d.append(el("div", { class: "hint small" }, !name ? "No device yet." : seen ? "Connected." : "Not connected. Move it or press a button to wake it."));
     d.append(el("div", { class: "hint small" }, !name ? "To connect one, press Bind under the name." : w.type === "button" ? "To use another button or key, press Rebind under the name." : "To use another device, press Rebind under the name."));
     if (w.match && twinsOf(w, connectedPads()) > 1) d.append(el("div", { class: "actions" }, el("button", { onclick: () => swapTwins(w.match) }, "Swap with Identical Device")));
-    if (w.push) d.append(el("div", { class: "hint small" }, waysOf(w).filter(k => w.push[k]).map(k => (readoutNames(w)[k] || k) + ": " + pushWords(w.push[k], goesUp(w, k))).join(", ") + "."));
+    if (w.push) d.append(el("div", { class: "hint small" }, waysOf(w).filter(k => w.push[k]).map(k => (readoutNames(w)[k] || k) + ": " + pushWords(w.push[k], goesUp(w, k), w.match)).join(", ") + "."));
     if (w.match && w.type !== "button" && TYPES[w.type]) {
       for (const s of TYPES[w.type].steps) if (w.axes[s.key] != null) {
         const lbl = { x: "Invert X", y: "Invert Y", t: "Invert throttle", r: "Invert pedals", bl: "Invert left toe pedal", br: "Invert right toe pedal", a: "Invert axis" }[s.key];

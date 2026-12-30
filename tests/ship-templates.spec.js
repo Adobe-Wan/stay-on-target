@@ -413,6 +413,42 @@ test.describe("the Ship Layouts window", () => {
 
 // AdobeWan, 2026-12-17: "In the non-lite version, when the user chooses a ship layout, place the screenshot of that
 // ship layout for reference." The Full download has Background Images for Edit Mode/Ships; Lite has none.
+// Finding 6 of the 3.3.0 walkthrough: + Add dropped a new widget on the ship's Roll and Throttle gauges.
+test.describe("a widget added to a ship layout", () => {
+  test.use({ viewport: { width: 1920, height: 1080 } });
+  test("goes beside the ship's gauges on every ship, in every look, and moves none of them", async ({ app, page }) => {
+    await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] }, query: "?edit" });
+    const bad = await page.evaluate(() => {
+      const out = [], C = canvasSize(), spots = ws => JSON.stringify(ws.map(w => [w.x, w.y])); closeWelcome();
+      for (const pr of SHIP_TEMPLATES) for (const look of ["panel", "proj", "minimal"]) {
+        profile.widgets = []; rebuildAll(); placeShipLayout(pr, look, "here");
+        const ship = profile.widgets.slice(), was = spots(ship), say = why => out.push(`${pr.name} ${look}: ${why}`);
+        for (const label of ["Boost", "Gear"]) addAndPlace({ ...newWidgetBase(), type: "button", label, key: "KeyN", button: 0, shape: "keycap" });
+        addWasd();
+        if (spots(ship) !== was) say("a gauge moved");
+        const all = profile.widgets.map(w => ({ w, b: boxOf(w) }));
+        for (const [i, { w, b }] of all.entries()) {
+          if (ship.includes(w)) continue;
+          for (const o of all.slice(0, i)) if (boxesHit(b, o.b)) say(`${w.label} on ${o.w.label}`);
+          if (b.x < 0 || b.y < 0 || b.x + b.w > C.w || b.y + b.h > C.h) say(`${w.label} off the screen`);
+        }
+      }
+      return out;
+    });
+    expect(bad).toEqual([]);
+  });
+
+  test("the pilot is told, and one Ctrl+Z takes it back", async ({ app, page }) => {
+    await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] }, query: "?edit" });
+    await page.evaluate(() => { closeWelcome(); placeShipLayout(SHIP_TEMPLATES.find(t => t.name === "Aegis Gladius"), "panel", "here"); });
+    const n = await page.evaluate(() => profile.widgets.length);
+    await page.evaluate(() => addMouse());
+    await expect(page.locator("#toast")).toHaveText("Placed beside your other widgets, so it covers none of them.");
+    await page.keyboard.press("Control+z");
+    expect(await page.evaluate(() => profile.widgets.length)).toBe(n);
+  });
+});
+
 test.describe("the ship's cockpit behind the editor", () => {
   test("every ship layout has its cockpit screenshot in the Full download's Ships folder", async () => {
     const fs = require("fs"), path = require("path");
@@ -454,6 +490,34 @@ test.describe("the ship's cockpit behind the editor", () => {
     await page.evaluate(() => { addPreset("ship-aegis-gladius"); closeWizard(); });
     await expect.poll(() => page.evaluate(() => refImage)).toBe("Background Images for Edit Mode/Ships/Aegis Gladius.jpg");
   });
+  // Finding 7 of the 3.3.0 walkthrough: Ctrl+Z after another ship kept the new ship's cockpit behind the old widgets.
+  test("Undo and Redo of a ship take its cockpit picture along, also after a reload", async ({ app, page }) => {
+    await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] }, query: "?edit" });
+    const pic = () => page.evaluate(() => decodeURI(document.body.style.backgroundImage).replace(/^.*\/|"\)$/g, "")), place = (name, how) => page.evaluate(([name, how]) => { closeWelcome(); placeShipLayout(SHIP_TEMPLATES.find(t => t.name === name), "panel", how); }, [name, how]);
+    await expect.poll(pic).toBe("16by9.jpg");
+    await place("Aegis Gladius", "here"); await expect.poll(pic).toBe("Aegis Gladius.jpg");
+    await place("Drake Cutlass Black", "swap"); await expect.poll(pic).toBe("Drake Cutlass Black.jpg");
+    await page.keyboard.press("Control+z"); await expect.poll(pic).toBe("Aegis Gladius.jpg");
+    await page.reload(); await expect.poll(pic).toBe("Aegis Gladius.jpg");
+    await place("Drake Cutlass Black", "swap"); await expect.poll(pic).toBe("Drake Cutlass Black.jpg");
+    await page.keyboard.press("Control+z"); await expect.poll(pic).toBe("Aegis Gladius.jpg");
+    await page.keyboard.press("Control+y"); await expect.poll(pic).toBe("Drake Cutlass Black.jpg");
+    // A picture the pilot picked since is theirs: Undo leaves it.
+    await page.evaluate(() => useSample(SAMPLES.find(s => s.file === "21by9.jpg"))); await page.keyboard.press("Control+z");
+    await page.waitForTimeout(300); expect(await pic()).toBe("21by9.jpg");
+  });
+
+  test("Undo of the first ship brings back the picture from before it, No Background too", async ({ app, page }) => {
+    await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] }, query: "?edit" });
+    const pic = () => page.evaluate(() => decodeURI(document.body.style.backgroundImage).replace(/^.*\/|"\)$/g, ""));
+    for (const [before, now] of [["useSample(SAMPLES.find(s => s.file === '21by9.jpg'))", "21by9.jpg"], ["clearReference()", ""]]) {
+      await page.evaluate(before);
+      await page.evaluate(() => { closeWelcome(); placeShipLayout(SHIP_TEMPLATES.find(t => t.name === "Aegis Gladius"), "panel", "here"); });
+      await expect.poll(pic).toBe("Aegis Gladius.jpg");
+      await page.keyboard.press("Control+z"); await expect.poll(pic).toBe(now);
+    }
+  });
+
   test("without the Ships folder (Lite) the background stays as it was", async ({ app, page }) => {
     await app.open({ profile: empty(), query: "?edit" });
     const before = await page.evaluate(() => refImage);

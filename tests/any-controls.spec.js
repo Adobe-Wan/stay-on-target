@@ -62,6 +62,19 @@ test.describe("Star Citizen's file sets up every kind of controls with nothing l
     expect(await page.evaluate(() => profile.widgets.flatMap((w, i) => profile.widgets.slice(i + 1).filter(o => { const a = inputBox(w), b = inputBox(o); return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h; }).map(o => w.label + " / " + o.label)))).toEqual([]);
   });
 
+  // Finding 8 of the 3.3.0 walkthrough: a gamepad pilot was told "mouse and keyboard" and nothing about the pad.
+  test("a gamepad the file doesn't name: Check Your Controls says so, and Rebind takes it", async ({ app, page }) => {
+    await start(app, page, "mouse-keyboard", []);
+    const hint = page.locator("#wiz-gamepad");
+    await expect(title(page)).toHaveText("Check Your Controls"); await expect(hint).toBeHidden();
+    await page.evaluate(() => window.__fakeGP.plug({ id: "Xbox 360 Controller (XInput STANDARD GAMEPAD)", mapping: "standard", axes: [0, 0, 0, 0], buttons: 17 }));
+    await expect(hint).toContainText("Flying with a gamepad? Star Citizen's file doesn't name it");
+    await row(page, "Throttle").getByRole("button", { name: "Rebind" }).click();
+    await app.frames(6); await app.play([{ at: 2, op: "set", slot: 0, axes: { 1: -0.5 } }, { at: 6, op: "set", slot: 0, axes: { 1: -1 } }, { at: 60, op: "set", slot: 0, axes: { 1: 0 } }], 60);
+    await expect(title(page)).toHaveText("Check Your Controls");
+    await expect(row(page, "Throttle")).toContainText("Xbox 360 Controller"); await expect(hint).toBeHidden();
+  });
+
   // A keycap is as wide as its name in the PC's own font: Ctrl ran into Space on GitHub's machine, not on the one it was built on.
   test("mouse and keyboard in a wide font: Space starts after Ctrl ends, however wide Ctrl is", async ({ app, page }) => {
     await page.addInitScript(() => document.addEventListener("DOMContentLoaded", () => { const s = document.createElement("style"); s.textContent = ".btn-widget { letter-spacing: 6px !important; }"; document.head.append(s); }));
@@ -247,6 +260,30 @@ test.describe("Set Up by Hand and Rebind take hats, buttons and keys", () => {
     await bind(app, page, "s", [L], strafe);
     await app.play([{ at: 2, op: "set", slot: 0, buttons: { 0: true } }, { at: 9, op: "set", slot: 0, buttons: { 0: false } }, { at: 12, op: "set", slot: 0, axes: { 0: 0.4 } }, { at: 16, op: "set", slot: 0, axes: { 0: 1 } }, { at: 40, op: "set", slot: 0, axes: { 0: 0 } }], 4);
     await expect(page.locator("#wiz-card")).toContainText("Axis 1 (X)");
+  });
+
+  // AdobeWan's pick, 2026-12-30: "Ask for both triggers". One trigger alone sat at -100% released, and a quick pull bound it backward.
+  const XBOX = { id: "Xbox 360 Controller (XInput STANDARD GAMEPAD)", mapping: "standard", axes: [0, 0, 0, 0], buttons: 17 };
+  const pull = (b, n, top = 1) => [...Array.from({ length: n + 1 }, (_, f) => [2 + f, top * f / n]), ...Array.from({ length: n + 1 }, (_, f) => [32 + n + f, top * (n - f) / n])].map(([at, v]) => ({ at, op: "set", slot: 0, buttons: { [b]: v } }));
+  for (const [how, n, top] of [["slow", 20, 1], ["quick", 3, 1], ["at once", 1, 1], ["worn, stopping at 94%", 12, 0.94]]) test(`triggers, pulled ${how}: both are asked for, and the bar follows how far`, async ({ app, page }) => {
+    await bind(app, page, "t", [XBOX], thr);
+    await app.play(pull(7, n, top), 30);
+    await expect(title(page)).toHaveText("Now Press the One for Back");
+    await expect(page.locator("#wiz-body")).toContainText("The right trigger on Xbox 360 Controller is forward. Pull the trigger for the other way.");
+    await app.play(pull(6, n, top), 30);
+    await expect(page.locator("#wiz-card")).toContainText("Right trigger and left trigger");
+    await set(app, 0, {}, { 7: 0.5 }); await expect(page.locator("#wiz-bstate")).toHaveText("Forward 50%"); await set(app, 0, {}, { 7: 0 });
+    await use(app, page);
+    expect(await widget(page, "Throttle")).toMatchObject({ match: XBOX.id, axes: {}, push: { a: ["b6", "b7"] } });
+    const at = [];
+    for (const [l, r] of [[0, 0], [0, 0.25], [0, 1], [0.5, 0], [1, 0], [1, 1]]) { await set(app, 0, {}, { 6: l, 7: r }); at.push((await reads(page, "Throttle"))[0]); }
+    expect(at).toEqual([0, 25, 100, -50, -100, 0]);
+  });
+
+  test("a plain bar with no flight job still takes one trigger, end to end", async ({ app, page }) => {
+    await bind(app, page, "t", [XBOX], { ...thr, label: "Trigger" });
+    await app.play(pull(7, 20), 30);
+    await expect(page.locator("#wiz-card")).toContainText("Trigger, button 8");
   });
 
   test("pedals keep to axes: a button and a hat are named, not used", async ({ app, page }) => {
