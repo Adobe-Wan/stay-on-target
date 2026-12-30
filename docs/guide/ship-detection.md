@@ -102,6 +102,8 @@ Its switch is **Status Overlays**. In the **Theme** window, **Position** says wh
 
 - **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right. A green cross ends Hull and a blue shield ends Shield, each with its percent below it. On the Aegis Gladius, C.O. Mustang Alpha and Anvil Paladin the percents are on the outer side of those signs, because a game readout or the radar is below. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
 - **Sides:** the same two arcs, farther out, left and right of the game's Advanced HUD.
+
+  Arcs and Sides have three looks, under **Look**. **Ring** is a thin line with open gaps, like the game's own NAV ring, and what you have lost is a dim line. **Band** is a solid band, and what you have lost is dark red. **Gauge** is small ticks between two rails, like the game's speed gauge. A new setup starts on Ring. A layout from before 3.4.0 keeps Band until you pick another. All three have a soft dark edge that keeps them readable on a bright sky and can't be seen in space.
 - **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
 - **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
 - **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.

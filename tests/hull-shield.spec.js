@@ -442,6 +442,9 @@ test.describe("editing it like a widget", () => {
     await start(app, page, { hullPlace: "sides" }); expect(await bars(page)).toEqual({ hull: { n: 10, w: 8 }, shield: { n: 5, w: 8 } });
     await page.click("#theme-btn"); await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="sides"]').click(); expect(await bars(page)).toEqual({ hull: { n: 10, w: 4 }, shield: { n: 5, w: 4 } });
     expect(await page.evaluate(() => normalize(JSON.parse(JSON.stringify(profile))).settings.hullBars)).toEqual({ sides: { hull: { w: 4 }, shield: { w: 4 } } });
+    const w = async look => { await page.locator(`#theme-win [aria-label="Status Overlays Look"] [data-v="${look}"]`).click(); return page.evaluate(() => ["hull", "shield"].map(k => hullBar(k).w)); };   // each look has its own width
+    expect([await w("ring"), await w("gauge"), await w("band")]).toEqual([[3, 3], [4, 4], [4, 4]]);
+    await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="bar"]').click(); await expect(page.locator('#theme-win [aria-label="Status Overlays Look"]'), "Bar has one look").toBeHidden();
   });
 
   for (const place of ["arcs", "sides", "bar", "ship"]) test(`Segments and Bar Width on ${place}: one width for the pair, its own for each part once separated, and Reset Bars`, async ({ app, page }) => {
@@ -529,7 +532,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
   const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => {
     const p = document.querySelector(`#hull .hs-${k}`); if (getComputedStyle(p).visibility === "hidden") return [k, null];
     const r = p.querySelector(".hs-grab").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
-    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: share(k, ".hs-lit"), color: getComputedStyle(b).fill, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
+    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: share(k, ".hs-lit"), color: getComputedStyle(b).fill, cuts: (p.querySelector(".hs-cuts")?.getAttribute("d") || "").split("M").length - 1 }];
   })));
   const near = (a, b, why) => expect(Math.abs(a - b), `${why}: ${a} and ${b}`).toBeLessThan(0.6);
 
@@ -625,6 +628,48 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, strokes: [], same: true });
       l.say({ shield: 0.2, health: 1 }); await shows(page, { hull: "100%", shield: "20%" }); await page.waitForTimeout(900);
       const low = await look("shield"); expect(low.glow, "low, the glow takes the warning color").toBe(low.line); expect(low.same).toBe(true);
+    }
+  });
+
+  // "hull and shield that looks native to the game": AdobeWan picked "Thin ring", then "Make all of them stylistic options" (2026-12-30).
+  test("Ring is a thin line with open gaps and a dim line for what is gone, in a new setup; a saved layout keeps its band until its pilot picks Ring", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.62, health: 1 }); await shows(page, { hull: "100%", shield: "62%" });
+    const look = k => page.evaluate(k => { const p = document.querySelector("#hull .hs-" + k), q = c => p.querySelector(c), gone = q(".hs-gone"), segs = q(".hs-lit").getAttribute("d").match(/M/g).length; return { ring: p.classList.contains("hs-ring"), cuts: !!q(".hs-cuts"), segs, gone: getComputedStyle(gone).fill, w: hullBar(k).w }; }, k);
+    expect(await look("hull")).toEqual({ ring: false, cuts: true, segs: 1, gone: "rgb(255, 47, 67)", w: 4 });
+    await page.evaluate(() => { profile.settings.hullLine = "ring"; hullPaint(); }); await page.waitForTimeout(900);
+    const hull = await look("hull"), shield = await look("shield"); expect(hull).toEqual({ ring: true, cuts: false, segs: 10, gone: GREEN, w: 3 });
+    expect(shield, "62% ends just past a gap: that gap is left out, so no crumb stands alone").toEqual({ ring: true, cuts: false, segs: 3, gone: BLUE, w: 3 });
+    // The dim line starts where the fill ends, and the last hit never shows red through the gaps.
+    const ends = await page.evaluate(() => { const p = document.querySelector("#hull .hs-shield"), b = c => p.querySelector(c).getBBox(); return [b(".hs-gone").y + b(".hs-gone").height, b(".hs-lit").y, p.querySelector(".hs-hit").parentNode.getAttribute("clip-path")]; });
+    near(ends[0], ends[1], "they meet"); expect(ends[2]).toMatch(/hs-clip-shield/);
+    const d = await drawn(page); near(d.hull.l, -d.shield.r, "mirrored"); near(d.hull.t, d.shield.t, "level");
+    // Gauge: ticks, five to a segment on both, between rails. 1% still shows one, 99% is never full, and nothing is as wide as the space it leaves.
+    await page.evaluate(() => { profile.settings.hullLine = "gauge"; hullPaint(); }); const ticks = c => page.evaluate(c => ["hull", "shield"].map(k => (document.querySelector(`#hull .hs-${k} ${c}`).getAttribute("d").match(/M/g) || []).length), c);
+    expect(await ticks(".hs-lit")).toEqual([50, 16]); expect(await ticks(".hs-gone")).toEqual([0, 9]);
+    for (const [v, pct, n] of [[0.001, "1%", [1, 1]], [0.999, "99%", [49, 24]], [0, "0%", [0, 0]]]) { l.say({ shield: v, health: v }); await shows(page, { hull: pct, shield: pct }); expect(await ticks(".hs-lit"), pct).toEqual(n); }
+    for (const n of [1, 5, 10, 20]) expect(await page.evaluate(n => { hullBarPut(["hull"], { n }); hullPaint(); return document.querySelector("#hull .hs-hull .hs-gone").getAttribute("d").match(/M/g).length; }, n), n + " segments").toBeLessThanOrEqual(50);
+    await page.evaluate(() => { hullBarPut(["hull"], null); profile.settings.hullLine = "ring"; hullPaint(); });
+    await page.evaluate(() => { save(); }); await app.reload(); expect(await page.evaluate(() => profile.settings.hullLine), "kept after a reload").toBe("ring");
+    expect(await page.evaluate(() => { const s = profile.settings; delete s.hullShield; delete s.hullLine; hullFirst(); return s.hullLine; }), "a new setup").toBe("ring");
+    expect(await page.evaluate(() => { const s = profile.settings; s.hullShield = false; delete s.hullLine; hullFirst(); return s.hullLine; }), "one that had it, off or on").toBe(undefined);
+    expect(await page.evaluate(() => normalize({ ...profile, settings: { ...profile.settings, hullLine: "x" } }).settings.hullLine)).toBe(undefined);
+  });
+
+  // AdobeWan, 2026-12-30: "Agreed" to a dark edge on bright skies. Without it green on this blue is 1 to 1. 3 to 1 is WCAG's floor for graphics (1.4.11).
+  for (const look of ["band", "ring", "gauge"]) test(`${look}: the fill stands out 3 to 1 from what is beside it on a blue sky, haze and white`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullLine: look }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    for (const [sky, color] of [["blue sky", "#4aaaff"], ["haze", "#aec2f4"], ["white", "#ecf2f8"]]) {
+      await page.evaluate(c => { profile.settings.bgColor = c; rebuildAll(); }, color); await page.waitForTimeout(100);
+      const png = (await page.screenshot()).toString("base64"), at = await page.evaluate(async png => {
+        const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        const lum = (x, y) => { const d = g.getImageData(Math.floor(x), Math.floor(y), 1, 1).data, f = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(d[0]) + 0.7152 * f(d[1]) + 0.0722 * f(d[2]); };
+        return Object.fromEntries(["hull", "shield"].map(k => {
+          const e = document.querySelector(`#hull .hs-${k} .hs-grab`), m = e.getScreenCTM(), n = e.getTotalLength(), out = [];
+          for (let i = 0; i < 300; i++) { const q = e.getPointAtLength(n * (0.1 + 0.8 * i / 300)).matrixTransform(m), side = [-5, -4, -3, 3, 4, 5].map(dx => lum(q.x + dx, q.y)), here = lum(q.x, q.y); out.push((here + 0.05) / (Math.min(...side) + 0.05)); }
+          return [k, out.sort((a, b) => a - b)[269]];   // the 90th percentile: a gauge is ticks with gaps between them
+        }));
+      }, png);
+      expect(at.hull, `Hull on ${sky}`).toBeGreaterThanOrEqual(3); expect(at.shield, `Shield on ${sky}`).toBeGreaterThanOrEqual(3);
     }
   });
 
