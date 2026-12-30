@@ -72,7 +72,7 @@ What it reads
   for up to 20 seconds and only while Star Citizen is in front, to see how far the view is behind your head. Never saved or sent.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your
-  ship's hull, shield and master mode and whether you are scanning, mining or salvaging: from the game's telemetry on this PC (127.0.0.1). The app goes on
+  ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging: from the game's telemetry on this PC (127.0.0.1). The app goes on
   the internet only for updates, and only if you say so: with Update Notices on (it starts off), it asks GitHub for the
   newest release each time it starts, and downloads it when you press Update and Restart. Check for Updates does the same
   when you run it. GitHub sees your IP address; nothing about you or your layouts is sent.

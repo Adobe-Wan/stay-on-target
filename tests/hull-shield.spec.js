@@ -659,12 +659,12 @@ test.describe("Shield Recharge Countdown", () => {
     await page.locator(".trow .lab", { hasText: "Shield Recharge Countdown" }).click(); await expect.poll(async () => (await app.profile()).settings.shieldRecharge).toBe(true);
   });
 
-  test("on every position: nothing until the ship's wait is timed, then it fills, starts over with a hit, and goes when the recharge starts", async ({ app, page }) => {
+  test("on every position: nothing while the ship's wait isn't known, then it fills, starts over with a hit, and goes when the recharge starts", async ({ app, page }) => {
     await start(app, page);
     for (const place of ["arcs", "sides", "bar", "ship", "hud"]) {
       await page.evaluate(p => { profile.settings.hullPlace = p; localStorage.removeItem("joi.shieldRecharge"); recharge.known = null; hullPaint(); }, place);
-      expect(await fight(page, HIT(8), [2, 5, 10]), place + ": the first fight").toEqual([null, null, null]);
-      expect(await fight(page, [[0, 1], [1, 0.6], [5, 0.5], [13, 0.51]], [1, 3, 4.9, 5, 7, 12.9, 13]), place).toEqual([0, 25, 49, 0, 25, 99, null]);
+      expect(await fight(page, HIT(8), [2, 5, 10], "TEST_New"), place + ": the first fight").toEqual([null, null, null]);
+      expect(await fight(page, [[0, 1], [1, 0.6], [5, 0.5], [13, 0.51]], [1, 3, 4.9, 5, 7, 12.9, 13], "TEST_New"), place).toEqual([0, 25, 49, 0, 25, 99, null]);
     }
     const [bar, wait] = await page.evaluate(() => { profile.settings.hullPlace = "bar"; hullPaint(); return ["#hull .hs-shield .hs-t", "#hull .hs-wait"].map(q => { const e = document.querySelector(q); e.classList.add("on"); const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; }); });
     expect(wait.slice(0, 2)).toEqual(bar.slice(0, 2)); expect(wait[3], "over the bar, not on it").toBeLessThan(bar[2]);
@@ -685,9 +685,9 @@ test.describe("Shield Recharge Countdown", () => {
   });
 
   test("a shield that is down has its own, longer wait, and each ship its own two", async ({ app, page }) => {
-    await start(app, page); await fight(page, HIT(7.2), []); expect(await fight(page, [[0, 0.1], [1, 0], [14.4, 0.01]], [5]), "down isn't timed yet").toEqual([null]);
+    await start(app, page); await fight(page, HIT(7.2), []); expect(await fight(page, [[0, 0.1], [1, 0], [14.4, 0.01]], [7.7]), "down isn't timed yet: from the other one").toEqual([50]);
     expect(await times(page)).toEqual({ AEGS_Gladius: { hit: [7.2], down: [13.4] } });
-    expect(await fight(page, [[0, 0.1], [1, 0]], [7.7])).toEqual([50]); expect(await fight(page, [[0, 1], [1, 0.6]], [3], "ANVL_Arrow"), "another ship").toEqual([null]);
+    expect(await fight(page, [[0, 0.1], [1, 0]], [7.7])).toEqual([50]); expect(await fight(page, [[0, 1], [1, 0.6]], [3], "TEST_New"), "another ship").toEqual([null]);
     await app.reload(); await expect.poll(() => page.evaluate(() => link.status)).toBe("connected"); expect(await fight(page, [[0, 1], [1, 0.6]], [4.6]), "kept on this PC").toEqual([50]);
   });
 
@@ -698,6 +698,38 @@ test.describe("Shield Recharge Countdown", () => {
     for (const w of [9, 7.3, 3, 7.4]) await fight(page, HIT(w), []); expect(await wait(), "one short time is not believed").toBe(7.2);
     await fight(page, HIT(10), []); await fight(page, HIT(10.2), []); expect(await wait(), "another shield generator: two that agree").toBe(10);
     expect(await fight(page, [[0, 1], [1, 0.6]], [10.9, 11.5, 12.5]), "full, and gone when no recharge came").toEqual([99, 100, null]);
+  });
+
+  // AdobeWan's flight video, 2026-12-30: 13.4 s the first time; the second time the HIT light came on at 94.3 and went out at 99.25, and the shield came back at 105.78.
+  const lit = { hit: true }, FIRST = [[55, 0.16, lit], [55.9, 0, lit], [57.3, 0], [69.35, 0.01], [73, 1]];
+  const SECOND = [[80, 1], [85, 0.54, lit], [86.6, 0.11, lit], [87.6, 0.11], [88.77, 0, lit], [90.6, 0], [94.3, 0, lit], [99.25, 0], [105.78, 0.01]];
+  test("hits on a shield that is down make the line wait for them, and don't spoil the ship's times", async ({ app, page }) => {
+    await start(app, page); await fight(page, FIRST, []); expect(await times(page)).toEqual({ AEGS_Gladius: { hit: [], down: [13.5] } });
+    const [early, hit, end, back] = await fight(page, SECOND, [94, 98, 105, 105.78]);
+    expect(early).toBe(39); expect(hit, "being hit").toBeGreaterThan(50); expect(hit).toBeLessThan(62); expect(end, "nearly full, and still there").toBeGreaterThan(94); expect(end).toBeLessThanOrEqual(100); expect(back).toBeNull();
+    const t = await page.evaluate(() => [rechargeWait("AEGS_Gladius", false), rechargeWait("AEGS_Gladius", true)]); expect(Math.abs(t[0] - 7.2)).toBeLessThan(0.2); expect(Math.abs(t[1] - 13.4)).toBeLessThan(0.2);
+    // An older Link says nothing of hits: the line is full too early, as before, and the longer time isn't believed.
+    await page.evaluate(() => { localStorage.removeItem("joi.shieldRecharge"); recharge.known = null; recharge.light = false; }); const old = a => a.map(([t, v]) => [t, v]);
+    await fight(page, old(FIRST), []); expect(await fight(page, old(SECOND), [102.4, 104])).toEqual([100, null]); expect(await page.evaluate(() => rechargeWait("AEGS_Gladius", true))).toBe(13.5);
+  });
+
+  // "The only problem is it has to happen once in a 'sitting'" (AdobeWan, 2026-12-30).
+  test("a ship's first fight has a line, from the wiki's time for its stock shield, and Settings says so until it is timed", async ({ app, page }) => {
+    await start(app, page); const says = () => page.evaluate(() => { setEditing(true); selected.clear(); panelMode = "settings"; renderPanel(); const t = document.querySelector("#recharge-times").textContent; setEditing(false); return t; });
+    expect(await fight(page, [[0, 1], [1, 0.6]], [5.3])).toEqual([50]); expect(await says()).toBe("Test: 8.6 s after a hit, 16.0 s once the shield is down. From the Star Citizen Wiki, until yours is timed.");
+    expect(await page.evaluate(() => [rechargeWait("AEGS_Gladius_Some_Paint", false), rechargeWait("AEGS", false), rechargeWait("", false)])).toEqual([8.6, 0, 0]);
+    await fight(page, [[0, 0.2], [1, 0], [6, 1]], []); expect(await times(page), "a new ship after a duel is not a recharge").toBeNull();
+    await fight(page, FIRST, []); expect(await says()).toBe("Test: 7.3 s after a hit, 13.5 s once the shield is down.");
+  });
+
+  // "we also don't want to get a false when the shields go down when switching to nav mode", "As well as when switching from nav to SCM" (AdobeWan, 2026-12-30).
+  test("going to NAV and back shows no line and is never timed, until the shield has started to come back", async ({ app, page }) => {
+    await start(app, page); const nav = { mode: "nav" };
+    expect(await fight(page, [[0, 1], [1, 1, nav], [2, 0.5, nav], [3, 0, nav], [20, 0, nav], [21, 0.2], [22, 0], [30, 0.01], [32, 0.3], [40, 1]], [2.5, 4, 21.5, 23, 31, 33])).toEqual([null, null, null, null, null, null]);
+    expect(await times(page)).toBeNull(); expect(await fight(page, [[41, 1], [42, 0.6]], [46.3]), "a real hit after it").toEqual([50]);
+    await page.evaluate(() => { recharge.level = null; });   // the shield falls before the game says NAV: no hit, no line
+    expect(await fight(page, [[0, 1], [1, 0.6, lit], [2.5, 0.6], [10, 1], [20, 0.4], [21, 0], [22, 0, nav]], [20.5, 21.5, 23])).toEqual([null, null, null]);
+    expect((await times(page)).AEGS_Gladius.down).toEqual([]);
   });
 
   test("NAV, changing ships and lost telemetry are never timed, and odd saved times are dropped", async ({ app, page }) => {

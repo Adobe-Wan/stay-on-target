@@ -8348,7 +8348,7 @@ function wallRow(setup) {
 // percentage"). Hull is always green and Shield always blue, on every maker. From half down, each blends from yellow (50%)
 // through orange (25%) to red (0%). The numbers come from the game's telemetry (Link's "condition" message); it reports no
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
-const hull = { shield: null, faces: [], health: null, mode: "", work: "", told: false, el: null, built: "", was: {} };
+const hull = { shield: null, faces: [], health: null, mode: "", work: "", hit: false, told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
 const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, thicker and farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
   ["bar", "Bar", "Two bars just above the dash: Shield in blue, over Hull in green, in the border of your ship's maker."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
@@ -8496,10 +8496,10 @@ function hullAlert(v) {   // "" above half: the part keeps its own color
 }
 function hullMessage(m) {
   const part = v => typeof v === "number" && v >= 0 ? Math.min(v, 1) : null, faces = Array.isArray(m.faces) && m.faces.length <= 4 ? m.faces.map(part) : [];
-  Object.assign(hull, { told: true, shield: part(m.shield), health: part(m.health), faces: faces.includes(null) ? [] : faces, mode: m.mode === "nav" ? "nav" : "", work: ["scan", "mine", "salvage"].includes(m.work) ? m.work : "" });
+  Object.assign(hull, { told: true, shield: part(m.shield), health: part(m.health), faces: faces.includes(null) ? [] : faces, mode: m.mode === "nav" ? "nav" : "", work: ["scan", "mine", "salvage"].includes(m.work) ? m.work : "", hit: m.hit === true });
   rechargeRead(); hullPaint();
 }
-function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "", work: "" }); rechargeRead(); hullPaint(); }
+function hullLost(told = false) { Object.assign(hull, { told: hull.told && told, shield: null, faces: [], health: null, mode: "", work: "", hit: false }); rechargeRead(); hullPaint(); }
 // The border around the bars is the ship's own flight widgets': the maker's whole frame from Verseglass, at its own radius, line
 // weight and opacity, over the same glass as Instrument Panel (AdobeWan, 2026-12-29: "Widgets whole border + background, but make
 // the radius and border thickness reflect the widgets"). It is 176 x 36, 8 px around the bars. Two styles draw bars beside the
@@ -8593,11 +8593,16 @@ function hullPaint() {
   e.hidden = false; rechargePaint();
 }
 // Shield Recharge Countdown (AdobeWan, 2026-12-29: "for all shields, implement the design you proposed that tracks the countdown to regen"). The game
-// doesn't say how long a shield waits before it recharges, so this times it: from the last hit, or from the moment the shield is gone, to the first percent
-// back. Each ship keeps its last five of both on this PC. A hit too small to change a percent makes a time too long, never too short, so a low one counts:
+// doesn't say how long a shield waits before it recharges, so this times it, on two timers (AdobeWan, 2026-12-30: "it gets confused between a shield tap and
+// a shield down. they are different timers"): from the last hit, or from the moment the shield is gone, to the first percent back. A hit on a shield that is
+// down only counts if its own wait would end later: in AdobeWan's flight a shield down for 13.4 s waited 17, 7.2 s after the last hit. Link says when the
+// ship's HIT light is on; an older Link doesn't, and then those hits aren't known. Each ship keeps its last five of both on this PC, and a low one counts:
 // the lowest, or with four and more the second lowest, so one odd time can't stay. Two in a row that agree win, which is how it follows another shield generator.
-const RECHARGE_KEY = "joi.shieldRecharge", RECHARGE = { MIN: 1, MAX: 60, KEEP: 5, SHIPS: 60, SAME: 0.1, GRACE: 1, TICK: 50 };   // s; TICK: ms between steps
-const recharge = { cls: "", level: null, from: 0, down: false, timer: 0, known: null };
+const RECHARGE_KEY = "joi.shieldRecharge", RECHARGE = { MIN: 1, MAX: 60, KEEP: 5, SHIPS: 60, SAME: 0.1, GRACE: 1, TICK: 50, JUMP: 0.25, RATIO: 1.862, LIGHT: 1 };   // s; TICK: ms between steps; RATIO: down / hit, 1.849 to 1.885 on all 46 generators (wiki); LIGHT: how long the HIT light stays on after a hit, from AdobeWan's flight
+// Until a ship is timed: the wait after a hit, in seconds, of the shield it comes with. Star Citizen Wiki, game 5.0.0 (api.star-citizen.wiki, 2026-12-30).
+// A variant that isn't here counts as the ship its name starts with. tools/shield-times.py writes this line.
+const RECHARGE_STOCK = "4.4 ANVL_Hornet_F7A_Mk2_Exec_Stealth GAMA_Syulen_Exec_Stealth; 4.8 AEGS_Eclipse ANVL_Lightning_F8C_Collector_Stealth ANVL_Lightning_F8C_Exec_Stealth DRAK_Cutlass_Black_Exec_Stealth DRAK_Pitbull_Collector_Stealth KRIG_L21_Wolf_Collector_Stealth RSI_Scorpius_Stealth; 5.3 AEGS_Avenger_Stalker AEGS_Avenger_Warlock AEGS_Sabre AEGS_Vanguard_Sentinel ANVL_C8R_Pisces ANVL_C8X_Pisces_Expedition ANVL_C8_Pisces ANVL_Hornet_F7CS ANVL_Lightning_F8 ANVL_Lightning_F8C CRUS_Starfighter_Ion_Collector_Stealth DRAK_Herald ESPR_Talon MISC_Reliant_Mako ORIG_315p ORIG_m80_Collector_Stealth RSI_Apollo_Triage_Collector_Stealth; 5.8 AEGS_Sabre_Peregrine_Collector_Competition ESPR_Prowler MISC_Fury ORIG_m60; 6.3 CRUS_Intrepid_Collector_Indust DRAK_Command_Module DRAK_Golem_BTALA MISC_Fortune_Collector_Industrial MISC_Prospector_BTALA; 6.4 ANVL_Hornet_F7CR KRIG_P72_Archimedes MISC_Razor MRAI_Guardian_QI_Collector_Indust ORIG_350r ORIG_85X ORIG_m50 RSI_Aurora_GS_LX; 6.8 ANVL_Auxilia ANVL_Ballista ANVL_Centurion ANVL_Spartan ARGO_CSV_Cargo CRUS_Intrepid DRAK_Cutter GAMA_Syulen GRIN_MDC GRIN_MFC GRIN_MTC KRIG_L21_Wolf KRIG_L22_AlphaWolf MISC_Prospector_Collector_Indust MISC_Starlite_Collector_Industrial ORIG_X1_Force RSI_Lynx RSI_Ursa_Medivac RSI_Ursa_Rover TMBL_Cyclone TMBL_Nova TMBL_Storm; 6.9 CRUS_Spirit_C1_Civilian RSI_Zeus_CL_Collector_Indust RSI_Zeus_ES_Collector_Indust; 7 CNOU_Mustang_Gamma CNOU_Mustang_Omega MISC_Fury_LX; 7.1 VNCL_Mauler; 7.2 AEGS_Sabre_Firebird_Collector_Milt ANVL_Hornet_F7A_Mk2_Exec_Military ANVL_Hornet_F7_Mk2_Collector_Mod GAMA_Syulen_Exec_Military KRIG_L21_Wolf_Collector_Military; 7.5 AEGS_Avenger_Titan ANVL_Hornet_F7A_Mk1 ANVL_Hornet_F7C ANVL_Terrapin_Medic_Collector_Medic ARGO_MPUV ARGO_RAFT_Collector_Indust CNOU_Nomad DRAK_Buccaneer DRAK_Golem DRAK_Marauder DRAK_Pitbull DRAK_Vulture ESPR_Prowler_Utility_Collector_Indust GLSN_Basher KRIG_S65_Stingray MISC_Fortune MISC_Hull_B MISC_Prospector MISC_Reliant MISC_Starlite ORIG_100i ORIG_135c ORIG_300i RSI_Aurora_GS_CL RSI_Aurora_GS_MR RSI_Aurora_Mk2 RSI_Salvation RSI_Skylark; 7.6 ARGO_MOLE_BTALA DRAK_Corsair_Exec_StealthIndustrial MISC_Starlancer_Max_Collector_Indust; 7.8 ANVL_Hornet_F7CM_Heartseeker DRAK_Clipper_Collector_Military KRIG_L22_AlphaWolf_Collector_Military RSI_Meteor_Collector_Military XIAN_Scout; 7.9 ANVL_Lightning_F8C_Collector_Military ANVL_Lightning_F8C_Exec_Military DRAK_Cutlass_Black_Exec_Military MRAI_Guardian_Military; 8.3 AEGS_Reclaimer ANVL_Carrack ANVL_Terrapin ARGO_RAFT ARGO_SRV CNOU_Mustang_Alpha CNOU_Mustang_Beta DRAK_Clipper DRAK_Cutlass_Black DRAK_Cutlass_Blue DRAK_Cutlass_Red DRAK_Ironclad_Collector_Industrial GAMA_Hyun GLSN_Shiv MISC_Freelancer ORIG_m80 RSI_Apollo_Medivac RSI_Apollo_Triage RSI_Aurora_GS_ES RSI_Hermes RSI_Zeus_CL RSI_Zeus_ES; 8.6 AEGS_Gladius AEGS_Sabre_Raven_EX ANVL_Arrow ANVL_Asgard_Collector_Military ANVL_Hawk ANVL_Hornet_F7A_Mk2 ANVL_Hornet_F7CM ANVL_Hornet_F7CR_Mk2 ANVL_Hornet_F7C_Mk2 CRUS_Starfighter_Inferno_Collector_Military MISC_Reliant_Tana MRAI_Guardian_MX_Collector_Military ORIG_125a ORIG_325a RSI_Mantis RSI_Meteor VNCL_Blade VNCL_Glaive VNCL_Scythe; 8.7 CRUS_Starlifter_A2_Collector_Military DRAK_Corsair_Exec_Military RSI_Constellation_Taurus_GS_Military; 9.1 ANVL_Paladin ARGO_MOLE ARGO_MOTH CRUS_Star_Runner CRUS_Starlifter_C2 DRAK_Caterpillar DRAK_Corsair DRAK_Ironclad GAMA_Railen GAMA_Tyilui MISC_Hull_A MISC_Hull_C MISC_Starfarer MISC_Starlancer_Max MISC_Starlancer_TAC ORIG_400i ORIG_600i RSI_Constellation_Andromeda_GS RSI_Constellation_Aquila_GS RSI_Constellation_Mk5_Centaurus RSI_Constellation_Phoenix RSI_Constellation_Taurus RSI_Galaxy; 9.2 ORIG_890Jump RSI_Polaris; 9.5 AEGS_Gladius_PIR AEGS_Redeemer AEGS_Retaliator AEGS_Tiburon_Collector_Military AEGS_Vanguard ANVL_Asgard ANVL_Gladiator ANVL_Hurricane ANVL_Valkyrie BANU_Defender CNOU_Mustang_Delta CRUS_Spirit_A1 CRUS_Spirit_C1 CRUS_Starfighter_Inferno CRUS_Starfighter_Ion CRUS_Starlifter_A2 CRUS_Starlifter_M2 DRAK_Cutlass_Steel DRAK_Ironclad_Assault_Collector_Military KRIG_P52_Merlin MISC_Freelancer_MIS MISC_Starlancer_TAC_Collector_Military MRAI_Guardian RSI_Aurora_GS_LN RSI_Aurora_GS_SE RSI_Scorpius VNCL_Stinger XNAA_SanTokYai; 10.4 AEGS_Hammerhead_GS AEGS_Tiburon AEGS_Vanguard_Harbinger ANVL_Liberator RSI_Perseus; 11.6 AEGS_Idris_M AEGS_Idris_P";
+const recharge = { cls: "", level: null, from: 0, down: false, timer: 0, known: null, stock: null, mode: null, ready: true, lit: false, hitAt: 0, light: false };   // hitAt: the last hit by the HIT light; light: this Link reports it
 const rechargeOn = () => profile.settings.shieldRecharge === true;
 const rechargeTimes = a => Array.isArray(a) ? a.filter(t => typeof t === "number" && t >= RECHARGE.MIN && t <= RECHARGE.MAX).slice(-RECHARGE.KEEP) : [];
 function rechargeKnown() {   // ship class -> { hit: [s], down: [s] }, the last ship timed at the end
@@ -8605,9 +8610,19 @@ function rechargeKnown() {   // ship class -> { hit: [s], down: [s] }, the last 
   let o; try { o = JSON.parse(localStorage.getItem(RECHARGE_KEY)); } catch (e) {}
   return recharge.known = new Map(isObj(o) ? Object.entries(o).filter(([k, v]) => /^\w{1,80}$/.test(k) && isObj(v)).slice(-RECHARGE.SHIPS).map(([k, v]) => [k, { hit: rechargeTimes(v.hit), down: rechargeTimes(v.down) }]) : []);
 }
-function rechargeWait(cls, down) {   // seconds, or 0 while it isn't known
+function rechargeTimed(cls, down) {   // seconds, or 0 while it isn't timed
   const t = (rechargeKnown().get(cls) || {})[down ? "down" : "hit"] || [], [a, b] = t.slice(-2), low = [...t].sort((x, y) => x - y);
   return t.length > 1 && Math.abs(a - b) <= RECHARGE.SAME * Math.min(a, b) ? Math.min(a, b) : low[low.length > 3 ? 1 : 0] || 0;
+}
+function rechargeStock(cls) {
+  recharge.stock ??= new Map(RECHARGE_STOCK.split("; ").flatMap(g => { const [t, ...ships] = g.split(" "); return ships.map(c => [c, +t]); }));
+  for (let c = cls; c; c = c.slice(0, Math.max(0, c.lastIndexOf("_")))) if (recharge.stock.has(c)) return recharge.stock.get(c);
+  return 0;
+}
+// Seconds, or 0 when nothing is known: this wait as timed, or from the ship's other one, or the wiki's.
+function rechargeWait(cls, down) {
+  const other = rechargeTimed(cls, !down);
+  return rechargeTimed(cls, down) || (down ? other * RECHARGE.RATIO : other / RECHARGE.RATIO) || rechargeStock(cls) * (down ? RECHARGE.RATIO : 1);
 }
 function rechargeLearn(cls, down, s) {
   if (!/^\w{1,80}$/.test(cls) || !(s >= RECHARGE.MIN && s <= RECHARGE.MAX)) return;
@@ -8615,19 +8630,32 @@ function rechargeLearn(cls, down, s) {
   o[k] = [...o[k], Math.round(s * 10) / 10].slice(-RECHARGE.KEEP); all.delete(cls); all.set(cls, o);
   try { localStorage.setItem(RECHARGE_KEY, JSON.stringify(Object.fromEntries([...all].slice(-RECHARGE.SHIPS)))); } catch (e) {}
 }
-// Each condition message. In NAV the shield is down on purpose, and another ship is another shield: both start over, and time nothing.
+// Each condition message. The shield goes down for NAV and comes back after it on purpose (AdobeWan, 2026-12-30: "that event should get ignored", "As well as
+// when switching from nav to SCM"), so a new master mode starts over and nothing counts until the shield has come back. Another ship is another shield.
 function rechargeRead() {
-  const r = recharge, cls = link.seat ? link.seat.cls || "" : "", v = rechargeOn() && hull.mode !== "nav" ? hull.shield : null, now = performance.now();
-  if (v == null || cls !== r.cls) { Object.assign(r, { cls, level: v, from: 0 }); return; }
-  if (r.level != null && v < r.level) { r.from = now; r.down = v === 0; }
-  else if (r.level != null && v > r.level && r.from) { rechargeLearn(cls, r.down, (now - r.from) / 1000); r.from = 0; }
+  const r = recharge, cls = link.seat ? link.seat.cls || "" : "", v = rechargeOn() ? hull.shield : null, now = performance.now(), nav = hull.mode === "nav";
+  if (v == null || cls !== r.cls) { Object.assign(r, { cls, level: v, from: 0, mode: v == null ? null : hull.mode, ready: !nav, lit: v != null && hull.hit, hitAt: 0 }); return; }
+  if (hull.hit) r.lit = r.light = true; else if (r.lit) { r.lit = false; r.hitAt = now - RECHARGE.LIGHT * 1000; }
+  if (nav || hull.mode !== r.mode) { Object.assign(r, { level: v, from: 0, mode: hull.mode, ready: false }); return; }
+  if (!r.ready) r.ready = v === 1 || v > r.level;
+  else if (v < r.level) { r.from = now; r.down = v === 0; }
+  else if (v > r.level && r.from) {
+    if (rechargeHit() && !r.lit && v - r.level < RECHARGE.JUMP) {   // full at once is a new ship, as after a duel in Arena Commander, not a recharge const s = (now - r.from) / 1000, hit = (now - rechargeLast()) / 1000; rechargeLearn(cls, r.down, r.down ? Math.min(s, hit * RECHARGE.RATIO) : hit); }
+    r.from = 0;
+  }
   r.level = v;
 }
-// How much of the wait is over, 0 to 1, or null for no line: not waiting, not timed in this ship yet, or over with no recharge, when the time was wrong.
+// The last hit: the last percent lost, or a later one that only the HIT light tells of. Half a second is as well as the light can be read.
+function rechargeLast() { const r = recharge, at = r.lit ? performance.now() - RECHARGE.LIGHT * 1000 : r.hitAt; return at > r.from + 500 ? at : r.from; }
+// Whether a hit took the shield, not the ship's power or a mode. Only a Link that reports the HIT light can tell.
+const rechargeHit = () => !recharge.light || recharge.lit || recharge.hitAt > recharge.from - (RECHARGE.LIGHT + 0.5) * 1000;
+// How much of the wait is over, 0 to 1, or null for no line: not waiting, nothing known for this ship, or over with no recharge, when the time was wrong.
 function rechargeDone() {
   if (!rechargeOn()) return null; if (editing && !hullReal()) return 0.4;   // a sample to place it by
-  const r = recharge, all = r.from ? rechargeWait(r.cls, r.down) : 0, t = (performance.now() - r.from) / 1000;
-  return !all || t > all + RECHARGE.GRACE ? null : Math.min(t / all, 1);
+  const r = recharge; if (!r.from || !rechargeHit()) return null;
+  const last = rechargeLast(), from = r.down ? r.from : last, wait = rechargeWait(r.cls, r.down); if (!wait) return null;
+  const all = r.down && last > from ? Math.max(wait, (last - from) / 1000 + rechargeWait(r.cls, false)) : wait, t = (performance.now() - from) / 1000;
+  return t > all + RECHARGE.GRACE ? null : Math.min(t / all, 1);
 }
 function rechargePaint() {
   clearTimeout(recharge.timer); recharge.timer = 0;
@@ -13783,9 +13811,9 @@ function renderExperimental(p) {
   toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
     "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
   toggleRow(sec, "Shield Recharge Countdown", { get v() { return rechargeOn(); }, set v(on) { s.shieldRecharge = on; } }, "v", () => { rechargeRead(); hullPaint(); },
-    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It times each ship by itself, so a ship's first recharge shows no line. Needs Status Overlays on, in Theme.");
-  const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";
-  if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.`));
+    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It starts with each ship's usual times from the Star Citizen Wiki, then times yours by itself. Needs Status Overlays on, in Theme.");
+  const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";   // the wiki's numbers say so
+  if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.${hit && !rechargeTimed(cls, false) && !rechargeTimed(cls, true) ? " From the Star Citizen Wiki, until yours is timed." : ""}`));
   if (!IN_GAME) return;   // only the app can read OpenTrack
   toggleRow(sec, "Stay on the Dash", { get v() { return dashWanted(); }, set v(on) { s.stayOnDash = on; dash.on = true; } }, "v", () => { dashAsk(); renderPanel(); },
     "With OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from OpenTrack, and your Star Citizen key or button for head tracking on and off, on this PC only.");
@@ -14541,7 +14569,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -14549,7 +14577,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "Nothing leaves your PC, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });
@@ -14567,7 +14595,7 @@ const LINK_READS = [
   ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
   ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
-  ["Status Overlays on", "Your ship's hull, shield and master mode, and whether you are scanning, mining or salvaging"],
+  ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
 ];
