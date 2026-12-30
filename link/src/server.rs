@@ -114,6 +114,7 @@ async fn client(hub: Arc<Hub>, tcp: TcpStream) {
     let _ = talk(&hub, ws, id, keys).await;
     hub.set_watch(id, Vec::new());
     hub.mouse.want(id, false);
+    hub.mobiglas.want(id, false);
     hub.clients.send_modify(|n| *n = n.saturating_sub(1));
 }
 
@@ -158,6 +159,9 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     let mut wall = false;   // whether this overlay asked for speed and Gs
     let mut condition = hub.condition.subscribe();
     let mut meter = false;   // whether this overlay asked for shield and hull
+    let mut mobiglas = hub.mobiglas.seen.subscribe();
+    let mut pads = hub.mobiglas.pads.subscribe();
+    let mut behind = false;   // whether this overlay asked if the mobiGlas is open
     let mut mine: Vec<String> = Vec::new();   // the keys this overlay watches; others' changes aren't sent to it
     let send = |v: Value| Message::Text(v.to_string().into());
     tx.send(send(json!({ "t": "hello", "v": PROTOCOL, "app": "Stay On Target Link", "ver": VERSION, "page": PAGE_BUILD }))).await.map_err(|_| ())?;
@@ -186,6 +190,19 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                         wall = on;
                         let m = motion.borrow_and_update().clone();
                         if on { tx.send(send(m.message())).await.map_err(|_| ())?; }
+                    }
+                    if let Some(on) = feed_ask(&t, "mobiglas") {
+                        behind = on;
+                        hub.mobiglas.want(id, on);
+                        let s = *mobiglas.borrow_and_update();
+                        pads.borrow_and_update();
+                        if on {
+                            tx.send(send(s.message())).await.map_err(|_| ())?;   // the answer tells the overlay this Link can
+                            tx.send(send(hub.mobiglas.pads_message())).await.map_err(|_| ())?;
+                        }
+                    }
+                    if behind && serde_json::from_str::<Value>(&t).is_ok_and(|v| v["t"] == "mobiglas" && v["wake"] == true) {
+                        hub.mobiglas.wake();
                     }
                     if let Some(on) = feed_ask(&t, "condition") {
                         meter = on;
@@ -222,6 +239,16 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                 let c = condition.borrow_and_update().clone();
                 if meter { tx.send(send(c.message())).await.map_err(|_| ())?; }
             }
+            r = pads.changed() => {
+                r.map_err(|_| ())?;
+                pads.borrow_and_update();
+                if behind { tx.send(send(hub.mobiglas.pads_message())).await.map_err(|_| ())?; }
+            }
+            r = mobiglas.changed() => {
+                r.map_err(|_| ())?;
+                let s = *mobiglas.borrow_and_update();
+                if behind { tx.send(send(s.message())).await.map_err(|_| ())?; }
+            }
             k = keys.recv() => {
                 if let (Ok(a), true) = (k, keys_ok) { tx.send(send(json!({ "t": "key", "a": a }))).await.map_err(|_| ())?; }
             }
@@ -251,7 +278,7 @@ pub fn watch_list(v: &Value) -> Vec<(String, u16)> {
     out
 }
 
-/// Whether this message starts or stops a feed that is off until the overlay asks: "mouse", "quantum", "motion" or "condition".
+/// Whether this message starts or stops a feed that is off until the overlay asks: "mouse", "quantum", "motion", "condition" or "mobiglas".
 fn feed_ask(text: &str, feed: &str) -> Option<bool> {
     let v: Value = serde_json::from_str(text).ok()?;
     (v.get("t")?.as_str()? == feed).then(|| v.get("on").and_then(Value::as_bool)).flatten()

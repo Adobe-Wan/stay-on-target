@@ -212,6 +212,7 @@ mod win {
     /// Looks until `on` is cleared, `monitor` being the screen the overlay is on. Only while `front` says the game is in front.
     pub fn start(on: Arc<AtomicBool>, monitor: isize, mark: Mark, front: impl Fn() -> bool + Send + 'static, send: impl Fn(String) + Send + 'static) {
         let _ = std::thread::Builder::new().name("look".into()).spawn(move || {
+            let _mine = stay_on_target_link::mobiglas::lend();   // Windows lets one app look at a screen in one place at a time
             let began = clock_ms();
             let Ok(screen) = Screen::open(monitor) else { return send(script(None)) };
             let (mut gray, mut before, mut list, mut told, mut asked, mut game) = (Vec::new(), None::<Edges>, Vec::new(), began, -1e9, false);

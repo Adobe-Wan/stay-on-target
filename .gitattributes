@@ -1,2 +1,5 @@
 # Windows batch files need CRLF line endings, also when downloaded straight from GitHub: store them exactly as written.
 *.cmd -text
+# Raw gray pictures: Git may not change a byte (link/src/mobiglas.rs)
+*.gray binary
+link/src/*.bin binary
