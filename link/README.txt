@@ -2,11 +2,12 @@ Stay On Target Link
 ===================
 
 An optional helper for the OBS version of Stay On Target. It is not an overlay: on its own it shows nothing. It is a small
-tray app that gives the overlay in OBS four things it can't get by itself:
+tray app that gives the overlay in OBS five things it can't get by itself:
 - Which Star Citizen ship and seat you're in, so it can switch to your layout for that ship and hide while you're on foot.
 - Your flight bindings, if you press Use My Star Citizen Bindings.
 - The keys your widgets show, so they light up while the game has focus.
 - The mouse, if your layout has a Pitch / Yaw widget.
+- Whether your mobiGlas is open, if you turn on Hide Behind the mobiGlas (experimental).
 
 It comes inside the Stay On Target for OBS downloads: StayOnTarget-Link.exe, beside StayOnTarget.html. Nothing runs until
 you open it, and the overlay works without it: if you don't want it, leave it alone or delete it.
@@ -39,6 +40,9 @@ What it shares
   the window in front. Never any other
   key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
   normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
+- Whether your mobiGlas is open, only with Hide Behind the mobiGlas on in Stay On Target (it starts off). The game
+  doesn't say, so Link looks at the bottom of the screen Star Citizen is on, four times a second and only while the game
+  is in front, for the mobiGlas's row of tabs. The pictures are never saved or sent.
 - How far the mouse moves, only if your layout has a Pitch / Yaw widget, only while Star Citizen is in front, and only to the
   same OBS source, with the up and down of your keys for Interact, free look and mouse mode. Never where the pointer
   is, and never a log. Turn it on or off in Settings > Ship Detection > Show Mouse While You Fly.
@@ -73,7 +77,9 @@ keys, and doesn't take any from the game or other apps.
 
 Resource use
 It has no window and draws nothing, so it can't affect G-Sync or the game's frame pacing. It reads the game only while
-an overlay is connected, and tells the overlay only when your ship or seat changes, or it lands or takes off. Check it on your PC with
+an overlay is connected, and tells the overlay only when your ship or seat changes, or it lands or takes off.
+With Hide Behind the mobiGlas on, it also copies a strip of your screen four times a second.
+That has not been measured beside the game yet. Check it on your PC with
 Check-Performance.ps1 (right-click > Run with PowerShell) while flying.
 
 Support and privacy questions

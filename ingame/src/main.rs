@@ -28,7 +28,7 @@ mod app {
     use std::time::Duration;
 
     use stay_on_target_ingame::*;
-    use stay_on_target_link::{bindings, front, mouse, page_key, passphrase, server, view, Hub, Status, GAME_ADDR, PORT};
+    use stay_on_target_link::{bindings, front, mobiglas, mouse, page_key, passphrase, server, view, Hub, Status, GAME_ADDR, PORT};
     use tao::dpi::{PhysicalPosition, PhysicalSize};
     use tao::event::{Event, StartCause, WindowEvent};
     use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
@@ -70,6 +70,8 @@ mod app {
         Front(bool),
         /// How far the mouse moved in the game since the last one.
         Mouse(i32, i32),
+        /// The mobiGlas opened or closed, or the screen can't be looked at.
+        MobiGlas(mobiglas::Seen),
         /// A script with the pilot's head angles, or that no tracker is running.
         Head(String),
         /// A script with how the screen moved, while Set Timing for Me runs.
@@ -184,6 +186,20 @@ mod app {
                 Err(RecvError::Lagged(_)) => {}
                 Err(RecvError::Closed) => return,
             }
+        });
+    }
+
+    /// Hands the mobiGlas opening and closing to the window's thread. Asleep in between.
+    fn start_mobiglas(proxy: EventLoopProxy<Ev>, feed: &mobiglas::Feed) {
+        let mut seen = feed.seen.subscribe();
+        let _ = std::thread::Builder::new().name("mobiglas-page".into()).spawn(move || {
+            let Ok(rt) = tokio::runtime::Builder::new_current_thread().build() else { return };
+            rt.block_on(async {
+                while seen.changed().await.is_ok() {
+                    let s = *seen.borrow_and_update();
+                    let _ = proxy.send_event(Ev::MobiGlas(s));
+                }
+            });
         });
     }
 
@@ -376,6 +392,9 @@ mod app {
         /// Mouse movement, and whether the page shows a Pitch / Yaw widget the mouse can move.
         mouse: Arc<mouse::Feed>,
         page_mouse: bool,
+        /// The same for Hide Behind the mobiGlas.
+        mobiglas: Arc<mobiglas::Feed>,
+        page_mobiglas: bool,
         /// Set while Stay on the Dash has a thread reading OpenTrack; clearing it ends the thread.
         head: Option<Arc<AtomicBool>>,
         /// The same for Set Timing for Me, which looks at the screen for some ten seconds.
@@ -403,6 +422,13 @@ mod app {
             let on = !self.editing && !self.hidden;
             self.active.store(on, Ordering::Relaxed);
             self.mouse.want(mouse::PAGE, on && self.page_mouse);
+            self.mobiglas.want(mouse::PAGE, on && self.page_mobiglas);
+        }
+
+        fn tell_mobiglas(&self, s: mobiglas::Seen) {
+            if self.page_mobiglas {
+                self.eval(&format!("window.sotInGame&&sotInGame.mobiglas&&sotInGame.mobiglas({})", s.message()["s"]));
+            }
         }
 
         /// Reads OpenTrack's angles from now on, or stops. Off: no thread, no work at all.
@@ -595,6 +621,13 @@ mod app {
                         self.pads.resend.store(true, Ordering::Relaxed);
                     }
                 }
+                Ev::Page(FromPage::MobiGlas(on)) => {
+                    self.page_mobiglas = on;
+                    self.sync_active();
+                    let s = *self.mobiglas.seen.borrow();
+                    self.tell_mobiglas(s);
+                }
+                Ev::MobiGlas(s) => self.tell_mobiglas(s),
                 Ev::Page(FromPage::Head(on)) => self.read_head(on),
                 Ev::Head(js) => {
                     if self.head.is_some() && !self.hidden {
@@ -829,8 +862,11 @@ mod app {
         let feed = hub.as_ref().map_or_else(mouse::Feed::new, |h| h.mouse.clone());
         mouse::start(feed.clone());
         start_mouse(proxy.clone(), &feed);
+        let behind = hub.as_ref().map_or_else(mobiglas::Feed::new, |h| h.mobiglas.clone());
+        mobiglas::start(behind.clone());
+        start_mobiglas(proxy.clone(), &behind);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, mobiglas: behind, page_mobiglas: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {

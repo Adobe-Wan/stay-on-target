@@ -6,6 +6,7 @@
 //!   ([`motion::Motion`]) and its shield and hull ([`condition::Condition`]). It serves them on a WebSocket on this PC
 //!   only (127.0.0.1 and ::1, port 2943). Pages from websites are refused: a page opened in a browser must say the key in
 //!   [`page_key`].
+//! - For an overlay that asks, looks at a strip of the game's screen to say whether the mobiGlas is open ([`mobiglas`]).
 //! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
 //!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.
 //! - Talks to the game only while an overlay is connected, and sends the overlay a message only when something
@@ -18,6 +19,7 @@ pub mod bindings;
 pub mod condition;
 pub mod front;
 pub mod keys;
+pub mod mobiglas;
 pub mod motion;
 pub mod mouse;
 pub mod page_key;
@@ -125,6 +127,8 @@ pub struct Hub {
     pub key_states: broadcast::Sender<(String, bool)>,
     /// Mouse movement for the overlays that show a Pitch / Yaw widget.
     pub mouse: Arc<mouse::Feed>,
+    /// Whether the mobiGlas is open, for the overlays with Hide Behind the mobiGlas on.
+    pub mobiglas: Arc<mobiglas::Feed>,
     next_client: AtomicU64,
     /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
     pub pasted: Mutex<Option<Passphrase>>,
@@ -154,6 +158,7 @@ impl Hub {
             watch_changed: Notify::new(),
             key_states: broadcast::channel(64).0,
             mouse: mouse::Feed::new(),
+            mobiglas: mobiglas::Feed::new(),
             next_client: AtomicU64::new(1),
             pasted: Mutex::new(None),
             retry: Notify::new(),

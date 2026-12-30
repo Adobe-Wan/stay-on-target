@@ -11,6 +11,8 @@ Link and In-Game read the keys your widgets show, and mouse movement, only while
 
 In-Game's **Stay on the Dash**, off until you turn it on, reads your head's angles from OpenTrack's shared memory on this PC. **Set Timing for Me** looks at small pictures of the screen the overlay is on, for up to 20 seconds and only while Star Citizen is in front. Each picture is compared with the one before and dropped; none is saved or sent.
 
+**Hide Behind the mobiGlas**, off until you turn it on, lets In-Game, or Link for OBS, look at the bottom of the screen Star Citizen is on, four times a second and only while the game is in front, to see whether the mobiGlas is open. Each picture is dropped as soon as it has been checked; none is saved or sent. The page is told only open, closed, still looking or can't see.
+
 The OBS WebSocket password is kept in memory until the page reloads, unless **Remember the Password on This PC** is ticked, as it is until you untick it. Then it's in the browser's local storage, which other local HTML files can read. It's never written to a layout or profile file.
 
 Two things go on the internet, both only to GitHub. **Check for Updates** is a separate script in each download and does so when the pilot runs it. **Update Notices** in In-Game are off until the pilot turns them on: then the app, never the page, asks for the newest release at start, and downloads it when the pilot presses **Update and Restart** (`ingame/src/update.rs`). Both download from this repository's releases, refuse a file whose SHA-256 isn't the one GitHub lists, and never install an older version. Someone who took over this repository's releases could change both the file and its checksum. The attestation below shows which code a zip was built from.

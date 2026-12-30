@@ -189,6 +189,36 @@ async fn shield_and_hull_go_to_the_overlay_that_asked() {
 }
 
 #[tokio::test]
+async fn the_mobiglas_is_looked_for_only_for_the_overlay_that_asked() {
+    use stay_on_target_link::mobiglas::Seen;
+    let game = MockServer::builder().frames(vec![on_foot()]).passphrase("mock").start().await;
+    let (hub, port) = start(&game, "mock").await;
+    let url = format!("ws://127.0.0.1:{port}");
+    let (mut asked, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+    let (mut other, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+    assert!(!hub.mobiglas.wanted(), "nobody asked: the screen isn't looked at");
+    asked.send(Message::Text(r#"{"t":"mobiglas","on":true}"#.into())).await.unwrap();
+    let mut told = Vec::new();
+    while told.len() < 3 {
+        let m = next(&mut asked).await;
+        if m["t"] == "mobiglas" {
+            assert!(hub.mobiglas.wanted());
+            told.push(m["s"].as_str().unwrap().to_owned());
+            hub.mobiglas.seen.send_replace(if told.len() == 1 { Seen::Open } else { Seen::Closed });
+        }
+    }
+    assert_eq!(told, ["looking", "open", "closed"]);
+    let heard = tokio::time::timeout(Duration::from_millis(500), async { loop { if next(&mut other).await["t"] == "mobiglas" { return; } } }).await;
+    assert!(heard.is_err(), "the other overlay never asked");
+    drop(asked);
+    for _ in 0..50 {
+        if !hub.mobiglas.wanted() { return; }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("still looking after the overlay left");
+}
+
+#[tokio::test]
 async fn a_website_is_refused() {
     let game = MockServer::builder().passphrase("mock").start().await;
     let (hub, port) = start(&game, "mock").await;
