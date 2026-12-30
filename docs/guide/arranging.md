@@ -10,6 +10,7 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 - **Arrow keys** nudge 1 px, **Shift+Arrow** 10 px.
 - **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**.
 - **Group** with **Ctrl+G**, and they move together. Click a member twice to pick only that one.
+- **Style a group:** select it and open the **Group** tab. **Group Background** puts one background behind all of it, with its own color, padding, corners, divider line, border and effects. Widgets keep their own on top; to hide those, set **Background opacity** to 0% in **Style → Color Theme**. **Group opacity** fades the whole group.
 - **Resize:** drag a corner or an edge, or use **Size** in the panel. Shift keeps the proportions. For exact pixels, or **Match Both** to make several widgets one size, open **More → Box and Spacing**.
 - **Place** centers one widget, or moves it to the bottom of the screen. Its align icons are under **More → Box and Spacing**.
 - **Right-click** for quick options.
