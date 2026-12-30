@@ -2915,7 +2915,7 @@ function keepV2Sizes(w) {
 // background, which the widget left in it stands on.
 const GROUPS_DEEP = 8;   // far past any real overlay
 const groupsOf = w => w.group ? w.inner ? [w.group, ...w.inner] : [w.group] : [];
-function setGroups(w, path) { if (path.length) w.group = path[0]; else delete w.group; if (path.length > 1) w.inner = path.slice(1); else delete w.inner; }
+function setGroups(w, path) { path = [...new Set(path)]; if (path.length) w.group = path[0]; else delete w.group; if (path.length > 1) w.inner = path.slice(1); else delete w.inner; }
 const WIDGETS_MAX = 300, DRAW_BUDGET = 4096 * 4096, HOLO_MAX = 48, DRAWN_TYPES = new Set(["stick", "throttle", "axis", "pedals"]);   // per profile: far past any real overlay
 // The same limit while editing, so a layout never grows past what a reload would keep.
 function roomForWidgets(n) { if (profile.widgets.length + n <= WIDGETS_MAX) return true; toast(`A profile holds up to ${WIDGETS_MAX} widgets.`); return false; }
@@ -4427,8 +4427,14 @@ function shipRolesIn(ws) {
 // quiet: bars that just took a stick's place go to its spot, and keep the pilot's colors.
 function resetToShipLayout(ws, quiet = false) {
   const r = shipRolesIn(ws); if (!r) return false;
-  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have)), row = rowJoined(tpl) && rowGroup(r.have);
-  if (row && !quiet && r.ks.includes("roll") && r.ks.includes("thr")) profile.settings.groupStyles[row] = rowStyle(tpl.roll);
+  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have)), rows = ["roll", "thr"].filter(k => r.have[k]); let row = rowJoined(tpl) && rowGroup(r.have);
+  if (rowJoined(tpl) && !quiet) {
+    if (!row && rows.length === 2 && rows.every(k => r.ks.includes(k))) {   // ungrouped, or saved before the two had a group
+      row = uid(); const l = rows.map(k => r.have[k]), at = commonPath(l); for (const w of l) setGroups(w, [...at, row]);
+      (profile.settings.groupNames ||= {})[row] = ROW_NAME; (profile.settings.groupStyles ||= {})[row] = {};
+    }
+    if (row && (rows.every(k => r.ks.includes(k)) || !groupStyle(row).on)) profile.settings.groupStyles[row] = rowStyle(tpl.roll);
+  }
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
     const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group, ...(w.inner ? { inner: w.inner } : {}) };
@@ -4442,8 +4448,8 @@ function resetToShipLayout(ws, quiet = false) {
   }
   if (quiet) return true;
   const g = wholeGroup(ws);
-  if (g && g !== row && groupStyle(g)) { delete profile.settings.groupStyles[g]; pruneGroupStyles(profile.settings, profile.widgets); drawGroups(); }   // a ship layout gives its group none
-  saveStep(); renderPanel(); syncSelectionClasses();
+  if (g && g !== row && groupStyle(g)) delete profile.settings.groupStyles[g];   // a ship layout gives its group none
+  pruneGroups(profile.widgets, profile.settings); drawGroups(); saveStep(); renderPanel(); syncSelectionClasses();
   toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${shipLabel(r.pr)} ${LOOK_NAMES[r.look]} layout.`);
   return true;
 }
@@ -4479,19 +4485,22 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
       if (h) { now[k].holo = { ...JSON.parse(JSON.stringify(h)), on: look === "proj" }; aims[fresh.indexOf(now[k])] = null; }
     }
   }
-  // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
-  const olds = LOOK_SPOTS.map(k => old[k]).filter(w => w && w.group), oldRow = rowGroup(old); let path = commonPath(olds); if (path.at(-1) === oldRow) path = path.slice(0, -1); if (!path.length) path = [olds[0] ? olds[0].group : uid()];
-  const g = path.at(-1); for (const w of fresh) setGroups(w, path);
-  const keep = new Set(extras.flatMap(groupsOf).concat(path)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
-  names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
-  if (rowJoined(now)) {
-    const row = oldRow || uid(), had = groupStyle(oldRow) || {}, st = rowStyle(now.roll);
+  // A Look switch keeps the groups (design spec, 2026-12-18): each new widget joins the old one's, the pilot's own included.
+  const spots = LOOK_SPOTS.filter(k => old[k] && old[k].group), oldRow = rowGroup(old), pathOf = w => groupsOf(w).filter(g => g !== oldRow);
+  let path = commonPath(spots.map(k => old[k])).filter(g => g !== oldRow); if (!path.length) path = [spots.map(k => pathOf(old[k])[0]).find(Boolean) || uid()];
+  const g = path.at(-1), at = k => { const p = old[k] ? pathOf(old[k]) : []; return path.every((o, i) => p[i] === o) ? p : path; };
+  for (const w of fresh) setGroups(w, path);
+  for (const k of LOOK_SPOTS) if (now[k]) setGroups(now[k], at(k));
+  const names = profile.settings.groupNames || {}, kept = { [g]: names[g] || shipShort(pr) };
+  if (rowJoined(jobs) && (now.roll && now.thr || oldRow)) {
+    const row = oldRow || uid(), had = groupStyle(oldRow) || {}, st = rowStyle(jobs.roll), l = [now.roll, now.thr].filter(Boolean), up = l.map(w => groupsOf(w).join(" ")), own = groupsOf(l[0]);
     if (was) for (const f of ["bg", "opacity"]) if (had[f] !== undefined) st[f] = had[f];   // what a widget keeps (LOOK_KEEPS)
-    names[row] = (profile.settings.groupNames || {})[oldRow] || ROW_NAME;
+    kept[row] = names[oldRow] || ROW_NAME;
     (profile.settings.groupStyles ||= {})[row] = st;
-    for (const w of [now.roll, now.thr]) { bareRow(w); setGroups(w, [...path, row]); }
+    for (const w of l) { bareRow(w); setGroups(w, [...(up.every(p => p === up[0]) ? own : path), row]); }
   }
-  profile.settings.groupNames = names;
+  for (const o of [...fresh, ...extras].flatMap(groupsOf)) if (names[o]) kept[o] = names[o];
+  profile.settings.groupNames = kept;
   profile.widgets = [...fresh, ...extras]; pruneGroupStyles(profile.settings, profile.widgets);   // the ship's group keeps its look, as it keeps its name
   const e = activeLayout(), v = viewNow(); if (v) e.fit = v; else delete e.fit;
   delete profile.settings.emitters;   // the light comes from each widget's own Projector
@@ -6328,6 +6337,14 @@ const inGroup = (w, g) => w.group === g || !!w.inner && w.inner.includes(g), gro
 const groupStyle = g => { const all = profile.settings.groupStyles; return g && all && Object.hasOwn(all, g) ? all[g] : null; };
 const fadeOf = path => path.reduce((a, g) => a * (groupStyle(g)?.opacity ?? 100) / 100, 1), groupFade = w => fadeOf(groupsOf(w));   // a group inside a faded one fades with it
 const onPlate = w => !!(w.frame && w.frame.join) || !!groupStyle(groupsOf(w).at(-1))?.on;   // shares one background with its neighbor: a group's, or two joined borders (Joins)
+// What carries the background and border of these widgets. A ship's Roll and Throttle have none of their own, so when
+// they are picked together with others (the whole ship), a change to the background or border goes to their group's.
+const isBare = w => w.bgAlpha === 0 && !w.frame && !!groupStyle(groupsOf(w).at(-1))?.on;
+function skins(ws, any = false) {
+  const has = new Set(ws), out = new Map();
+  for (const w of ws) { const g = isBare(w) && groupsOf(w).at(-1), ms = g && groupMembers(g); if (g && (any || ms.length < ws.length && ms.every(o => has.has(o)))) out.set(g, out.get(g) || groupLook(g)); else out.set(w, w); }
+  return [...out.values()];
+}
 const groupPath = g => { const p = groupsOf(groupMembers(g)[0] || {}); return p.slice(0, p.indexOf(g) + 1); };   // the groups it sits in, and itself last
 // A group's style read and written like a widget. What the pilot hasn't set follows the group's first widget, so a
 // theme or a new ship's colors reach the plate too.
@@ -6369,7 +6386,8 @@ function plateEffects(look, f, W, H) {
     + layers.map((x, i) => { const c = hexA(x.c, 1), wide = x.spread ? Math.round(x.b / 4) * 2 : 0; return `<g opacity="${x.a / 100}" filter="url(#${id}b${i})">${shape(`fill="${c}" stroke="${c}" stroke-width="${wide}" stroke-linejoin="round" transform="translate(${x.x || 0} ${x.y || 0})"`)}</g>`; }).join("") + "</g></svg>";
 }
 // Draws a plate into its element: any object with a widget's style fields, a box and what it holds.
-function drawPlate(node, look, box, boxes) {
+function drawPlate(node, look, box, boxes, tilt = "") {
+  if (node.style.transform !== tilt) node.style.transform = tilt;
   const f = plateFrame(look), c = look.border || "#ffffff", solid = look.bgAlpha > 0, { w: W, h: H } = box;
   const cuts = look.divider ? plateDividers(boxes).map(d => { const p = Math.round((d.at - (d.v ? box.x : box.y)) * 100) / 100 - 0.5; return d.v ? `M${p} 8V${H - 8}` : `M8 ${p}H${W - 8}`; }).join("") : "";
   const key = JSON.stringify([f, c, look.text, look.bg, look.bgAlpha, W, H, cuts, look.fx, look.accent]);
@@ -6402,7 +6420,7 @@ function drawGroups() {
   for (const { g, path, look, ws, boxes, box } of todo) {
     const node = plates.get(g) || el("div", { class: "gplate", "data-group": g, "aria-hidden": "true" }); plates.delete(g);
     drawn.set(g, { path, ws, node });
-    drawPlate(node, look, box, boxes); fadeAs(node, fadeOf(path));
+    const lean = perspKey(ws[0]); drawPlate(node, look, box, boxes, ws.every(w => perspKey(w) === lean) ? lean : ""); fadeAs(node, fadeOf(path));
     for (const w of ws) {
       const rt = runtime[w.id], q = rt.rig && !holoOf(w).base.hidden && rt.holoBaseBox; seen.add(rt.root);
       if (q) { const x = w.x + q.x + q.w / 2, y = w.y + q.y + q.h / 2; rt.rig.classList.toggle("on-plate", x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h); }
@@ -6554,11 +6572,14 @@ function applyEffects(root, w) {
 // A projected widget that moves (Subtle, Full) keeps a transform (and its promoted layer) even when every angle is 0.
 // Its idle float is the holo-float animation, which writes this same transform with the float between perspective()
 // and the rotations; --holo-pre and --holo-post hand it the two halves.
+const tiltOf = q => `rotateX(${q.rx || 0}deg) rotateY(${q.ry || 0}deg) rotateZ(${q.rz || 0}deg) skew(${q.sx || 0}deg, ${q.sy || 0}deg)`;
+// A background leans with its widgets when they all lean the same way; "" when they stand straight.
+const perspKey = ({ persp: p }) => p && (p.rx || p.ry || p.rz || p.sx || p.sy) ? `perspective(${p.d || PERSP_DEFAULT.d}px) ${tiltOf(p)}` : "";
 function applyPerspective(root, w) {
   const p = w.persp, h = holoOf(w), live = h.on && holoTier(h) !== "static";
   const flat = !live && (!p || (!p.rx && !p.ry && !p.rz && !p.sx && !p.sy));
   root.classList.toggle("tilted", !flat);
-  const q = p || {}, pre = `perspective(${q.d || PERSP_DEFAULT.d}px)`, post = `rotateX(${q.rx || 0}deg) rotateY(${q.ry || 0}deg) rotateZ(${q.rz || 0}deg) skew(${q.sx || 0}deg, ${q.sy || 0}deg)`;
+  const q = p || {}, pre = `perspective(${q.d || PERSP_DEFAULT.d}px)`, post = tiltOf(q);
   root.style.transform = flat ? "" : pre + (live ? " translate(0.00px, 0.00px) " : " ") + post;
   if (live && h.float) { root.style.setProperty("--holo-pre", pre); root.style.setProperty("--holo-post", post); }
 }
@@ -9535,7 +9556,7 @@ function groupSelected() {
   const paths = ws.map(w => [...at, g, ...groupsOf(w).slice(at.length).filter(whole)]);
   if (paths.some(p => p.length > GROUPS_DEEP)) { toast(`Groups can sit up to ${GROUPS_DEEP} deep.`); return; }
   ws.forEach((w, i) => setGroups(w, paths[i]));
-  pruneGroups(profile.widgets, profile.settings); drawGroups(); saveStep(); setSelection(ws.map(w => w.id));
+  pruneGroups(profile.widgets, profile.settings); refreshWidgets(ws); drawGroups(); saveStep(); setSelection(ws.map(w => w.id));
   toast(`Grouped ${ws.length} widgets. Ctrl+Shift+G ungroups them.`);
 }
 function ungroupSelected() {
@@ -9544,7 +9565,7 @@ function ungroupSelected() {
   const picked = selectedWidgets(), gs = new Set(picked.map(w => groupsOf(w).find(g => groupMembers(g).every(o => picked.includes(o))) || groupsOf(w).at(-1)).filter(Boolean));
   if (!gs.size) { toast("Nothing selected is in a group."); return; }
   const ws = profile.widgets.filter(w => groupsOf(w).some(g => gs.has(g))); for (const w of ws) setGroups(w, groupsOf(w).filter(g => !gs.has(g)));
-  pruneGroupStyles(profile.settings, profile.widgets); drawGroups(); saveStep(); setSelection([...selected]);
+  pruneGroupStyles(profile.settings, profile.widgets); refreshWidgets(ws); drawGroups(); saveStep(); setSelection([...selected]);
   toast(`Ungrouped ${ws.length} widgets`);
 }
 
@@ -12154,7 +12175,7 @@ function sliderRow(p, label, obj, key, min, max, unit, after, { hint, fmt } = {}
 }
 // Background opacity sits in both Colors and Tilt and Light: when one moves, the other follows.
 function syncOpacity() {
-  const v = selectedWidgets()[0]; if (!v) return;
+  const v = skins(selectedWidgets())[0]; if (!v) return;
   const a = v.bgAlpha ?? profile.settings.panelAlpha;
   for (const r of document.querySelectorAll('#panel input[type=range][aria-label="Background opacity"]')) {
     if (+r.value === a) continue;
@@ -13483,7 +13504,11 @@ function themeSwatch(t) {
 function applyThemeTo(t, ws, all) {
   did("didTheme");
   const targets = all ? profile.widgets.filter(w => w.type !== "label") : ws, tc = themeColors(t);
-  for (const w of targets) Object.assign(w, tc);
+  // A group picked whole takes the new colors as its widgets do; the opacity a theme may set goes to what is drawn.
+  const { bgAlpha, ...colors } = tc, on = skins(targets), styled = Object.keys(profile.settings.groupStyles || {}).filter(g => groupMembers(g).every(w => targets.includes(w)));
+  for (const w of targets) Object.assign(w, colors);
+  for (const g of styled) { const look = groupLook(g); delete look.bg; delete look.border; }
+  if (bgAlpha != null) for (const o of on) o.bgAlpha = bgAlpha;
   if (all) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: t.id, ...(tc.bgAlpha != null ? { panelAlpha: tc.bgAlpha } : {}) });
   save(); rebuildAll(); syncSelectionClasses();
   toast((t.title || t.name) + " colors applied");
@@ -13558,7 +13583,10 @@ function themeDropdown(current, onPick) {
 function colorSection(p, ws) {
   const w0 = ws[0], upd = () => { for (const w of ws) { w.theme = ""; refreshWidget(w); } syncSelectionClasses(); };
   // Edit all selected widgets together through a proxy of the first one.
-  const proxy = new Proxy({}, { get: (_, k) => w0[k], set: (_, k, v) => { for (const w of ws) w[k] = v; return true; } });
+  const proxy = new Proxy({}, { get: (_, k) => (k === "bgAlpha" ? skins(ws)[0] : w0)[k], set: (_, k, v) => {
+    const on = skins(ws); for (const w of k === "bgAlpha" ? on : ws) w[k] = v;
+    if (k === "bg") for (const o of on) if (!o.id) delete o.bg;   // a group's background follows its widgets'
+    return true; } });
   p.append(el("h5", { id: "sec-colors" }, "Colors"));
   p.append(el("div", { class: "cgrid" },
     ccell("Highlight", colorIn(proxy, "accent", upd, "Highlight")),
@@ -13582,8 +13610,9 @@ function colorSection(p, ws) {
       { hint: "A background just behind the stick, square or radar. With Background opacity at 0, a radar reads as a true circle." });
   }
   p.append(el("div", { class: "actions" }, el("button", { onclick: () => {
-    const s = profile.settings; Object.assign(s, { accent: w0.accent, text: w0.text, panel: w0.bg, panelAlpha: w0.bgAlpha, border: w0.border || "", theme: w0.theme || "" });
-    for (const o of profile.widgets) if (o.type !== "label") Object.assign(o, { accent: w0.accent, text: w0.text, bg: w0.bg, bgAlpha: w0.bgAlpha, border: w0.border, theme: w0.theme });
+    const s = profile.settings, all = profile.widgets.filter(o => o.type !== "label"), { bg, bgAlpha, border } = skins([w0], true)[0], on = skins(all, true); Object.assign(s, { accent: w0.accent, text: w0.text, panel: bg, panelAlpha: bgAlpha, border: border || "", theme: w0.theme || "" });
+    for (const o of all) Object.assign(o, { accent: w0.accent, text: w0.text, bg, border, theme: w0.theme });
+    for (const o of on) { if (!o.id) { delete o.bg; delete o.border; } o.bgAlpha = bgAlpha; }
     save(); rebuildAll(); toast("Colors applied to all widgets");
   } }, "Use These Colors for All Widgets")));
 }
@@ -13594,14 +13623,15 @@ function colorSection(p, ws) {
 const FRAME_POSED = new Set(["rail", "slant-bar", "tag", "bar-brackets", "side-bar", "slanted"]);   // styles with a Left / Center / Right
 // ws: widgets, or a group's look (groupLook) with its own redraw.
 function borderSection(p, ws, redraw) {
+  const picked = ws; if (!redraw) ws = skins(ws);
   const w0 = ws[0], f0 = frameOf(w0), it = redraw ? "group" : "widget";
-  const upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
-  const set = (k, v) => { for (const w of ws) { const f = { ...(w.frame || {}), [k]: v }; if (f[k] === FRAME_DEF[k]) delete f[k]; if (Object.keys(f).length) w.frame = f; else delete w.frame; } };
+  const upd = redraw || (() => { for (const w of picked) refreshWidget(w); syncSelectionClasses(); });
+  const set = (k, v) => { for (const w of k === "join" ? picked : ws) { const f = { ...(w.frame || {}), [k]: v }; if (f[k] === FRAME_DEF[k]) delete f[k]; if (Object.keys(f).length) w.frame = f; else delete w.frame; } };
   const fr = new Proxy({}, { get: (_, k) => k === "wt2" ? Math.round(f0.wt * 2) : k === "glow10" ? Math.round((frameOf(w0).glow || 0) * 10) : k === "back" ? frameOf(w0).back || 0 : k === "grad" ? !!frameOf(w0).grad : frameOf(w0)[k],
     set: (_, k, v) => { if (k === "wt2") set("wt", v / 2); else if (k === "glow10") set("glow", v ? v / 10 : undefined); else if ((k === "back" && !v) || (k === "grad" && !v)) set(k, undefined); else set(k, v); return true; } });
   const named = (FRAME_STYLES.find(s => s[0] === f0.k) || [])[1];
   p = section(p, "Border Options", { key: "border", open: false, fam: "style", icon: "border", summary: named || "" });
-  p.append(el("div", { class: "cgrid" }, ccell("Color", colorIn({ get border() { return w0.border || "#ffffff"; }, set border(v) { for (const w of ws) { w.border = v; w.theme = ""; } } }, "border", upd, "Border color"))));
+  p.append(el("div", { class: "cgrid" }, ccell("Color", colorIn({ get border() { return w0.border || "#ffffff"; }, set border(v) { for (const w of new Set([...ws, ...picked])) { w.border = v; w.theme = ""; } } }, "border", upd, "Border color"))));
   sliderRow(p, "Border opacity", fr, "a", 0, 100, "%", upd);
   sliderRow(p, "Border weight", fr, "wt2", 1, 16, " px", upd, { fmt: v => v / 2 + " px" });
   const tiles = (group, title) => {
@@ -13625,7 +13655,7 @@ function borderSection(p, ws, redraw) {
     ["c", "Center", `Symmetrical, for a ${it} on the center line.`], ["r", "Right", `The heavy side on the right, for a ${it} right of center.`]], upd, { aria: "Border position" });
   toggleRow(p, "Corner Dots", fr, "dots", () => { upd(); renderPanel(); }, "Small squares in the corners, like Drake's own readouts.");
   if (f0.dots) sliderRow(p, "Corner dot size", fr, "ds", 1, 6, " px", upd);
-  if (!redraw) choiceRow(p, "Joins", { get v() { return frameOf(w0).join || ""; }, set v(x) { set("join", x || undefined); } }, "v",
+  if (!redraw && ws.every(w => w.id)) choiceRow(p, "Joins", { get v() { return frameOf(w0).join || ""; }, set v(x) { set("join", x || undefined); } }, "v",
     [["", "None", "The border goes round this widget alone."], ["b", "Widget Below", "One plate with the widget under it: the border runs on into it, with a hairline between."],
       ["t", "Widget Above", "One plate with the widget over it. Set the one above to Widget Below."]], upd, { aria: "Border joins" });
   // Every part of a maker style is a setting here, so a ship layout's border can be rebuilt by hand (AdobeWan,
@@ -13642,10 +13672,10 @@ const FRAME_SECOND = new Map([["tag", "#fe9988"], ["crt", "#2aa932"]]);
 // Effects: Drop Shadow and Outer Glow for the text and for the container. Each switch brings its settings, nested
 // under it while it is on. A glow's color follows the Highlight until one is picked.
 function effectsSection(p, ws, redraw) {
-  const w0 = ws[0], upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
+  const box = redraw ? ws : skins(ws), upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
   p = section(p, "Effects", { key: "effects", fam: "style", icon: "effects" });
-  const fx = part => new Proxy({}, { get: (_, k) => k === "c" ? fxColor(w0, part) : fxOf(w0, part)[k],
-    set: (_, k, v) => { for (const w of ws) { w.fx = { ...(w.fx || {}) }; w.fx[part] = { ...(w.fx[part] || {}), [k]: v }; } return true; } });
+  const fx = (part, on = part.startsWith("box") ? box : ws) => new Proxy({}, { get: (_, k) => k === "c" ? fxColor(on[0], part) : fxOf(on[0], part)[k],
+    set: (_, k, v) => { for (const w of on) { w.fx = { ...(w.fx || {}) }; w.fx[part] = { ...(w.fx[part] || {}), [k]: v }; } return true; } });
   const effect = (label, part, what) => {
     const o = fx(part), name = what + " " + label.toLowerCase(), nest = el("div", { class: "nest" });
     nest.hidden = !o.on;
@@ -13665,15 +13695,15 @@ function effectsSection(p, ws, redraw) {
     effect("Outer Glow", "textGlow", "Text");
     p.append(el("h5", {}, "Container"));
   }
-  if (ws.some(w => !((w.bgAlpha ?? profile.settings.panelAlpha) > 0))) p.append(el("div", { class: "hint small" }, "Shows once Background opacity is above 0%."));
+  if (box.some(w => !((w.bgAlpha ?? profile.settings.panelAlpha) > 0))) p.append(el("div", { class: "hint small" }, "Shows once Background opacity is above 0%."));
   effect("Drop Shadow", "boxShadow", "Container");
   effect("Outer Glow", "boxGlow", "Container");
   p.append(el("div", { class: "actions" },
     redraw ? null : el("button", { onclick: () => {
-      for (const o of profile.widgets) if (w0.fx) o.fx = JSON.parse(JSON.stringify(w0.fx)); else delete o.fx;
+      const from = ws[0].fx; for (const o of profile.widgets) if (from) o.fx = JSON.parse(JSON.stringify(from)); else delete o.fx;
       save(); rebuildAll(); toast("Effects applied to all widgets");
     } }, "Use These Effects for All Widgets"),
-    el("button", { class: "subtle", onclick: () => { for (const w of ws) delete w.fx; upd(); save(); renderPanel(); } }, "Reset Effects")));
+    el("button", { class: "subtle", onclick: () => { for (const w of new Set([...ws, ...box])) delete w.fx; upd(); save(); renderPanel(); } }, "Reset Effects")));
 }
 
 // Width and Height of the stick, bar or rudder as it sits on screen, in px or as a percent of its default (the choice
@@ -13811,8 +13841,8 @@ function resetLayoutRow(p, ws) {
 // glow, background, scanlines) in the open, never behind a disclosure. Projector-only controls follow in their own
 // section while Projector is chosen.
 function perspectiveSection(p, ws) {
-  const w0 = ws[0];   // reading the section writes nothing: a widget gets persp / proj only when a control changes them
-  const upd = () => { for (const w of ws) { applyPerspective(runtime[w.id].root, w); const rt = runtime[w.id]; if (rt.rig) layoutHolo(w, rt); } };
+  const w0 = ws[0], on = skins(ws);   // reading the section writes nothing: a widget gets persp / proj only when a control changes them
+  const upd = () => { queueGroups(); for (const w of ws) { applyPerspective(runtime[w.id].root, w); const rt = runtime[w.id]; if (rt.rig) layoutHolo(w, rt); } };
   const updProj = () => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); };
   const proxy = new Proxy({}, { get: (_, k) => perspOf(w0)[k], set: (_, k, v) => { for (const w of ws) { w.persp = perspOf(w); w.persp[k] = v; } return true; } });
   const pproxy = new Proxy({}, { get: (_, k) => projOf(w0)[k], set: (_, k, v) => { for (const w of ws) { w.proj = projOf(w); w.proj[k] = v; } return true; } });
@@ -13832,9 +13862,9 @@ function perspectiveSection(p, ws) {
         style: `transform:perspective(${Math.round(lp.d * 0.3)}px) rotateX(${lp.rx}deg) rotateY(${lp.ry}deg) rotateZ(${lp.rz}deg)` });
       looks.append(el("button", { class: "look-tile", title: l.name + ": " + l.hint, "aria-label": l.name, "aria-pressed": l === current ? "true" : "false",
         onclick: () => {
+          if (l.alpha != null) for (const o of on) o.bgAlpha = l.alpha;   // a hologram look lets the scene show through; the slider stays the user's after
           for (const w of ws) {
             w.persp = lookPersp(l); w.proj = lookProj(l);
-            if (l.alpha != null) w.bgAlpha = l.alpha;   // a hologram look lets the scene show through; the slider stays the user's after
             if (l.holo) w.holo = JSON.parse(JSON.stringify(l.holo)); else delete w.holo;   // a preset without a projector switches it off
             if (w.type === "stick" && l.face) w.face = l.face; else delete w.face;
           }
@@ -13855,7 +13885,7 @@ function perspectiveSection(p, ws) {
   p.append(el("h5", {}, "Light and Background"));
   slider("Glow", pproxy, "glow", 0, 100, "%", updProj, "In the highlight color, so it follows your theme.");
   // The same value as Colors' Background opacity, so the two sliders always agree.
-  const bgp = new Proxy({}, { get: () => w0.bgAlpha ?? profile.settings.panelAlpha, set: (_, k, v) => { for (const w of ws) w.bgAlpha = v; return true; } });
+  const bgp = new Proxy({}, { get: () => on[0].bgAlpha ?? profile.settings.panelAlpha, set: (_, k, v) => { for (const o of on) o.bgAlpha = v; return true; } });
   slider("Background opacity", bgp, "v", 0, 100, "%", () => { updProj(); syncOpacity(); }, "Lower it to let the scene show through.");
   toggleRow(p, "Scanlines", pproxy, "scan", updProj);
   p.append(el("div", { class: "hint small" }, "Snapping and alignment use the widget's flat footprint."));

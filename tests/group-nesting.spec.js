@@ -72,3 +72,56 @@ test("a file's groups are made to nest: one parent each, none on a single widget
   expect(at).toMatchObject({ a: "x>in", b: "x>in", c: "y", d: "y", e: "", f: "z", g: "z" });
   expect(at.h.split(">")).toHaveLength(8);
 });
+
+// A ship layout's Roll and Throttle group, through what a pilot does to a ship (found in review, 2026-12-30).
+const place = async (app, page, id = "ship-aegis-gladius") => { await app.open({ profile: { ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets: [] }, query: "?edit" });
+  await page.evaluate(id => { closeWelcome(); addPreset(id); closeWizard(); window.by = l => profile.widgets.find(w => w.label === l); window.row = () => { const g = by("Roll").inner?.at(-1); return g && groupStyle(g); };
+    window.shape = () => profile.widgets.map(w => [w.label, groupsOf(w).map(g => profile.settings.groupNames[g] || "?").join(" > ")]); }, id); };
+const NESTED = [["Roll", "Gladius > Roll and Throttle"], ["Strafe", "Gladius"], ["Pitch / Yaw", "Gladius"], ["THR", "Gladius > Roll and Throttle"]];
+
+test("a ship keeps its Roll and Throttle group through a Display Style switch, whatever the pilot ungrouped, nested or removed", async ({ app, page }) => {
+  await place(app, page);
+  expect(await page.evaluate(() => shape())).toEqual(NESTED);
+  // the ship's own group taken off: the switch puts the ship back together, and never makes one background behind everything
+  expect(await page.evaluate(() => { setSelection(profile.widgets.map(w => w.id)); ungroupSelected(); setShipLook("minimal"); return [shape(), document.querySelectorAll(".gplate").length]; })).toEqual([NESTED, 1]);
+  // a group of the pilot's inside the ship's stays, with its background
+  expect(await page.evaluate(() => { setSelection([by("Strafe"), by("Roll"), by("THR")].map(w => w.id)); groupSelected(); const g = by("Strafe").inner[0]; profile.settings.groupNames[g] = "Mine"; profile.settings.groupStyles[g] = { on: true }; setShipLook("panel"); setShipLook("minimal"); return [shape(), profile.settings.groupStyles[g]]; }))
+    .toEqual([[["Roll", "Gladius > Mine > Roll and Throttle"], ["Strafe", "Gladius > Mine"], ["Pitch / Yaw", "Gladius"], ["THR", "Gladius > Mine > Roll and Throttle"]], { on: true }]);
+  // Throttle removed: Roll keeps a whole background, and what the pilot chose for it
+  expect(await page.evaluate(() => { row().bg = "#102030"; setSelection([by("THR").id]); deleteSelected(); setShipLook("panel"); return [row().on, row().bg, by("Roll").frame]; })).toEqual([true, "#102030", undefined]);
+});
+
+test("Style on a whole ship reaches the background Roll and Throttle share; on the two alone it is their own", async ({ app, page }) => {
+  await place(app, page);
+  const pick = names => page.evaluate(names => { panelTab = "style"; setSelection(names.map(n => by(n).id)); }, names), all = ["Roll", "Strafe", "Pitch / Yaw", "THR"];
+  const alphas = () => page.evaluate(() => [row().bgAlpha, ...["Roll", "THR", "Strafe", "Pitch / Yaw"].map(n => by(n).bgAlpha)]);
+  await pick(all);
+  const slider = page.locator('#panel input[aria-label="Background opacity"]').first();
+  expect(+await slider.inputValue()).toBe((await alphas())[0]);
+  await slider.evaluate(e => { e.value = 40; e.dispatchEvent(new Event("input", { bubbles: true })); });
+  expect(await alphas()).toEqual([40, 0, 0, 40, 40]);
+  await page.evaluate(() => { document.querySelector('#panel [data-v="hexagon"]').click(); });
+  expect(await page.evaluate(() => [row().frame.k, by("Strafe").frame.k, by("Roll").frame, by("THR").frame])).toEqual(["hexagon", "hexagon", undefined, undefined]);
+  // Tilted together, the background leans with them
+  await page.evaluate(() => { document.querySelector('#panel .look-tile[aria-label="Low Left"]').click(); drawGroups(); });
+  expect(await page.evaluate(() => { const t = e => getComputedStyle(e).transform; return t(document.querySelector(".gplate")) === t(runtime[by("Roll").id].root) && t(document.querySelector(".gplate")) !== "none"; })).toBe(true);
+  await pick(["Roll", "THR"]);
+  await slider.evaluate(e => { e.value = 20; e.dispatchEvent(new Event("input", { bubbles: true })); });
+  expect(await alphas()).toEqual([40, 20, 20, 40, 40]);
+});
+
+test("Reset to Ship Layout brings the Roll and Throttle group and its background back", async ({ app, page }) => {
+  await place(app, page);
+  const style = await page.evaluate(() => JSON.stringify(row()));
+  expect(await page.evaluate(() => { setSelection([by("Roll").id, by("THR").id]); ungroupSelected(); const off = row(); resetToShipLayout(profile.widgets); return [off, shape(), JSON.stringify(row())]; })).toEqual([undefined, NESTED, style]);
+  expect(await page.evaluate(() => { delete row().on; resetToShipLayout([by("Roll")]); return JSON.stringify(row()); })).toBe(style);
+  expect(await page.evaluate(() => { setSelection([by("THR").id]); deleteSelected(); row().bgAlpha = 5; resetToShipLayout([by("Roll")]); return JSON.stringify(row()); })).toBe(style);
+});
+
+test("ungrouping Roll and Throttle leaves them where they are after a reload", async ({ app, page }) => {
+  await place(app, page, "ship-gatac-hyun");
+  const tops = () => page.evaluate(() => { const c = runtime[profile.widgets.find(w => w.label === "Roll").id].canvas; return c.getBoundingClientRect().top; });
+  await page.evaluate(() => { setSelection([by("Roll").id, by("THR").id]); ungroupSelected(); });
+  const before = await tops(); await page.evaluate(() => rebuildAll());
+  expect(await tops()).toBe(before);
+});
