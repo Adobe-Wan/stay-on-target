@@ -359,3 +359,34 @@ test("Hide Outside Star Citizen is in In-Game's What's New only", async ({ app, 
   await page.evaluate(() => { closeNews(); profile.settings.hideAway = false; openNews("3.3.0"); });
   await expect(row).toHaveCount(0);   // the pilot has chosen
 });
+
+// AdobeWan, 2026-12-30: "Make hide outside star citizen the default". A new pilot may have no game running yet.
+test("a new In-Game setup has Hide Outside Star Citizen on, and says why the overlay will hide", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame&edit" });
+  await app.pickInputs("wasd-mouse"); await page.click("#wiz-body .actions .primary");
+  await page.click("#ships [data-setup=hand]"); await page.click('#ships-list [data-ship-pick="ship-aegis-gladius"]'); await page.click("#ships [data-ships=next]");
+  await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  const box = page.locator("#wizard").getByRole("switch", { name: "Hide Outside Star Citizen" });
+  await expect(box).toBeChecked();
+  await page.evaluate(() => localStorage.setItem("sot.ingame.hotkey", "1"));   // Ctrl+Alt+E was used before: the way back needs no telling
+  await page.getByRole("button", { name: "Start Flying" }).click();
+  await expect(page.locator("#ingame-hint")).toBeVisible();
+  await expect(page.locator("#ingame-hint")).toContainText("only while Star Citizen is in front");
+  expect((await said(page)).filter(m => m.t === "away").at(-1).on, "it stays while the note is up").toBe(false);
+  await page.evaluate(() => { $("#ingame-hint").hidden = true; setEditing(true); setEditing(false); });
+  await expect(page.locator("#ingame-hint")).toBeHidden();   // told once
+  // The pilot's Off holds in the next setup.
+  await page.evaluate(() => { profile.settings.hideAway = false; newLayout("Second"); addPreset("hosas"); closeWizard(); });
+  expect(await page.evaluate(() => profile.settings.hideAway)).toBe(false);
+});
+
+test("a saved layout keeps showing everywhere, and the OBS page never sets the switch", async ({ app, page }) => {
+  await fakeIpc(page);
+  await app.open({ query: "?ingame", profile: VALID });
+  expect(await page.evaluate(() => profile.settings.hideAway)).toBeUndefined();
+  await expect(page.locator("#ingame-hint")).not.toContainText("only while");
+  await app.open({ query: "?edit" });
+  await page.evaluate(() => { newLayout("New"); addPreset("hosas"); });
+  expect(await page.evaluate(() => profile.settings.hideAway)).toBeUndefined();
+});

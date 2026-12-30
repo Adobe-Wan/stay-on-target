@@ -55,7 +55,7 @@ Several threads work at once: fetch before you branch, and never force-push some
 - **Verseglass tokens (`--vg-*`)** for every color, size, space, type, motion and glow, on the overlay and in the editor. **Base 4**: spaces, sizes, radii and font sizes are multiples of 4 px, strokes excepted.
 - **A widget never changes size while inputs move.**
 - A label sits next to its field, never far left with the value far right.
-- New effects start **off**. AdobeWan's exceptions: Boost Glow, Status Overlays and Speed Wall Indicators are on in a new setup; Quantum Travel is on everywhere, saved layouts too.
+- New effects start **off**. AdobeWan's exceptions: Boost Glow, Status Overlays and Speed Wall Indicators are on in a new setup, and so is Hide Outside Star Citizen in In-Game; Quantum Travel is on everywhere, saved layouts too.
 - US spelling (center, color). Every button in Title Case.
 - **New features are switches.** A new overlay or anything else new a pilot can see gets an on/off switch, stays off in saved layouts, and gets a row in `NEWS`, so a pilot who keeps their layout can still turn it on (AdobeWan, 2026-12-28).
 

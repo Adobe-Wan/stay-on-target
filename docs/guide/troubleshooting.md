@@ -15,7 +15,7 @@ Open the editor and press **Check Devices**, under **Devices** on the home panel
 
 ## The In-Game overlay doesn't show
 
-Set Star Citizen to **Borderless**, and press **Ctrl+Alt+H** in case the overlay is hidden. With **Hide Outside Star Citizen** on, it shows only while the game is the window you are using. With Ship Detection on, it hides on foot and in menus: press **Insert** to show it anyway.
+Set Star Citizen to **Borderless**, and press **Ctrl+Alt+H** in case the overlay is hidden. With **Hide Outside Star Citizen** on, as it is in a new setup, it shows only while the game is the window you are using. With Ship Detection on, it hides on foot and in menus: press **Insert** to show it anyway.
 
 ## I can't click the In-Game overlay
 

@@ -40,7 +40,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 ## Good to know
 
-- **Only over the game.** Turn on **Settings → Outside the Game → Hide Outside Star Citizen**, and the overlay hides when you switch to another program, on any monitor, and comes back with the game. It starts off. The editor always shows.
+- **Only over the game.** With **Hide Outside Star Citizen** on, the overlay hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows. It is on in a new setup, and off in a layout you already had. Change it in **Settings → Outside the Game**. Turn it off if you fly another game: the overlay would never show there.
 - **Mouse movement** shows only while Star Citizen is in front. [Match it to your mouse mode](keys-and-mouse.md#mouse-movement).
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
 - **Recordings and streams.** The overlay is its own window over the game. Tools that record only the game, such as a Game Capture in OBS, NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md), or [a Display Capture](head-tracking.md#show-it-on-stream) if you want Stay on the Dash on stream.
