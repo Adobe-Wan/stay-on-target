@@ -385,19 +385,21 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-arcs .hs-hull .hs-v.beside { transform: translateX(-100%); }
 #hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
 #hull .hs-line .hs-sign { fill: var(--hs-base); }   /* no outline either (AdobeWan, 2026-12-29: "also remove the stroke from the health and shield icons") */
+/* The bars, their cuts and the countdown are filled shapes, not strokes (hullPath): on some graphics cards a stroke is drawn at half its width in part of
+   the picture (AdobeWan, 2026-12-29, in the L-21 Wolf: "weird color on the hp bar"), and the glow under it showed as a dark green edge. Only the last hit, there for a moment, is a stroke. */
 #hull .hs-line path { stroke-width: var(--hs-wide); }
 #hull.at-arcs { --hs-wide: 4px; }
 #hull.at-sides { --hs-wide: 8px; }
-#hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
+#hull .hs-line .hs-gone { fill: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
 /* The glow lies over the red, so none of it shows at the lit part's edges. No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
-#hull .hs-line .hs-lit { stroke: var(--hs-alert, var(--hs-base)); }
-#hull .hs-line .hs-glow { stroke: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
-#hull .hs-line .hs-cuts { stroke: var(--vg-surface-ground); stroke-width: 1px; }
+#hull .hs-line .hs-lit { fill: var(--hs-alert, var(--hs-base)); }
+#hull .hs-line .hs-glow { fill: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
+#hull .hs-line .hs-cuts { fill: var(--vg-surface-ground); }
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
 /* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
 #hull .hs-wait:not(.on) { display: none; }
-#hull .hs-wait path { stroke: var(--vg-blue-400); stroke-width: 2px; }
+#hull .hs-wait path { fill: var(--vg-blue-400); }
 #hull .hs-wait path:first-child { opacity: var(--vg-gauge-ring-alpha); }
 #hull div.hs-wait { position: absolute; left: 0; right: 0; top: -5px; height: 2px; background: var(--vg-gauge-edge); box-shadow: 0 0 0 1px var(--vg-gauge-halo); }
 #hull .hs-wait i { position: absolute; inset: 0; background: var(--vg-blue-400); transform-origin: 0 0; }
@@ -8539,14 +8541,17 @@ const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
 function hullPath(place, k, beside) {
   const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
   const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
-  const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
-  const d = path(0, 1), half = arcs ? 2 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
-  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
+  const half = arcs ? 2 : 4, arc = (from, to, r) => `A${R + r} ${R + r} 0 0 ${(side < 0) === (to > from) ? 1 : 0} ${p(to, r)}`;
+  // From one point of the line to another as a filled band, h px to each side of it. Empty when there is nothing to show.
+  const band = (from, to, h = half, r = 0) => to > from ? `M${p(from, r + h)}${arc(from, to, r + h)}L${p(to, r - h)}${arc(to, from, r - h)}Z` : "";
+  const line = (c, by = band(0, 1)) => `<path class="${c}" d="${by}"/>`, stroke = c => `<path class="${c}" d="M${p(0)}${arc(0, 1, 0)}" pathLength="100"/>`;
+  const px = 0.5 / (2 * A * R), cuts = Array.from({ length: n - 1 }, (_, i) => band((i + 1) / n - px, (i + 1) / n + px)).join("");   // 1 px each
   // The sign's edge is off the fill, so the last 1% still shows.
   const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
   // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
-  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${line("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
+  const inner = arcs ? -7 : -9, wait = k === "shield" ? `<g class="hs-wait">${line("", band(0, 1, 1, inner))}${line("", "")}</g>` : "";
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${stroke("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${stroke("hs-grab")}${wait}${sign}</svg>` });
+  e.lit = v => band(0, v); e.wait = v => band(0, v, 1, inner);
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
 function hullBuild(place, four, look, beside) {
@@ -8581,7 +8586,7 @@ function hullPaint() {
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
     p.querySelector(".hs-v").textContent = pct + "%";
-    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-glow, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
+    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) { hit.style.strokeDasharray = pct + " 200"; for (const x of p.querySelectorAll(".hs-glow, .hs-lit")) x.setAttribute("d", p.lit(pct / 100)); } else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";
     p.classList.toggle("low", !!alert);
     hull.was[id] = v;
@@ -8633,7 +8638,7 @@ function rechargePaint() {
   clearTimeout(recharge.timer); recharge.timer = 0;
   const g = hull.el && !hull.el.hidden && hull.el.querySelector(".hs-wait"); if (!g) return;
   const u = rechargeDone(); g.classList.toggle("on", u != null); if (u == null) return;
-  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.style.strokeDasharray = (u * 100).toFixed(1) + " 200";
+  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.setAttribute("d", g.closest(".hs-part").wait(u));
   if (recharge.from) recharge.timer = setTimeout(rechargePaint, RECHARGE.TICK);
 }
 // The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.

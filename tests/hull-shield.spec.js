@@ -388,11 +388,13 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
 
 // AdobeWan, 2026-12-29: "make sure that the target's pip does not get occluded", then "both but arcs are the default selection".
 test.describe("Arcs and Sides, around the crosshair", () => {
+  // The bars are filled bands, so .hs-grab, the line down their middle, is what a test walks along. share: how much of that line a band covers, in percent.
+  test.beforeEach(({ page }) => page.addInitScript(() => { window.share = (k, c) => { const g = document.querySelector(`#hull .hs-${k} .hs-grab`), b = document.querySelector(`#hull .hs-${k} ${c}`), n = g.getTotalLength(); let on = 0; for (let i = 0; i < 1000; i++) on += b.isPointInFill(g.getPointAtLength(n * (i + 0.5) / 1000)); return Math.round(on / 10); }; }));
   // What is drawn, in pixels from the middle of the screen; null when that part shows nothing.
   const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => {
     const p = document.querySelector(`#hull .hs-${k}`); if (getComputedStyle(p).visibility === "hidden") return [k, null];
-    const r = p.querySelector(".hs-gone").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
-    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: b.style.strokeDasharray, color: getComputedStyle(b).stroke, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
+    const r = p.querySelector(".hs-grab").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
+    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: share(k, ".hs-lit"), color: getComputedStyle(b).fill, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
   })));
   const near = (a, b, why) => expect(Math.abs(a - b), `${why}: ${a} and ${b}`).toBeLessThan(0.6);
 
@@ -406,13 +408,13 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       expect(d.hull.n[3], "the percent is under its line, " + at).toBeGreaterThan(d.hull.b);
     }
     const d = await drawn(page); expect([d.hull.cuts, d.shield.cuts]).toEqual([9, 4]);   // ten and five segments
-    expect([d.hull.color, d.hull.lit.replace(/px/g, "")]).toEqual([GREEN, "90, 200"]); expect(d.shield.lit.replace(/px/g, "")).toBe("40, 200"); expect(d.shield.color).not.toBe(BLUE);   // below half: yellow to orange
+    expect([d.hull.color, d.hull.lit]).toEqual([GREEN, 90]); expect(d.shield.lit).toBe(40); expect(d.shield.color).not.toBe(BLUE);   // below half: yellow to orange
   });
 
   // "can we make the arcs more parallel" (AdobeWan, 2026-12-29). Each half of the game's NAV ring: 152.5 px around a point 8 px out, measured on four screenshots.
   test("the arcs are parallel to the game's NAV ring, from end to end", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
-    const gaps = await page.evaluate(() => [["hull", -8], ["shield", 8]].flatMap(([k, x]) => { const p = document.querySelector(`#hull .hs-${k} .hs-gone`), m = p.getScreenCTM(), n = p.getTotalLength(); return [0, 0.25, 0.5, 0.75, 1].map(t => { const q = p.getPointAtLength(n * t).matrixTransform(m); return 152.5 - Math.hypot(q.x - innerWidth / 2 - x, q.y - innerHeight / 2); }); }));
+    const gaps = await page.evaluate(() => [["hull", -8], ["shield", 8]].flatMap(([k, x]) => { const p = document.querySelector(`#hull .hs-${k} .hs-grab`), m = p.getScreenCTM(), n = p.getTotalLength(); return [0, 0.25, 0.5, 0.75, 1].map(t => { const q = p.getPointAtLength(n * t).matrixTransform(m); return 152.5 - Math.hypot(q.x - innerWidth / 2 - x, q.y - innerHeight / 2); }); }));
     for (const g of gaps) expect(Math.abs(g - 12.5), gaps.map(g => g.toFixed(1)).join(", ")).toBeLessThan(0.5);
   });
 
@@ -426,7 +428,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
         const bad = [], z = innerHeight / 1080, X = innerWidth / 2, ids = [null, ...SHIP_TEMPLATES.map(t => t.id)];
         for (const id of ids) for (const place of ["arcs", "sides"]) {
           activeLayout().preset = id || SAFE_SHIPS[0].id; profile.settings.hullPlace = place; hullPaint(); const ship = shipOf(activeLayout()), Y = innerHeight / 2 + (hullCross(ship) - (place === "sides" && ship && HULL_SIDES_UP[ship.id] || 0) - 540) * z;
-          const [h, s] = ["hull", "shield"].map(k => { const e = document.querySelector(`#hull .hs-${k} .hs-gone`), m = e.getScreenCTM(), n = e.getTotalLength(), b = document.querySelector(`#hull .hs-${k} .hs-sign`).getBoundingClientRect(), v = document.querySelector(`#hull .hs-${k} .hs-v`).getBoundingClientRect(), c = [(b.left + b.right) / 2 - X, (b.top + b.bottom) / 2 - Y];
+          const [h, s] = ["hull", "shield"].map(k => { const e = document.querySelector(`#hull .hs-${k} .hs-grab`), m = e.getScreenCTM(), n = e.getTotalLength(), b = document.querySelector(`#hull .hs-${k} .hs-sign`).getBoundingClientRect(), v = document.querySelector(`#hull .hs-${k} .hs-v`).getBoundingClientRect(), c = [(b.left + b.right) / 2 - X, (b.top + b.bottom) / 2 - Y];
             return { line: [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1].map(t => { const q = e.getPointAtLength(n * t).matrixTransform(m); return [q.x - X, q.y - Y]; }), sign: [...c, b.width, b.height], v: [(v.left + v.right) / 2 - X, v.top - Y] }; });
           const say = (what, a, b) => { if (Math.abs(a - b) > 0.1) bad.push(`${id} ${place} ${what}: ${a.toFixed(2)} and ${b.toFixed(2)}`); };
           h.line.forEach(([x, y], i) => { say("left to right", -x, s.line[i][0]); say("level", y, s.line[i][1]); });
@@ -447,7 +449,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.01, health: 0.01 }); await shows(page, { hull: "1%", shield: "1%" });
     for (const [k, color] of [["hull", GREEN], ["shield", BLUE]]) {
       const g = await page.evaluate(k => {
-        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-lit"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
+        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-grab"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
         const inSign = (p, t, off = 0) => { const n = p.getTotalLength() * t, o = p.getPointAtLength(n), u = p.getPointAtLength(n + 1), s = new DOMPoint(o.x - (u.y - o.y) * off, o.y + (u.x - o.x) * off).matrixTransform(m).matrixTransform(a); return sign.isPointInFill(s); };
         return { fill: getComputedStyle(sign).fill, edge: getComputedStyle(sign).stroke, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), sign: box(sign), n: box(q(".hs-v")) };
       }, k);
@@ -471,20 +473,21 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     }
     d = await drawn(page); expect(d.hull.r + 5, "past the gauges on the left").toBeLessThan(-375); expect(d.hull.n[1], "their percents too").toBeLessThan(-375);
     // On the right the climb figures end 440 px out and 82 px down: every line of Shield, its sign and percent stay out of that box.
-    const near = await page.evaluate(() => { profile.settings.shieldRecharge = true; const out = []; for (const e of document.querySelectorAll("#hull .hs-shield :is(.hs-gone, .hs-wait path)")) { const m = e.getScreenCTM(), n = e.getTotalLength(), w = parseFloat(getComputedStyle(e).strokeWidth) / 2; for (let i = 0; i <= 40; i++) { const q = e.getPointAtLength(n * i / 40).matrixTransform(m); if (Math.abs(q.y - 540) < 82) out.push(q.x - 960 - w); } } return Math.min(...out); });
+    const near = await page.evaluate(() => { profile.settings.shieldRecharge = true; const out = []; for (const e of document.querySelectorAll("#hull .hs-shield :is(.hs-gone, .hs-wait path:first-child)")) { const m = e.getScreenCTM(), n = e.getTotalLength(); for (let i = 0; i <= 40; i++) { const q = e.getPointAtLength(n * i / 40).matrixTransform(m); if (Math.abs(q.y - 540) < 82) out.push(q.x - 960); } } return Math.min(...out); });
     expect(near, "the climb figures in atmosphere").toBeGreaterThan(440);
     const low = await page.evaluate(() => Math.min(...[...document.querySelectorAll("#hull .hs-shield :is(.hs-sign, .hs-v)")].map(e => e.getBoundingClientRect().top - 540))); expect(low, "the sign and percent are under them").toBeGreaterThan(82);
   });
 
   // "can we update our health bar color to match this- looks like they have a glow. Match the shield blue to the second image", and "remove the strokes from the outer
   // edges of the arc and side health bars" (AdobeWan, 2026-12-29).
+  // No strokes: "weird color on the hp bar" (AdobeWan, 2026-12-29) was a stroke drawn at half its width over the glow.
   test("Arcs and Sides have the game's own green, pale cyan and glow, which drains with them, and no outline", async ({ app, page }) => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
     for (const place of ["arcs", "sides"]) {
       l.say({ shield: 1, health: 1 }); await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place); await shows(page, { hull: "100%", shield: "100%" });
-      const look = k => page.evaluate(k => { const s = c => getComputedStyle(document.querySelector(`#hull .hs-${k} ${c}`)), l = s(".hs-lit"), g = s(".hs-glow"); return { line: l.stroke, strength: +l.opacity, glow: g.stroke, blur: g.filter.includes("8px"), wide: new Set([...document.querySelectorAll(`#hull .hs-${k} svg > :is(.hs-gone, .hs-hit, .hs-glow, .hs-lit)`)].map(e => getComputedStyle(e).strokeWidth)).size, dark: document.querySelectorAll(`#hull .hs-${k} .hs-halo`).length, same: g.strokeDasharray === l.strokeDasharray }; }, k);
-      expect(await look("hull")).toEqual({ line: GREEN, strength: 1, glow: "rgb(21, 112, 16)", blur: true, wide: 1, dark: 0, same: true });
-      expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, same: true });
+      const look = k => page.evaluate(k => { const s = c => getComputedStyle(document.querySelector(`#hull .hs-${k} ${c}`)), l = s(".hs-lit"), g = s(".hs-glow"); return { line: l.fill, strength: +l.opacity, glow: g.fill, blur: g.filter.includes("8px"), wide: new Set([".hs-gone", ".hs-glow", ".hs-lit"].map(c => document.querySelector(`#hull .hs-${k} ${c}`)).filter((e, i) => i < 2 || share(k, ".hs-lit") === 100).map(e => JSON.stringify(e.getBBox()))).size, dark: document.querySelectorAll(`#hull .hs-${k} .hs-halo`).length, strokes: [".hs-gone", ".hs-glow", ".hs-lit", ".hs-cuts"].filter(c => s(c).stroke !== "none"), same: document.querySelector(`#hull .hs-${k} .hs-glow`).getAttribute("d") === document.querySelector(`#hull .hs-${k} .hs-lit`).getAttribute("d") }; }, k);
+      expect(await look("hull")).toEqual({ line: GREEN, strength: 1, glow: "rgb(21, 112, 16)", blur: true, wide: 1, dark: 0, strokes: [], same: true });
+      expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, strokes: [], same: true });
       l.say({ shield: 0.2, health: 1 }); await shows(page, { hull: "100%", shield: "20%" }); await page.waitForTimeout(900);
       const low = await look("shield"); expect(low.glow, "low, the glow takes the warning color").toBe(low.line); expect(low.same).toBe(true);
     }
@@ -493,7 +496,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
   // "They're basically just a wider version of the arc" (AdobeWan, 2026-12-29, on Sides).
   test("Sides curve as the Arcs do, and a spot picked for the straight bars keeps them there", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "sides" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
-    const bend = p => page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); const e = document.querySelector("#hull .hs-shield .hs-gone"), n = e.getTotalLength(), a = e.getPointAtLength(0), m = e.getPointAtLength(n / 2); return (m.x - a.x) / (a.y - m.y); }, p);
+    const bend = p => page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); const e = document.querySelector("#hull .hs-shield .hs-grab"), n = e.getTotalLength(), a = e.getPointAtLength(0), m = e.getPointAtLength(n / 2); return (m.x - a.x) / (a.y - m.y); }, p);
     expect(Math.abs(await bend("sides") - await bend("arcs"))).toBeLessThan(0.02);
     await page.evaluate(() => { profile.settings.hullPlace = "sides"; profile.settings.hullAt = { sides: { x: 472, y: 336, size: 1 } }; hullPaint(); }); const d = await drawn(page);   // 336: 100 px above where the old box stood
     near(d.hull.t, -194, "100 px up"); near(d.hull.l, -d.shield.r, "still mirrored");
@@ -643,7 +646,9 @@ test.describe("Shield Recharge Countdown", () => {
   // Plays a fight on a clock of its own. at: [seconds, shield, what else the message says]; ask: when to look. Returns the line's fill, null for no line.
   const fight = (page, at, ask, cls = "AEGS_Gladius") => page.evaluate(([at, ask, cls]) => {
     const real = performance.now, T = (window.fightT = (window.fightT || 1e6) + 1e6), out = []; link.seat = { cls, name: "Test" };
-    function look() { const g = document.querySelector("#hull .hs-wait"), i = g.querySelector("i"); return !g.classList.contains("on") ? null : Math.round(100 * (i ? new DOMMatrix(getComputedStyle(i).transform).a : parseFloat(g.lastElementChild.style.strokeDasharray) / 100)); }
+    // How far the filled one reaches along the whole one: both bands start at the same end.
+    function filled(g) { const [all, now] = g.children, cx = profile.settings.hullPlace === "arcs" ? 8 : 344; if (!now.getAttribute("d")) return 0; const ends = e => { const n = e.getTotalLength(), a = Array.from({ length: 1001 }, (_, i) => { const q = e.getPointAtLength(n * i / 1000); return Math.atan2(-q.y, q.x - cx); }); return Math.max(...a) - Math.min(...a); }; return ends(now) / ends(all); }
+    function look() { const g = document.querySelector("#hull .hs-wait"), i = g.querySelector("i"); return !g.classList.contains("on") ? null : Math.round(100 * (i ? new DOMMatrix(getComputedStyle(i).transform).a : filled(g))); }
     try {
       for (const [t, v] of [...at.map(([t, v, m]) => [t, () => hullMessage({ t: "condition", shield: v, faces: [], health: 1, mode: "scm", ...m })]), ...ask.map(t => [t, () => { rechargePaint(); out.push(look()); }])].sort((a, b) => a[0] - b[0])) { performance.now = () => T + t * 1000; v(); }
     } finally { performance.now = real; }
@@ -677,7 +682,7 @@ test.describe("Shield Recharge Countdown", () => {
       const g = await page.evaluate(p => {
         profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
         const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
-        const at = (e, t) => { const o = e.getPointAtLength(e.getTotalLength() * t); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; };
+        line.setAttribute("d", line.closest(".hs-part").wait(1)); const at = (e, t) => { const n = e.getTotalLength(), a = Array.from({ length: 2001 }, (_, i) => { const o = e.getPointAtLength(n * i / 2000); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; }); return Math[t ? "min" : "max"](...a); };
         return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]) };
       }, place);
       for (const e of g.ends) expect(Math.abs(e), place + ": on the arc's own end").toBeLessThan(0.05);
