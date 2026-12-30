@@ -35,6 +35,13 @@ All from AdobeWan unless marked.
 - Group opacity fades the background and the widgets by the same amount. (2026-12-30, the plan AdobeWan approved.) Where a widget with its own background overlaps the group's, both show, unlike Figma, which flattens a group first (Claude's choice: widgets stay separate elements).
 - **Groups can sit inside groups**, as in Figma (AdobeWan, 2026-12-30: "Group for moving components / Left Joystick / Nested group/container: roll + Throttle, styled for a shared background plus border / Right stick"). Each click goes one group in, each Esc one out, Ungroup takes off one level, and Layers shows them indented.
 - **What stands on a group's background is drawn together with it.** A widget outside the group is in front of all of it or behind all of it. A group with a background keeps it when only one of its widgets is left (Claude's choices).
+- **Auto Layout** is a switch on a group's Group tab, with Direction (Side by Side, Stacked), one Gap and Alignment; space round the group stays Padding. (AdobeWan, 2026-12-30: "Reference figma for how groups/autolayout can be used for positioning or styling", then "Agreed with your recommendations" on a clickable mockup.)
+  - **Off** in saved layouts, new groups and ship layouts. Turning it on takes the order, direction, gap and alignment the group already has.
+  - **The middle of the group stays put** when it grows, not the top left as in Figma, because ship layouts are placed round the middle of the dash.
+  - It moves widgets **only in Edit Mode**, on an edit. Loading, flying and Ship Detection never do.
+  - It replaces **Arrange** for a group; Arrange stays for loose widgets. Align, Place and X / Y are off wherever Auto Layout decides the spot.
+  - A Display Style switch keeps the ship's own spots, and Auto Layout goes on from them. Reset to Ship Layout turns it off. (Claude's choice)
+  - Left out: wrapping, stretching a widget to fill space, and different gaps in one group.
 - **Style on a whole ship reaches the background Roll and Throttle share**, because those two have none of their own. Picked by themselves, Style gives each its own. A background tilts when all its widgets have the same tilt (Claude's choices).
 
 ## Lining things up

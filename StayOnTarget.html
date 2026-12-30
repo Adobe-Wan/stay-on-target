@@ -2835,6 +2835,7 @@ const WIDGET_CHECK = {
 // widget's, so the panel's Border Options and Effects set both. on: Group Background. No entry draws nothing.
 const GROUP_CHECK = { on: optBool, bg: optHex, bgAlpha: numRange(0, 100), border: optHex, pad: numRange(0, 100), radius: numRange(0, 100), divider: optBool, opacity: numRange(0, 100),
   frame: v => { if (!isObj(v)) return undefined; const f = pickFields(v, FRAME_CHECK); delete f.join; return f; },
+  auto: v => isObj(v) ? { dir: oneOf(v.dir, ["row", "col"]) ?? "row", gap: numRange(0, 64)(v.gap) ?? 0, align: oneOf(v.align, ["s", "c", "e"]) ?? "c" } : undefined,   // Auto Layout: there when it is on
   fx: v => isObj(v) ? pickFields(v, { boxShadow: FX_CHECK.boxShadow, boxGlow: FX_CHECK.boxGlow }) : undefined };
 const DEF = DEFAULT_SETTINGS;
 // Keep-clear zones: up to 24 boxes as fractions of the screen, so they follow the window's size and shape.
@@ -3083,6 +3084,7 @@ let firstRun = false;
 let saveTimer = null;
 function save() {
   if (shipPreview) return;   // a Look being tried in the Ships window is never saved or kept in Undo
+  relayoutGroups();   // before Undo records the step, so an edit and what made room for it are one
   profile.savedAt = Date.now(); stampLayout();
   recordHistory(); persist(); queueFab();
 }
@@ -4521,7 +4523,7 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   const names = profile.settings.groupNames || {}, kept = { [g]: names[g] || shipShort(pr) };
   if (rowJoined(jobs) && (now.roll && now.thr || oldRow)) {
     const row = oldRow || uid(), had = groupStyle(oldRow) || {}, st = rowStyle(jobs.roll), l = [now.roll, now.thr].filter(Boolean), up = l.map(w => groupsOf(w).join(" ")), own = groupsOf(l[0]);
-    if (was) for (const f of ["bg", "opacity"]) if (had[f] !== undefined) st[f] = had[f];   // what a widget keeps (LOOK_KEEPS)
+    if (was) for (const f of ["bg", "opacity", "auto"]) if (had[f] !== undefined) st[f] = had[f];   // what a widget keeps (LOOK_KEEPS)
     kept[row] = names[oldRow] || ROW_NAME;
     (profile.settings.groupStyles ||= {})[row] = st;
     for (const w of l) { bareRow(w); setGroups(w, [...(up.every(p => p === up[0]) ? own : path), row]); }
@@ -4532,7 +4534,8 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   const e = activeLayout(), v = viewNow(); if (v) e.fit = v; else delete e.fit;
   delete profile.settings.emitters;   // the light comes from each widget's own Projector
   rebuildAll(); placeShipLook(fresh, boxes, aims);
-  return fresh;
+  for (const g of autoGroups()) if (groupMembers(g).some(w => fresh.includes(w))) groupStyle(g).auto = readAuto(g);   // the ship's spots win: Auto Layout goes on from them
+  autoStart(); return fresh;
 }
 // Ship layouts, their emitters and beams are measured on 16:9 cockpit pictures at 1920 x 1080. On a wider screen
 // (3440 x 1440, 5120 x 1440) the game draws the cockpit the same height and shows more view at the sides, so a 16:9 spot
@@ -5251,7 +5254,7 @@ function viewFields(id, after) {
 }
 // The view changed: ship layouts, their zones and picture, and the Hull and Shield bars follow, without building anything anew.
 function viewSet(fov) { profile.settings.viewFov = fov; viewChanged(); save(); }
-function viewChanged() { refitShip(); applyReference(); hullPaint(); syncSelectionClasses(); drawBeams(); updateOffscreenNote(); queueCrisp(); wake(true); }
+function viewChanged() { refitShip(); autoStart(); applyReference(); hullPaint(); syncSelectionClasses(); drawBeams(); updateOffscreenNote(); queueCrisp(); wake(true); }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
 // start with; Display Style changes it in the editor.
 function setupPlace(pr, followed = false) {
@@ -6476,6 +6479,78 @@ function canvasBox(w) {
   for (let e = c; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
   return { x, y, w: c.offsetWidth, h: c.offsetHeight };
 }
+// ---------- Groups: Auto Layout ----------
+// AdobeWan, 2026-12-30: "Reference figma for how groups/autolayout can be used for positioning or styling". A group with
+// it on keeps its parts (widgets, or the groups in it) in a row or a column, one gap apart. Positions stay what is saved:
+// an edit that changes a part's size, place or number moves the others when it is saved (save), in Edit Mode only, so
+// nothing moves in flight. The middle of the group holds still, not the top left as in Figma: a ship's layout is placed
+// round the middle of the dash (AdobeWan's yes, 2026-12-30).
+const autoOf = g => groupStyle(g)?.auto || null;
+const autoGroups = () => Object.keys(profile.settings.groupStyles || {}).filter(g => autoOf(g) && groupMembers(g).length && groupMembers(g).every(w => runtime[w.id]?.root?.isConnected))
+  .map(g => [g, groupPath(g).length]).sort((a, b) => b[1] - a[1]).map(x => x[0]);   // inner ones first: they set the size the outer ones lay out
+const midOf = b => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
+// A group's parts, each with its box: a group with a background counts with its edge, padding and all.
+function partsOf(g) {
+  const at = new Map(); for (const w of groupMembers(g)) { const p = groupsOf(w), k = p[p.indexOf(g) + 1] || w.id; if (!at.has(k)) at.set(k, []); at.get(k).push(w); }
+  return [...at].map(([k, ws]) => ({ k, ws, b: ws[0].id === k ? boxOf(ws[0]) : groupBox(k) }));
+}
+function groupBox(g) {
+  const bs = partsOf(g).map(u => u.b); if (!groupStyle(g)?.on) return joinBoxes(bs);
+  return plateBox(groupLook(g), bs, groupMembers(g).filter(w => runtime[w.id].canvas).map(canvasBox));
+}
+// What each group looked like when it was last laid out: the order of its parts, its middle, and where each widget was.
+const autoSeen = new Map();
+const spotsOf = g => Object.fromEntries(groupMembers(g).map(w => [w.id, midOf(boxOf(w))]));
+function autoKey(g, us = partsOf(g)) { const o = joinBoxes(us.map(u => u.b)); return JSON.stringify([autoOf(g), us.map(u => [u.k, u.b.x - o.x, u.b.y - o.y, u.b.w, u.b.h])]); }   // the same wherever the group is
+const byPlace = (us, row) => [...us].sort((a, b) => row ? midOf(a.b).x - midOf(b.b).x : midOf(a.b).y - midOf(b.b).y);
+function autoSee(g) { const us = partsOf(g); autoSeen.set(g, { order: byPlace(us, autoOf(g).dir === "row").map(u => u.k), ...midOf(joinBoxes(us.map(u => u.b))), spots: spotsOf(g), key: autoKey(g, us) }); }
+// Takes the groups as they are now, after a load, an Undo or a ship layout: only what the pilot changes next moves them.
+function autoStart() { autoSeen.clear(); if (editing) for (const g of autoGroups()) autoSee(g); }
+// The group itself was moved (every widget by the same amount): its middle goes along.
+function autoFollow(g, was) {
+  const now = spotsOf(g), ids = Object.keys(now).filter(i => was.spots[i]); if (!ids.length) return;
+  const d = ids.map(i => [now[i].x - was.spots[i].x, now[i].y - was.spots[i].y]), near = k => Math.max(...d.map(v => v[k])) - Math.min(...d.map(v => v[k])) <= 0.5;
+  if (near(0) && near(1) && Math.hypot(...d[0]) >= 1) { was.x += d[0][0]; was.y += d[0][1]; was.spots = now; }
+}
+// Lays one group out. held: the widgets being dragged, which stay under the pointer and take the place they are over.
+function layOutGroup(g, held) {
+  const a = autoOf(g), row = a.dir === "row", us = partsOf(g), was = autoSeen.get(g), mid = u => midOf(u.b)[row ? "x" : "y"];
+  const isHeld = u => !!held && u.ws.some(w => held.has(w.id)), known = u => was && was.order.includes(u.k);
+  const list = was ? was.order.map(k => us.find(u => u.k === k)).filter(u => u && !isHeld(u)) : [];
+  for (const u of byPlace(us.filter(u => isHeld(u) || !known(u)), row)) { const i = list.findIndex(o => mid(o) > mid(u)); list.splice(i < 0 ? list.length : i, 0, u); }
+  const [along, across] = row ? ["w", "h"] : ["h", "w"], m = was || midOf(joinBoxes(us.map(u => u.b)));
+  const len = list.reduce((n, u) => n + u.b[along], 0) + a.gap * (list.length - 1), deep = Math.max(...list.map(u => u.b[across]));
+  let at = Math.round((row ? m.x : m.y) - len / 2); const top = Math.round((row ? m.y : m.x) - deep / 2);
+  for (const u of list) {
+    const c = top + (deep - u.b[across]) * { s: 0, c: 0.5, e: 1 }[a.align], dx = Math.round((row ? at : c) - u.b.x), dy = Math.round((row ? c : at) - u.b.y);
+    at += u.b[along] + a.gap; if (isHeld(u) || !dx && !dy) continue;
+    moveWidgets(u.ws, dx, dy);
+    for (const [o, seen] of autoSeen) if (o !== g && groupMembers(o).every(w => u.ws.includes(w))) autoFollow(o, seen);
+  }
+  autoSeen.set(g, { order: list.map(u => u.k), x: m.x, y: m.y, spots: spotsOf(g), key: held ? "" : autoKey(g) });
+}
+function relayoutGroups() {
+  if (!editing || !profile.settings.groupStyles) return;
+  const gs = autoGroups(); for (const g of [...autoSeen.keys()]) if (!autoOf(g)) autoSeen.delete(g);
+  let moved = false;
+  for (const g of gs) { const was = autoSeen.get(g); if (was) autoFollow(g, was); if (!was || was.key !== autoKey(g)) { layOutGroup(g); moved = true; } }
+  if (moved) { placeResize(); syncPositionFields(selectedWidgets()); }
+}
+// Turning it on, or a ship layout: the direction, gap and alignment the parts already have.
+function readAuto(g) {
+  const us = partsOf(g), far = l => Math.max(...l) - Math.min(...l), ms = us.map(u => midOf(u.b)), row = far(ms.map(m => m.x)) >= far(ms.map(m => m.y)), [p, n, q, m] = row ? ["x", "w", "y", "h"] : ["y", "h", "x", "w"];
+  const l = byPlace(us, row), gaps = l.slice(1).map((u, i) => u.b[p] - l[i].b[p] - l[i].b[n]), off = f => far(l.map(u => u.b[q] + u.b[m] * f));
+  return { dir: row ? "row" : "col", gap: gaps.length ? clamp(Math.round(gaps.reduce((a, b) => a + b, 0) / gaps.length / 4) * 4, 0, 64) : 0, align: [["c", 0.5], ["s", 0], ["e", 1]].sort((a, b) => off(a[1]) - off(b[1]))[0][0] };
+}
+// The group whose Auto Layout decides where these widgets go; "" when they are free.
+const autoRound = ws => { const g = groupAround(ws); return g && autoOf(g) ? g : ""; };
+// Arrow keys on a part move it one place along the row or column.
+function autoStep(ws, dx, dy) {
+  const g = autoRound(ws); if (!g) return false;
+  const seen = autoSeen.get(g), us = partsOf(g).filter(u => u.ws.some(w => ws.includes(w))), d = Math.sign(autoOf(g).dir === "row" ? dx : dy); if (!seen || !d || us.length !== 1) return true;
+  const i = seen.order.indexOf(us[0].k), j = i + d; if (i < 0 || j < 0 || j >= seen.order.length) return true;
+  [seen.order[i], seen.order[j]] = [seen.order[j], seen.order[i]]; seen.key = ""; save(); renderPanel(); return true;
+}
 // Blend two #rrggbb colors; t = 0 gives a, 1 gives b.
 function mixHex(a, b, t) {
   const A = hexRgb(a) || [0, 0, 0], B = hexRgb(b) || [0, 0, 0];
@@ -7238,7 +7313,7 @@ function rebuildAll() {
   for (const w of profile.widgets) drawFrame(w, runtime[w.id]);
   syncHoloList();
   adaptLayout(); refitShip(); applyReference();
-  drawBeams(); drawGroups();
+  drawBeams(); drawGroups(); autoStart();
   renderZones();
   renderPanel();
   updateOffscreenNote();
@@ -10082,7 +10157,7 @@ document.addEventListener("pointerdown", e => {
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf);
     drag = { start: ws.map(w => ({ w, x: w.x, y: w.y })), box: unionBox(ws, bs), ext: unionBox(ws, ws.map(footprintOf)), inp: unionBox(ws, ws.map(inputBox)), ids, size: bs.length === 1 ? bs[0] : null,
       others: [...profile.widgets, ...(hullShows() ? hullItems() : [])].filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
-      fab: $("#fab-wrap").getBoundingClientRect(), enter };
+      fab: $("#fab-wrap").getBoundingClientRect(), enter, auto: isHull(ws[0]) ? "" : autoRound(ws) };
     wEl.setPointerCapture(e.pointerId);
     return;
   }
@@ -10175,11 +10250,12 @@ document.addEventListener("pointermove", e => {
     if (!drag.moved && hullLoosen(drag.start[0].w.part)) { const w = drag.start[0].w, b = boxOf(w); Object.assign(drag, { start: [{ w, x: w.x, y: w.y }], box: b, ext: b, inp: b, size: b }); }
     drag.moved = true;
     // Ctrl or Shift held while moving lets go of the grid and the guides, as in Figma (Alt does too, as before).
-    const free = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
+    const free = !!drag.auto || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;   // Auto Layout gives it its place: nothing to snap to
     const r = snapMove(drag.box, rdx, rdy, drag.ids, free, drag.others, drag.ext, drag.inp);
-    const dh = $("#drag-hint"); dh.classList.add("open"); dh.classList.toggle("free", free);
+    const dh = $("#drag-hint"); dh.classList.toggle("open", !drag.auto); dh.classList.toggle("free", free);
     const met = v => isHull(drag.start[0].w) && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
     for (const s of drag.start) { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
+    if (drag.auto) layOutGroup(drag.auto, drag.ids);   // the others make room
     drawGuides(r.guides);
     // Dragged under the +: it yields until the drop, then placeFab finds it a spot.
     const b = drag.box, k = drag.sc, at = { left: (b.x + r.dx) * k, right: (b.x + r.dx + b.w) * k, top: (b.y + r.dy) * k, bottom: (b.y + r.dy + b.h) * k };
@@ -10273,6 +10349,7 @@ document.addEventListener("keydown", e => {
     const step = e.shiftKey ? 10 : 1;
     const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
     const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
+    if (!hullPicked() && autoStep(selectedWidgets(), dx, dy)) return;
     moveWidgets(selectedItems(), dx, dy); save(); renderPanel();
   }
 });
@@ -10316,7 +10393,7 @@ function setEditing(on) {
     tipsSeen.backup = true; try { localStorage.setItem(TIPS_KEY, JSON.stringify(tipsSeen)); } catch (e) {}
     toast("Keep this layout safe: Profiles › Download profile.js, saved beside StayOnTarget.html.", 7000);
   }
-  applyReference(); drawGrid(); hullPaint();
+  applyReference(); drawGrid(); hullPaint(); if (opening) autoStart();
   setSelection([]); placeResize();
   wake(); queueFab();
   if (!on) { endZoneDraw(); closeBgMenu(); if ($("#tour").classList.contains("open")) endTour(); }
@@ -11713,6 +11790,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
+  { since: "3.4.0", name: "Auto Layout for Groups", text: "Select a group in Edit Mode, open its Group tab and turn on Auto Layout. The group stays in a row or a column with one gap, and its other widgets make room when you resize, remove or reorder one. It starts off." },
   { since: "3.4.0", name: "Backgrounds for Groups", text: "Select a group in Edit Mode and open its Group tab. Group Background puts one background behind all of it, with its own effects and a border in any manufacturer's style. Group opacity fades the whole group. Border Options has a new Corner size, for widgets and groups. Your groups look the same until you change something there." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
@@ -12352,12 +12430,14 @@ const ICONS = {
   vcenter: '<path d="M2 9h14M5 4v10h3V4zM10 6v6h3V6z"/>',
   bottom: '<path d="M2 15h14M5 3v9h3V3zM10 7v5h3V7z"/>'
 };
+const AUTO_HOLDS = "Auto Layout lines these up. Change it on the group's Group tab.";
 // The align icons, for several widgets first thing under the panel's title as in Figma: to the screen for one widget, to each other for several.
 function alignRow(p) {
   const n = selected.size;
   const tips = { left: "Align left", hcenter: "Align centers horizontally", right: "Align right", top: "Align top", vcenter: "Align middles vertically", bottom: "Align bottom" };
+  const ws = selectedWidgets(), off = !!autoRound(ws) || n > 1 && !!autoOf(wholeGroup(ws));   // Auto Layout would put them straight back
   const r = el("div", { class: "icon-row", role: "group", "aria-label": n > 1 ? "Align to each other" : "Align to screen" });
-  for (const k in ICONS) r.append(el("button", { title: tips[k] + (n > 1 ? "" : " of the screen"), "aria-label": tips[k], onclick: () => align(k), html: `<svg viewBox="0 0 18 18">${ICONS[k]}</svg>` }));
+  for (const k in ICONS) r.append(el("button", { ...(off && { disabled: true }), title: off ? AUTO_HOLDS : tips[k] + (n > 1 ? "" : " of the screen"), "aria-label": tips[k], onclick: () => align(k), html: `<svg viewBox="0 0 18 18">${ICONS[k]}</svg>` }));
   p.append(r);
 }
 // Where on the screen the selection goes. Separate from Align (which lines widgets up with each other).
@@ -12369,8 +12449,8 @@ const PLACE_ICONS = {
 };
 function placeRow(p) {
   const tips = { center: "Center on screen", hcenter: "Center horizontally on screen", "bottom-center": "Center at the bottom of the screen", bottom: "Move to the bottom, keeping the safe margin" };
-  const r = el("div", { class: "icon-row four", role: "group", "aria-label": "Place on screen" });
-  for (const k in PLACE_ICONS) r.append(el("button", { title: tips[k], "aria-label": tips[k], onclick: () => { placeOnScreen(k); placeResize(); renderPanel(); }, html: `<svg viewBox="0 0 18 18">${PLACE_ICONS[k]}</svg>` }));
+  const off = !!autoRound(selectedWidgets()), r = el("div", { class: "icon-row four", role: "group", "aria-label": "Place on screen" });
+  for (const k in PLACE_ICONS) r.append(el("button", { ...(off && { disabled: true }), title: off ? AUTO_HOLDS : tips[k], "aria-label": tips[k], onclick: () => { placeOnScreen(k); placeResize(); renderPanel(); }, html: `<svg viewBox="0 0 18 18">${PLACE_ICONS[k]}</svg>` }));
   p.append(r);
 }
 // Sticky top of a widget or group panel: what is selected, its name, the tabs and the align icons, so they stay in reach
@@ -12402,8 +12482,8 @@ function syncPositionFields(ws, bs = ws.map(boxOf)) {
 // Position and Size: where the widget (or the group's box) sits and how big it is, Figma's frame section.
 function positionSection(p, ws) {
   p = section(p, "Position and Size", { key: "pos", fam: "pos", icon: "pos" });
-  const posIn = (axis, label) => {
-    const n = el("input", { type: "number", min: -4000, max: 8000, step: 1, "data-pos": axis, "aria-label": label + " in pixels" });
+  const auto = autoRound(ws), posIn = (axis, label) => {
+    const n = el("input", { type: "number", min: -4000, max: 8000, step: 1, ...(auto && { disabled: true }), "data-pos": axis, "aria-label": label + " in pixels" });
     n.value = Math.round(unionBox(ws)[axis]);
     n.addEventListener("change", () => {
       const ub = unionBox(ws);
@@ -12417,6 +12497,7 @@ function positionSection(p, ws) {
   p.append(el("div", { class: "fields" },
     fld("X", posIn("x", ws.length > 1 ? "Group left edge" : "Left edge"), "px"),
     fld("Y", posIn("y", ws.length > 1 ? "Group top edge" : "Top edge"), "px")));
+  if (auto) p.append(el("div", { class: "hint small" }, `Auto Layout on ${groupName(auto, groupMembers(auto).length)} sets the position. Drag, or use the arrow keys, to change the order.`));
   sizeRow(p, ws, () => { refreshKeepingCenters(ws); syncSelectionClasses(); });
   return p;
 }
@@ -12580,9 +12661,10 @@ function fontRows(ws, part, upd) {
 // nothing to arrange, so it gets no section. Rows and Columns is the rarer half, so it is under More.
 function arrangeSection(p, more) {
   if (selected.size < 2) return;
-  p = section(p, "Arrange", { key: "arrange", fam: "pos", icon: "arrange" });
-  {
-    const s = profile.settings;
+  const g = wholeGroup(selectedWidgets()), s = profile.settings;
+  if (g ? autoOf(g) : autoRound(selectedWidgets())) return;   // Auto Layout spaces them
+  if (!g) {   // a group is spaced by Auto Layout, on its Group tab
+    p = section(p, "Arrange", { key: "arrange", fam: "pos", icon: "arrange" });
     const gapIn = el("input", { type: "number", min: 0, max: 4000, step: 1, placeholder: "Auto", "aria-label": "Gap between widgets in pixels" });
     gapIn.value = s.spaceGap ?? "";
     gapIn.addEventListener("change", () => { s.spaceGap = gapIn.value === "" ? "" : Math.max(0, Math.round(+gapIn.value)); gapIn.value = s.spaceGap; save(); });
@@ -12591,11 +12673,13 @@ function arrangeSection(p, more) {
     p.append(el("div", { class: "wide-row" },
       el("button", { onclick: () => distribute(true, s.spaceGap) }, "Space Horizontally"),
       el("button", { onclick: () => distribute(false, s.spaceGap) }, "Space Vertically")));
+  }
+  {
     p = section(more, "Rows and Columns", { key: "rows", icon: "arrange" });
     const colsObj = { get v() { return String(s.gridCols || 0); }, set v(x) { s.gridCols = +x; } };
     choiceRow(p, "Columns", colsObj, "v", [["0", "Auto", "Keeps the rows your widgets already roughly sit in."], ...[1, 2, 3, 4, 5, 6].map(n => [String(n), String(n), `${n} per row, in reading order.`])], null, { aria: "Grid columns" });
-    p.append(el("div", { class: "actions" }, el("button", { onclick: () => arrangeGrid(s.gridCols || 0, s.spaceGap), title: "Line the selected widgets up in rows and columns" }, "Arrange in Grid")));
-    p.append(el("div", { class: "hint small" }, "Uses the Gap in Arrange, or the grid size on Auto. For even cells, use Match Both first."));
+    p.append(el("div", { class: "actions" }, el("button", { onclick: () => arrangeGrid(s.gridCols || 0, g ? "" : s.spaceGap), title: "Line the selected widgets up in rows and columns" }, "Arrange in Grid")));
+    p.append(el("div", { class: "hint small" }, (g ? "Uses the grid size as the gap." : "Uses the Gap in Arrange, or the grid size on Auto.") + " For even cells, use Match Both first."));
   }
 }
 
@@ -14066,6 +14150,14 @@ function styleTab(p, ws) {
 function groupTab(p, g) {
   const look = groupLook(g), upd = () => { drawGroups(); queueBeams(); };
   sliderRow(p, "Group opacity", look, "opacity", 0, 100, "%", upd, { hint: "Fades the background and every widget by the same amount." });
+  const auto = f => ({ get v() { return autoOf(g)[f]; }, set v(x) { look.auto = { ...autoOf(g), [f]: x }; } });
+  toggleRow(p, "Auto Layout", { get v() { return !!autoOf(g); }, set v(x) { if (x) look.auto = readAuto(g); else delete look.auto; } }, "v", () => setTimeout(() => { renderPanel(); $('#panel input[aria-label="Auto Layout"]')?.focus(); }), "Keeps the spacing as you resize, remove or reorder what is in this group.");
+  if (autoOf(g)) {
+    const nest = el("div", { class: "nest" }), row = autoOf(g).dir === "row"; p.append(nest);
+    choiceRow(nest, "Direction", auto("dir"), "v", [["row", "Side by Side"], ["col", "Stacked"]], () => setTimeout(() => { renderPanel(); $('#panel [aria-label="Direction"] [aria-pressed="true"]')?.focus(); }));
+    sliderRow(nest, "Gap", auto("gap"), "v", 0, 64, " px");
+    choiceRow(nest, "Alignment", auto("align"), "v", row ? [["s", "Top"], ["c", "Middle"], ["e", "Bottom"]] : [["s", "Left"], ["c", "Center"], ["e", "Right"]]);
+  }
   toggleRow(p, "Group Background", look, "on", () => { refreshWidgets(groupMembers(g)); upd(); renderPanel(); }, "One background behind the whole group.");
   if (!look.on) return;
   if (groupMembers(g).some(w => (w.bgAlpha ?? profile.settings.panelAlpha) > 0)) p.append(el("div", { class: "hint small" }, "Each widget still has its own background on top. To show only this one, open Style, then Color Theme, and set Background opacity to 0%."));
