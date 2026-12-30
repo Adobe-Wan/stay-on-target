@@ -945,6 +945,7 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 #panel .steps .what span { color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #panel .steps .done b { color: var(--vg-text-2); }
 #panel ol.steps > li { display: flex; align-items: flex-start; gap: var(--vg-space-3); padding: var(--vg-space-2) 0; }   /* Set Up Your Tracker: steps that tick themselves, not buttons */
+#panel ol.steps .tick { display: grid; place-items: center; width: var(--vg-leading-sm); height: var(--vg-leading-sm); margin-top: 0; font: 600 var(--vg-text-xs)/1 var(--font); }   /* grows with the editor's text, as on 4K */
 #panel ol.steps li:not(.done) .tick { color: var(--vg-text-2); }
 #panel .row { display: flex; align-items: center; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
 #panel .row > span { color: var(--vg-text-2); }
