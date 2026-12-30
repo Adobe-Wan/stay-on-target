@@ -293,7 +293,7 @@ test.describe("editing it like a widget", () => {
 
   test("Layers shows it under All Profiles, marked once it is moved; dragged under the profile's name it gets its own spot there", async ({ app, page }) => {
     await start(app, page); await named(page); const a = await rect(page), x = async () => (await rect(page)).x - a.x;
-    expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
+    expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "Hull"]);
     await drag(page, [a.x + 30, a.y + 8], [a.x + 130, a.y + 58], true); const spot = { bar: { x: 988, y: 664, size: 1 } };
     expect(await own(page)).toEqual([null, spot]); expect((await layers(page))[1]).toBe("Hull and Shield (Moved)");
     await page.evaluate(() => { duplicateLayout(profile.layouts.active); activeLayout().name = "Second"; }); expect(await x(), "it counts in every profile").toBe(100);
@@ -322,6 +322,99 @@ test.describe("editing it like a widget", () => {
     await scope(page, "All Profiles").click(); expect((await own(page))[1].bar.x).toBe(1038); await page.evaluate(() => { undo(); }); expect((await own(page)).map(o => o.bar.x)).toEqual([1038, 988]);
     await page.evaluate(() => { setSelection(["@hull"]); }); const reset = page.locator("#panel").getByRole("button", { name: "Reset Position and Size" });
     await reset.click(); expect((await rect(page)).x, "back to the shared spot").toBe(x0); await reset.click(); expect(await own(page)).toEqual([null, null]); expect((await layers(page))[1]).toBe("Hull and Shield");
+  });
+
+  // AdobeWan, 2026-12-29: "Any layers that are grouped should have the contained items within", then "select the combined and have an option to
+  // 'separate hull and shields' into two layers".
+  const press = (page, name) => page.locator("#panel").getByRole("button", { name, exact: true }).click();
+  const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => { const r = document.querySelector(`#hull .hs-${k} :is(.hs-t, .hs-sign, .hs-v)`).getBoundingClientRect(); return [k, [r.x, r.y, r.width].map(v => Math.round(v * 10) / 10)]; })));
+
+  test("Layers folds Hull and Shield open to its two parts, which pick the pair until they are separated", async ({ app, page }) => {
+    await start(app, page); await named(page);
+    expect((await layers(page)).slice(0, 5)).toEqual(["# All Profiles", "Hull and Shield", "Hull", "Shield", "# First"]);
+    await page.locator('#layers .lrow[data-id="@hull.shield"]').click(); expect(await page.evaluate(() => [...selected])).toEqual(["@hull"]);
+    await page.locator('#layers [data-fold="@hull"]').click(); expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
+  });
+
+  for (const place of ["arcs", "sides", "bar", "ship", "hud"]) test(`separated on ${place}: nothing jumps, one is dragged and resized without the other, it holds in flight and saved, and Combine brings the pair back`, async ({ app, page }) => {
+    const l = await start(app, page, { hullPlace: place, smartGuides: false }); const say = () => l.say({ shield: 0.6, faces: [0.6], health: 0.8 }); say(); await shows(page, { hull: "80%", shield: "60%" });
+    await page.evaluate(() => setSelection(["@hull"])); const a = await drawn(page); await press(page, "Separate Hull and Shield"); const b = await drawn(page);
+    expect(b.hull, "Hull stays").toEqual(a.hull); expect(b.shield, "so does Shield, but for the room its own border needs on the bar").toEqual([a.shield[0], a.shield[1] - (place === "bar" ? 20 : 0), a.shield[2]]);
+    expect((await layers(page)).slice(1, 3)).toEqual(["Hull", "Shield"]);
+    const grab = await page.evaluate(() => { const e = document.querySelector("#hull .hs-shield :is(.hs-v)"), r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await drag(page, grab, [grab[0] - 60, grab[1] + 90], true); const c = await drawn(page);
+    expect(await page.evaluate(() => [...selected])).toEqual(["@hull.shield"]); expect(c.hull, "Hull doesn't move").toEqual(b.hull);
+    expect(Math.abs(c.shield[0] - b.shield[0] + 60)).toBeLessThan(1); expect(Math.abs(c.shield[1] - b.shield[1] - 90)).toBeLessThan(1);
+    expect((await layers(page)).slice(1, 3)).toEqual(["Hull", "Shield (Moved)"]);
+    await page.evaluate(() => { const o = hullOf("@hull.shield"); o.size = 1.5; save(); syncSelectionClasses(); }); const d = await drawn(page); expect(d.shield[2] / c.shield[2]).toBeCloseTo(1.5, 1); expect(d.hull).toEqual(b.hull);
+    const box = await page.evaluate(() => { const r = document.querySelector("#hull .hs-shield > .hs-box").getBoundingClientRect(), h = document.querySelector("#resize").getBoundingClientRect(); return [r.x - h.x, r.y - h.y, r.width - h.width, r.height - h.height].map(Math.abs); });
+    for (const v of box) expect(v, "the handles are on what is drawn").toBeLessThan(1);
+    await page.evaluate(() => setEditing(false)); expect(await drawn(page), "the same in flight").toEqual(d);
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(([p, k]) => normalize(p).settings.hullAt[k].parts, [saved, place])).toEqual({ hull: {}, shield: { x: expect.any(Number), y: expect.any(Number), size: 1.5 } });
+    await page.evaluate(() => { setEditing(true); setSelection(["@hull.shield"]); }); await press(page, "Reset Position and Size"); expect(await drawn(page)).toEqual(b);
+    await press(page, "Combine Hull and Shield"); expect(await drawn(page)).toEqual(a); expect(await own(page)).toEqual([null, null]);
+  });
+
+  test("a pair the pilot moved separates where it is and combines back there, and Undo takes the button back", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullAt: { arcs: { x: 700, y: 300, size: 1.2 } } }); await page.evaluate(() => setSelection(["@hull"])); const a = await drawn(page);
+    await press(page, "Separate Hull and Shield"); expect(await drawn(page)).toEqual(a);
+    await page.waitForTimeout(450); await page.evaluate(() => { const o = hullOf("@hull.hull"); o.x -= 200; save(); }); expect(await drawn(page)).not.toEqual(a); await page.waitForTimeout(450);
+    await press(page, "Combine Hull and Shield"); expect(await drawn(page)).toEqual(a); expect((await own(page))[1]).toEqual({ arcs: { x: 700, y: 300, size: 1.2 } });
+    await page.evaluate(() => { undo(); }); expect(await page.evaluate(() => hullIds().length), "separated again").toBe(2); expect(await page.evaluate(() => [...selected].every(id => hullIds().includes(id)))).toBe(true);
+  });
+
+  test("separated before any move: the first move of one part asks as ever, and dragging either row in Layers takes both along", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullAsked: undefined }); await named(page); await page.evaluate(() => setSelection(["@hull"])); await press(page, "Separate Hull and Shield");
+    const ask = page.locator("#confirm.open"); await page.waitForTimeout(900); await expect(ask, "the button asks nothing").toHaveCount(0);
+    await page.evaluate(() => { hullOf("@hull.shield").x += 40; save(); }); await ask.getByRole("button", { name: "All Profiles" }).click(); const spot = { arcs: { parts: { hull: {}, shield: { x: 1100, y: expect.any(Number), size: 1 } } } };
+    await expect.poll(() => own(page)).toEqual([null, spot]); const a = await drawn(page);
+    await page.locator('#layers .lrow[data-id="@hull.hull"]').dragTo(page.locator('#layers .lhead[data-scope="one"]')); expect(await own(page)).toEqual([spot, spot]); expect(await drawn(page)).toEqual(a);
+    expect((await layers(page)).slice(0, 4)).toEqual(["# All Profiles", "# First", "Hull", "Shield (Moved)"]);
+  });
+
+  test("separated in one profile, the others keep the pair, and so does another Position", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullAt: { arcs: { parts: { hull: { x: 600, y: 420, size: 1 }, shield: "odd" } } } }); await named(page);
+    expect(await page.evaluate(() => hullSplit())).toEqual({ hull: { x: 600, y: 420, size: 1 }, shield: {} });
+    await page.evaluate(() => { duplicateLayout(profile.layouts.active); activeLayout().name = "Second"; setSelection(["@hull.hull"]); }); await scope(page, "This Profile").click();
+    await press(page, "Combine Hull and Shield"); expect(await page.evaluate(() => hullSplit()), "combined here, though every profile's are separated").toBeNull();
+    await go(page, "First"); expect(await page.evaluate(() => !!hullSplit())).toBe(true); await page.evaluate(() => { profile.settings.hullPlace = "bar"; hullPaint(); }); expect(await page.evaluate(() => hullSplit())).toBeNull();
+  });
+
+  test("separated on the bar, each has the ship's own border, and no two of them touch on any ship", async ({ app, page }) => {
+    await start(app, page, { hullAt: { bar: { parts: { hull: {}, shield: {} } } } });
+    const bad = await page.evaluate(() => [null, ...SHIP_TEMPLATES].filter(t => {
+      activeLayout().preset = t ? t.id : null; hullPaint(); const f = [...document.querySelectorAll("#hull .hs-part > .hs-frame svg")]; if (f.length !== 2) return true;
+      const [s, h] = f.map(v => { let top = 1e9, bottom = -1e9; for (const p of v.querySelectorAll('[stroke-width]:not([stroke^="rgba(0,0,0"])')) { const r = p.getBoundingClientRect(), w = p.getAttribute("stroke-width") / 2; top = Math.min(top, r.top - w); bottom = Math.max(bottom, r.bottom + w); } return { top, bottom }; });
+      return s.bottom > h.top;
+    }).map(t => t ? t.name : "no ship"));
+    expect(bad).toEqual([]);
+  });
+
+  // AdobeWan, 2026-12-29: "make the number of segments and bar width configurable. As default, make the side bars as thin as the arc bars are currently."
+  const bars = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => { const p = document.querySelector("#hull .hs-" + k), t = p.querySelector(".hs-t"), line = !t && p.querySelector(".hs-lit"), cs = e => getComputedStyle(e);
+    const across = e => { const b = e.getBBox(); let n = 0; for (let x = b.x; x < b.x + b.width; x += 0.05) n += e.isPointInFill(new DOMPoint(x, 0)); return Math.round(n / 20); };   // as drawn, at the arc's middle
+    return [k, { n: line ? (p.querySelector(".hs-cuts").getAttribute("d").match(/M/g) || []).length + 1 : Math.round((t.offsetWidth) / parseFloat(cs(p).getPropertyValue("--hs-seg"))), w: line ? across(p.querySelector(".hs-gone")) : t.offsetHeight }]; })));
+  const slide = (page, name, v) => page.locator("#panel").getByRole("slider", { name, exact: true }).fill(String(v));
+
+  test("Sides picked now are as thin as Arcs; a layout that had them keeps its 8 px until Sides is picked again", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "sides" }); expect(await bars(page)).toEqual({ hull: { n: 10, w: 8 }, shield: { n: 5, w: 8 } });
+    await page.click("#theme-btn"); await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="sides"]').click(); expect(await bars(page)).toEqual({ hull: { n: 10, w: 4 }, shield: { n: 5, w: 4 } });
+    expect(await page.evaluate(() => normalize(JSON.parse(JSON.stringify(profile))).settings.hullBars)).toEqual({ sides: { hull: { w: 4 }, shield: { w: 4 } } });
+  });
+
+  for (const place of ["arcs", "sides", "bar", "ship"]) test(`Segments and Bar Width on ${place}: one width for the pair, its own for each part once separated, and Reset Bars`, async ({ app, page }) => {
+    await start(app, page, { hullPlace: place }); await page.evaluate(() => { hullThin(); hullPaint(); setSelection(["@hull"]); }); const a = await bars(page), r = await rect(page);
+    await slide(page, "Hull Segments", 4); await slide(page, "Shield Segments", 1); await slide(page, "Bar Width", 6); expect(await bars(page)).toEqual({ hull: { n: 4, w: 6 }, shield: { n: 1, w: 6 } });
+    if (place === "bar") { const q = await rect(page); expect([q.x, q.w, q.y + q.h], "centered as before, its lower edge where it was").toEqual([r.x, r.w, r.y + r.h]); }
+    await press(page, "Separate Hull and Shield"); await slide(page, "Bar Width", 11); expect(await bars(page), "Hull is selected").toEqual({ hull: { n: 4, w: 11 }, shield: { n: 1, w: 6 } });
+    await page.locator('#layers .lrow[data-id="@hull.shield"]').click(); await slide(page, "Segments", 9); expect((await bars(page)).shield).toEqual({ n: 9, w: 6 });
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(([p, k]) => normalize(p).settings.hullBars[k], [saved, place])).toEqual({ hull: { n: 4, w: 11 }, shield: { n: 9, w: 6 } });
+    await press(page, "Reset Bars"); expect(await bars(page), "only Shield's").toEqual({ hull: { n: 4, w: 11 }, shield: a.shield });
+    expect(await page.evaluate(k => normalize({ ...profile, settings: { ...profile.settings, hullBars: { [k]: { hull: { n: 99, w: "wide" }, shield: "x" }, hud: { hull: { n: 2 } } } } }).settings.hullBars, place), "odd values are held to the limits or dropped").toEqual({ [place]: { hull: { n: 20 } } });
+  });
+
+  test("the numbers by the crosshair have no bars to set", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "hud" }); await page.evaluate(() => setSelection(["@hull"])); await expect(page.locator("#panel").getByRole("button", { name: "Separate Hull and Shield" })).toBeVisible(); await expect(page.locator("#sec-hullbars")).toHaveCount(0);
   });
 
   test("a corner of Arcs and Sides resizes them around the crosshair", async ({ app, page }) => {
@@ -388,11 +481,13 @@ test("no position covers a ship's radar or its crosshair, on any ship", async ({
 
 // AdobeWan, 2026-12-29: "make sure that the target's pip does not get occluded", then "both but arcs are the default selection".
 test.describe("Arcs and Sides, around the crosshair", () => {
+  // The bars are filled bands, so .hs-grab, the line down their middle, is what a test walks along. share: how much of that line a band covers, in percent.
+  test.beforeEach(({ page }) => page.addInitScript(() => { window.share = (k, c) => { const g = document.querySelector(`#hull .hs-${k} .hs-grab`), b = document.querySelector(`#hull .hs-${k} ${c}`), n = g.getTotalLength(); let on = 0; for (let i = 0; i < 1000; i++) on += b.isPointInFill(g.getPointAtLength(n * (i + 0.5) / 1000)); return Math.round(on / 10); }; }));
   // What is drawn, in pixels from the middle of the screen; null when that part shows nothing.
   const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => {
     const p = document.querySelector(`#hull .hs-${k}`); if (getComputedStyle(p).visibility === "hidden") return [k, null];
-    const r = p.querySelector(".hs-gone").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
-    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: b.style.strokeDasharray, color: getComputedStyle(b).stroke, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
+    const r = p.querySelector(".hs-grab").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
+    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: share(k, ".hs-lit"), color: getComputedStyle(b).fill, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
   })));
   const near = (a, b, why) => expect(Math.abs(a - b), `${why}: ${a} and ${b}`).toBeLessThan(0.6);
 
@@ -406,13 +501,13 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       expect(d.hull.n[3], "the percent is under its line, " + at).toBeGreaterThan(d.hull.b);
     }
     const d = await drawn(page); expect([d.hull.cuts, d.shield.cuts]).toEqual([9, 4]);   // ten and five segments
-    expect([d.hull.color, d.hull.lit.replace(/px/g, "")]).toEqual([GREEN, "90, 200"]); expect(d.shield.lit.replace(/px/g, "")).toBe("40, 200"); expect(d.shield.color).not.toBe(BLUE);   // below half: yellow to orange
+    expect([d.hull.color, d.hull.lit]).toEqual([GREEN, 90]); expect(d.shield.lit).toBe(40); expect(d.shield.color).not.toBe(BLUE);   // below half: yellow to orange
   });
 
   // "can we make the arcs more parallel" (AdobeWan, 2026-12-29). Each half of the game's NAV ring: 152.5 px around a point 8 px out, measured on four screenshots.
   test("the arcs are parallel to the game's NAV ring, from end to end", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
-    const gaps = await page.evaluate(() => [["hull", -8], ["shield", 8]].flatMap(([k, x]) => { const p = document.querySelector(`#hull .hs-${k} .hs-gone`), m = p.getScreenCTM(), n = p.getTotalLength(); return [0, 0.25, 0.5, 0.75, 1].map(t => { const q = p.getPointAtLength(n * t).matrixTransform(m); return 152.5 - Math.hypot(q.x - innerWidth / 2 - x, q.y - innerHeight / 2); }); }));
+    const gaps = await page.evaluate(() => [["hull", -8], ["shield", 8]].flatMap(([k, x]) => { const p = document.querySelector(`#hull .hs-${k} .hs-grab`), m = p.getScreenCTM(), n = p.getTotalLength(); return [0, 0.25, 0.5, 0.75, 1].map(t => { const q = p.getPointAtLength(n * t).matrixTransform(m); return 152.5 - Math.hypot(q.x - innerWidth / 2 - x, q.y - innerHeight / 2); }); }));
     for (const g of gaps) expect(Math.abs(g - 12.5), gaps.map(g => g.toFixed(1)).join(", ")).toBeLessThan(0.5);
   });
 
@@ -426,7 +521,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
         const bad = [], z = innerHeight / 1080, X = innerWidth / 2, ids = [null, ...SHIP_TEMPLATES.map(t => t.id)];
         for (const id of ids) for (const place of ["arcs", "sides"]) {
           activeLayout().preset = id || SAFE_SHIPS[0].id; profile.settings.hullPlace = place; hullPaint(); const ship = shipOf(activeLayout()), Y = innerHeight / 2 + (hullCross(ship) - (place === "sides" && ship && HULL_SIDES_UP[ship.id] || 0) - 540) * z;
-          const [h, s] = ["hull", "shield"].map(k => { const e = document.querySelector(`#hull .hs-${k} .hs-gone`), m = e.getScreenCTM(), n = e.getTotalLength(), b = document.querySelector(`#hull .hs-${k} .hs-sign`).getBoundingClientRect(), v = document.querySelector(`#hull .hs-${k} .hs-v`).getBoundingClientRect(), c = [(b.left + b.right) / 2 - X, (b.top + b.bottom) / 2 - Y];
+          const [h, s] = ["hull", "shield"].map(k => { const e = document.querySelector(`#hull .hs-${k} .hs-grab`), m = e.getScreenCTM(), n = e.getTotalLength(), b = document.querySelector(`#hull .hs-${k} .hs-sign`).getBoundingClientRect(), v = document.querySelector(`#hull .hs-${k} .hs-v`).getBoundingClientRect(), c = [(b.left + b.right) / 2 - X, (b.top + b.bottom) / 2 - Y];
             return { line: [0, 0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9, 1].map(t => { const q = e.getPointAtLength(n * t).matrixTransform(m); return [q.x - X, q.y - Y]; }), sign: [...c, b.width, b.height], v: [(v.left + v.right) / 2 - X, v.top - Y] }; });
           const say = (what, a, b) => { if (Math.abs(a - b) > 0.1) bad.push(`${id} ${place} ${what}: ${a.toFixed(2)} and ${b.toFixed(2)}`); };
           h.line.forEach(([x, y], i) => { say("left to right", -x, s.line[i][0]); say("level", y, s.line[i][1]); });
@@ -447,7 +542,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.01, health: 0.01 }); await shows(page, { hull: "1%", shield: "1%" });
     for (const [k, color] of [["hull", GREEN], ["shield", BLUE]]) {
       const g = await page.evaluate(k => {
-        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-lit"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
+        const q = c => document.querySelector(`#hull .hs-${k} ${c}`), sign = q(".hs-sign"), lit = q(".hs-grab"), a = sign.getScreenCTM().inverse(), m = lit.getScreenCTM(), box = e => { const r = e.getBoundingClientRect(); return { x: (r.left + r.right) / 2, t: r.top, b: r.bottom }; };
         const inSign = (p, t, off = 0) => { const n = p.getTotalLength() * t, o = p.getPointAtLength(n), u = p.getPointAtLength(n + 1), s = new DOMPoint(o.x - (u.y - o.y) * off, o.y + (u.x - o.x) * off).matrixTransform(m).matrixTransform(a); return sign.isPointInFill(s); };
         return { fill: getComputedStyle(sign).fill, edge: getComputedStyle(sign).stroke, covers: [0, 0.005, 0.01].some(t => [-2, 0, 2].some(o => inSign(lit, t, o))), sign: box(sign), n: box(q(".hs-v")) };
       }, k);
@@ -471,20 +566,21 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     }
     d = await drawn(page); expect(d.hull.r + 5, "past the gauges on the left").toBeLessThan(-375); expect(d.hull.n[1], "their percents too").toBeLessThan(-375);
     // On the right the climb figures end 440 px out and 82 px down: every line of Shield, its sign and percent stay out of that box.
-    const near = await page.evaluate(() => { profile.settings.shieldRecharge = true; const out = []; for (const e of document.querySelectorAll("#hull .hs-shield :is(.hs-gone, .hs-wait path)")) { const m = e.getScreenCTM(), n = e.getTotalLength(), w = parseFloat(getComputedStyle(e).strokeWidth) / 2; for (let i = 0; i <= 40; i++) { const q = e.getPointAtLength(n * i / 40).matrixTransform(m); if (Math.abs(q.y - 540) < 82) out.push(q.x - 960 - w); } } return Math.min(...out); });
+    const near = await page.evaluate(() => { profile.settings.shieldRecharge = true; const out = []; for (const e of document.querySelectorAll("#hull .hs-shield :is(.hs-gone, .hs-wait path:first-child)")) { const m = e.getScreenCTM(), n = e.getTotalLength(); for (let i = 0; i <= 40; i++) { const q = e.getPointAtLength(n * i / 40).matrixTransform(m); if (Math.abs(q.y - 540) < 82) out.push(q.x - 960); } } return Math.min(...out); });
     expect(near, "the climb figures in atmosphere").toBeGreaterThan(440);
     const low = await page.evaluate(() => Math.min(...[...document.querySelectorAll("#hull .hs-shield :is(.hs-sign, .hs-v)")].map(e => e.getBoundingClientRect().top - 540))); expect(low, "the sign and percent are under them").toBeGreaterThan(82);
   });
 
   // "can we update our health bar color to match this- looks like they have a glow. Match the shield blue to the second image", and "remove the strokes from the outer
   // edges of the arc and side health bars" (AdobeWan, 2026-12-29).
+  // No strokes: "weird color on the hp bar" (AdobeWan, 2026-12-29) was a stroke drawn at half its width over the glow.
   test("Arcs and Sides have the game's own green, pale cyan and glow, which drains with them, and no outline", async ({ app, page }) => {
     const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) });
     for (const place of ["arcs", "sides"]) {
       l.say({ shield: 1, health: 1 }); await page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); }, place); await shows(page, { hull: "100%", shield: "100%" });
-      const look = k => page.evaluate(k => { const s = c => getComputedStyle(document.querySelector(`#hull .hs-${k} ${c}`)), l = s(".hs-lit"), g = s(".hs-glow"); return { line: l.stroke, strength: +l.opacity, glow: g.stroke, blur: g.filter.includes("8px"), wide: new Set([...document.querySelectorAll(`#hull .hs-${k} svg > :is(.hs-gone, .hs-hit, .hs-glow, .hs-lit)`)].map(e => getComputedStyle(e).strokeWidth)).size, dark: document.querySelectorAll(`#hull .hs-${k} .hs-halo`).length, same: g.strokeDasharray === l.strokeDasharray }; }, k);
-      expect(await look("hull")).toEqual({ line: GREEN, strength: 1, glow: "rgb(21, 112, 16)", blur: true, wide: 1, dark: 0, same: true });
-      expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, same: true });
+      const look = k => page.evaluate(k => { const s = c => getComputedStyle(document.querySelector(`#hull .hs-${k} ${c}`)), l = s(".hs-lit"), g = s(".hs-glow"); return { line: l.fill, strength: +l.opacity, glow: g.fill, blur: g.filter.includes("8px"), wide: new Set([".hs-gone", ".hs-glow", ".hs-lit"].map(c => document.querySelector(`#hull .hs-${k} ${c}`)).filter((e, i) => i < 2 || share(k, ".hs-lit") === 100).map(e => JSON.stringify(e.getBBox()))).size, dark: document.querySelectorAll(`#hull .hs-${k} .hs-halo`).length, strokes: [".hs-gone", ".hs-glow", ".hs-lit", ".hs-cuts"].filter(c => s(c).stroke !== "none"), same: document.querySelector(`#hull .hs-${k} .hs-glow`).getAttribute("d") === document.querySelector(`#hull .hs-${k} .hs-lit`).getAttribute("d") }; }, k);
+      expect(await look("hull")).toEqual({ line: GREEN, strength: 1, glow: "rgb(21, 112, 16)", blur: true, wide: 1, dark: 0, strokes: [], same: true });
+      expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, strokes: [], same: true });
       l.say({ shield: 0.2, health: 1 }); await shows(page, { hull: "100%", shield: "20%" }); await page.waitForTimeout(900);
       const low = await look("shield"); expect(low.glow, "low, the glow takes the warning color").toBe(low.line); expect(low.same).toBe(true);
     }
@@ -493,7 +589,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
   // "They're basically just a wider version of the arc" (AdobeWan, 2026-12-29, on Sides).
   test("Sides curve as the Arcs do, and a spot picked for the straight bars keeps them there", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "sides" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
-    const bend = p => page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); const e = document.querySelector("#hull .hs-shield .hs-gone"), n = e.getTotalLength(), a = e.getPointAtLength(0), m = e.getPointAtLength(n / 2); return (m.x - a.x) / (a.y - m.y); }, p);
+    const bend = p => page.evaluate(p => { profile.settings.hullPlace = p; hullPaint(); const e = document.querySelector("#hull .hs-shield .hs-grab"), n = e.getTotalLength(), a = e.getPointAtLength(0), m = e.getPointAtLength(n / 2); return (m.x - a.x) / (a.y - m.y); }, p);
     expect(Math.abs(await bend("sides") - await bend("arcs"))).toBeLessThan(0.02);
     await page.evaluate(() => { profile.settings.hullPlace = "sides"; profile.settings.hullAt = { sides: { x: 472, y: 336, size: 1 } }; hullPaint(); }); const d = await drawn(page);   // 336: 100 px above where the old box stood
     near(d.hull.t, -194, "100 px up"); near(d.hull.l, -d.shield.r, "still mirrored");
@@ -643,7 +739,9 @@ test.describe("Shield Recharge Countdown", () => {
   // Plays a fight on a clock of its own. at: [seconds, shield, what else the message says]; ask: when to look. Returns the line's fill, null for no line.
   const fight = (page, at, ask, cls = "AEGS_Gladius") => page.evaluate(([at, ask, cls]) => {
     const real = performance.now, T = (window.fightT = (window.fightT || 1e6) + 1e6), out = []; link.seat = { cls, name: "Test" };
-    function look() { const g = document.querySelector("#hull .hs-wait"), i = g.querySelector("i"); return !g.classList.contains("on") ? null : Math.round(100 * (i ? new DOMMatrix(getComputedStyle(i).transform).a : parseFloat(g.lastElementChild.style.strokeDasharray) / 100)); }
+    // How far the filled one reaches along the whole one: both bands start at the same end.
+    function filled(g) { const [all, now] = g.children, cx = profile.settings.hullPlace === "arcs" ? 8 : 344; if (!now.getAttribute("d")) return 0; const ends = e => { const n = e.getTotalLength(), a = Array.from({ length: 1001 }, (_, i) => { const q = e.getPointAtLength(n * i / 1000); return Math.atan2(-q.y, q.x - cx); }); return Math.max(...a) - Math.min(...a); }; return ends(now) / ends(all); }
+    function look() { const g = document.querySelector("#hull .hs-wait"), i = g.querySelector("i"); return !g.classList.contains("on") ? null : Math.round(100 * (i ? new DOMMatrix(getComputedStyle(i).transform).a : filled(g))); }
     try {
       for (const [t, v] of [...at.map(([t, v, m]) => [t, () => hullMessage({ t: "condition", shield: v, faces: [], health: 1, mode: "scm", ...m })]), ...ask.map(t => [t, () => { rechargePaint(); out.push(look()); }])].sort((a, b) => a[0] - b[0])) { performance.now = () => T + t * 1000; v(); }
     } finally { performance.now = real; }
@@ -677,7 +775,7 @@ test.describe("Shield Recharge Countdown", () => {
       const g = await page.evaluate(p => {
         profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
         const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
-        const at = (e, t) => { const o = e.getPointAtLength(e.getTotalLength() * t); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; };
+        line.setAttribute("d", line.closest(".hs-part").wait(1)); const at = (e, t) => { const n = e.getTotalLength(), a = Array.from({ length: 2001 }, (_, i) => { const o = e.getPointAtLength(n * i / 2000); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; }); return Math[t ? "min" : "max"](...a); };
         return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]) };
       }, place);
       for (const e of g.ends) expect(Math.abs(e), place + ": on the arc's own end").toBeLessThan(0.05);

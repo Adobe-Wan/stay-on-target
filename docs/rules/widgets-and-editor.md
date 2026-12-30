@@ -36,5 +36,5 @@ All from AdobeWan unless marked.
 ## Layers
 
 - The left panel is as tall as what it lists, not the whole screen; the layer list gets a scroll bar only when the screen is too short for it. (AdobeWan, 2026-12-22)
-- The Layers panel sits on the left and lists every widget, front first, with groups folded open and their members indented. **A layer's name is the widget's Label.** (2026-12-16: "Layer names will be the Labels applied to the widgets.") It replaces the home panel's On Screen list, so there is one list.
+- The Layers panel sits on the left and lists every widget, front first, with groups folded open and their members indented. **A layer's name is the widget's Label.** (2026-12-16: "Layer names will be the Labels applied to the widgets.") It replaces the home panel's On Screen list, so there is one list. **A grouped layer always lists what is in it** (AdobeWan, 2026-12-29: "Any layers that are grouped should have the contained items within"): Hull and Shield too, whose two rows pick the pair until it is separated.
 - **Pick** takes a color from the pilot's own cockpit capture (which carries their ReShade look), averaged over a 5 x 5 patch. There is one Pick button. (2026-12-16, AdobeWan's yes to the plan)

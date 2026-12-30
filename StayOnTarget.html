@@ -360,21 +360,23 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
    "make the design of the bars plus percentages reflect this sizing"): 20 times as long as tall, hairline cuts, a percent as tall as
    its bar, a soft glow, dim red for what is gone, square ends. The ship's own widget border (hullFrame) goes around them, 8 px out.
    The box is as wide on the left as the border and percents are on the right: its middle is the bars' middle, on the crosshair. */
-#hull.at-bar { box-sizing: border-box; width: 248px; height: 36px; padding: 8px 0 8px 44px; }
-#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: 8px; }
-#hull.at-bar .hs-part + .hs-part { margin-top: 4px; }
+#hull.at-bar { box-sizing: border-box; width: 248px; height: var(--hs-tall); padding: 8px 0 8px 44px; }
+#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: var(--hs-wide); }
+#hull.at-bar .hs-part + .hs-part { margin-top: var(--hs-gap); }
 #hull.at-bar .hs-v { display: block; width: 32px; font-size: var(--hs-xs); line-height: 16px; }
 #hull.at-bar.small .hs-v { font-size: var(--hs-sm); }   /* shrunk for a wide Field of View: a step up, so the numbers stay readable */
-#hull.at-bar .hs-t { flex: 1 1 0; height: 8px; margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
-#hull.at-bar .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
+#hull.at-bar .hs-t { flex: 1 1 0; height: var(--hs-wide); margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
+#hull.at-bar .hs-t::before, #hull.at-ship .hs-part.cut > .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
 #hull.at-bar .hs-t::after { border: 0; z-index: -2; background: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull.at-bar .hs-lit { background-image: linear-gradient(var(--vg-bevel-light), transparent 60%); }
 #hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow)); opacity: var(--vg-gauge-mark-alpha); }
-#hull.at-bar .hs-shield { --hs-seg: 32px; }
-#hull.at-bar .hs-hull { --hs-seg: 16px; }
 #hull .hs-frame { position: absolute; left: 36px; top: 0; }
 #hull .hs-frame svg { display: block; overflow: visible; }
-#hull .hs-frame[data-style="slant-bar"] ~ .hs-part { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
+#hull .hs-frame[data-style="slant-bar"] ~ .hs-part, #hull .hs-part.slant { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
+/* Separated (hullSplit): each part is placed on its own (hullPaint), and on the bar each has the ship's border, 8 px out as around the pair. */
+#hull.apart .hs-part { transform-origin: 0 0; }
+#hull.apart .hs-part > .hs-frame { margin: -8px 0 0 -44px; }
+#hull .hs-box { position: absolute; pointer-events: none; }   /* the part's own box, for the editor's outline and pointer */
 /* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward. Sides has its percents on top;
    Arcs has a green cross and a blue shield on its lower ends, each percent under its sign (hullPath). */
 #hull.at-arcs { width: 304px; height: 240px; }
@@ -385,19 +387,19 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-arcs .hs-hull .hs-v.beside { transform: translateX(-100%); }
 #hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
 #hull .hs-line .hs-sign { fill: var(--hs-base); }   /* no outline either (AdobeWan, 2026-12-29: "also remove the stroke from the health and shield icons") */
+/* The bars, their cuts and the countdown are filled shapes, not strokes (hullPath): on some graphics cards a stroke is drawn at half its width in part of
+   the picture (AdobeWan, 2026-12-29, in the L-21 Wolf: "weird color on the hp bar"), and the glow under it showed as a dark green edge. Only the last hit, there for a moment, is a stroke. */
 #hull .hs-line path { stroke-width: var(--hs-wide); }
-#hull.at-arcs { --hs-wide: 4px; }
-#hull.at-sides { --hs-wide: 8px; }
-#hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
+#hull .hs-line .hs-gone { fill: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
 /* The glow lies over the red, so none of it shows at the lit part's edges. No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
-#hull .hs-line .hs-lit { stroke: var(--hs-alert, var(--hs-base)); }
-#hull .hs-line .hs-glow { stroke: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
-#hull .hs-line .hs-cuts { stroke: var(--vg-surface-ground); stroke-width: 1px; }
+#hull .hs-line .hs-lit { fill: var(--hs-alert, var(--hs-base)); }
+#hull .hs-line .hs-glow { fill: var(--hs-alert, var(--hs-glow)); filter: drop-shadow(0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow))); }
+#hull .hs-line .hs-cuts { fill: var(--vg-surface-ground); }
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
 /* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
 #hull .hs-wait:not(.on) { display: none; }
-#hull .hs-wait path { stroke: var(--vg-blue-400); stroke-width: 2px; }
+#hull .hs-wait path { fill: var(--vg-blue-400); }
 #hull .hs-wait path:first-child { opacity: var(--vg-gauge-ring-alpha); }
 #hull div.hs-wait { position: absolute; left: 0; right: 0; top: -5px; height: 2px; background: var(--vg-gauge-edge); box-shadow: 0 0 0 1px var(--vg-gauge-halo); }
 #hull .hs-wait i { position: absolute; inset: 0; background: var(--vg-blue-400); transform-origin: 0 0; }
@@ -408,6 +410,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
 /* Beside the game's ship diagram, on the same slant. */
 #hull.at-ship { width: 104px; }
+#hull.at-ship .hs-part > .hs-t { height: var(--hs-wide); }
 #hull.at-ship .hs-n { letter-spacing: var(--vg-tracking-caps); }
 #hull.at-ship .hs-l { display: flex; flex-direction: column; }
 #hull.at-ship .hs-l .hs-v { font-size: var(--hs-xl); line-height: 28px; }
@@ -699,8 +702,11 @@ body.editing #hull { cursor: move; pointer-events: auto; z-index: 1; }
 /* Only its lines and numbers are picked up: the space between them belongs to the crosshair and to what lies there. */
 body.editing #hull:is(.at-arcs, .at-sides) { pointer-events: none; }
 body.editing #hull .hs-line :is(.hs-grab, .hs-v) { pointer-events: auto; }
-body.editing .widget:hover, body.editing #hull:hover, body.editing #hull.layer-hover { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
-body.editing .widget.selected, body.editing #hull.selected { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
+/* Separated, each part is picked up by its own box, and the space between the two is nobody's. */
+body.editing #hull.apart { pointer-events: none; }
+body.editing #hull.apart .hs-part:not(.none, .hs-line) > .hs-box { pointer-events: auto; }
+body.editing .widget:hover, body.editing #hull:not(.apart):hover, body.editing #hull.layer-hover, body.editing #hull.apart .hs-part:is(:hover, .layer-hover) > .hs-box { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
+body.editing .widget.selected, body.editing #hull.selected, body.editing #hull .hs-part.selected > .hs-box { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
 /* A widget with an input area (grid, bar, dial) is framed around that, not around its name and values. */
 body.editing .widget.has-input:hover, body.editing .widget.has-input.selected { outline: none; }
 body.editing.zones-on .widget.has-input.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); }   /* covering a zone is about the whole widget, name and values included */
@@ -2621,7 +2627,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2780,7 +2786,20 @@ const zoneList = v => { if (!Array.isArray(v)) return undefined;
 const MOUSE_FIELDS = ["mouseMode", "mouseTravel", "mouseKey", "mouseToo"];
 const VIEW_UP_MAX = 200;
 function hullSpots(v) {
-  const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) { const o = v[k]; if (!isObj(o)) continue; const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); if (x != null && y != null) out[k] = { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 }; }
+  const spot = o => { const x = numRange(-4000, 8000)(o.x), y = numRange(-4000, 8000)(o.y); return x != null && y != null ? { x, y, size: numRange(0.5, 2.5)(o.size) ?? 1 } : {}; };
+  const out = {}; if (isObj(v)) for (const k of ["arcs", "sides", "bar", "ship", "hud"]) {
+    const o = v[k]; if (!isObj(o)) continue; const at = spot(o);
+    if (isObj(o.parts)) at.parts = Object.fromEntries(["hull", "shield"].map(p => [p, isObj(o.parts[p]) ? spot(o.parts[p]) : {}]));   // separated (hullSplit)
+    if (Object.keys(at).length) out[k] = at;
+  }
+  return Object.keys(out).length ? out : undefined;
+}
+const HULL_SEGS = [1, 20], HULL_WIDE = [2, 12];   // the least and most segments, and px of bar width
+function hullBarsOk(v) {
+  const out = {}; if (isObj(v)) for (const p of ["arcs", "sides", "bar", "ship"]) for (const k of ["hull", "shield"]) {
+    const o = isObj(v[p]) && isObj(v[p][k]) ? v[p][k] : {}, n = intRange(...HULL_SEGS)(o.n), w = intRange(...HULL_WIDE)(o.w);
+    if (n != null || w != null) (out[p] ||= {})[k] = { ...(n != null && { n }), ...(w != null && { w }) };
+  }
   return Object.keys(out).length ? out : undefined;
 }
 const SETTINGS_CHECK = {
@@ -2802,7 +2821,8 @@ const SETTINGS_CHECK = {
   shieldRecharge: optBool,   // Shield Recharge Countdown (rechargeOn): as speedWallEarly
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
-  hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places; a place without one is at HULL_AT
+  hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places, and whether its two parts are separated there; a place without one is at HULL_AT
+  hullBars: v => hullBarsOk(v),   // Segments and Bar Width of each part (hullBar), for each of those places but the numbers; unset: HULL_BARS
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
   hullAsked: optBool,   // the pilot has said where a move counts (hullAsk)
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
@@ -6346,7 +6366,7 @@ function applyPerspective(root, w) {
 // size: the widget's {w, h} when the caller already knows it (a drag, a batch rebuild), so the handles don't have
 // to measure right after the position write, which would force a layout.
 function positionWidget(w, size) {
-  if (w === hullItem) { placeResize(); return; }   // it drew itself as x and y were set
+  if (isHull(w)) { placeResize(); return; }   // it drew itself as x and y were set
   const rt = runtime[w.id]; if (!rt || !rt.root) return;
   if (selected.size === 1 && selected.has(w.id)) placeResize(size);
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
@@ -6952,7 +6972,7 @@ function syncMotionRate() {
 
 // A widget that was replaced or removed can't stay selected: the panel and the shortcuts read the selection as widgets.
 function pruneSelection() {
-  const n = selected.size; for (const id of selected) if (id === HULL_ID ? !hullShows() : !profile.widgets.some(w => w.id === id)) selected.delete(id);
+  const n = selected.size; for (const id of selected) if (isHullId(id) ? !hullShows() || !hullIds().includes(id) : !profile.widgets.some(w => w.id === id)) selected.delete(id);
   if (selected.size < n && (panelMode === "multi" || panelMode === "widget")) panelMode = selected.size > 1 ? "multi" : selected.size ? "widget" : "home";
 }
 function rebuildAll() {
@@ -8350,7 +8370,7 @@ function wallRow(setup) {
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
 const hull = { shield: null, faces: [], health: null, mode: "", work: "", told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
-const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, thicker and farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
+const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
   ["bar", "Bar", "Two bars just above the dash: Shield in blue, over Hull in green, in the border of your ship's maker."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
@@ -8426,7 +8446,20 @@ const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
 // A spot for the bar is saved by the corner of v3.2.0's smaller box (144 x 24), so one picked there keeps the bars in place.
 const hullLine = p => p === "arcs" || p === "sides";
 // Sides by that of its first box, 24 px narrower on each side and 32 px less at the top and bottom.
-const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [24, 32] : [0, 0];
+// Segments and Bar Width of a part (AdobeWan, 2026-12-29: "make the number of segments and bar width configurable"), for each position and every
+// profile. "As default, make the side bars as thin as the arc bars": picking Sides sets that (hullThin). Unset is 8 px there, so a layout that had Sides looks the same.
+const HULL_BARS = { arcs: { w: 4, hull: 10, shield: 5 }, sides: { w: 8, hull: 10, shield: 5 }, bar: { w: 8, hull: 10, shield: 5 }, ship: { w: 4, hull: 1, shield: 1 } };
+const hullBar = (k, p = hullPlace()) => { const d = HULL_BARS[p] || HULL_BARS.arcs, o = ((profile.settings.hullBars || {})[p] || {})[k] || {}; return { n: o.n ?? d[k], w: o.w ?? d.w }; };
+function hullBarPut(ks, to) {   // to: { n } or { w }, or null for the defaults
+  const p = hullPlace(), all = { ...profile.settings.hullBars }, o = { ...all[p] };
+  for (const k of ks) if (to) o[k] = { ...o[k], ...to }; else if (p === "sides") o[k] = { w: HULL_BARS.arcs.w }; else delete o[k];
+  if (Object.keys(o).length) all[p] = o; else delete all[p];
+  if (Object.keys(all).length) profile.settings.hullBars = all; else delete profile.settings.hullBars;
+}
+const hullThin = () => { if (hullPlace() === "sides" && !(profile.settings.hullBars || {}).sides) hullBarPut(["hull", "shield"], null); };
+// The bar's box: 8 px, Shield, a gap, Hull, 8 px. The gap is 4 px, more under thin bars, so the percents stay 12 px apart. Another height keeps its lower edge, above the dash.
+const hullStack = () => { const s = hullBar("shield", "bar").w, h = hullBar("hull", "bar").w, gap = Math.max(4, 12 - (s + h) / 2); return { s, h, gap, tall: 16 + s + gap + h }; };
+const hullOff = p => p === "bar" ? [52, hullStack().tall - HULL_BAR_H + 6] : p === "sides" ? [24, 32] : [0, 0];
 // Hull and Shield is one element for every profile, and a move counts in all of them (hullAt), unless a profile has its own spot (hullOwn): that
 // goes first, and moves of the others never touch it. Layers says which, and whether it was moved (AdobeWan, 2026-12-29: "put the health indicators
 // in the layer UI on an 'All Interfaces' Group", "a user may not remember weeks after the fact that they moved a thing").
@@ -8437,22 +8470,57 @@ function hullSeen(p, at, to) {
   if (p !== "bar") return to;
   const w = innerWidth / hullScale() / 2, h = innerHeight / hullScale() / 2, [l, r, t, b] = [DESIGN_W / 2 - w, DESIGN_W / 2 + w, DESIGN_H / 2 - h, DESIGN_H / 2 + h], k = at.size;
   if (at.x >= l && at.x + 144 * k <= r) to.x = clamp(to.x, l - 36 * k, r - 248 * k);
-  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - 36 * k);
+  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - hullStack().tall * k);
   return to;
 }
+// Separated, Hull and Shield are two layers, each with its own spot and size (AdobeWan, 2026-12-29: "have an option to 'separate hull and shields' into
+// two layers"). `parts` beside the pair's spot says so, for that position. A part without a spot of its own is where it belongs on this ship, and the pair's
+// spot is kept for Combine. A part's x and y are its own box's corner, in the same 1920 x 1080 as the pair's.
+const HULL_PARTS = { hull: "Hull", shield: "Shield" }, isHullId = id => typeof id === "string" && id.startsWith(HULL_ID);
+const hullEntry = () => hullOwned() || hullShared(), hullSplit = () => (hullEntry() || {}).parts || null;
+const hullIds = () => hullSplit() ? Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k) : [HULL_ID];   // what there is to pick
+const hullItems = () => hullIds().map(hullOf), hullPicked = () => [...selected].find(isHullId);
+// A part's box and where it starts, in the pair's own pixels: [x, y, w, h], [x, y]. On the bar the two borders need room, so Shield goes up
+// 20 px and Hull stays, no closer to the dash than the pair was: 8 px between them, because some makers draw a line outside their border.
+function hullPart(k) {
+  const p = hullPlace(), right = k === "shield";
+  if (hullLine(p)) { const [w, h] = HULL_BOX[p], b = [0, 0, p === "arcs" ? 52 : 64, h]; if (right) b[0] = w - b[2]; return { b, home: [b[0], 0] }; }
+  if (p === "bar") { const { s, h, gap } = hullStack(); return right ? { b: [0, 0, 248, s + 16], home: [0, gap - 24] } : { b: [0, s + gap, 248, h + 16], home: [0, s + gap] }; }
+  const e = hull.el && hull.el.querySelector(".hs-" + k), b = e ? [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight] : [0, 0, 0, 0]; return { b, home: [b[0], b[1]] };
+}
+function hullPartSpot(k) {
+  const at = (hullSplit() || {})[k]; if (at && at.x != null) return at;
+  const o = hullSpot(), { home } = hullPart(k); return { x: o.x + home[0] * o.size, y: o.y + home[1] * o.size, size: o.size };
+}
+function hullSeparate(on) {
+  const p = hullPlace(), was = hullEntry(), key = hullOwned() || !profile.settings.hullAsked ? "hullOwn" : "hullAt"; if (on === !!hullSplit()) return;
+  if (on) {   // a pair the pilot moved comes apart where it is
+    const parts = Object.fromEntries(Object.keys(HULL_PARTS).map(k => [k, was ? hullPartSpot(k) : {}]));
+    hullKeep(key, p, { ...was, parts });
+  } else {
+    hullKeep(key, p, was.x != null ? { x: was.x, y: was.y, size: was.size } : null);
+    if (key === "hullOwn" && was.x == null && hullShared()) hullPut("hullOwn");   // every profile's spot is another one: this profile keeps the pair where it belongs
+  }
+  hullPaint(); queueLayers();
+}
 const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
-const hullSpot = () => { const p = hullPlace(), at = hullOwned() || hullShared(), [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y, size }; };
+const hullSpot = () => { const p = hullPlace(), own = hullEntry(), at = own && !own.parts ? own : null, [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y: p === "bar" ? y + (HULL_BAR_H - hullStack().tall) * size : y, size }; };
 function hullPut(key, to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; hullKeep(key, p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); }
-function hullMove(to) {
-  const was = hullOwned() || hullShared(), asked = profile.settings.hullAsked;
-  hullPut(hullOwned() || !asked ? "hullOwn" : "hullAt", to); hullPaint(); if (!was && editing) queueLayers();
+function hullMove(to, k) {
+  const was = hullEntry(), asked = profile.settings.hullAsked, key = hullOwned() || !asked ? "hullOwn" : "hullAt";
+  if (k) { const o = { ...hullPartSpot(k), ...to }; for (const i in o) o[i] = Math.round(o[i] * 100) / 100; hullKeep(key, hullPlace(), { ...was, parts: { ...was.parts, [k]: o } }); }
+  else hullPut(key, to);
+  hullPaint(); if (editing && (k ? was.parts[k].x == null : !was)) queueLayers();
   if (!asked) { clearTimeout(hullAsk.t); hullAsk.t = setTimeout(hullAsk, HULL_ASK_MS); }
 }
-function hullReset() { hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers(); }
+function hullReset(k) {
+  if (k) { const at = hullEntry(); hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace(), { ...at, parts: { ...at.parts, [k]: {} } }); hullPaint(); return queueLayers(); }
+  hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers();
+}
 // Between the two: its spot goes along, so nothing moves on the screen. For this profile alone that also pins a spot it never moved.
 function hullOnly(one) {
   profile.settings.hullAsked = true; const p = hullPlace(), at = hullOwned(); if (one === !!at) return;
-  if (one) hullPut("hullOwn"); else { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); }
+  if (one) { if (hullSplit()) hullKeep("hullOwn", p, hullShared()); else hullPut("hullOwn"); } else { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); }
   hullPaint(); queueLayers(); toast(one ? "Hull and Shield now has its own spot in this profile." : "This spot now counts in every profile without its own. Ctrl+Z undoes it.", 4000);
 }
 // The first move asks, once the hand has left it (AdobeWan, 2026-12-29: "Groups and the pop-up"). Until the answer it counts in this profile only, so
@@ -8466,18 +8534,23 @@ async function hullAsk() {
   if (all) hullOnly(false); else profile.settings.hullAsked = true;
   hist.at = performance.now(); save(); syncSelectionClasses(); queueLayers(); renderPanel();
 }
-const hullItem = { id: HULL_ID, type: "hull", label: "Hull and Shield",
-  get x() { return (innerWidth / 2 + (hullSpot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }); },
-  get y() { return (innerHeight / 2 + (hullSpot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }); },
-  get size() { return hullSpot().size; }, set size(v) { const o = hullSpot(), e = hull.el, half = (v - o.size) / 2; hullMove({ x: o.x - (e ? e.offsetWidth : 0) * half, y: o.y - (e ? e.offsetHeight : 0) * half, size: v }); } };   // around its center
+// k: the part it stands for, or none for the pair.
+const hullStand = k => {
+  const spot = () => k ? hullPartSpot(k) : hullSpot(), box = () => k ? hullPart(k).b.slice(2) : hull.el ? [hull.el.offsetWidth, hull.el.offsetHeight] : [0, 0];
+  return { id: k ? HULL_ID + "." + k : HULL_ID, type: "hull", part: k, label: k ? HULL_PARTS[k] : "Hull and Shield",
+    get x() { return (innerWidth / 2 + (spot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }, k); },
+    get y() { return (innerHeight / 2 + (spot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }, k); },
+    get size() { return spot().size; }, set size(v) { const o = spot(), half = (v - o.size) / 2, [w, h] = box(); hullMove({ x: o.x - w * half, y: o.y - h * half, size: v }, k); } };   // around its center
+};
+const hullItem = hullStand(), hullStands = [hullItem, ...Object.keys(HULL_PARTS).map(hullStand)], hullOf = id => hullStands.find(w => w.id === id), isHull = w => hullStands.includes(w);
 // Mining and salvage have a HUD of their own, so Hull and Shield step aside (AdobeWan, 2026-12-29: "Telemetry will tell us when they enter mining
 // or salvage modes - I would think the health could be hidden for those"). Scanning puts its angle and "No Target" exactly on the two arcs, 105 to
 // 162 px out, and on nothing else, so only Arcs hide there. An older Link doesn't say, and then nothing hides.
 const hullAside = () => hull.work === "mine" || hull.work === "salvage" || hull.work === "scan" && hullPlace() === "arcs";
 const hullReal = () => hull.shield != null || hull.health != null, hullShows = () => hullOn() && !quantum.away && (editing || !hullAside()) && (hullReal() || editing && linkOn());
-function hullBox() {
-  const e = hull.el, k = hullScale() * hullSpot().size / overlayScale(), w = e ? e.offsetWidth : 0, h = e ? e.offsetHeight : 0;
-  return { x: hullItem.x, y: hullItem.y, w: w * k, h: (h + (hullPlace() === "ship" ? w * Math.tan(4 * Math.PI / 180) : 0)) * k };   // its slant reaches lower at the right
+function hullBox(o) {
+  const e = hull.el, k = hullScale() * o.size / overlayScale(), [w, h] = o.part ? hullPart(o.part).b.slice(2) : e ? [e.offsetWidth, e.offsetHeight] : [0, 0];
+  return { x: o.x, y: o.y, w: w * k, h: (h + (hullPlace() === "ship" ? w * Math.tan(4 * Math.PI / 180) : 0)) * k };   // its slant reaches lower at the right
 }
 const HULL_FACES = ["Front", "Back", "Left", "Right"];
 const hullOn = () => profile.settings.hullShield === true, hullPlace = () => {
@@ -8537,28 +8610,49 @@ const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", 
 const HULL_BESIDE = ["ship-aegis-gladius", "ship-co-mustang-alpha", "ship-anvil-paladin"];
 const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
 function hullPath(place, k, beside) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, { n, w: wide } = hullBar(k), arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
   const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
-  const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
-  const d = path(0, 1), half = arcs ? 2 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
-  const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
+  const half = wide / 2, arc = (from, to, r) => `A${R + r} ${R + r} 0 0 ${(side < 0) === (to > from) ? 1 : 0} ${p(to, r)}`;
+  // From one point of the line to another as a filled band, h px to each side of it. Empty when there is nothing to show.
+  const band = (from, to, h = half, r = 0) => to > from ? `M${p(from, r + h)}${arc(from, to, r + h)}L${p(to, r - h)}${arc(to, from, r - h)}Z` : "";
+  const line = (c, by = band(0, 1)) => `<path class="${c}" d="${by}"/>`, stroke = c => `<path class="${c}" d="M${p(0)}${arc(0, 1, 0)}" pathLength="100"/>`;
+  const px = 0.5 / (2 * A * R), cuts = Array.from({ length: n - 1 }, (_, i) => band((i + 1) / n - px, (i + 1) / n + px)).join("");   // 1 px each
   // The sign's edge is off the fill, so the last 1% still shows.
   const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
   // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
-  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
-  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${line("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
+  const inner = -half - 5, wait = k === "shield" ? `<g class="hs-wait">${line("", band(0, 1, 1, inner))}${line("", "")}</g>` : "";
+  const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${stroke("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${stroke("hs-grab")}${wait}${sign}</svg>` });
+  e.lit = v => band(0, v); e.wait = v => band(0, v, 1, inner);
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
-function hullBuild(place, four, look, beside) {
+function hullBuild(place, four, look, beside, apart) {
   const bar = k => el("div", { class: "hs-t" }, el("i", { class: "hs-hit up", "data-hs": k }), el("i", { class: "hs-lit" }));
   const part = (k, name) => el("div", { class: "hs-part hs-" + k, "data-part": k }, el("div", { class: "hs-l" }, place === "bar" ? null : el("span", { class: "hs-n" }, name), el("span", { class: "hs-v" })),
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
   const wait = () => el("div", { class: "hs-wait" }, el("i", {}));
   const parts = hullLine(place) ? [hullPath(place, "shield", beside), hullPath(place, "hull", beside)] : [part("shield", "Shield"), part("hull", "Hull")];
-  hull.el.className = "at-" + place; hull.el.replaceChildren(...parts); hull.was = {};
+  hull.el.className = "at-" + place + (apart ? " apart" : ""); hull.el.replaceChildren(...parts); hull.was = {};
   if (!hullLine(place)) hull.el.querySelector(place === "hud" ? ".hs-shield" : ".hs-shield > .hs-t").append(wait());
-  if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
+  for (const e of parts) if (place !== "hud") {
+    const { n, w } = hullBar(e.dataset.part); e.style.setProperty("--hs-wide", w + "px"); e.classList.toggle("cut", n > 1);
+    if (!hullLine(place)) e.style.setProperty("--hs-seg", (place === "bar" ? 160 : 104) / n + "px");
+  }
+  const { gap, tall } = hullStack(); hull.el.style.setProperty("--hs-gap", gap + "px"); hull.el.style.setProperty("--hs-tall", tall + "px");
+  if (apart) for (const e of parts) {
+    if (place === "bar") { e.insertAdjacentHTML("afterbegin", hullFrame(look, 176, hullBar(e.dataset.part).w + 16)); e.classList.toggle("slant", e.firstChild.dataset.style === "slant-bar"); }
+    e.append(el("div", { class: "hs-box" }));
+  } else if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look, 176, tall));
+}
+// Separated: each part to its own spot and size, within the pair's transform. e's own corner is f, its box's is b. Beside the ship diagram the pair is slanted, so a step to the side is taken back out.
+function hullSpread() {
+  const o = hullSpot(), slant = hullPlace() === "ship" ? Math.tan(4 * Math.PI / 180) : 0;
+  for (const k in HULL_PARTS) {
+    const e = hull.el.querySelector(".hs-" + k), at = hullPartSpot(k), { b } = hullPart(k), f = [e.offsetLeft, e.offsetTop], m = at.size / o.size, x = (at.x - o.x) / o.size, y = (at.y - o.y) / o.size - x * slant;
+    e.style.transform = `translate(${x + m * (f[0] - b[0]) - f[0]}px, ${y + m * (f[1] - b[1]) - f[1]}px) scale(${m})`;
+    Object.assign(e.lastChild.style, { left: b[0] - f[0] + "px", top: b[1] - f[1] + "px", width: b[2] + "px", height: b[3] + "px" });
+    e.classList.toggle("selected", selected.has(HULL_ID + "." + k));
+  }
 }
 // Its place on the screen, turned with the cockpit while Stay on the Dash is on (dashFrame): it stands apart from the stage in flight.
 function hullTurn() { if (hull.el && hull.at) hull.el.style.transform = (editing ? "" : dash.at) + hull.at; }
@@ -8569,8 +8663,8 @@ function hullPaint() {
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
   // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
   const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), sig = place + four + beside + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
-  if (hull.built !== sig) { hullBuild(place, four, look, beside); hull.built = sig; }
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), apart = !!hullSplit(), sig = place + four + beside + apart + JSON.stringify((profile.settings.hullBars || {})[place] || 0) + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  if (hull.built !== sig) { hullBuild(place, four, look, beside, apart); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale();
   hull.at = (editing ? "" : `scale(${sc}) `) + `translate(${hullItem.x}px, ${hullItem.y}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
@@ -8581,7 +8675,7 @@ function hullPaint() {
     const pct = v <= 0 ? 0 : v >= 1 ? 100 : clamp(Math.round(v * 100), 1, 99), alert = quiet ? "" : hullAlert(v), was = hull.was[id];
     p.style.setProperty("--hs-alert", alert || "initial");   // initial: a face never takes the total's alert
     p.querySelector(".hs-v").textContent = pct + "%";
-    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) for (const x of p.querySelectorAll(".hs-hit, .hs-glow, .hs-lit")) x.style.strokeDasharray = pct + " 200"; else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
+    const hit = p.querySelector(`[data-hs="${id}"]`); if (hit) { hit.classList.toggle("up", !(v <= was)); if (hullLine(place)) { hit.style.strokeDasharray = pct + " 200"; for (const x of p.querySelectorAll(".hs-glow, .hs-lit")) x.setAttribute("d", p.lit(pct / 100)); } else hit.style.width = hit.nextSibling.style.width = pct + "%"; }
     if (place === "ship" && !id.startsWith("face")) p.querySelector(".hs-w").textContent = quiet ? "" : v <= 0 ? "Down" : v < 0.25 ? "Critical" : v < 0.5 ? "Low" : "";
     p.classList.toggle("low", !!alert);
     hull.was[id] = v;
@@ -8590,7 +8684,7 @@ function hullPaint() {
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
   e.classList.toggle("small", place === "bar" && (viewNow()?.s ?? 1) < 0.9 && hullSpot().size < 0.9);
   e.classList.toggle("selected", selected.has(HULL_ID));
-  e.hidden = false; rechargePaint();
+  e.hidden = false; if (apart) hullSpread(); rechargePaint();
 }
 // Shield Recharge Countdown (AdobeWan, 2026-12-29: "for all shields, implement the design you proposed that tracks the countdown to regen"). The game
 // doesn't say how long a shield waits before it recharges, so this times it: from the last hit, or from the moment the shield is gone, to the first percent
@@ -8633,23 +8727,32 @@ function rechargePaint() {
   clearTimeout(recharge.timer); recharge.timer = 0;
   const g = hull.el && !hull.el.hidden && hull.el.querySelector(".hs-wait"); if (!g) return;
   const u = rechargeDone(); g.classList.toggle("on", u != null); if (u == null) return;
-  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.style.strokeDasharray = (u * 100).toFixed(1) + " 200";
+  if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.setAttribute("d", g.closest(".hs-part").wait(u));
   if (recharge.from) recharge.timer = setTimeout(rechargePaint, RECHARGE.TICK);
 }
 // The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.
 function renderHullPanel(p) {
   const row = el("div", { class: "place-row" }, el("span", { class: "hint small", "aria-hidden": "true" }, "Place")); placeRow(row);
-  p.append(el("div", { class: "p-head" }, el("h3", {}, hullItem.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
-  const at = positionSection(p, [hullItem]), scope = { get v() { return hullOwned() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
+  const it = hullOf(hullPicked()), split = !!it.part;
+  p.append(el("div", { class: "p-head" }, el("h3", {}, it.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
+  const at = positionSection(p, [it]), scope = { get v() { return hullOwned() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
   choiceRow(at, "Moves Count In", scope, "v", [["all", "All Profiles", "This spot and size count in every profile that has none of its own."], ["one", "This Profile", "This profile keeps its own spot and size."]], () => { placeResize(); }, { aria: "Where Hull and Shield moves count" });
-  p.append(el("div", { class: "actions" }, el("button", { onclick: () => { hullReset(); save(); syncSelectionClasses(); renderPanel(); } }, "Reset Position and Size")));
+  if (hullPlace() !== "hud") {
+    const ks = it.part ? [it.part] : Object.keys(HULL_PARTS), bars = section(p, "Bars", { key: "hullbars", icon: "layout" }), done = () => { hullPaint(); placeResize(); };
+    for (const k of ks) sliderRow(bars, it.part ? "Segments" : HULL_PARTS[k] + " Segments", { get v() { return hullBar(k).n; }, set v(n) { hullBarPut([k], { n }); } }, "v", ...HULL_SEGS, "", done);
+    const same = () => ks.every(k => hullBar(k).w === hullBar(ks[0]).w);
+    sliderRow(bars, "Bar Width", { get v() { return hullBar(ks[0]).w; }, set v(w) { hullBarPut(ks, { w }); } }, "v", ...HULL_WIDE, " px", done, { fmt: v => same() ? v + " px" : "Mixed" });
+    bars.append(el("div", { class: "hint small" }, "For this position, in every profile."), el("div", { class: "actions" }, el("button", { onclick: () => { hullBarPut(ks, null); done(); save(); renderPanel(); } }, "Reset Bars")));
+  }
+  p.append(el("div", { class: "actions" }, el("button", { onclick: () => { hullReset(it.part); save(); syncSelectionClasses(); renderPanel(); } }, "Reset Position and Size"),
+    el("button", { title: split ? "One layer again, back where the two were together" : "Two layers, each with its own position and size", onclick: () => { hullSeparate(!split); saveStep(); setSelection([hullIds()[0]]); } }, split ? "Combine Hull and Shield" : "Separate Hull and Shield")));
 }
 // Its switch, with where it goes under it once it is on.
 function hullRow(setup) {
   const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "cyan-200"], [26, 56, "green-400"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-400", 0.84], [1, "cyan-200", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
-  const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (selected.has(HULL_ID) && !hullOn()) setSelection([]); } };
-  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); if (selected.has(HULL_ID)) { syncSelectionClasses(); renderPanel(); } } };
+  const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (hullPicked() && !hullOn()) setSelection([]); } };
+  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullThin(); hullPaint(); queueLayers(); if (hullPicked()) setSelection(hullIds().includes(hullPicked()) ? [hullPicked()] : [hullIds()[0]]); } };
   const where = el("div", { class: "wide" }), paint = () => {
     if (c) c._paint(hullOn());
     hint.textContent = setup ? OVERLAY_HINT.hull : "Your ship's hull and shield, in percent, over the game."
@@ -9108,7 +9211,8 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length 
 
 // ---------- selection ----------
 function setSelection(ids, mode) {
-  selected.clear(); for (const id of ids) if (id !== HULL_ID || ids.length === 1) selected.add(id);   // Hull and Shield is picked on its own: what several widgets share isn't for it
+  if (ids.length > 1 && ids.every(isHullId)) ids = ids.slice(-1);
+  selected.clear(); for (const id of ids) if (!isHullId(id) || ids.length === 1) selected.add(id);   // Hull and Shield is picked on its own: what several widgets share isn't for it
   panelMode = mode || (selected.size > 1 ? "multi" : selected.size === 1 ? "widget" : "home");
   syncSelectionClasses(); renderPanel();
 }
@@ -9125,10 +9229,10 @@ function syncSelectionClasses() {
   placeResize();
   document.querySelectorAll(".widget").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.id)));
   document.querySelectorAll(".holo-rig").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.for)));   // outlines the base while editing
-  if (hull.el) hull.el.classList.toggle("selected", selected.has(HULL_ID));
+  if (hull.el) { hull.el.classList.toggle("selected", selected.has(HULL_ID)); for (const k in HULL_PARTS) hull.el.querySelector(".hs-" + k)?.classList.toggle("selected", selected.has(HULL_ID + "." + k)); }
 }
 const selectedWidgets = () => profile.widgets.filter(w => selected.has(w.id));
-const selectedItems = () => selected.has(HULL_ID) ? [hullItem] : selectedWidgets();   // what moves and resizes: Hull and Shield too
+const selectedItems = () => hullPicked() ? [hullOf(hullPicked())] : selectedWidgets();   // what moves and resizes: Hull and Shield too
 // Groups: a click selects every widget in the widget's group; a second click on it picks just that one (as Figma
 // enters a group), so it can still be moved and styled on its own.
 const groupMates = id => { const w = profile.widgets.find(o => o.id === id); return w && w.group ? profile.widgets.filter(o => o.group === w.group).map(o => o.id) : [id]; };
@@ -9195,10 +9299,15 @@ function renderLayers() {
   box.innerHTML = ""; box.append(...[displayStyle(), el("h3", { id: "layers-title" }, "Layers")].filter(Boolean));
   const list = el("div", { role: "listbox", "aria-labelledby": "layers-title", "aria-multiselectable": "true" });
   // Under All Profiles, or under this profile's name once it has its own spot here.
-  const own = !!hullOwned(), moved = own || !!hullShared(), head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
-  const row = hullShows() && el("div", { class: "lrow" + (selected.has(HULL_ID) ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": HULL_ID, "aria-selected": String(selected.has(HULL_ID)), title: hullItem.label + (moved ? ", moved from its usual spot" : "") },
-    el("span", { "aria-hidden": "true", style: "display:contents", html: '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/></svg>' }), el("span", { class: "nm" }, hullItem.label), moved ? el("i", { class: "moved" }, "Moved") : null);
-  if (row) list.append(...[head("All Profiles", "all"), own ? el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.") : row, head(activeLayout().name, "one"), own ? row : null].filter(Boolean));
+  // Combined it is a group's row with Hull and Shield inside, which pick the pair; separated, two rows of their own (hullSplit).
+  const own = !!hullOwned(), split = hullSplit(), head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
+  const sign = d => el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="-12 -12 24 24"><path transform="scale(1.2)" d="${d}"/></svg>` });
+  const hullLayer = (id, name, o) => { const sel = selected.has(o.member ? HULL_ID : id); return el("div", { class: "lrow" + (o.group ? " group" : "") + (o.member ? " member" : "") + (sel ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": id, "aria-selected": String(sel), ...(o.group ? { "aria-expanded": String(!layersClosed.has(HULL_ID)) } : {}),
+    title: name + (o.moved ? ", moved from its usual spot" : "") + (o.member ? ". Moves with the pair until you separate them, on the right" : "") },
+    o.group ? el("span", { class: "caret", "data-fold": HULL_ID, title: layersClosed.has(HULL_ID) ? "Unfold this group" : "Fold this group", "aria-hidden": "true" }, layersClosed.has(HULL_ID) ? "▸" : "▾") : sign(HULL_SIGN[o.part]), el("span", { class: "nm" }, name), o.moved ? el("i", { class: "moved" }, "Moved") : null); };
+  const parts = o => Object.keys(HULL_PARTS).map(k => hullLayer(HULL_ID + "." + k, HULL_PARTS[k], { part: k, ...o(k) }));
+  const rows = !hullShows() ? null : split ? parts(k => ({ moved: split[k].x != null })) : [hullLayer(HULL_ID, hullItem.label, { group: true, moved: !!hullEntry() }), ...(layersClosed.has(HULL_ID) ? [] : parts(() => ({ member: true })))];
+  if (rows) list.append(...[head("All Profiles", "all"), ...(own ? [el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.")] : rows), head(activeLayout().name, "one"), ...(own ? rows : [])]);
   for (const r of layerList()) {
     if (r.group) {
       const open = !layersClosed.has(r.group), all = r.ms.every(m => selected.has(m.id));
@@ -9237,7 +9346,7 @@ try { if (localStorage.getItem(LAYERS_KEY) === "1") setLayersOpen(false); } catc
 $("#layers-handle").addEventListener("click", () => setLayersOpen(document.body.classList.contains("layers-closed")));
 // How many of a group's widgets still need binding, in words as well as color (design spec, 2026-12-18: "4 to bind").
 const tobind = ms => { const n = ms.filter(toBind).length; return n ? el("i", { class: "tobind", title: `${n} of ${ms.length} not bound yet: select one and press Bind` }, `${n} to bind`) : null; };
-const layerIds = row => row.dataset.group ? profile.widgets.filter(o => o.group === row.dataset.group).map(o => o.id) : [row.dataset.id];
+const layerIds = row => row.dataset.group ? profile.widgets.filter(o => o.group === row.dataset.group).map(o => o.id) : isHullId(row.dataset.id) && !hullIds().includes(row.dataset.id) ? [HULL_ID] : [row.dataset.id];
 function layerClick(row, e) {
   const ids = layerIds(row);
   if (e.shiftKey && layerAnchor) {
@@ -9294,18 +9403,18 @@ function restack(front) {
     else if (e.key === "F2" && row.dataset.id) { e.preventDefault(); layerRename(row.dataset.id); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); const rows = [...box.querySelectorAll(".lrow")], n = rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); }
   });
-  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = id === HULL_ID ? { root: hull.el } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
+  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = isHullId(id) ? { root: hull.el && (id === HULL_ID ? hull.el : hull.el.querySelector(`[data-part="${hullOf(id).part}"]`)) } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
   box.addEventListener("mouseover", e => hover(e, true)); box.addEventListener("mouseout", e => hover(e, false));
   // Drag a row: above another row puts it in front of that widget, below puts it behind.
   const clear = () => box.querySelectorAll(".over-top, .over-bottom").forEach(r => r.classList.remove("over-top", "over-bottom")), over = k => box.querySelectorAll(".lhead").forEach(h => h.classList.toggle("over", h.dataset.scope === k));
   // Hull and Shield goes between the two headings: under All Profiles, or under this profile's name.
-  const scopeAt = e => { const h = box.querySelector('.lhead[data-scope="one"]'); return h && e.clientY >= h.getBoundingClientRect().top ? "one" : "all"; }, hullDrag = () => !!layerDrag && layerDrag[0] === HULL_ID;
+  const scopeAt = e => { const h = box.querySelector('.lhead[data-scope="one"]'); return h && e.clientY >= h.getBoundingClientRect().top ? "one" : "all"; }, hullDrag = () => !!layerDrag && isHullId(layerDrag[0]);
   box.addEventListener("dragstart", e => { const row = e.target.closest(".lrow"); if (!row) return; layerDrag = layerIds(row); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "layer"); });
-  box.addEventListener("dragover", e => { if (hullDrag()) { e.preventDefault(); return over(scopeAt(e)); } const row = e.target.closest(".lrow"); if (!layerDrag || !row || row.dataset.id === HULL_ID) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
+  box.addEventListener("dragover", e => { if (hullDrag()) { e.preventDefault(); return over(scopeAt(e)); } const row = e.target.closest(".lrow"); if (!layerDrag || !row || isHullId(row.dataset.id)) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
   box.addEventListener("dragend", () => { layerDrag = null; clear(); over(); });
   box.addEventListener("drop", e => {
     if (hullDrag()) { e.preventDefault(); layerDrag = null; over(); hullOnly(scopeAt(e) === "one"); save(); return renderPanel(); }
-    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row || row.dataset.id === HULL_ID) return; e.preventDefault();
+    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row || isHullId(row.dataset.id)) return; e.preventDefault();
     const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2, target = layerIds(row).filter(i => !ids.includes(i)); if (!target.length) return;
     // In the drawing order, "in front of" is "after". The dragged widgets go behind `before`.
     const order = profile.widgets.map(w => w.id).filter(i => !ids.includes(i)), idx = target.map(i => order.indexOf(i));
@@ -9398,7 +9507,7 @@ $("#pick").addEventListener("click", e => { e.stopPropagation(); if (!picking) r
 
 // ---------- geometry, snapping, alignment ----------
 function boxOf(w) {
-  if (w === hullItem) return hullBox();
+  if (isHull(w)) return hullBox(w);
   const r = runtime[w.id] && runtime[w.id].root;
   return { x: w.x, y: w.y, w: r ? r.offsetWidth : 0, h: r ? r.offsetHeight : 0 };
 }
@@ -9423,7 +9532,7 @@ function inputBox(w) {
   const rr = rt.root.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = rr.width / rt.root.offsetWidth || 1;
   return { x: w.x + (cr.left - rr.left) / k, y: w.y + (cr.top - rr.top) / k, w: cr.width / k, h: cr.height / k };
 }
-function moveWidgets(ws, dx, dy) { const whole = v => ws[0] === hullItem ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
+function moveWidgets(ws, dx, dy) { const whole = v => isHull(ws[0]) ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
 
 // Snap a moving box: smart guides first (screen center/edges/safe margin and other
 // widgets' edges and centers), then the grid. Returns the adjusted delta and guide lines.
@@ -9496,7 +9605,7 @@ function align(edge) {
     if (edge === "top") w.y = ref.y + oy;
     if (edge === "vcenter") w.y = ref.y + (ref.h - b.h) / 2 + oy;
     if (edge === "bottom") w.y = ref.y + ref.h - b.h + oy;
-    if (w !== hullItem) { w.x = Math.round(w.x); w.y = Math.round(w.y); }   // Hull and Shield keeps the exact center: a whole canvas pixel is up to 1.5 screen pixels off when the overlay's size isn't Auto
+    if (!isHull(w)) { w.x = Math.round(w.x); w.y = Math.round(w.y); }   // Hull and Shield keeps the exact center: a whole canvas pixel is up to 1.5 screen pixels off when the overlay's size isn't Auto
     positionWidget(w);
   }
   save();
@@ -9597,7 +9706,7 @@ document.addEventListener("pointerdown", e => {
   if (hd) {
     const w = selectedItems()[0]; if (!w) return;
     const b = boxOf(w), rt = runtime[w.id];
-    if (w === hullItem) { sizing = { w, c: hd.dataset.c, b, s0: w.size, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId); return; }
+    if (isHull(w)) { sizing = { w, c: hd.dataset.c, b, s0: w.size, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId); return; }
     // What the content needs with no box size set: a corner pulled in past this shrinks the widget itself.
     const keepW = rt.root.style.minWidth, keepH = rt.root.style.minHeight; rt.root.style.minWidth = rt.root.style.minHeight = "";
     const nat = { w: rt.root.offsetWidth, h: rt.root.offsetHeight }; rt.root.style.minWidth = keepW; rt.root.style.minHeight = keepH;
@@ -9608,7 +9717,7 @@ document.addEventListener("pointerdown", e => {
   }
   const wEl = e.target.closest(".widget, #hull");
   if (wEl) {
-    const id = wEl === hull.el ? HULL_ID : wEl.dataset.id;
+    const part = wEl === hull.el && hullSplit() && e.target.closest(".hs-part"), id = part ? HULL_ID + "." + part.dataset.part : wEl === hull.el ? HULL_ID : wEl.dataset.id;
     const mates = groupMates(id);
     let enter = null;
     if (e.shiftKey || e.ctrlKey || e.metaKey) {   // a group goes in or out of the selection as one
@@ -9625,7 +9734,7 @@ document.addEventListener("pointerdown", e => {
     // Sizes can't change during a move: measure everything once here, so pointermove never forces a layout.
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf);
     drag = { start: ws.map(w => ({ w, x: w.x, y: w.y })), box: unionBox(ws, bs), ext: unionBox(ws, ws.map(footprintOf)), inp: unionBox(ws, ws.map(inputBox)), ids, size: bs.length === 1 ? bs[0] : null,
-      others: [...profile.widgets, ...(hullShows() ? [hullItem] : [])].filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
+      others: [...profile.widgets, ...(hullShows() ? hullItems() : [])].filter(o => !ids.has(o.id)).map(inputBox), sx: e.clientX, sy: e.clientY, sc: overlayScale(), moved: false,
       fab: $("#fab-wrap").getBoundingClientRect(), enter };
     wEl.setPointerCapture(e.pointerId);
     return;
@@ -9638,8 +9747,8 @@ document.addEventListener("pointermove", e => {
     const dx = (e.clientX - z.sx) / z.sc, dy = (e.clientY - z.sy) / z.sc;
     const east = z.c.includes("e"), west = z.c.includes("w"), south = z.c.includes("s"), north = z.c.includes("n");
     const horiz = east || west, vert = north || south;
-    if (w === hullItem) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center). Arcs and Sides stay around the crosshair
-      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey || hullLine(hullPlace()), grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
+    if (isHull(w)) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center). Arcs and Sides stay around the crosshair
+      const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey || !w.part && hullLine(hullPlace()), grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
       const size = clamp(Math.round(z.s0 * (1 + grow) * 20) / 20, 0.5, 2.5), k = size / z.s0; if (size === w.size) return;
       w.size = size;
       w.x = z.b.x + z.b.w * (1 - k) * (mid || !horiz ? 0.5 : west ? 1 : 0); w.y = z.b.y + z.b.h * (1 - k) * (mid || !vert ? 0.5 : north ? 1 : 0);
@@ -9720,7 +9829,7 @@ document.addEventListener("pointermove", e => {
     const free = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
     const r = snapMove(drag.box, rdx, rdy, drag.ids, free, drag.others, drag.ext, drag.inp);
     const dh = $("#drag-hint"); dh.classList.add("open"); dh.classList.toggle("free", free);
-    const met = v => drag.start[0].w === hullItem && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
+    const met = v => isHull(drag.start[0].w) && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
     for (const s of drag.start) { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
     drawGuides(r.guides);
     // Dragged under the +: it yields until the drop, then placeFab finds it a spot.
@@ -9736,7 +9845,7 @@ document.addEventListener("pointermove", e => {
   }
 });
 document.addEventListener("pointerup", () => {
-  if (sizing && sizing.w === hullItem) { sizing = null; $("#resize").classList.remove("busy"); save(); renderPanel(); return; }
+  if (sizing && isHull(sizing.w)) { sizing = null; $("#resize").classList.remove("busy"); save(); renderPanel(); return; }
   if (sizing) {
     const w = sizing.w, b = boxOf(w); sizing = null; $("#resize").classList.remove("busy");
     w.boxW = Math.round(b.w); w.boxH = Math.round(b.h);   // keep what it actually came to, not a size below the content
@@ -9753,7 +9862,7 @@ document.addEventListener("pointerup", () => {
       const b = e.getBoundingClientRect();
       if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(e.dataset.id);
     });
-    if (!hit.size && hullShows()) { const b = hull.el.getBoundingClientRect(); if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(HULL_ID); }
+    if (!hit.size && hullShows()) for (const id of hullIds()) { const b = (id === HULL_ID ? hull.el : hull.el.querySelector(`[data-part="${hullOf(id).part}"] > .hs-box`)).getBoundingClientRect(); if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(id); }
     marquee = null; setSelection(withGroups([...hit]));
   }
 });
@@ -9909,7 +10018,7 @@ function resetHeat() {
   wake(true); toast("Heatmap reset");
 }
 function deleteSelected() {
-  if (selected.has(HULL_ID)) { profile.settings.hullShield = false; linkSendCondition(); save(); hullPaint(); setSelection([]); return toast("Status Overlays off. Turn them on again in Theme, under In Flight.", 5000); }
+  if (hullPicked()) { profile.settings.hullShield = false; linkSendCondition(); save(); hullPaint(); setSelection([]); return toast("Status Overlays off. Turn them on again in Theme, under In Flight.", 5000); }
   const gone = selectedWidgets(); if (!gone.length) return;
   profile.widgets = profile.widgets.filter(w => !selected.has(w.id)); pruneGroups(profile.widgets);
   for (const id of selected) delete runtime[id];
@@ -9917,7 +10026,7 @@ function deleteSelected() {
   toast(gone.length === 1 ? `Removed ${gone[0].label || "the widget"}. Ctrl+Z brings it back.` : `Removed ${gone.length} widgets. Ctrl+Z brings them back.`);
 }
 function duplicateSelected() {
-  if (selected.has(HULL_ID)) return toast("There is one Hull and Shield.");
+  if (hullPicked()) return toast("There is one Hull and Shield.");
   if (!roomForWidgets(selected.size)) return;
   const regroup = Object.create(null);   // copies of a group's widgets form a new group of their own
   const copies = selectedWidgets().map(w => ({ ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE, ...(w.group ? { group: regroup[w.group] ||= uid() } : {}) }));
@@ -11246,6 +11355,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // about it. row and key: an overlay's switch and its setting. It shows only while the setting was never set: a pilot who
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 const NEWS = [
+  { since: "3.3.1", name: "Separate Hull and Shield", text: "Give each its own position and size. In Edit Mode, pick Hull and Shield under Layers, then press Separate Hull and Shield on the right. Segments and Bar Width are there too." },
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },
@@ -11853,7 +11963,7 @@ const centerAnchors = new WeakMap();
 // Reads and writes don't interleave: the anchors are measured in one layout, the rebuilt boxes in another, then the
 // positions are written. The caller saves, after this has moved the widgets.
 function refreshKeepingCenters(ws) {
-  if (ws[0] === hullItem) return syncPositionFields(ws);   // its size keeps the center by itself
+  if (isHull(ws[0])) return syncPositionFields(ws);   // its size keeps the center by itself
   const anchors = ws.map(w => {
     const a = centerAnchors.get(w);
     if (a && a.x === w.x && a.y === w.y) return a;
@@ -12182,7 +12292,7 @@ function renderPanelView(p) {
   closeColorPop(); clearInterval(devTimer); devTimer = 0; famNow = null; tabbed = false;
   p.innerHTML = "";
   if (!editing) return;
-  if (panelMode === "widget" && selected.has(HULL_ID)) return renderHullPanel(p);
+  if (panelMode === "widget" && hullPicked()) return renderHullPanel(p);
   if (panelMode === "widget" && selected.size === 1) return renderWidgetPanel(p);
   if (panelMode === "multi" && selected.size > 1) return renderMultiPanel(p);
   if (panelMode === "settings") return renderSettingsPanel(p);
