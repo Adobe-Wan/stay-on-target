@@ -25,7 +25,7 @@ Select one widget, or several, and open **Style**. **Color Theme** has the widge
 The rest is under **More**, at the end of the tab. More stays open once you open it, and says how many settings in it are custom. A ship layout sets some too.
 
 - **Effects:** **Drop Shadow** and **Outer Glow**, for the text and for the box. All start off.
-- **Border Options:** a plain border or one of the **Maker Styles**, with its sides, color, weight and glow.
+- **Border Options:** a plain border or one of the **Maker Styles**, with its sides, color, weight, corner size and glow.
 - **Tilt and Light:** tilt a widget to match an angled screen. **Screens** and **Holograms** are ready-made. Glow, Scanlines and the angles are below them. **Reset Look** goes back to flat.
 
 ## Projector

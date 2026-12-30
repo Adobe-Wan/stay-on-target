@@ -522,6 +522,18 @@ test.describe("a name, a style, an order and a selection like any widget's", () 
     await page.evaluate(() => { hullPlate("hull").on = false; hullPaint(); }); await expect(page.locator("#hull .hs-plate")).toHaveCount(1); expect(await page.evaluate(() => hullPlate("shield").on)).toBe(true);
   });
 
+  test("Corner size starts at the corners Hull and Shield has and moves them, its background included; back there, nothing is left of it", async ({ app, page }) => {
+    await page.addInitScript(() => localStorage.setItem("joi.sections", JSON.stringify({ border: true }))); await start(app, page, { hullPlace: "bar" });
+    const slider = page.locator('#panel input[aria-label="Corner size"]'), to = v => slider.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+    const cut = () => page.evaluate(() => [...new Set([...document.querySelectorAll("#hull > .hs-plate path")].map(p => p.getAttribute("d")).filter(d => d.endsWith("Z")).map(d => +d.match(/^M([\d.]+)/)[1]))]), saved = () => page.evaluate(() => (hullPlates().pair.frame || {}).cs);
+    for (const [k, own] of [["hexagon", 8], ["notched", 5]]) {   // Gatac's hexagon has four 8 px cuts here, not Verseglass's 14 px points
+      await page.evaluate(k => { hullPlate().on = true; hullPlate().frame = { k }; hullPaint(); setSelection([]); setSelection(["@hull"]); }, k); await tab(page, "Style");
+      expect(+await slider.inputValue(), k).toBe(own); expect(await cut(), k).toContain(own);
+      await to(12); expect(await saved(), k).toBe(12); expect(await cut(), k).toContain(12); expect(await cut(), k).not.toContain(own);
+      await to(own); expect(await saved(), k).toBe(undefined); expect(await cut(), k).toContain(own);
+    }
+  });
+
   test("on Bar the style starts from the ship's own border on every maker: one change keeps the rest where it was, and it can be turned off", async ({ app, page }) => {
     await start(app, page, { hullPlace: "bar" }); const bad = await page.evaluate(() => {
       const out = [], box = q => { const e = document.querySelector(q); if (!e) return null; const r = e.querySelector("svg.wframe, svg").getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10); };

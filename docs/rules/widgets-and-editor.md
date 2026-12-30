@@ -24,6 +24,7 @@ All from AdobeWan unless marked.
 - Each maker has its own border style, taken from the readouts it projects in its cockpits. When a maker contradicts itself, its **newest** flight-ready ship sets the style; older cockpits keep theirs. (2026-12-16)
 - A group of widgets reads as one **mirrored** set: an asymmetric style puts its heavy side Left on the left widget and Right on the right one. A frame never cuts into a stick's input area. (2026-12-16)
 
+- **Corner size** is in Border Options for every style that has corners, on widgets and groups. (AdobeWan, 2026-12-30, approving one Verseglass addition: an adjustable corner size on every border style, with today's sizes as the defaults.) Each style starts at the size measured on its maker's ships, and nothing is saved while it stays there. Styles measured square (Brackets, Corners, Rail, Side Bar) start at 0. All keeps using Corner radius. Picking another style brings that style's own corners (Claude's choice).
 - A widget saved before Border Options has the plain border (All) it always had.
 
 ## Groups
