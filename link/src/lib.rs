@@ -7,6 +7,7 @@
 //!   only (127.0.0.1 and ::1, port 2943). Pages from websites are refused: a page opened in a browser must say the key in
 //!   [`page_key`].
 //! - For an overlay that asks, looks at a strip of the game's screen to say whether the mobiGlas is open ([`mobiglas`]).
+//! - For an overlay that asks, reads which way the pilot's head points ([`head`]) and what its tracker may be missing ([`tracker`]).
 //! - On a separate connection (`/bindings`), and only when the overlay opens it, the pilot's six flight bindings from
 //!   the game's own controls file ([`bindings`]). That connection hears nothing about the ship or the seat.
 //! - Talks to the game only while an overlay is connected, and sends the overlay a message only when something
@@ -18,6 +19,7 @@
 pub mod bindings;
 pub mod condition;
 pub mod front;
+pub mod head;
 pub mod keys;
 pub mod mobiglas;
 pub mod motion;
@@ -28,6 +30,7 @@ pub mod pause;
 pub mod quantum;
 pub mod seat;
 pub mod server;
+pub mod tracker;
 pub mod view;
 
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -132,6 +135,8 @@ pub struct Hub {
     pub mouse: Arc<mouse::Feed>,
     /// Whether the mobiGlas is open, for the overlays with Hide Behind the mobiGlas on.
     pub mobiglas: Arc<mobiglas::Feed>,
+    /// Which way the pilot's head points, for the overlays with Stay on the Dash on.
+    pub head: Arc<head::Hub>,
     next_client: AtomicU64,
     /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
     pub pasted: Mutex<Option<Passphrase>>,
@@ -163,6 +168,7 @@ impl Hub {
             key_states: broadcast::channel(64).0,
             mouse: mouse::Feed::new(),
             mobiglas: mobiglas::Feed::new(),
+            head: head::Hub::new(),
             next_client: AtomicU64::new(1),
             pasted: Mutex::new(None),
             retry: Notify::new(),

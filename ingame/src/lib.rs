@@ -9,7 +9,7 @@ use serde_json::Value;
 use std::path::Path;
 use std::time::Duration;
 
-pub mod head;
+pub use stay_on_target_link::head;   // which way the pilot's head points: the same reader Link has
 pub mod look;
 pub mod pads;
 pub mod update;

@@ -2,10 +2,16 @@
 //! view turns with the head (AdobeWan's yes to the plan, 2026-12-28).
 //!
 //! OpenTrack leaves the angles it gives the game in a block of shared memory, `FT_SharedMem`, for any program on this PC
-//! to read (its "freetrack 2.0 Enhanced" output, the one Star Citizen gets as TrackIR). This only ever reads that block, and
-//! only while the page asks. The game isn't opened, and nothing is saved or sent anywhere.
+//! to read (its "freetrack 2.0 Enhanced" output, the one Star Citizen gets as TrackIR), and Beam Eye Tracker's own connection
+//! does the same. This only ever reads that block, and only while an overlay asks. The game isn't opened, and nothing is
+//! saved or sent off this PC. In-Game hands the angles to its page itself; Link sends them to the overlay in OBS ([`Hub`]).
 
-use serde_json::json;
+use std::collections::HashSet;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+
+use serde_json::{json, Value};
+use tokio::sync::{broadcast, watch};
 
 /// How often the block is read, and how many reads make one message to the page: some 60 messages a second.
 pub const POLL_MS: u64 = 8;
@@ -79,10 +85,10 @@ impl Feed {
         self.live
     }
 
-    /// The script for the page, None when there is nothing new. `front`: the game is the window in front.
-    pub fn take(&mut self, front: bool) -> Option<String> {
+    /// The message for the overlay, None when there is nothing new. `front`: the game is the window in front.
+    pub fn take(&mut self, front: bool) -> Option<Value> {
         if std::mem::take(&mut self.lost) {
-            return Some(script(None, front));
+            return Some(message(None, front));
         }
         // The page counts a press of the head tracking key only in the game, so it hears of a change of window too.
         if self.live && front != self.front && self.out.is_empty() {
@@ -90,22 +96,71 @@ impl Feed {
         }
         self.front = front;
         let out = std::mem::take(&mut self.out);
-        (!out.is_empty()).then(|| script(Some(&out), front))
+        (!out.is_empty()).then(|| message(Some(&out), front))
     }
 }
 
-/// `[[ms, yaw, pitch, roll], ...]`, or null when no tracker is running.
-pub fn script(list: Option<&[(f64, Pose)]>, front: bool) -> String {
+/// `a`: `[[ms, yaw, pitch, roll], ...]`, or null when no tracker is running. `f`: the game is in front.
+pub fn message(list: Option<&[(f64, Pose)]>, front: bool) -> Value {
     let r = |v: f32| (v as f64 * 1000.0).round() / 1000.0;
     let list = list.map(|l| l.iter().map(|(t, [y, p, o])| json!([(t * 10.0).round() / 10.0, r(*y), r(*p), r(*o)])).collect::<Vec<_>>());
-    format!("window.sotInGame&&sotInGame.head&&sotInGame.head({},{front})", json!(list))
+    json!({ "t": "head", "a": list, "f": front })
 }
+
+/// The same message, or one of [`crate::tracker`]'s, as a script for In-Game's page.
+pub fn script(m: &Value) -> String {
+    if m["t"] == "head" {
+        format!("window.sotInGame&&sotInGame.head&&sotInGame.head({},{})", m["a"], m["f"])
+    } else {
+        format!("window.sotInGame&&sotInGame.tracker&&sotInGame.tracker({m})")
+    }
+}
+
+/// The overlays that asked Link for the angles. Nobody asks: no thread, no work at all.
+pub struct Hub {
+    wants: Mutex<(HashSet<u64>, Option<Arc<AtomicBool>>)>,
+    /// The angles, for every overlay that asked.
+    pub said: broadcast::Sender<Value>,
+    /// What may be missing ([`crate::tracker::message`]), null until it was looked for.
+    pub state: watch::Sender<Value>,
+}
+
+impl Hub {
+    pub fn new() -> Arc<Hub> {
+        Arc::new(Hub { wants: Mutex::default(), said: broadcast::channel(64).0, state: watch::channel(Value::Null).0 })
+    }
+    pub fn want(self: &Arc<Self>, who: u64, on: bool) {
+        let mut w = self.wants.lock().unwrap();
+        if on { w.0.insert(who); } else { w.0.remove(&who); }
+        if w.0.is_empty() {
+            if let Some(run) = w.1.take() {
+                run.store(false, Ordering::Relaxed);
+                self.state.send_replace(Value::Null);
+            }
+        } else if w.1.is_none() {
+            let (run, hub) = (Arc::new(AtomicBool::new(true)), self.clone());
+            w.1 = Some(run.clone());
+            start(run.clone(), Arc::new(AtomicBool::new(true)), crate::front::game_in_front, move |m| {
+                // A reader that was stopped may have one more thing to say.
+                if run.load(Ordering::Relaxed) {
+                    if m["t"] == "head" { let _ = hub.said.send(m); } else { hub.state.send_replace(m); }
+                }
+            });
+        }
+    }
+    pub fn wanted(&self) -> bool {
+        !self.wants.lock().unwrap().0.is_empty()
+    }
+}
+
+/// Only Windows has trackers' shared memory. Elsewhere (development) nothing is read.
+#[cfg(not(windows))]
+pub fn start(_on: Arc<AtomicBool>, _visible: Arc<AtomicBool>, _front: impl Fn() -> bool + Send + 'static, _send: impl Fn(Value) + Send + Clone + 'static) {}
 
 #[cfg(windows)]
 mod win {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::Arc;
+    use std::sync::atomic::AtomicU8;
     use std::time::Duration;
     use windows_sys::Win32::Foundation::{CloseHandle, HANDLE};
     use windows_sys::Win32::System::Memory::{MapViewOfFile, OpenFileMappingA, UnmapViewOfFile, FILE_MAP_READ, MEMORY_MAPPED_VIEW_ADDRESS};
@@ -158,11 +213,13 @@ mod win {
     }
 
     /// Reads until `on` is cleared, and pauses while the overlay is hidden. No thread runs before the page asks.
-    pub fn start(on: Arc<AtomicBool>, visible: Arc<AtomicBool>, front: impl Fn() -> bool + Send + 'static, send: impl Fn(String) + Send + 'static) {
+    pub fn start(on: Arc<AtomicBool>, visible: Arc<AtomicBool>, front: impl Fn() -> bool + Send + 'static, send: impl Fn(Value) + Send + Clone + 'static) {
+        let state = Arc::new(AtomicU8::new(0));
+        look_around(on.clone(), visible.clone(), state.clone(), send.clone());
         let _ = std::thread::Builder::new().name("head".into()).spawn(move || {
             let (mut feed, mut block, mut n) = (Feed::default(), None::<Block>, 0u32);
             let mut in_front = front();
-            send(script(None, in_front));   // so the page can say that no tracker is running
+            send(message(None, in_front));   // so the page can say that no tracker is running
             while on.load(Ordering::Relaxed) {
                 let showing = visible.load(Ordering::Relaxed);
                 if showing && block.is_none() {
@@ -170,20 +227,52 @@ mod win {
                 }
                 let now = clock_ms();
                 feed.read(now, block.as_ref().filter(|_| showing).and_then(Block::read));
+                state.store(if feed.live() { 2 } else { block.is_some() as u8 }, Ordering::Relaxed);
                 n = n.wrapping_add(1);
                 if n % 12 == 0 {
                     in_front = front();
                 }
                 if n % PER_MESSAGE == 0 {
                     let was_live = feed.live();
-                    if let Some(js) = feed.take(in_front) {
-                        send(js);
+                    if let Some(m) = feed.take(in_front) {
+                        send(m);
                     }
                     if !was_live && n % 128 == 0 {
                         block = None;   // our own hold keeps a closed tracker's block alive: look again
                     }
                 }
                 std::thread::sleep(Duration::from_millis(if feed.live() || block.is_some() { POLL_MS } else { 500 }));
+            }
+        });
+    }
+
+    /// What may be missing, looked for every two seconds on a thread of its own: finding the game's folder can take longer
+    /// than the time between two reads of the angles. Said when it changed, and again after the overlay was hidden.
+    fn look_around(on: Arc<AtomicBool>, visible: Arc<AtomicBool>, state: Arc<AtomicU8>, send: impl Fn(Value) + Send + 'static) {
+        use crate::{bindings::game_roots, tracker};
+        let _ = std::thread::Builder::new().name("tracker".into()).spawn(move || {
+            let (mut options, mut told, mut n) = (tracker::Options::new(game_roots()), Value::Null, 3u32);
+            loop {
+                std::thread::sleep(Duration::from_millis(500));
+                if !on.load(Ordering::Relaxed) {
+                    return;
+                }
+                if !visible.load(Ordering::Relaxed) {
+                    told = Value::Null;
+                    continue;
+                }
+                n += 1;
+                if n % 4 != 0 {
+                    continue;
+                }
+                let block = state.load(Ordering::Relaxed);
+                // Once angles arrive, the list of programs is looked at no more. The first time says which tracker it is.
+                let apps = if block == 2 && !told.is_null() { Vec::new() } else { tracker::apps() };
+                let now = tracker::message(["none", "still", "live"][block as usize], &apps, options.look().as_ref());
+                if now != told {
+                    send(now.clone());
+                    told = now;
+                }
             }
         });
     }
@@ -194,8 +283,7 @@ pub use win::start;
 #[cfg(all(test, windows))]
 mod win_tests {
     use super::*;
-    use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::{mpsc, Arc};
+    use std::sync::mpsc;
     use std::time::{Duration, Instant};
     use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
     use windows_sys::Win32::System::Memory::{CreateFileMappingA, MapViewOfFile, UnmapViewOfFile, FILE_MAP_WRITE, PAGE_READWRITE};
@@ -209,7 +297,7 @@ mod win_tests {
             let map = CreateFileMappingA(INVALID_HANDLE_VALUE, std::ptr::null(), PAGE_READWRITE, 0, 108, c"FT_SharedMem".as_ptr().cast());
             let at = MapViewOfFile(map, FILE_MAP_WRITE, 0, 0, 108);
             let p = at.Value.cast::<u32>();
-            start(on.clone(), visible, || true, move |js| { let _ = tx.send(js); });
+            start(on.clone(), visible, || true, move |m| { let _ = tx.send(m); });
             let began = Instant::now();
             let mut n = 0u32;
             while began.elapsed() < Duration::from_millis(600) {
@@ -223,7 +311,9 @@ mod win_tests {
         }
         std::thread::sleep(Duration::from_millis(600));
         on.store(false, Ordering::Relaxed);
-        let said: Vec<String> = rx.try_iter().collect();
+        let all: Vec<Value> = rx.try_iter().collect();
+        assert!(all.iter().any(|m| m["t"] == "tracker" && m["block"] == "live"), "{all:?}");
+        let said: Vec<String> = all.iter().filter(|m| m["t"] == "head").map(script).collect();
         assert!(said.first().unwrap().contains("(null,"), "no tracker at first");
         assert!(said.iter().filter(|s| s.contains("([[")).count() > 10, "{}", said.len());
         assert!(said.last().unwrap().contains("(null,"), "closed");
@@ -259,24 +349,44 @@ mod tests {
         f.read(0.0, Some((5, [1.0, 0.0, 0.0])));
         assert_eq!(f.take(true), None, "a count that never moves is a tracker that is gone");
         f.read(8.0, Some((6, [1.0, 0.0, 0.0])));
-        assert_eq!(f.take(true).unwrap(), "window.sotInGame&&sotInGame.head&&sotInGame.head([[8.0,1.0,0.0,0.0]],true)");
+        assert_eq!(script(&f.take(true).unwrap()), "window.sotInGame&&sotInGame.head&&sotInGame.head([[8.0,1.0,0.0,0.0]],true)");
         // Held still for a second, then turned: the page hears when the turn began.
         for i in 1..120u32 {
             f.read(8.0 + i as f64 * 8.0, Some((6 + i, [1.0, 0.0, 0.0])));
         }
         assert_eq!(f.take(true), None, "still: nothing to draw");
-        assert!(f.take(false).unwrap().ends_with("head([[960.0,1.0,0.0,0.0]],false)"), "another window came to the front");
+        assert!(script(&f.take(false).unwrap()).ends_with("head([[960.0,1.0,0.0,0.0]],false)"), "another window came to the front");
         f.read(968.0, Some((200, [2.0, 0.0, 0.0])));
-        assert!(f.take(false).unwrap().ends_with("head([[960.0,1.0,0.0,0.0],[968.0,2.0,0.0,0.0]],false)"));
+        assert!(script(&f.take(false).unwrap()).ends_with("head([[960.0,1.0,0.0,0.0],[968.0,2.0,0.0,0.0]],false)"));
         f.read(1200.0, Some((200, [2.0, 0.0, 0.0])));
         assert_eq!(f.take(false), None, "not long enough yet");
         f.read(1300.0, None);
-        assert!(f.take(true).unwrap().ends_with("head(null,true)"));
+        assert!(script(&f.take(true).unwrap()).ends_with("head(null,true)"));
         assert!(!f.live());
         f.read(1700.0, None);
         assert_eq!(f.take(true), None, "said once");
         f.read(1800.0, Some((1, [3.0, 0.0, 0.0])));
         f.read(1808.0, Some((2, [3.0, 0.0, 0.0])));
-        assert!(f.take(true).unwrap().contains("[[1808.0,3.0"), "started again");
+        assert!(script(&f.take(true).unwrap()).contains("[[1808.0,3.0"), "started again");
+    }
+
+    #[test]
+    fn the_reader_runs_only_while_an_overlay_wants_it() {
+        let hub = Hub::new();
+        assert!(!hub.wanted());
+        hub.want(1, true);
+        hub.want(2, true);
+        let run = hub.wants.lock().unwrap().1.clone().unwrap();
+        hub.want(1, false);
+        assert!(hub.wanted() && run.load(Ordering::Relaxed));
+        hub.want(2, false);
+        assert!(!hub.wanted() && !run.load(Ordering::Relaxed) && hub.wants.lock().unwrap().1.is_none());
+        hub.want(9, false);
+    }
+
+    #[test]
+    fn in_game_gets_the_same_messages_as_scripts() {
+        let m = crate::tracker::message("still", &["opentrack"], None);
+        assert_eq!(script(&m), r#"window.sotInGame&&sotInGame.tracker&&sotInGame.tracker({"apps":["opentrack"],"block":"still","game":null,"t":"tracker"})"#);
     }
 }

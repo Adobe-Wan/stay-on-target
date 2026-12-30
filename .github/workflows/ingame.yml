@@ -50,3 +50,5 @@ jobs:
       - run: cargo test --locked --lib win
       - run: cargo test --locked --lib mobiglas   # Hide Behind the mobiGlas looks at a real screen, in Link's own crate
         working-directory: link
+      - run: cargo test --locked --lib head   # Stay on the Dash's reader, against a stand-in tracker's shared memory, there too
+        working-directory: link

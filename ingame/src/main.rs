@@ -82,7 +82,7 @@ mod app {
         MobiGlas(mobiglas::Seen),
         /// Which buttons open it changed.
         MobiGlasPads,
-        /// A script with the pilot's head angles, or that no tracker is running.
+        /// A script with the pilot's head angles, or that no tracker is running, or with what may be missing.
         Head(String),
         /// A script with how the screen moved, while Set Timing for Me runs.
         Look(String),
@@ -474,7 +474,7 @@ mod app {
             }
         }
 
-        /// Reads OpenTrack's angles from now on, or stops. Off: no thread, no work at all.
+        /// Reads the tracker's angles, and what may be missing, from now on, or stops. Off: no thread, no work at all.
         fn read_head(&mut self, on: bool) {
             if let Some(was) = self.head.take() {
                 was.store(false, Ordering::Relaxed);
@@ -482,8 +482,8 @@ mod app {
             if on {
                 let run = Arc::new(AtomicBool::new(true));
                 let proxy = self.proxy.clone();
-                head::start(run.clone(), self.visible.clone(), front::game_in_front, move |js| {
-                    let _ = proxy.send_event(Ev::Head(js));
+                head::start(run.clone(), self.visible.clone(), front::game_in_front, move |m| {
+                    let _ = proxy.send_event(Ev::Head(head::script(&m)));
                 });
                 self.head = Some(run);
             }
@@ -584,7 +584,7 @@ mod app {
                 self.pads.resend.store(true, Ordering::Relaxed);
                 // A tracker that closed while hidden was said to nobody. One that still runs is heard again at once.
                 if self.head.is_some() {
-                    self.eval(&head::script(None, false));
+                    self.eval(&head::script(&head::message(None, false)));
                 }
             }
             unsafe {

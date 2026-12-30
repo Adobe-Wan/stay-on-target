@@ -944,6 +944,8 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 #panel .steps b { font-weight: 600; color: var(--vg-text-1); }
 #panel .steps .what span { color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #panel .steps .done b { color: var(--vg-text-2); }
+#panel ol.steps > li { display: flex; align-items: flex-start; gap: var(--vg-space-3); padding: var(--vg-space-2) 0; }   /* Set Up Your Tracker: steps that tick themselves, not buttons */
+#panel ol.steps li:not(.done) .tick { color: var(--vg-text-2); }
 #panel .row { display: flex; align-items: center; gap: var(--vg-space-2); margin: var(--vg-space-2) 0; }
 #panel .row > span { color: var(--vg-text-2); }
 #panel .row select, #panel .row input[type=text], #panel .row input[type=number] { width: 11rem; }
@@ -9198,7 +9200,7 @@ function frame(now, timed) {
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
   heatClock += dt;
   const padMoved = pollPads(), moved = mouseTick(dt) || padMoved;
-  if (padMoved) { linkPadCheck(); mobiglasPads(); }   // a bound Ship Detection button, or one that opens the mobiGlas, only when a pad changed
+  if (padMoved) { linkPadCheck(); mobiglasPads(); if (!IN_GAME) dashKeys(); }   // a bound Ship Detection button, or one that opens the mobiGlas, only when a pad changed
   if (editing && wiz) wizardTick(connectedPads());
   heatTick = Math.floor(now / 250);   // heatmap repaints at 4 Hz, which is plenty
   const heatDue = showHeat && heatTick !== heatShown;
@@ -11470,6 +11472,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
+  { since: "3.4.0", name: "Easier Head Tracking", text: "Stay on the Dash now walks you through Beam Eye Tracker and Tobii, checks each step, and says what is missing. It works in OBS too, through Stay On Target Link. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
@@ -14032,7 +14035,7 @@ function viewUpRow(p, hint) {
 // to opt in for?"): every feature still being tried has its switch here, off for everyone, new setups too, and the same switch
 // folded away on You're Set (AdobeWan, 2026-12-30: "add experimental features to this screen, maybe as collapsible. They may be
 // unstable"). One that has proven itself moves to where it belongs and keeps its setting's key.
-// brief: You're Set's shorter words. app: only In-Game has it.
+// brief: You're Set's shorter words.
 const EXPERIMENTS = {
   early: { name: "Early Warning", get v() { return wallEarly(); }, set v(on) { profile.settings.speedWallEarly = on; }, after: () => renderThemeWin(),
     hint: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.",
@@ -14043,16 +14046,16 @@ const EXPERIMENTS = {
   mobiglas: { name: "Hide Behind the mobiGlas", get v() { return mobiglasOn(); }, set v(on) { profile.settings.behindMobiglas = on; }, after: () => { mobiglasAsk(); renderPanel(); },
     get hint() { return `The overlay hides while your mobiGlas is open and comes back when it closes. When you press a key or button you have set for mobiGlas, Map or CommLink App, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} looks at the bottom of your game's screen four times a second, for 8 seconds and while the mobiGlas is open. The pictures are never saved or sent.`; },
     get brief() { return `The overlay hides while your mobiGlas is open. After you press what opens your mobiGlas, Map or CommLink App, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} looks at the bottom of your game's screen. The pictures are never saved or sent. Looking uses some of your processor and graphics card: if the game stutters, turn this off.`; } },
-  dash: { name: "Stay on the Dash", app: true, get v() { return dashWanted(); }, set v(on) { profile.settings.stayOnDash = on; dash.on = true; }, after: () => { dashAsk(); renderPanel(); },
-    hint: "With Beam Eye Tracker or OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from your tracker, and your Star Citizen key or button for head tracking on and off, on this PC only.",
-    brief: "For head tracking: your widgets keep their place on the dash while you look around. In\u2011Game reads which way your head points from Beam Eye Tracker or OpenTrack, and your Star Citizen key or button for head tracking, on this PC only." }
+  dash: { name: "Stay on the Dash", get v() { return dashWanted(); }, set v(on) { profile.settings.stayOnDash = on; dash.on = true; }, after: () => { dashAsk(); linkSendWatch(); renderPanel(); },
+    get hint() { return `For head tracking: your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. On this PC only, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads which way your head points, which head tracker program is open, your Star Citizen key or button for head tracking, and four head tracking settings in the game's options file.`; },
+    get brief() { return `For head tracking with Beam Eye Tracker or OpenTrack: your widgets keep their place on the dash while you look around. On this PC only, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your key or button for head tracking, and four head tracking settings in the game's options. Set your tracker up in Settings.`; } }
 };
 const EXPERIMENTS_SAY = "New ideas to try early. They may be unstable, and may change or go away. All are off until you turn them on.";
 const experimentSwitch = (sec, x, setup) => toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
 function experimentalRow() {
   const box = el("div", { class: "exp-row" }), sec = section(box, "Experimental Features", { key: "set-experimental", open: false, summary: "May Be Unstable" });
   sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY + (linkOn() ? "" : IN_GAME ? " Early Warning and Shield Recharge Countdown need Ship Detection, in Settings." : " They need Ship Detection, in Settings.")));
-  for (const x of Object.values(EXPERIMENTS)) if (IN_GAME || !x.app) experimentSwitch(sec, x, true);
+  for (const x of Object.values(EXPERIMENTS)) experimentSwitch(sec, x, true);
   return box;
 }
 function renderExperimental(p) {
@@ -14064,11 +14067,12 @@ function renderExperimental(p) {
   experimentSwitch(sec, EXPERIMENTS.mobiglas);
   sec.append(el("div", { class: "hint small", id: "mobiglas-use" }, "Looking uses some of your processor and graphics card. The rest of the time it uses almost none. If the game stutters when you open your mobiGlas, turn this off. If you open it another way, the overlay stays."));
   if (mobiglasOn()) sec.append(el("div", { class: "hint small", id: "mobiglas-status", role: "status" }, mobiglasStatus()));
-  if (!IN_GAME) return;   // only the app can read the tracker
   experimentSwitch(sec, EXPERIMENTS.dash);
   if (!dashWanted()) return;
   sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
-  sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", undefined, { hint: "How long the widgets wait for the game's view. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it." });
+  renderDashSetup(sec);
+  sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", () => dashStepsPaint(), { hint: `How long the widgets wait for the game's view${IN_GAME ? "" : " in your stream"}. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it.` });
+  if (!IN_GAME) return;   // only the app sees the overlay over the game; in OBS the two meet in the stream
   sec.append(el("div", { class: "actions" }, el("button", { id: "dash-time-go", ...(dash.live ? {} : { disabled: "" }), onclick: dashTime }, "Set Timing for Me")),
     el("div", { class: "hint small" }, "Sit in your ship, parked, then turn your head left and right for about 10 seconds. For those seconds only, Stay On Target In-Game looks at small pictures of your game's screen, to see how far behind your head the view is. Nothing is saved or sent off your PC."));
 }
@@ -14351,7 +14355,7 @@ if (IN_GAME) window.sotInGame = {
   mouse: gameMouse,
   front: mouseFront,
   report: inGameReport,
-  head: dashHead,
+  head: dashHead, tracker: dashTracker,
   look: dashLook,
   mobiglas: mobiglasHeard, mobiglasPads: mobiglasButtons,
   update: updateHeard,
@@ -14542,9 +14546,9 @@ function linkConnect() {
   let ws;
   try { ws = new WebSocket(linkAddress("")); } catch (e) { linkRetry(); return; }
   link.ws = ws;
-  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); mobiglas.link = true; mobiglasAsk(); };
+  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); mobiglas.link = dash.link = true; mobiglasAsk(); dashAsk(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); dashLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -14556,7 +14560,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); dashLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = link.flown = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -14577,7 +14581,7 @@ function linkSendKeys() {
 // show and sends their up / down changes ("kd"). Only with Ship Detection on (the one approved connection, already
 // disclosed) and Show Keys While You Fly on (linkCfg.keys, on by default). In-Game reads them itself (inGameKeys).
 const mouseCodes = () => { const k = mouseGameKeys(); return hasMouse ? [k.interact, k.look, k.mode] : []; };   // Interact, free look and Cycle Mouse Mode
-const linkCodes = () => [...new Set([...profile.widgets.flatMap(w => [linkCfg.keys && w.key, linkCfg.mouse && w.mouseKey, ...(linkCfg.keys ? pushKeys(w) : [])]), ...(linkCfg.mouse ? mouseCodes() : [])].filter(Boolean))].sort().slice(0, 32);
+const linkCodes = () => [...new Set([...dashCodes(), ...profile.widgets.flatMap(w => [linkCfg.keys && w.key, linkCfg.mouse && w.mouseKey, ...(linkCfg.keys ? pushKeys(w) : [])]), ...(linkCfg.mouse ? mouseCodes() : [])].filter(Boolean))].slice(0, 32).sort();
 function linkSendWatch() {
   const ws = link.ws; if (IN_GAME || !ws || ws.readyState !== 1) return;
   const codes = linkCodes();
@@ -14589,6 +14593,7 @@ function linkKey(code, down) {
   if (typeof code !== "string" || !linkCodes().includes(code)) return;
   if (down) { link.held.add(code); if (!keysDown.has(code)) { keysDown.add(code); wake(); } }
   else { link.held.delete(code); if (keysDown.delete(code)) wake(); }
+  dashKeys();
 }
 function linkReleaseKeys() { for (const c of link.held) keysDown.delete(c); if (link.held.size) wake(); link.held.clear(); link.watchSent = null; }
 // The mouse while you fly (AdobeWan, 2026-12-26: "Enable the ability to have a Mouse Overlay"): the game takes the mouse
@@ -14652,9 +14657,13 @@ function mobiglasHeard(s) {
 function mobiglasStatus() {
   if (mobiglas.s === "blind") return "Windows doesn't let Stay On Target see your game's screen, so the overlay stays.";
   if (IN_GAME) return "Ready while you fly. The editor always shows.";
+  return linkNeeds() || (mobiglas.s ? "Ready while Star Citizen is in front. The editor always shows." : LINK_OLD);
+}
+// What stands in the way of anything Link does for the overlay in OBS. Empty: nothing.
+const LINK_OLD = "Needs the newest Stay On Target Link.";
+function linkNeeds() {
   if (!linkOn()) return "Needs Ship Detection on, above, and Stay On Target Link running.";
-  if (!LINK_STATUS.has(link.status)) return link.status === "version" ? "Needs the newest Stay On Target Link." : "Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder.";
-  return mobiglas.s ? "Ready while Star Citizen is in front. The editor always shows." : "Needs the newest Stay On Target Link.";
+  return LINK_STATUS.has(link.status) ? "" : link.status === "version" ? LINK_OLD : "Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder.";
 }
 const LINK_STATUS = new Set(["waiting", "passphrase", "connected", "changed", "locked"]);
 function linkMessage(text) {
@@ -14678,6 +14687,8 @@ function linkMessage(text) {
   else if (m.t === "motion" && link.motionSent) wallMessage(m);
   else if (m.t === "condition" && link.conditionSent) hullMessage(m);
   else if (m.t === "mobiglas" && !IN_GAME && mobiglas.sent) { if (m.pads) mobiglasButtons(m.pads); else mobiglasHeard(m.s); }
+  else if (m.t === "head" && !IN_GAME && dash.sent) dashHead(m.a, m.f);
+  else if (m.t === "tracker" && !IN_GAME && dash.sent) dashTracker(m);
   else if (m.t === "mm" && link.mouseSent) gameMouse(m.x, m.y);
 }
 const seatText = (v, n = 80) => typeof v === "string" ? [...v].filter(c => c >= " ").join("").slice(0, n) : "";
@@ -14847,7 +14858,7 @@ function syncLinkUi() {
     note.hidden = !note.textContent;
     document.body.classList.toggle("link-hidden-edit", !!why);
   }
-  const st = $("#link-status"), ms = $("#mobiglas-status"); if (st) st.textContent = linkStatusLine(); if (ms) ms.textContent = mobiglasStatus();
+  const st = $("#link-status"), ms = $("#mobiglas-status"); if (st) st.textContent = linkStatusLine(); if (ms) ms.textContent = mobiglasStatus(); dashSay();
   if ($("#ships").classList.contains("open")) syncShipsAuto();
   syncFollow();
 }
@@ -14922,6 +14933,7 @@ const LINK_READS = [
   ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
   ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],
   ["Hide Behind the mobiGlas on", "What you have set to open the mobiGlas, Map or CommLink App, and after you press one, the bottom of your game's screen. Never saved or sent"],
+  ["Stay on the Dash on", "Which way your head points, which head tracker program is open, your key or button for head tracking, and four head tracking settings in Star Citizen's options"],
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
 ];
@@ -14968,10 +14980,10 @@ function linkSetBind(a, b) {
 }
 // ---------- Stay on the Dash ----------
 // AdobeWan, 2026-12-28, about head tracking: "Is there a way we could ... have them maintain their 'forward position'". An
-// experimental switch, In-Game only: the widgets and their projector light turn with the cockpit, as one layer with one
+// experimental switch, in In-Game and, through Link, in OBS (AdobeWan, 2026-12-30: "Also #8"): the widgets and their projector light turn with the cockpit, as one layer with one
 // transform, and Hull and Shield and Quantum Travel by the same one (hullTurn, quantumTurn), as the game's own HUD does around it. The game shows the dash as a pure turn of the camera (measured on AdobeWan's recordings, 2026-12-28: under 1 px
 // off at 1080p), so where a point of the screen goes is K R K^-1: the pilot's Field of View, and the angles OpenTrack gives
-// the game, which the app reads and sends (ingame/src/head.rs). What is flat on the game's screen stays:
+// the game, which the app or Link reads and sends (link/src/head.rs). What is flat on the game's screen stays:
 // Speed Wall Indicators, at its edges.
 // The game shows an angle later than this page could, so the page waits (Timing). In AdobeWan's first flight (2026-12-28) the
 // widgets were some 25 ms ahead of the dash at 40, so it starts at 65.
@@ -14981,16 +14993,33 @@ function linkSetBind(a, b) {
 const DASH_TILT = 7, DASH_LATE = 65, DASH_LATE_MAX = 120, DASH_EASE = 460;   // ms; the ease is --vg-duration-long
 // at: the turn, put before the stage's own transform. buf: [when, yaw, pitch, roll], newest last, by the app's clock; skew: this
 // page's clock less that one. on: head tracking is on in the game, as far as its key tells. part: 1 on the dash, 0 flat on the screen.
-const dash = { at: "", buf: [], skew: null, live: false, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false };
-const dashWanted = () => IN_GAME && profile.settings.stayOnDash === true;
+const dash = { at: "", buf: [], skew: null, live: false, link: false, pc: null, guess: "", pick: "", lo: Infinity, hi: -Infinity, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false };
+const dashWanted = () => profile.settings.stayOnDash === true;
 const dashLate = () => profile.settings.dashTiming ?? DASH_LATE;
-const dashTurns = () => dashWanted() && dash.live && dash.on && !editing;
-// Off: the app reads nothing and nothing here runs.
+// The game's view follows another tracker than the one read here: turning with these angles would only take the widgets off the dash.
+const dashElse = () => ![undefined, GAME_TRACKIR].includes(dash.pc?.game?.source);
+const dashTurns = () => dashWanted() && dash.live && dash.on && !dashElse() && !editing;
+// Off: the app or Link reads nothing and nothing here runs.
 function dashAsk() {
-  const on = dashWanted(); if (!dash.boot || on === dash.sent) return;
-  dash.sent = on; dash.live = false; dash.skew = null; dash.buf = []; dash.down.clear();
+  const on = dashWanted(); if (on === dash.sent || !(IN_GAME ? dash.boot : dash.link)) return;
+  dash.sent = on; dash.live = false; dash.pc = dash.skew = null; dash.buf = []; dash.down.clear(); dash.lo = Infinity; dash.hi = -Infinity;
   if (on) dash.on = true;
-  inGameSay({ t: "head", on }); inGameKeys(); dashRun();
+  if (IN_GAME) { inGameSay({ t: "head", on }); inGameKeys(); } else link.ws.send(JSON.stringify({ t: "head", on }));
+  dashRun();
+}
+// OBS: Link closed, so nobody says which way the head points. In-Game reads that itself, without Ship Detection.
+function dashLost() { if (IN_GAME) return; dash.link = dash.sent = dash.live = false; dash.pc = dash.skew = null; dash.buf = []; dashSay(); dashRun(); }
+// From the app or Link, every time it changes (link/src/tracker.rs): whether the angles' memory is there, which tracker programs are open, and
+// the game's own four settings. A setting that isn't in the game's file is at its default, which isn't known, so nothing is said about it.
+const GAME_TRACKIR = 1, GAME_TOBII = 3;   // HeadtrackingSource; Beam's own connection and OpenTrack reach the game as TrackIR
+function dashTracker(m) {
+  if (!dash.sent || !isObj(m)) return;
+  const was = dash.pc?.game, g = isObj(m.game) ? Object.fromEntries(["source", "on", "roll", "lean"].filter(k => Number.isInteger(m.game[k])).map(k => [k, m.game[k]])) : null;
+  dash.pc = { block: ["none", "still", "live"].includes(m.block) ? m.block : "", apps: (Array.isArray(m.apps) ? m.apps : []).filter(a => ["beam", "tobii", "opentrack", "trackir"].includes(a)), game: g };
+  const a = dash.pc.apps; if (a.length) dash.guess = a.includes("tobii") ? "tobii" : a.includes("opentrack") ? "opentrack" : a[0];
+  // The pilot changed it in the game's options: that is surer than counting presses of the key.
+  if (was && g && (was.on === 1) !== (g.on === 1)) dash.on = g.on === 1;
+  dashSay(); dashRun();
 }
 // From the app: the angles since the last time, or null when no tracker is running. front: the game is in front.
 function dashHead(list, front) {
@@ -14999,6 +15028,8 @@ function dashHead(list, front) {
   dash.live = got.length > 0;
   if (dash.live) {
     if (dashTimer) dashTimer.head.push(...got);
+    if (!was) { dash.lo = Infinity; dash.hi = -Infinity; }
+    const far = dashFar(); for (const a of got) { dash.lo = Math.min(dash.lo, a[1]); dash.hi = Math.max(dash.hi, a[1]); } if (dashFar() !== far) dashSay();
     dash.buf.push(...got); dash.buf.splice(0, dash.buf.length - 64);
     // A message can be late but never early: the shortest way seen is the true one. The slow rise follows clocks that drift.
     const gap = performance.now() - got.at(-1)[0]; dash.skew = dash.skew == null || gap < dash.skew ? gap : dash.skew + 0.01;
@@ -15007,10 +15038,64 @@ function dashHead(list, front) {
   dashRun();
 }
 // AdobeWan, 2026-12-29: a friend's widgets follow their head by Beam Eye Tracker's built-in connection, without OpenTrack. Both leave the
-// angles in the same block of memory, which doesn't say whose they are, so the line names neither.
-const dashStatus = () => !dash.live ? "No head tracker found, so the widgets stay where they are on the screen. Start Beam's Tracker, with its Driver on Compatibility, or OpenTrack, with freetrack 2.0 Enhanced as its output."
-  : dash.on ? "Following your head." : "Head tracking is off in the game, by your key, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
-function dashSay() { const o = $("#dash-status"); if (o) o.textContent = dashStatus(); const b = $("#dash-time-go"); if (b) b.disabled = !dash.live; }
+// angles in the same block of memory, which doesn't say whose they are, so the line names neither once they arrive.
+// Before that it names the one thing to do next. It says that a program is open only when it was seen, and never that Beam or Game Hub
+// isn't: their programs' names aren't certain.
+const DASH_FAR = 10, dashFar = () => dash.hi - dash.lo >= DASH_FAR;   // degrees from one side to the other: the head really turned
+function dashStatus() {
+  const needs = !IN_GAME && linkNeeds(), pc = dash.pc, has = a => !!pc && pc.apps.includes(a), g = pc?.game;
+  if (needs) return needs;
+  if (!IN_GAME && dash.sent && !pc) return LINK_OLD;
+  if (!dash.live) {
+    const stay = " Until then, the widgets stay where they are on the screen.";
+    if (has("opentrack")) return (pc.block === "still" ? "OpenTrack has stopped. Press Start in it." : "OpenTrack is open, but sends nothing yet. Press Start in it. If you have, set its Output to freetrack 2.0 Enhanced.") + stay;
+    if (has("tobii")) return "Tobii Game Hub is open. Now open OpenTrack and press Start in it." + stay;
+    if (has("beam")) return "Beam is open, but sends nothing yet. Turn its Tracker on, and set its Driver to Compatibility." + stay;
+    if (has("trackir")) return "TrackIR is open. Stay on the Dash can't follow it yet, so the widgets stay where they are on the screen.";
+    if (pc?.block === "still") return "Your tracker has stopped. Turn it on again." + stay;
+    return "No head tracker found. Pick yours below and follow the steps." + stay;
+  }
+  if (dashElse()) return `Star Citizen follows ${g.source === GAME_TOBII ? "your Tobii directly" : "another head tracker"}, which can't be read here. In its options, set head tracking's Source to TrackIR.`;
+  if (!dash.on) return "Head tracking is off in the game, so the widgets stay where they are on the screen. Not right? Turn this switch off and on.";
+  if (!dashFar()) return "Your tracker is on. Turn your head left and right to check it.";
+  if (g && g.source !== undefined && g.on !== 1) return "Following your head. Star Citizen's options say head tracking is off: if your view doesn't turn, turn it on there.";
+  if (g?.lean === 1) return "Following your head. Your view also moves when you lean, and the widgets can't follow that. If they slide off the dash, turn off the seat position offset in Star Citizen's head tracking options.";
+  return "Following your head.";
+}
+function dashSay() { const o = $("#dash-status"), t = dashStatus(); if (o && o.textContent !== t) o.textContent = t; const b = $("#dash-time-go"); if (b) b.disabled = !dash.live; dashStepsPaint(); }
+// Set Up Your Tracker: the steps for the pilot's tracker, which tick themselves. It starts on the tracker program that is open.
+const DASH_TRACKERS = [["beam", "Beam"], ["tobii", "Tobii"], ["opentrack", "OpenTrack"], ["trackir", "TrackIR"]];
+const dashPick = { get v() { return dash.pick || dash.guess || "beam"; }, set v(x) { dash.pick = x; } };
+function dashSteps() {
+  const g = dash.pc?.game, live = dash.live, trk = dashPick.v;
+  const start = ["Press Start in OpenTrack", "Its pink octopus follows your head.", live], lean = g?.lean === 0 ? "" : " In Options \u203a Output, set the Source of X, Y and Z to Disabled, so your view turns but doesn't lean.";
+  const first = {
+    beam: [["Turn On Beam's Tracker", "Open Beam Eye Tracker and start its Tracker.", live],
+      ["Connect Beam to the Game", "In Beam, open General \u203a Game Connection. Keep Head Tracking Device Emulation, and set Driver to Compatibility. Then start Star Citizen again.", live]],
+    tobii: [["Open Tobii Game Hub", "Version 4.0 or newer. Keep it open while you fly.", live || !!dash.pc?.apps.includes("tobii")],
+      ["Set Up OpenTrack", "It is free, at github.com/opentrack. Set Input to UDP over network and Output to freetrack 2.0 Enhanced. In Options, untick Center at startup." + lean, live], start],
+    opentrack: [["Set Up OpenTrack", "Set Input to your tracker and Output to freetrack 2.0 Enhanced." + lean, live], start]
+  }[trk];
+  if (!first) return null;
+  return [...first,
+    ["Tell Star Citizen", (dashElse() ? `Source is on ${g.source === GAME_TOBII ? "Tobii" : "another tracker"} now. ` : "") + "In Options \u203a Comms, FoIP & Head Tracking, set Source to TrackIR, Toggle - Enabled to Yes and Disable While Seated to No. The game calls Beam and OpenTrack TrackIR too.", g?.source === GAME_TRACKIR && g.on === 1],
+    ["Turn Your Head", "Look left and right.", live && dashFar()],
+    ["Set the Timing", IN_GAME ? "Sit in your ship, parked, and press Set Timing for Me, below." : "Record a few seconds in OBS while you turn your head in the game. Move Timing, below, until the widgets stay with the dash.", profile.settings.dashTiming !== undefined]];
+}
+function renderDashSetup(p) {
+  const steps = dashSteps(), sec = section(p, "Set Up Your Tracker", { key: "s-dash-setup", open: !steps || steps.some(s => !s[2]), summary: " " });
+  const g = tilesIn(dashPick, "v", DASH_TRACKERS, () => dashStepsPaint(), "Your tracker"); g.classList.add("two");
+  sec.append(g, el("div", { id: "dash-steps" })); dashStepsPaint(sec.parentElement);
+}
+function dashStepsPaint(box = $("#sec-s-dash-setup")?.parentElement) {
+  const at = box?.querySelector("#dash-steps"); if (!at) return;
+  const steps = dashSteps(), n = steps ? steps.filter(s => s[2]).length : 0;
+  box.querySelector(".sum").textContent = !steps ? "Not Yet" : n === steps.length ? "Ready" : `${n} of ${steps.length}`;
+  for (const b of box.querySelectorAll(".tiles button")) b.setAttribute("aria-pressed", String(b.dataset.v === dashPick.v));
+  at.replaceChildren(steps ? el("ol", { class: "steps" }, ...steps.map(([name, how, ok], i) => el("li", { class: ok ? "done" : "" },
+      el("span", { class: "tick", "aria-hidden": "true" }, ok ? "\u2713" : String(i + 1)), el("span", { class: "what" }, el("b", {}, name, ok ? el("span", { class: "sr-only" }, " (done)") : null), ok ? null : el("span", {}, how)))))
+    : el("div", { class: "hint small" }, "Stay on the Dash can't follow TrackIR yet: its software hands your head's angles straight to the game. Everything else in Stay On Target works as before."));
+}
 // The head's angles as the game shows them now: what was sent Timing ago, between the two times around it.
 function dashAngle(now) {
   const b = dash.buf, t = now - dash.skew - dashLate(); let i = b.length - 1; while (i > 0 && b[i][0] > t) i--;
@@ -15039,6 +15124,7 @@ function dashFrame(now) {
   const turns = dashTurns(), step = dash.last ? Math.min(100, now - dash.last) / DASH_EASE : 0; dash.last = now;
   dash.part = editing || !dashWanted() ? 0 : clamp(dash.part + (turns ? step : -step), 0, 1);
   if (turns) dash.angle = dashAngle(now);
+  if (dash.pc?.game?.roll === 0) dash.angle[2] = 0;   // the game doesn't tilt its view, so neither do the widgets (HeadtrackingEnableRollSeat)
   const k = dash.part * dash.part * (3 - 2 * dash.part), at = dash.part ? dashMatrix(dash.angle.map(a => a * k)) : "";
   document.body.classList.toggle("on-dash", turns || dash.part > 0);
   if (at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); hullTurn(); }
@@ -15168,7 +15254,7 @@ function dashPad(o) {
 }
 // Once a press, and only in the game: one that is down as the game comes back to the front isn't one.
 function dashKeys() {
-  if (!dash.sent) return;
+  if (!dash.sent) return;   // In-Game at each key and controller change, OBS at each one Link or the browser tells of
   headKeys().forEach((o, i) => {
     const pad = dashPad(o), on = pushedOne(o.b, pad) && o.w.every(s => pushedOne(s, pad)) && !o.x.some(s => pushedOne(s, pad));
     if (!pushedOne(o.b, pad)) dash.down.delete(i);
@@ -15366,7 +15452,7 @@ function gameMessage(text) {
     if (m.s !== "ok") return gameStatus(m.s === "missing" ? "missing" : "unreadable");
     gb.from = normalizeGameSources(m.from); gb.jobs = gb.from ? gamePick(gb.from, gameAsking() ? gb.show : gameShown()) : normalizeGameJobs(m.jobs);
     gb.mouse = isObj(m.mouse) ? { ...Object.fromEntries(["interact", "look", "mode"].map(k => [k, KEY_CODE_RE.test(m.mouse[k]) ? m.mouse[k] : ""])), fly: m.mouse.fly !== false } : null;
-    gb.head = normalizeHeadKeys(m.head); if (IN_GAME) inGameKeys();
+    gb.head = normalizeHeadKeys(m.head); if (IN_GAME) inGameKeys(); else linkSendWatch();
     // an older Link sends none. fly: the mouse is still on pitch or yaw in the game
     mouseAsk();
     if (gameSaturationRead()) rebuildAll();
