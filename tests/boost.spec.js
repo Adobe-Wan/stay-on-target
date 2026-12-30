@@ -78,6 +78,22 @@ test("the pulse runs from rest toward the input, whichever way it is pushed", as
   expect((await at("KeyW", "arc"))[0]).toBeGreaterThan(2); expect((await at("KeyS", "arc"))[0]).toBeLessThan(-2);
 });
 
+test("a held input that trembles is lit 30 times a second, and a real move lights every pass", async ({ app, page }) => {
+  await app.open({ profile: V(), devices: [PED], query: "?transparent" });
+  // Glow draws against widget draws while the rudder moves by `wave` around half.
+  const lit = wave => page.evaluate(async wave => {
+    const n = { glow: 0, draws: 0 }, b = boostPaint, d = drawWidget; window.boostPaint = (...a) => { n.glow++; return b(...a); }; window.drawWidget = (...a) => { n.draws++; return d(...a); };
+    let t = 0; const go = setInterval(() => window.__fakeGP.set(0, { axes: { 0: 0.5 + wave * Math.sin(++t) } }), 8);
+    setBoost(true); await new Promise(r => setTimeout(r, 300)); n.glow = n.draws = 0; const at = performance.now(); await new Promise(r => setTimeout(r, 1500)); clearInterval(go);
+    window.boostPaint = b; window.drawWidget = d; return { ...n, s: (performance.now() - at) / 1000 };
+  }, wave);
+  const held = await lit(0.006), moved = await lit(0.4);
+  await page.evaluate(() => { profile.settings.lighter = true; }); const lighter = await lit(0.4);
+  expect(lighter.glow, "Lighter Drawing: at most 30 a second, moving too").toBeLessThanOrEqual(lighter.s * 31 + 2);
+  expect(held.draws, "the tremble is drawn").toBeGreaterThan(held.s * 5); expect(held.glow, "the pulse still runs").toBeGreaterThan(held.s * 5); expect(held.glow).toBeLessThanOrEqual(held.s * 31 + 2);
+  expect(moved.glow, "the glow stays on the input").toBeGreaterThanOrEqual(moved.draws * 0.9);
+});
+
 test("it goes out in a menu, when the link drops and with a Link that doesn't say; off and a saved layout never glow", async ({ app, page }) => {
   const l = await helper(page);
   await app.open({ profile: V(), storage: on }); await linked(page);

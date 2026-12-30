@@ -1810,6 +1810,7 @@ input[type=search]::placeholder { font-family: var(--vg-font-label); font-weight
 .tiles button[aria-pressed=true] { border-color: var(--vg-accent-default); background: var(--vg-accent-selected); color: var(--vg-text-1); }
 /* Switch: a hairline pill; on is the ok green with a green thumb. */
 .switch .track { background: transparent; box-shadow: inset 0 0 0 1px var(--vg-line-control); }
+.switch input:disabled, .switch input:disabled + .track { opacity: 0.45; cursor: not-allowed; }   /* as button:disabled */
 .switch .thumb { background: var(--vg-text-disabled); }
 .switch input:checked + .track { background: var(--vg-status-ok-soft); box-shadow: inset 0 0 0 1px var(--vg-status-ok); }
 .switch input:checked + .track .thumb { background: var(--vg-status-ok); }
@@ -2647,7 +2648,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2834,6 +2835,7 @@ const SETTINGS_CHECK = {
   gridSnap: v => boolOr(v, DEF.gridSnap), gridSize: v => intRange(4, 128)(v) ?? DEF.gridSize, smartGuides: v => boolOr(v, DEF.smartGuides),
   centerLines: v => boolOr(v, DEF.centerLines), margin: v => inRange(v, 0, 200) ?? DEF.margin, fps: v => oneOf(+v, [30, 60]) ?? DEF.fps,
   reduceTransparency: v => boolOr(v, DEF.reduceTransparency),
+  lighter: optBool,   // Lighter Drawing, for every profile; unset reads as off
   keyCaps: v => v === true ? true : undefined,   // Show Keys As: Keycaps (setKeyCaps); unset: Flight Widgets
   inputOverlays: optBool,   // Input Overlays (inputsApply), for every profile; unset reads as on: only the pilot's Off hides the widgets in flight
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
@@ -6731,7 +6733,11 @@ function buildWidget(w, grow) {
 // slow for Full (holoSlow, set by the frame-time check in frame()) runs Full widgets as Subtle.
 const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 let holoSlow = false;
-const holoTier = h => REDUCED_MOTION || !(h.intensity > 0) ? "static" : h.tier === "full" && holoSlow ? "subtle" : h.tier;
+// Lighter Drawing (AdobeWan, 2026-12-30: "one switch for modest PCs", from the features list): 30 draws a second, the Projector
+// still and the editor's glass solid. It is read over the pilot's own choices and never writes them, so Off brings each one back.
+const lighter = () => profile.settings.lighter === true;
+const drawRate = () => lighter() ? 30 : profile.settings.fps;
+const holoTier = h => REDUCED_MOTION || lighter() || !(h.intensity > 0) ? "static" : h.tier === "full" && holoSlow ? "subtle" : h.tier;
 // Glow sprite: a radial falloff rendered once per widget and color, drawn under the dot or bar tip with "lighter"
 // instead of shadowBlur (which would blur on every repaint). It fades to the same RGB at alpha 0, never to
 // transparent, which would leave a dark premultiplied fringe.
@@ -7024,7 +7030,7 @@ function stepHolo(now) {
   }
 }
 function syncMotionRate() {
-  const on = profile.settings.fps === 30 && holoAnim.length > 0;
+  const on = drawRate() === 30 && holoAnim.length > 0;
   if (on && !stepT) stepT = setInterval(() => { const now = performance.now(); if (!loopPaused() && now - steppedAt >= 1000 / 30 - 4) stepHolo(now); }, 1000 / 30);
   if (!on && stepT) {
     clearInterval(stepT); stepT = 0;
@@ -7143,7 +7149,7 @@ function applySettings() {
   // Verseglass: Reduce Transparency turns the editor's glass opaque (the OS setting does the same through CSS), and the
   // editor's accent follows the ship maker when every widget wears the same manufacturer Color Theme.
   const root = document.documentElement;
-  if (s.reduceTransparency) root.dataset.vgTransparency = "reduced"; else delete root.dataset.vgTransparency;
+  if (s.reduceTransparency || lighter()) root.dataset.vgTransparency = "reduced"; else delete root.dataset.vgTransparency;
   const themes = profile.widgets.filter(w => w.type !== "label").map(w => w.theme);
   const maker = themes.length && themes.every(t => t === themes[0]) && MFG_THEMES.some(t => t.id === themes[0]) ? themes[0] : "";
   if (maker) root.dataset.vgTheme = maker; else delete root.dataset.vgTheme;
@@ -7523,9 +7529,17 @@ function setBoost(on) { if (boost.on !== on) { boost.on = on; boost.at = perform
 // Runs only while the ship boosts and some input is held; drawWidget starts it again when one moves.
 function boostTick() {
   clearTimeout(boost.timer); boost.timer = 0;
-  const now = performance.now(), on = boostOn(now); let any = false;
-  for (const w of profile.widgets) { const rt = runtime[w.id]; if (rt && (on && rt.fx && !rt.fx.hidden && now - rt.fxAt < BOOST_FRAME / 2 || boostDraw(w, rt, now, on))) any = true; }   // one that just moved is lit already
-  if (any) boost.timer = setTimeout(boostTick, BOOST_FRAME);
+  const now = performance.now(), on = boostOn(now); let next = 0;   // when the first of them is due again
+  for (const w of profile.widgets) { const rt = runtime[w.id]; if (rt && (on && rt.fx && !rt.fx.hidden && rt.fxDue - now > 8 || boostDraw(w, rt, now, on))) next = Math.min(next || Infinity, rt.fxDue); }   // 8: those due together are drawn together
+  if (next) boost.timer = setTimeout(boostTick, next - now);
+}
+// With each move of the input the glow follows it, drawn by the same pass. A move of under half a pixel waits for boostTick:
+// a held stick trembles 60 times a second and looks the same at 30.
+const boostNear = (a, b) => !!b && a.cx === b.cx && a.tip === b.tip && a.w === b.w && !a.box === !b.box && (a.cx !== undefined ? [(a.a0 - b.a0) * a.r, (a.a1 - b.a1) * a.r] : a.box ? [0] : [a.x0 - b.x0, a.y0 - b.y0, a.x1 - b.x1, a.y1 - b.y1]).every(d => Math.abs(d) < 0.5);
+function boostMove(w, rt) {
+  const now = performance.now(), on = boostOn(now), a = rt.act; let lit = on && a && rt.fx && !rt.fx.hidden && boost.timer && boostNear(a, rt.fxAct);
+  if (!lit && (lit = boostDraw(w, rt, now, on))) rt.fxDue = now + BOOST_FRAME * 1.5;   // its next move comes first, at 30 a second too
+  if (lit && !boost.timer) boost.timer = setTimeout(boostTick, BOOST_FRAME);
 }
 function boostDraw(w, rt, now, on) {
   const a = rt.act, base = a && (a.box ? rt.root : rt.canvas), len = a ? boostLength(a) : 0;
@@ -7537,44 +7551,56 @@ function boostDraw(w, rt, now, on) {
   }
   const left = (a.box ? -base.clientLeft : base.offsetLeft) - BOOST_PAD + "px", top = (a.box ? -base.clientTop : base.offsetTop) - BOOST_PAD + "px", c = rt.fx, g = c._g;
   if (c.style.left !== left) c.style.left = left; if (c.style.top !== top) c.style.top = top;
-  c.hidden = false; rt.fxAt = now; g.clearRect(0, 0, c._w, c._h);
+  c.hidden = false; rt.fxAct = a; rt.fxDue = now + BOOST_FRAME; g.clearRect(0, 0, c._w, c._h);
   g.save(); g.translate(BOOST_PAD, BOOST_PAD);
   boostPaint(g, a, w.accent || profile.settings.accent, REDUCED_MOTION ? -1 : (now - boost.from) % BOOST_MS / BOOST_MS);
   g.restore(); c.style.opacity = boostLevel(now) * Math.min(1, len / 10);
   return true;
 }
+// The pulse's light at each of BOOST_STEPS moments of its way, made once: gradients one unit long, stretched over the shape when
+// it is filled (boostAlong). Making them, and their 40 color names, on every draw was most of what the glow cost.
+const BOOST_STEPS = 60, boostLights = new Map();   // 20 ms a step, finer than the 33 ms between two draws at rest
+function boostLight(g, phase) {
+  const n = phase < 0 ? -1 : Math.round(phase * BOOST_STEPS); let l = boostLights.get(n);
+  if (l) return l;
+  const still = n < 0, head = -0.25 + n / BOOST_STEPS * 1.5, band = t => still ? 0.35 : Math.exp(-(((t - head) / 0.16) ** 2));   // the light at t along the way
+  const fill = (color, at) => { const f = g.createLinearGradient(0, 0, 1, 0); for (let i = 0; i <= 12; i++) f.addColorStop(i / 12, hexA(color, at(i / 12))); return f; };
+  l = { swell: still ? 0 : Math.exp(-(((head - 1) / 0.2) ** 2)), light: fill(PULSE_LIGHT, band), key: fill(PULSE_LIGHT, t => 0.6 * band(t)),
+    fade: fill(VG_WHITE, t => Math.min(1, 0.45 * t + 0.6 * band(t))), arc: Array.from({ length: 20 }, (_, i) => { const b = band((i + 0.5) / 20); return b < 0.002 ? null : hexA(PULSE_LIGHT, b); }) };   // null: under half a step of color
+  l.tip = hexA(PULSE_LIGHT, still ? 0.35 : l.swell);
+  boostLights.set(n, l); return l;
+}
+// Fills the current path with a one-unit gradient running from (x0, y0) to (x1, y1).
+function boostAlong(g, fill, x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0; g.save(); g.transform(dx, dy, -dy, dx, x0, y0); g.fillStyle = fill; g.fill(); g.restore(); }
 const boostLength = a => a.box ? 99 : a.cx !== undefined ? Math.abs(a.a1 - a.a0) * a.r : Math.hypot(a.x1 - a.x0, a.y1 - a.y0);
 // phase: how far the pulse is along its way, 0 to 1; -1 holds the glow still (reduced motion).
 function boostPaint(g, a, accent, phase) {
-  const head = -0.25 + phase * 1.5, still = phase < 0, swell = still ? 0 : Math.exp(-(((head - 1) / 0.2) ** 2));
-  const band = t => still ? 0.35 : Math.exp(-(((t - head) / 0.16) ** 2));   // the light at t along the way
+  const lit = boostLight(g, phase), swell = lit.swell;
   const m = g.getTransform(), scale = Math.hypot(m.a, m.b) || 1;   // a shadow is measured in the canvas's own pixels, whichever way the drawing is turned
   const halo = blur => { g.shadowColor = accent; g.shadowBlur = blur * scale; };
-  const light = (fill, most = 1) => { for (let i = 0; i <= 12; i++) fill.addColorStop(i / 12, hexA(PULSE_LIGHT, most * band(i / 12))); return fill; };
   const dodge = draw => { g.shadowBlur = 0; g.globalCompositeOperation = PULSE_BLEND; draw(); g.globalCompositeOperation = "source-over"; };
   g.lineCap = "butt";
   if (a.box) {   // a held keycap: its edge glows and the band crosses it the way it flies. The canvas itself is blended with the key (.boost-pulse)
-    const [bw, bh] = a.box, [dx, dy] = a.dir, fill = light(dx ? g.createLinearGradient(dx > 0 ? 0 : bw, 0, dx > 0 ? bw : 0, 0) : g.createLinearGradient(0, dy > 0 ? 0 : bh, 0, dy > 0 ? bh : 0), 0.6);
+    const [bw, bh] = a.box, [dx, dy] = a.dir;
     const out = 40; g.save(); roundRect(g, 0, 0, bw, bh, a.r ?? 8); g.rect(-out, -out, bw + out * 2, bh + out * 2); g.clip("evenodd");   // the halo only outside the key, so its name stays clear
     g.fillStyle = accent; for (const blur of [GLOW_LG + 4 * swell, GLOW_SM]) { halo(blur); roundRect(g, 0, 0, bw, bh, a.r ?? 8); g.fill(); }
-    g.restore(); g.fillStyle = fill; roundRect(g, 0, 0, bw, bh, a.r ?? 8); g.fill();
+    g.restore(); roundRect(g, 0, 0, bw, bh, a.r ?? 8); boostAlong(g, lit.key, dx < 0 ? bw : 0, dy < 0 ? bh : 0, dx > 0 ? bw : 0, dy > 0 ? bh : 0);
     return;
   }
   if (a.tip) {   // a stick: a trail that widens from the center out to the dot
-    const len = boostLength(a), nx = -(a.y1 - a.y0) / len, ny = (a.x1 - a.x0) / len, wide = Math.min(a.tip, 5) * 0.8, along = () => g.createLinearGradient(a.x0, a.y0, a.x1, a.y1);
-    const trail = () => { g.beginPath(); g.moveTo(a.x0 + nx * 0.5, a.y0 + ny * 0.5); g.lineTo(a.x1 + nx * wide, a.y1 + ny * wide); g.lineTo(a.x1 - nx * wide, a.y1 - ny * wide); g.lineTo(a.x0 - nx * 0.5, a.y0 - ny * 0.5); g.fill(); };
+    const len = boostLength(a), nx = -(a.y1 - a.y0) / len, ny = (a.x1 - a.x0) / len, wide = Math.min(a.tip, 5) * 0.8, along = fill => boostAlong(g, fill, a.x0, a.y0, a.x1, a.y1);
+    const trail = () => { g.beginPath(); g.moveTo(a.x0 + nx * 0.5, a.y0 + ny * 0.5); g.lineTo(a.x1 + nx * wide, a.y1 + ny * wide); g.lineTo(a.x1 - nx * wide, a.y1 - ny * wide); g.lineTo(a.x0 - nx * 0.5, a.y0 - ny * 0.5); };
     const dot = () => { g.beginPath(); g.arc(a.x1, a.y1, a.tip, 0, Math.PI * 2); g.fill(); };
-    halo(GLOW_SM); g.fillStyle = accent; trail(); dodge(() => { g.fillStyle = light(along()); trail(); });
-    const fade = along(); for (let i = 0; i <= 12; i++) { const t = i / 12; fade.addColorStop(t, hexA(VG_WHITE, Math.min(1, 0.45 * t + 0.6 * band(t)))); }
-    g.save(); g.globalCompositeOperation = "destination-in"; g.fillStyle = fade; g.fillRect(a.x0 - 400, a.y0 - 400, 800, 800); g.restore();   // blended at full strength, then faded toward the center
-    halo(GLOW_MD + 8 * swell); g.fillStyle = mixHex(accent, VG_WHITE, 0.5); dot(); dodge(() => { g.fillStyle = hexA(PULSE_LIGHT, still ? 0.35 : swell); dot(); });
+    halo(GLOW_SM); g.fillStyle = accent; trail(); g.fill(); dodge(() => along(lit.light));
+    g.save(); g.globalCompositeOperation = "destination-in"; g.beginPath(); g.rect(a.x0 - 400, a.y0 - 400, 800, 800); along(lit.fade); g.restore();   // blended at full strength, then faded toward the center
+    halo(GLOW_MD + 8 * swell); g.fillStyle = mixHex(accent, VG_WHITE, 0.5); dot(); dodge(() => { g.fillStyle = lit.tip; dot(); });
     return;
   }
   g.lineWidth = a.w;
   if (a.cx !== undefined) {
     const arc = (p, q) => { g.beginPath(); g.arc(a.cx, a.cy, a.r, Math.min(p, q), Math.max(p, q)); g.stroke(); }, n = 20, step = (a.a1 - a.a0) / n;
     g.strokeStyle = accent; for (const blur of [GLOW_LG + 4 * swell, GLOW_SM]) { halo(blur); arc(a.a0, a.a1); }
-    dodge(() => { for (let i = 0; i < n; i++) { g.strokeStyle = hexA(PULSE_LIGHT, band((i + 0.5) / n)); arc(a.a0 + i * step, a.a0 + (i + 1) * step); } });
+    dodge(() => { for (let i = 0; i < n; i++) if (lit.arc[i]) { g.strokeStyle = lit.arc[i]; arc(a.a0 + i * step, a.a0 + (i + 1) * step); } });
     return;
   }
   // A bar: drawn along x from where it starts to its tip, rounded only where it reaches the track's own rounded end.
@@ -7582,7 +7608,7 @@ function boostPaint(g, a, accent, phase) {
   const bar = () => { g.beginPath(); g.moveTo(r0, -h); g.arcTo(len, -h, len, h, r1); g.arcTo(len, h, 0, h, r1); g.arcTo(0, h, 0, -h, r0); g.arcTo(0, -h, len, -h, r0); g.closePath(); g.fill(); };
   g.translate(a.x0, a.y0); g.rotate(Math.atan2(a.y1 - a.y0, a.x1 - a.x0));
   g.fillStyle = accent; for (const blur of [GLOW_LG + 4 * swell, GLOW_SM]) { halo(blur); bar(); }
-  dodge(() => { g.fillStyle = light(g.createLinearGradient(0, 0, len, 0)); bar(); });
+  dodge(() => boostAlong(g, lit.light, 0, 0, len, 0));
 }
 // A held keycap's way: the direction its flight job pushes. A key without a flight job never glows.
 const boostKeyWay = w => { const m = w.key && w.job && /(Left|Right|Up|Down|Forward|Back)$/.exec(w.job); return m ? { Left: [-1, 0], Right: [1, 0], Up: [0, -1], Forward: [0, -1], Down: [0, 1], Back: [0, 1] }[m[1]] : null; };
@@ -8079,7 +8105,7 @@ function quantumCanvas(reach, wide) {
 function quantumTick(ms) {
   quantum.raf = quantum.timer = 0;
   if (!quantumShows()) return quantumReset();
-  const cap = profile.settings.fps === 30 ? 30 : 60, gap = quantum.last ? ms - quantum.last : 16;
+  const cap = drawRate() === 30 ? 30 : 60, gap = quantum.last ? ms - quantum.last : 16;
   const again = () => { if (REDUCED_MOTION) quantum.timer = setTimeout(() => quantumTick(performance.now()), 250); else quantum.raf = requestAnimationFrame(quantumTick); };
   if (quantum.last && gap < 1000 / cap - 2) return again();
   quantum.last = ms;
@@ -8900,7 +8926,7 @@ function hullRow(setup) {
 // Called only when the widget's input (or the visible heatmap) changed.
 function drawWidget(w, rt, pad) {
   rt.act = null; paintWidget(w, rt, pad);
-  if (boost.timer || boost.on) { const now = performance.now(); if (boostDraw(w, rt, now, boostOn(now)) && !boost.timer) boost.timer = setTimeout(boostTick, BOOST_FRAME); }
+  if (boost.timer || boost.on) boostMove(w, rt);
 }
 function paintWidget(w, rt, pad) {
   for (const [e, code] of rt.ends) e.classList.toggle("on", keysDown.has(code));
@@ -8977,7 +9003,7 @@ function drawFailed(rt, w, err) {
 // straight away and switches back. At Draw Rate 30 it always runs on the timer, every 33 ms: half the wakes as well as
 // half the drawing.
 const IDLE_MS = 500, POLL_MS = 16;
-const pollMs = () => profile.settings.fps === 30 ? 1000 / 30 : POLL_MS;
+const pollMs = () => drawRate() === 30 ? 1000 / 30 : POLL_MS;
 // In-Game the app sends the controllers whenever one moved, so the loop needn't look for itself: it naps until they
 // come (hearPads) and draws once for them. That is at most 60 passes a second on any monitor (it used to wake 240 times
 // on a 240 Hz one) and a few at rest, for readouts still due and the heatmap's clock.
@@ -8985,7 +9011,7 @@ const NAP_MS = TEXT_MS;
 let napping = false;
 const resting = now => now - movedAt >= IDLE_MS;
 const appPad = d => d.slot < 8;   // inGameMerge puts a controller only the browser sees after the app's eight: that one is polled
-const told = now => IN_GAME && inGamePads && !editing && !mouseBusy() && !perfPending() && (profile.settings.fps !== 30 || resting(now)) && padList.every(appPad);
+const told = now => IN_GAME && inGamePads && !editing && !mouseBusy() && !perfPending() && (drawRate() !== 30 || resting(now)) && padList.every(appPad);
 function hearPads() {
   if (!rafId && !tickT) return wake();   // a running loop sees the new timestamps itself: waking it would skip the draw rate
   if (!napping) return;
@@ -9244,7 +9270,7 @@ function frame(now, timed) {
   // Draw rate 30: input seen between passes waits for the next one, so OBS gets at most 30 new frames a second.
   movePending = movePending || moved;
   // In-game the overlay draws at most 60 frames a second on any monitor, so a 240 Hz screen costs no more than 60 Hz.
-  const cap = profile.settings.fps === 30 ? 30 : IN_GAME ? 60 : 0;
+  const cap = drawRate() === 30 ? 30 : IN_GAME ? 60 : 0;
   const gapOk = !cap || now - drawnAt >= 1000 / cap - 2;
   if ((movePending && gapOk) || passDue || heatDue || check) {
     movePending = false; drawnAt = now;
@@ -9277,7 +9303,7 @@ function frame(now, timed) {
   if (!loopNeeded()) { stopLoop(); if (!padList.length) idleCheck(); return; }
   if (napping) { if (movePending) { napping = false; clearTimeout(tickT); tickT = 0; rafId = requestAnimationFrame(frame); } return; }   // seen too soon after the last pass: the next frame
   const capturing = editing && wiz && (wiz.stage === "steps" || wiz.stage === "press");   // detection counts frames
-  const smooth = (!resting(now) && profile.settings.fps !== 30) || perfPending() || capturing;   // the frame-time check needs real frames
+  const smooth = (!resting(now) && drawRate() !== 30) || perfPending() || capturing;   // the frame-time check needs real frames
   if (smooth && timed) { clearTimeout(tickT); tickT = 0; rafId = requestAnimationFrame(frame); }
   else if (!smooth && !timed) { cancelAnimationFrame(rafId); rafId = 0; tickT = setTimeout(tick, pollMs()); }
 }
@@ -11524,6 +11550,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // app: only In-Game has it.
 const NEWS = [
   { since: "3.4.0", name: "Gamepad Triggers", text: "Throttle, Roll and Strafe can use both triggers, one for each way, and show how far each is pulled. Press Rebind on the widget and pull them." },
+  { since: "3.4.0", name: "Lighter Drawing", text: "One switch for a PC that struggles beside the game. It is off until you turn it on in Settings, under Performance." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
@@ -12117,6 +12144,15 @@ function choiceRow(p, label, obj, key, options, after, { wrap, two, stack, aria 
   p.append(el("div", { class: "crow" }, el("span", {}, label), g, hint));
   return g;
 }
+// The panel is drawn again with the locked controls: the switch keeps the focus and its place under the pointer.
+function lighterApply() {
+  const sw = () => $('#sec-s-perf input[aria-label="Lighter Drawing"]'), at = sw().getBoundingClientRect().top, ring = sw().matches(":focus-visible");
+  rebuildAll();
+  const now = sw(); let box = now; while ((box = box.parentElement) && !(box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)));
+  if (box) box.scrollTop += now.getBoundingClientRect().top - at;
+  now.focus({ preventScroll: true, focusVisible: ring });   // no ring for a mouse
+}
+const lockTiles = g => { for (const b of g.children) b.disabled = true; };   // shows a choice that something else makes for now
 // Rebuilds widgets in place: every new root goes in, then all are measured in one layout, then the rigs go in.
 function refreshWidgets(ws) {
   const list = ws.map(w => [w, runtime[w.id]]).filter(([, rt]) => rt && rt.root);
@@ -13789,8 +13825,9 @@ function projectorSection(p, ws) {
   p = section(p, "Projector", { key: "projector", open: false, fam: "style", icon: "projector" });
   const px = v => (v > 0 ? "+" : "") + v + " px";
   p.append(el("h5", {}, "Basics"));
-  choiceRow(p, "Motion", proxy, "tier", [["static", "Still", "No motion. Costs nothing per frame."], ["subtle", "Subtle", "A slow float and a rare, gentle dropout."],
+  const motion = choiceRow(p, "Motion", lighter() ? { tier: "static" } : proxy, "tier", [["static", "Still", "No motion. Costs nothing per frame."], ["subtle", "Subtle", "A slow float and a rare, gentle dropout."],
     ["full", "Full", "Color split and tears during dropouts, photons on the rays, dust in the beam."]], upd, { aria: "Projector motion" });
+  if (lighter()) { lockTiles(motion); motion.parentNode.querySelector(".hint").textContent = "Still while Lighter Drawing is on. Turn it off in Settings, under Performance."; }
   if (REDUCED_MOTION) p.append(el("div", { class: "hint small" }, "Your system asks for less motion, so the projector stays still."));
   sliderRow(p, "Intensity", proxy, "intensity", 0, 100, "%", updIntensity).addEventListener("change", upd);
   choiceRow(p, "Scene", proxy, "footage", [["dark", "Dark", "Space and dim cockpits."], ["bright", "Bright", "Planet glare and clouds: brighter light and lines so readouts stay legible."]], upd, { aria: "Scene brightness" });
@@ -13808,7 +13845,7 @@ function projectorSection(p, ws) {
   sliderRow(p, "Rays", proxy, "rays", 0, 15, "", upd, { fmt: v => v ? String(v) : "Off" });
   toggleRow(p, "Cone", proxy, "cone", upd, "A soft volume of light between the base and the widget.");
   p.append(el("h5", {}, "Effects"));
-  if (holoTier(h0) === "static") p.append(el("div", { class: "hint small" }, "Float, Flicker and Color Fringe need Subtle or Full motion."));
+  if (holoTier(h0) === "static") p.append(el("div", { class: "hint small" }, lighter() ? "Float, Flicker and Color Fringe are paused while Lighter Drawing is on." : "Float, Flicker and Color Fringe need Subtle or Full motion."));
   const fall = new Proxy({}, { get: () => holoFalloff(w0, holoOf(w0)), set: (_, k, v) => { for (const w of ws) fill(w).falloff = v; return true; } });
   sliderRow(p, "Fade toward base", fall, "v", 0, 100, "%", () => { for (const w of ws) { const rt = runtime[w.id]; if (rt && rt.root) rt.root.style.setProperty("--holo-fall-a", (1 - w.holo.falloff / 100).toFixed(2)); } },
     { hint: "How much the drawn face dims toward the base. 0 keeps it even. Readouts and titles always stay full strength." });
@@ -14153,10 +14190,13 @@ function renderSettingsPanel(p) {
     "A layout made at 1080p keeps the same proportions at 1440p or 4K.");
   if (s.scaleMode !== "auto") size.append(el("div", { class: "fields" }, fld("Overlay scale", numIn(s, "scale", 0.3, 4, 0.05, rebuildAll), "×", true)));
   choiceRow(display, "Editor text size", s, "uiScale", [["auto", "Auto", "Grows with the screen, so 4K stays readable."], [1, "100%"], [1.25, "125%"], [1.5, "150%"], [2, "200%"], [2.5, "250%"]], applySettings, { wrap: true });
-  toggleRow(display, "Reduce transparency", s, "reduceTransparency", applySettings, "Solid panels instead of frosted glass: easier to read over a busy game view, and less work for OBS.");
+  const solid = lighter(), glass = toggleRow(display, "Reduce transparency", solid ? { reduceTransparency: true } : s, "reduceTransparency", applySettings, solid ? "On while Lighter Drawing is on, in Performance below." : "Solid panels instead of frosted glass: easier to read over a busy game view, and less work for OBS.");
+  if (solid) glass.querySelector("input").disabled = true;
   const perfSec = section(p, "Performance", { key: "s-perf" });
-  choiceRow(perfSec, "Draw rate", s, "fps", [[60, "60 FPS", "The smoothest motion. Best for most setups."], [30, "30 FPS", "Half the work for OBS. Motion looks a little less smooth, but a press still shows right away. Pick it if the overlay stutters, lags or falls out of sync with your game."]], applySettings, { aria: "Draw rate" });
-  perfSec.append(el("div", { class: "hint small" }, "How many times a second the overlay redraws while you move your controls. When you let go it stops redrawing, unless a widget's Projector Motion is set to Subtle or Full."));
+  toggleRow(perfSec, "Lighter Drawing", s, "lighter", lighterApply, "For a PC that struggles beside the game. Sets Draw rate to 30 FPS, Projector Motion to Still and Reduce transparency to on. Your own choices come back when you turn it off.");
+  const rate = choiceRow(perfSec, "Draw rate", solid ? { fps: 30 } : s, "fps", [[60, "60 FPS", "The smoothest motion. Best for most setups."], [30, "30 FPS", "Half the work for OBS. Motion looks a little less smooth, but a press still shows right away. Pick it if the overlay stutters, lags or falls out of sync with your game."]], applySettings, { aria: "Draw rate" });
+  if (solid) { lockTiles(rate); rate.parentNode.querySelector(".hint").textContent = "30 FPS while Lighter Drawing is on."; }
+  perfSec.append(el("div", { class: "hint small" }, "How many times a second the overlay redraws while you move your controls. When you let go it stops redrawing" + (solid ? "." : ", unless a widget's Projector Motion is set to Subtle or Full.")));
   const bg = section(p, "Page Background", { key: "s-bg" });
   toggleRow(bg, "Solid page background", { get v() { return s.background === "solid"; }, set v(x) { s.background = x ? "solid" : "transparent"; } }, "v", applySettings,
     "Leave it off for OBS. A solid color is only for tools without transparency.");
@@ -15088,7 +15128,7 @@ function dashFrame(now) {
   dash.raf = 0;
   // The game's view moves on every frame of its own, so 60 a second made the widgets lag and jump on a faster screen (AdobeWan's first flight).
   // Up to 120 or so: only the layer moves, nothing is drawn again. A pilot who set 30 keeps 30.
-  const cap = profile.settings.fps === 30 ? 30 : 120;
+  const cap = profile.settings.fps === 30 ? 30 : 120;   // Lighter Drawing leaves this alone: 60 measured no cheaper, and trails the dash
   if (dash.last && now - dash.last < 1000 / cap - 3) { dash.raf = requestAnimationFrame(dashFrame); return; }
   const turns = dashTurns(), step = dash.last ? Math.min(100, now - dash.last) / DASH_EASE : 0; dash.last = now;
   dash.part = editing || !dashWanted() ? 0 : clamp(dash.part + (turns ? step : -step), 0, 1);
