@@ -790,7 +790,7 @@ body:not(.editing) #layers, body.zone-draw #layers, body:not(.editing) #layers-h
 #layers h3 { margin: 0 0 var(--vg-space-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
 #layers .lrow { display: flex; align-items: center; gap: var(--vg-space-2); width: 100%; min-height: var(--vg-space-8); padding: 0 var(--vg-space-2); border: 1px solid transparent; border-radius: var(--vg-radius-xs);
   background: none; color: var(--vg-text-1); text-align: left; font: inherit; cursor: default; box-shadow: none; }
-#layers .lrow.member { padding-left: var(--vg-space-8); }
+#layers .lrow.member { padding-left: calc(var(--vg-space-8) + (var(--deep, 1) - 1) * var(--vg-space-4)); }
 #layers .lrow:hover { background: var(--vg-surface-ink-2); }
 #layers .lrow.sel { background: var(--vg-accent-soft); border-color: var(--vg-line-accent); }
 #layers .lrow.over-top { box-shadow: 0 -2px 0 var(--vg-accent-default); } #layers .lrow.over-bottom { box-shadow: 0 2px 0 var(--vg-accent-default); }
@@ -2825,7 +2825,8 @@ const WIDGET_CHECK = {
   fx: v => isObj(v) ? pickFields(v, FX_CHECK) : undefined,
   frame: v => isObj(v) ? pickFields(v, FRAME_CHECK) : undefined,   // Border Options (drawFrame); none: the plain border
   beam: v => { const b = isObj(v) ? pickFields(v, BEAM_CHECK) : {}; return b.x != null && b.y != null ? b : undefined; },   // Projection: the emitter this widget is lit from (drawBeams)
-  group: v => typeof v === "string" && ID_RE.test(v) ? v : undefined   // widgets that move as one (groupSelected)
+  group: v => typeof v === "string" && ID_RE.test(v) ? v : undefined,   // widgets that move as one (groupSelected); the outermost, when groups nest
+  inner: v => { const l = Array.isArray(v) ? [...new Set(v.filter(g => typeof g === "string" && ID_RE.test(g)))].slice(0, GROUPS_DEEP - 1) : []; return l.length ? l : undefined; }   // the groups inside that one, outer to inner (groupsOf)
 };
 // What a group can have of its own (settings.groupStyles, by group id; drawGroups): the names, limits and defaults are a
 // widget's, so the panel's Border Options and Effects set both. on: Group Background. No entry draws nothing.
@@ -2942,20 +2943,30 @@ function keepV2Sizes(w) {
   const old = { ...base, ...((w.type === "throttle" || w.type === "axis") && w.orient === "h" ? { bw: 20, bh: 152 } : {}) };
   w.dims = { ...old, ...(w.dims || {}) };
 }
-// A group is the widgets that share one w.group id. A group needs two: an id left on a single widget (its others
-// removed, or a file that names it once) is dropped.
+// A group is the widgets that share a group id. Groups nest (AdobeWan, 2026-12-30: "Group for moving components ... Nested
+// group/container: roll + Throttle"): w.group is the outermost and w.inner lists the ones inside it. A group needs two:
+// an id left on a single widget (its others removed, or a file that names it once) is dropped, unless the group has a
+// background, which the widget left in it stands on.
+const GROUPS_DEEP = 8;   // far past any real overlay
+const groupsOf = w => w.group ? w.inner ? [w.group, ...w.inner] : [w.group] : [];
+function setGroups(w, path) { path = [...new Set(path)]; if (path.length) w.group = path[0]; else delete w.group; if (path.length > 1) w.inner = path.slice(1); else delete w.inner; }
 const WIDGETS_MAX = 300, DRAW_BUDGET = 4096 * 4096, HOLO_MAX = 48, DRAWN_TYPES = new Set(["stick", "throttle", "axis", "pedals"]);   // per profile: far past any real overlay
 // The same limit while editing, so a layout never grows past what a reload would keep.
 function roomForWidgets(n) { if (profile.widgets.length + n <= WIDGETS_MAX) return true; toast(`A profile holds up to ${WIDGETS_MAX} widgets.`); return false; }
 function pruneGroups(ws, settings) {
-  const n = new Map(); for (const w of ws) if (w.group) n.set(w.group, (n.get(w.group) || 0) + 1);   // a Map: a group id is text from a file
-  for (const w of ws) if (w.group && n.get(w.group) < 2) delete w.group;
+  const n = new Map(), up = new Map();   // Maps: a group id is text from a file
+  for (const w of ws) {
+    // A group sits in one other group at most: the first widget says where, and one that says otherwise leaves it.
+    const path = []; for (const g of groupsOf(w)) { const at = path.join(" "); if (!up.has(g)) up.set(g, at); if (up.get(g) === at) path.push(g); else break; }
+    setGroups(w, path); for (const g of path) n.set(g, (n.get(g) || 0) + 1);
+  }
+  for (const w of ws) if (w.group) setGroups(w, groupsOf(w).filter(g => n.get(g) >= 2 || settings.groupStyles && Object.hasOwn(settings.groupStyles, g) && settings.groupStyles[g].on));
   pruneGroupStyles(settings, ws);
 }
 // A group that is gone takes its background and border along.
 function pruneGroupStyles(settings, ws) {
   const all = settings.groupStyles; if (!all) return;
-  const live = new Set(ws.map(w => w.group));
+  const live = new Set(ws.flatMap(groupsOf));
   for (const g of Object.keys(all)) if (!live.has(g)) delete all[g];
   if (!Object.keys(all).length) delete settings.groupStyles;
 }
@@ -2974,7 +2985,7 @@ function normalize(p) {
 // what the layout wrote itself: the name of its group and its maker's theme, and both must say the same ship. A profile
 // the pilot renamed or recolored stays as it is, rather than guessed at.
 function forgottenShip(l) {
-  const names = l.settings.groupNames || {}, has = pr => l.widgets.some(w => w.group && names[w.group] === shipShort(pr));
+  const names = l.settings.groupNames || {}, has = pr => l.widgets.some(w => groupsOf(w).some(g => names[g] === shipShort(pr)));
   const pr = ALL_SHIP_TEMPLATES.find(t => t.id.length > 32 && l.settings.theme === shipColors(t).theme && has(t));
   return pr ? pr.id : null;
 }
@@ -4395,6 +4406,11 @@ function relightShipLook(e, pr, look) {
     put(w, a, b, "bgAlpha", true); put(w, a, b, "persp"); if (mine[k]) w.holo = { ...mine[k], on: look === "proj" }; else put(w, a, b, "holo");
     if (w.frame && a.frame && b.frame) { put(w.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(w.frame, a.frame, b.frame, f); }
   }
+  const st = rowJoined(was) && rowJoined(now) && groupStyle(rowGroup(have));   // the row's own background and border, the same way
+  if (st) {
+    const a = rowStyle(was.roll), b = rowStyle(now.roll); put(st, a, b, "bgAlpha", true);
+    st.frame ||= {}; put(st.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(st.frame, a.frame, b.frame, f);
+  }
   e.look = look;
   refreshWidgets(ks.map(k => have[k]));
   // The rays start at the ship's emitter. A widget the pilot moved carries its light with it, as when it is dragged.
@@ -4445,21 +4461,29 @@ function shipRolesIn(ws) {
 // quiet: bars that just took a stick's place go to its spot, and keep the pilot's colors.
 function resetToShipLayout(ws, quiet = false) {
   const r = shipRolesIn(ws); if (!r) return false;
-  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have));
+  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have)), rows = ["roll", "thr"].filter(k => r.have[k]); let row = rowJoined(tpl) && rowGroup(r.have);
+  if (rowJoined(tpl) && !quiet) {
+    if (!row && rows.length === 2 && rows.every(k => r.ks.includes(k))) {   // ungrouped, or saved before the two had a group
+      row = uid(); const l = rows.map(k => r.have[k]), at = commonPath(l); for (const w of l) setGroups(w, [...at, row]);
+      (profile.settings.groupNames ||= {})[row] = ROW_NAME; (profile.settings.groupStyles ||= {})[row] = {};
+    }
+    if (row && (rows.every(k => r.ks.includes(k)) || !groupStyle(row).on)) profile.settings.groupStyles[row] = rowStyle(tpl.roll);
+  }
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
-    const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group };
+    const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group, ...(w.inner ? { inner: w.inner } : {}) };
     for (const f of Object.keys(w)) delete w[f];
     Object.assign(w, newWidgetBase(), t, keep); copyBinding(was, w);
     if (quiet) for (const f of LOOK_KEEPS) if (f !== "label" && was[f] !== undefined) w[f] = was[f];
+    if (row && (k === "roll" || k === "thr")) bareRow(w);
     refreshWidget(w);
     const p = lookSpot(w, box); w.x = p.x; w.y = p.y; positionWidget(w);
     if (aim) aimBaseAt(w, cockpitX(aim.x / DESIGN_W), cockpitY(aim.y / DESIGN_H));
   }
   if (quiet) return true;
-  const g = ws[0].group;
-  if (wholeGroup(ws) && groupStyle(g)) { delete profile.settings.groupStyles[g]; pruneGroupStyles(profile.settings, profile.widgets); drawGroups(); }   // a ship layout gives its group none
-  saveStep(); renderPanel(); syncSelectionClasses();
+  const g = wholeGroup(ws);
+  if (g && g !== row && groupStyle(g)) delete profile.settings.groupStyles[g];   // a ship layout gives its group none
+  pruneGroups(profile.widgets, profile.settings); drawGroups(); saveStep(); renderPanel(); syncSelectionClasses();
   toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${shipLabel(r.pr)} ${LOOK_NAMES[r.look]} layout.`);
   return true;
 }
@@ -4471,6 +4495,16 @@ const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => reset
 const shipShort = pr => shipLabel(pr).replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
 // was (a Display Style switch): the old look's template by job. A name, color or label switch the pilot changed from it
 // carries over, and a widget the pilot removed stays removed.
+// Roll over Throttle is one plate in the look's template (two joined borders, plate() in shipLookBase). On screen it is a
+// group of its own inside the ship's, whose background and border a pilot can edit or build by hand (AdobeWan, 2026-12-30:
+// "Nested group/container: roll + Throttle, styled for a shared background plus border"). The two widgets have none.
+const ROW_NAME = "Roll and Throttle";
+const rowJoined = t => !!(t && t.roll && t.thr && t.roll.frame && t.roll.frame.join === "b" && t.thr.frame && t.thr.frame.join === "t");
+function rowStyle(roll) { const frame = JSON.parse(JSON.stringify(roll.frame)); delete frame.join; return { on: true, bgAlpha: roll.bgAlpha, pad: 0, radius: roll.radius ?? RADIUS, divider: true, frame }; }
+function bareRow(w) { delete w.frame; w.bgAlpha = 0; }
+const commonPath = ws => ws.length ? groupsOf(ws[0]).filter(g => ws.every(w => inGroup(w, g))) : [];
+// The group Roll and Throttle share without the ship's sticks, found by job (lookRoles); "" in a layout from before it.
+function rowGroup(f) { const l = [f.roll, f.thr].filter(Boolean), g = commonPath(l).at(-1), rest = LOOK_SPOTS.map(k => f[k]).filter(w => w && !l.includes(w)); return g && l.length && groupStyle(g) && !rest.some(w => inGroup(w, g)) ? g : ""; }
 const LOOK_KEEPS = ["label", "accent", "text", "bg", "theme", "showTitle", "showValues", "showAxisLabels"];
 function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   const all = shipLookWidgets(pr, look, old), jobs = lookRoles(all), ws = was ? all.filter(w => LOOK_SPOTS.some(k => jobs[k] === w && old[k])) : all, boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
@@ -4485,11 +4519,22 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
       if (h) { now[k].holo = { ...JSON.parse(JSON.stringify(h)), on: look === "proj" }; aims[fresh.indexOf(now[k])] = null; }
     }
   }
-  // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
-  const g = LOOK_SPOTS.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
-  const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
-  names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
-  profile.settings.groupNames = names;
+  // A Look switch keeps the groups (design spec, 2026-12-18): each new widget joins the old one's, the pilot's own included.
+  const spots = LOOK_SPOTS.filter(k => old[k] && old[k].group), oldRow = rowGroup(old), pathOf = w => groupsOf(w).filter(g => g !== oldRow);
+  let path = commonPath(spots.map(k => old[k])).filter(g => g !== oldRow); if (!path.length) path = [spots.map(k => pathOf(old[k])[0]).find(Boolean) || uid()];
+  const g = path.at(-1), at = k => { const p = old[k] ? pathOf(old[k]) : []; return path.every((o, i) => p[i] === o) ? p : path; };
+  for (const w of fresh) setGroups(w, path);
+  for (const k of LOOK_SPOTS) if (now[k]) setGroups(now[k], at(k));
+  const names = profile.settings.groupNames || {}, kept = { [g]: names[g] || shipShort(pr) };
+  if (rowJoined(jobs) && (now.roll && now.thr || oldRow)) {
+    const row = oldRow || uid(), had = groupStyle(oldRow) || {}, st = rowStyle(jobs.roll), l = [now.roll, now.thr].filter(Boolean), up = l.map(w => groupsOf(w).join(" ")), own = groupsOf(l[0]);
+    if (was) for (const f of ["bg", "opacity"]) if (had[f] !== undefined) st[f] = had[f];   // what a widget keeps (LOOK_KEEPS)
+    kept[row] = names[oldRow] || ROW_NAME;
+    (profile.settings.groupStyles ||= {})[row] = st;
+    for (const w of l) { bareRow(w); setGroups(w, [...(up.every(p => p === up[0]) ? own : path), row]); }
+  }
+  for (const o of [...fresh, ...extras].flatMap(groupsOf)) if (names[o]) kept[o] = names[o];
+  profile.settings.groupNames = kept;
   profile.widgets = [...fresh, ...extras]; pruneGroupStyles(profile.settings, profile.widgets);   // the ship's group keeps its look, as it keeps its name
   const e = activeLayout(), v = viewNow(); if (v) e.fit = v; else delete e.fit;
   delete profile.settings.emitters;   // the light comes from each widget's own Projector
@@ -6322,9 +6367,19 @@ function drawFrame(w, rt) {
 // styles, border radius, etc." One plate behind a group's widgets, drawn from settings.groupStyles (GROUP_CHECK) with the
 // same frames and effects as a widget's box, and only when the group changes: nothing per frame.
 const GROUP_PAD = 8;
-const groupMembers = g => profile.widgets.filter(w => w.group === g);
+const inGroup = (w, g) => w.group === g || !!w.inner && w.inner.includes(g), groupMembers = g => profile.widgets.filter(w => inGroup(w, g));
 const groupStyle = g => { const all = profile.settings.groupStyles; return g && all && Object.hasOwn(all, g) ? all[g] : null; };
-const groupFade = w => (groupStyle(w.group)?.opacity ?? 100) / 100;
+const fadeOf = path => path.reduce((a, g) => a * (groupStyle(g)?.opacity ?? 100) / 100, 1), groupFade = w => fadeOf(groupsOf(w));   // a group inside a faded one fades with it
+const onPlate = w => !!(w.frame && w.frame.join) || !!groupStyle(groupsOf(w).at(-1))?.on;   // shares one background with its neighbor: a group's, or two joined borders (Joins)
+// What carries the background and border of these widgets. A ship's Roll and Throttle have none of their own, so when
+// they are picked together with others (the whole ship), a change to the background or border goes to their group's.
+const isBare = w => w.bgAlpha === 0 && !w.frame && !!groupStyle(groupsOf(w).at(-1))?.on;
+function skins(ws, any = false) {
+  const has = new Set(ws), out = new Map();
+  for (const w of ws) { const g = isBare(w) && groupsOf(w).at(-1), ms = g && groupMembers(g); if (g && (any || ms.length < ws.length && ms.every(o => has.has(o)))) out.set(g, out.get(g) || groupLook(g)); else out.set(w, w); }
+  return [...out.values()];
+}
+const groupPath = g => { const p = groupsOf(groupMembers(g)[0] || {}); return p.slice(0, p.indexOf(g) + 1); };   // the groups it sits in, and itself last
 // A group's style read and written like a widget. What the pilot hasn't set follows the group's first widget, so a
 // theme or a new ship's colors reach the plate too.
 function groupLook(g) {
@@ -6346,6 +6401,7 @@ function plateBox(look, boxes, inputs = []) {
   return { x, y, w: Math.max(...all.map(([b, m]) => b.x + b.w + m)) - x, h: Math.max(...all.map(([b, m]) => b.y + b.h + m)) - y };
 }
 const plateFrame = look => ({ ...frameOf(look), r: look.radius });
+const joinBoxes = bs => { const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; };
 // Where its Divider Lines go: between its rows, or between its columns when everything is on one row. at: canvas px.
 function plateDividers(boxes) {
   const cuts = (a, len) => { const at = []; let end = null; for (const b of [...boxes].sort((p, q) => p[a] - q[a])) { if (end != null && b[a] >= end - 0.5) at.push((end + b[a]) / 2); end = Math.max(end ?? -Infinity, b[a] + b[len]); } return at; };
@@ -6364,7 +6420,8 @@ function plateEffects(look, f, W, H) {
     + layers.map((x, i) => { const c = hexA(x.c, 1), wide = x.spread ? Math.round(x.b / 4) * 2 : 0; return `<g opacity="${x.a / 100}" filter="url(#${id}b${i})">${shape(`fill="${c}" stroke="${c}" stroke-width="${wide}" stroke-linejoin="round" transform="translate(${x.x || 0} ${x.y || 0})"`)}</g>`; }).join("") + "</g></svg>";
 }
 // Draws a plate into its element: any object with a widget's style fields, a box and what it holds.
-function drawPlate(node, look, box, boxes) {
+function drawPlate(node, look, box, boxes, tilt = "") {
+  if (node.style.transform !== tilt) node.style.transform = tilt;
   const f = plateFrame(look), c = look.border || "#ffffff", solid = look.bgAlpha > 0, { w: W, h: H } = box;
   const cuts = look.divider ? plateDividers(boxes).map(d => { const p = Math.round((d.at - (d.v ? box.x : box.y)) * 100) / 100 - 0.5; return d.v ? `M${p} 8V${H - 8}` : `M8 ${p}H${W - 8}`; }).join("") : "";
   const key = JSON.stringify([f, c, look.text, look.bg, look.bgAlpha, W, H, cuts, look.fx, look.accent]);
@@ -6382,23 +6439,41 @@ const fadeAs = (e, a) => { const v = a < 1 ? String(a) : ""; if (e.style.getProp
 function drawGroups() {
   groupsQueued = false;
   const stage = $("#stage"), plates = new Map([...stage.querySelectorAll(":scope > .gplate")].map(e => [e.dataset.group, e])), seen = new Set(), todo = [];
-  for (const g of Object.keys(profile.settings.groupStyles || {})) {   // all measured first, in one layout, then drawn
-    const look = groupLook(g), ws = groupMembers(g).filter(w => runtime[w.id]?.root?.isConnected); if (!look.on || ws.length < 2) continue;
-    const boxes = ws.map(boxOf); if (!boxes.some(b => b.w)) continue;
-    todo.push({ g, look, ws, boxes, box: plateBox(look, boxes, ws.filter(w => runtime[w.id].canvas).map(canvasBox)) });
+  // All measured first, in one layout, then drawn. Inner groups before the ones they are in: an outer background goes
+  // round an inner one's edge, padding and all, and its Divider Lines go between what it holds, not through it.
+  const styled = Object.keys(profile.settings.groupStyles || {}).filter(g => groupStyle(g).on).map(g => ({ g, path: groupPath(g) })).filter(o => o.path.length).sort((a, b) => b.path.length - a.path.length), done = new Map();
+  for (const { g, path } of styled) {
+    const look = groupLook(g), ws = groupMembers(g).filter(w => runtime[w.id]?.root?.isConnected); if (!ws.length) continue;
+    const units = new Map(); for (const w of ws) { const p = groupsOf(w), k = p[path.length] || w; if (!units.has(k)) units.set(k, []); units.get(k).push(w); }
+    const boxes = [...units].map(([k, l]) => done.get(k) || joinBoxes(l.flatMap(w => { const p = groupsOf(w).slice(path.length).find(x => done.has(x)); return p ? [done.get(p)] : [boxOf(w)]; }))); if (!boxes.some(b => b.w)) continue;
+    const box = plateBox(look, boxes, ws.filter(w => runtime[w.id].canvas).map(canvasBox));
+    done.set(g, box); todo.unshift({ g, path, look, ws, boxes, box });
   }
   for (const w of profile.widgets) { const rt = runtime[w.id]; for (const e of rt ? [rt.root, rt.rig] : []) if (e) { fadeAs(e, groupFade(w)); if (e === rt.rig) e.classList.remove("on-plate"); } }
-  for (const { g, look, ws, boxes, box } of todo) {
-    const back = runtime[ws[0].id], front = back.rig?.isConnected ? back.rig : back.root, node = plates.get(g) || el("div", { class: "gplate", "data-group": g, "aria-hidden": "true" }); plates.delete(g);
-    let next = node.nextElementSibling; while (next && next.matches(".gplate")) next = next.nextElementSibling;
-    if (next !== front) stage.insertBefore(node, front);   // just behind the group's back widget. Left alone where it is right: a drag holds on to it
-    drawPlate(node, look, box, boxes); fadeAs(node, look.opacity / 100);
+  const drawn = new Map();   // outer groups first
+  for (const { g, path, look, ws, boxes, box } of todo) {
+    const node = plates.get(g) || el("div", { class: "gplate", "data-group": g, "aria-hidden": "true" }); plates.delete(g);
+    drawn.set(g, { path, ws, node });
+    const lean = perspKey(ws[0]); drawPlate(node, look, box, boxes, ws.every(w => perspKey(w) === lean) ? lean : ""); fadeAs(node, fadeOf(path));
     for (const w of ws) {
-      const rt = runtime[w.id], q = rt.rig && rt.holoBaseBox; seen.add(rt.root);
+      const rt = runtime[w.id], q = rt.rig && !holoOf(w).base.hidden && rt.holoBaseBox; seen.add(rt.root);
       if (q) { const x = w.x + q.x + q.w / 2, y = w.y + q.y + q.h / 2; rt.rig.classList.toggle("on-plate", x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h); }
     }
   }
   for (const e of plates.values()) e.remove();
+  // What a background holds stands together right in front of it, where the group's front widget is, as in Figma: a widget
+  // that isn't in the group is behind all of it or in front of all of it. Nodes already in place aren't touched: a drag
+  // holds on to the one it began on.
+  const nodesOf = (ws, depth) => {   // back to front
+    const units = new Map(); for (const w of ws) { const g = groupsOf(w).slice(depth).find(x => drawn.has(x)), k = g || w; units.delete(k); units.set(k, g); }
+    return [...units].flatMap(([k, g]) => { if (g) { const d = drawn.get(g); return [d.node, ...nodesOf(d.ws, d.path.length)]; } const { rig, root } = runtime[k.id]; return rig?.isConnected ? [rig, root] : [root]; });
+  };
+  for (const { path, ws, node } of drawn.values()) {
+    if (path.slice(0, -1).some(g => drawn.has(g))) continue;   // placed with the background round it
+    const nodes = [node, ...nodesOf(ws, path.length)]; let next = nodes.pop();
+    for (const n of nodes.reverse()) { if (n.nextElementSibling !== next) stage.insertBefore(n, next); next = n; }
+  }
+  hullOrder();
   if (!groupRO) return;
   for (const e of [...groupSeen]) if (!seen.has(e)) { groupRO.unobserve(e); groupSeen.delete(e); }
   for (const e of seen) if (!groupSeen.has(e)) { groupRO.observe(e, { box: "border-box" }); groupSeen.add(e); }
@@ -6532,11 +6607,14 @@ function applyEffects(root, w) {
 // A projected widget that moves (Subtle, Full) keeps a transform (and its promoted layer) even when every angle is 0.
 // Its idle float is the holo-float animation, which writes this same transform with the float between perspective()
 // and the rotations; --holo-pre and --holo-post hand it the two halves.
+const tiltOf = q => `rotateX(${q.rx || 0}deg) rotateY(${q.ry || 0}deg) rotateZ(${q.rz || 0}deg) skew(${q.sx || 0}deg, ${q.sy || 0}deg)`;
+// A background leans with its widgets when they all lean the same way; "" when they stand straight.
+const perspKey = ({ persp: p }) => p && (p.rx || p.ry || p.rz || p.sx || p.sy) ? `perspective(${p.d || PERSP_DEFAULT.d}px) ${tiltOf(p)}` : "";
 function applyPerspective(root, w) {
   const p = w.persp, h = holoOf(w), live = h.on && holoTier(h) !== "static";
   const flat = !live && (!p || (!p.rx && !p.ry && !p.rz && !p.sx && !p.sy));
   root.classList.toggle("tilted", !flat);
-  const q = p || {}, pre = `perspective(${q.d || PERSP_DEFAULT.d}px)`, post = `rotateX(${q.rx || 0}deg) rotateY(${q.ry || 0}deg) rotateZ(${q.rz || 0}deg) skew(${q.sx || 0}deg, ${q.sy || 0}deg)`;
+  const q = p || {}, pre = `perspective(${q.d || PERSP_DEFAULT.d}px)`, post = tiltOf(q);
   root.style.transform = flat ? "" : pre + (live ? " translate(0.00px, 0.00px) " : " ") + post;
   if (live && h.float) { root.style.setProperty("--holo-pre", pre); root.style.setProperty("--holo-post", post); }
 }
@@ -6548,7 +6626,7 @@ function positionWidget(w, size) {
   if (selected.size === 1 && selected.has(w.id)) placeResize(size);
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
   if (w.beam || profile.settings.emitters) queueBeams();
-  if (groupStyle(w.group)) queueGroups();
+  if (w.group && profile.settings.groupStyles) queueGroups();
   if (rt.rig) { rt.rig.style.left = (w.x + rt.holoBox.x) + "px"; rt.rig.style.top = (w.y + rt.holoBox.y) + "px"; }   // the rig's insides are relative to the widget
   queueZoneCheck(); queueCrisp();
 }
@@ -6660,7 +6738,7 @@ function buildWidget(w, grow) {
   if (title && w.fonts && w.fonts.title && w.fonts.title.s <= 10) title.style.marginBottom = "4px";
   if (title && w.titlePos && w.type !== "stick") root.classList.add("tp-" + w.titlePos);
   else if (w.titlePos === "above" && isPart(w)) root.classList.add("tp-above");   // a stick's job on a bar of its own (PART_SPOTS): its value inside the frame
-  else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
+  else if (w.titlePos && onPlate(w)) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
   // A small name on a plate row too short for its 12 px line and 4 px gap over a gauge that tall: its line is its own
   // height, 2 px over the gauge (0 where the row and its 1 px edges leave no more), so the row keeps its size.
   const snugName = gauge => { const s = w.fonts && w.fonts.title && w.fonts.title.s;
@@ -6713,7 +6791,7 @@ function buildWidget(w, grow) {
     const ro = showVals && w.valueIn ? null : readout(span("v"));
     snugName(D.cd * k / 2 + 4);
     // A plate's top row without a name, the arc 5 px from its edge: 2 px lower, so no maker's border has to grow round it.
-    if (!title && w.titlePos === "above" && w.frame && w.frame.join === "b" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
+    if (!title && w.titlePos === "above" && onPlate(w) && (w.frame || {}).join !== "t" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
     const row = beside(d);
     root.append(...(row ? [row, ro] : [w.titlePos ? title : null, d, ro]).filter(Boolean));
   } else if (isBar(w) && isDial(w)) {
@@ -6911,7 +6989,7 @@ function attachHolo(w, rt, measured) {
   if (rt.holoDisc) Object.assign(rt.roll.style, { left: (rt.holoDisc.x - rt.holoDisc.r) + "px", top: (rt.holoDisc.y - rt.holoDisc.r) + "px", width: rt.holoDisc.r * 2 + "px", height: rt.holoDisc.r * 2 + "px", borderRadius: "50%" });
   const rig = el("div", { class: "holo-rig", "data-for": w.id });
   setHoloVars(rig, rt.holoColors, h);
-  if (groupStyle(w.group)) { fadeAs(rig, groupFade(w)); queueGroups(); }
+  if (w.group && profile.settings.groupStyles) { fadeAs(rig, groupFade(w)); queueGroups(); }
   const svg = svgEl("svg", { class: "holo-rays", "aria-hidden": "true" });
   const grad = svgEl("radialGradient", { id, gradientUnits: "userSpaceOnUse" });
   grad.append(svgEl("stop", { offset: "0", class: "a" }), svgEl("stop", { offset: "1", class: "b" }));
@@ -8773,8 +8851,9 @@ const hullIn = () => editing || !!hullAhead() && inputsOn();
 function hullOrder() {
   const e = hull.el, stage = $("#stage"); if (!e) return;
   if (!hullIn()) { if (e.parentNode !== stage.parentNode) stage.after(e); return; }
-  const a = hullAhead(), rt = a && runtime[a.id]; let to = null;
-  if (rt?.root?.parentNode === stage) { to = rt.rig?.parentNode === stage && rt.rig.compareDocumentPosition(rt.root) & 4 ? rt.rig : rt.root; for (let p = to.previousElementSibling; p && (p === e || p.matches(".gplate")); p = p.previousElementSibling) if (p !== e) to = p; }
+  // Behind the first thing on the stage that belongs to a widget in front of it, a group's background included.
+  const a = hullAhead(); let to = null;
+  if (a) { const ws = profile.widgets.slice(profile.widgets.indexOf(a)), ids = new Set(ws.flatMap(w => [w.id, ...groupsOf(w)])); to = [...stage.children].find(c => c !== e && ids.has(c.dataset.id || c.dataset.for || c.dataset.group)) || null; }
   if (e.parentNode !== stage || (to ? e.nextElementSibling !== to : [...stage.querySelectorAll(":scope > :is(.widget, .holo-rig, .gplate)")].some(w => e.compareDocumentPosition(w) & 4))) stage.insertBefore(e, to);
 }
 // The style of the pair or a part, read and written like a group's (groupLook). What isn't set follows the ship's border on Bar (hullMaker), and a new background elsewhere.
@@ -9617,7 +9696,10 @@ const selectedWidgets = () => profile.widgets.filter(w => selected.has(w.id));
 const selectedHull = () => [...selected].filter(isHullId).map(hullOf), selectedItems = () => [...selectedWidgets(), ...selectedHull()];   // what moves and resizes: Hull and Shield too
 // Groups: a click selects every widget in the widget's group; a second click on it picks just that one (as Figma
 // enters a group), so it can still be moved and styled on its own.
-const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? profile.widgets.filter(o => o.group === w.group).map(o => o.id) : [id]; };
+const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? groupMembers(w.group).map(o => o.id) : [id]; };
+// What a click can pick at a widget, from its outermost group in to the widget itself, each as a list of ids.
+const pickLevels = id => { const w = !isHullId(id) && profile.widgets.find(o => o.id === id); return w ? [...groupsOf(w).map(g => groupMembers(g).map(o => o.id)).filter(l => l.length > 1), [id]] : [groupMates(id)]; };
+const isPicked = ids => ids.length === selected.size && ids.every(i => selected.has(i));
 const withGroups = ids => [...new Set(ids.flatMap(groupMates))];
 // The first three times a Group is picked on the canvas, say how to get inside it and back out.
 const GROUP_HINT_KEY = "joi.groupHint";
@@ -9627,7 +9709,10 @@ function groupHint(what = "a widget") {
   try { localStorage.setItem(GROUP_HINT_KEY, String(n + 1)); } catch (e) {}
   toast(`Double-click ${what} to edit it on its own. Esc steps back out.`, 6000);
 }
-const wholeGroup = ws => ws.length > 1 && !!ws[0].group && ws.every(w => w.group === ws[0].group) && groupMates(ws[0].id).length === ws.length;
+// The group that ws is exactly, or "". Two can hold the same widgets, once others left the outer one: the inner is meant.
+const wholeGroup = ws => ws.length && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length === ws.length) || "";
+// The group round a selection, one step out; "" when nothing holds more than what is picked.
+const groupAround = ws => ws.length && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length > ws.length) || "";
 const groupName = (g, n) => ((profile.settings.groupNames || {})[g]) || `Group of ${n}`;
 function groupSelected() {
   if (hullPicked()) return hullSplit() ? hullToggle() : toast("Hull and Shield are together already.");
@@ -9635,18 +9720,23 @@ function groupSelected() {
   if (hs.length && !ws.length) return hullToggle();
   if (hs.length) return toast("Hull and Shield can't join a group of widgets. You can still move and line them up together.");
   if (ws.length < 2) { toast("Select two or more widgets to group them."); return; }
-  const g = uid(), was = ws.map(w => w.group).find(o => groupStyle(o) && groupMembers(o).every(w => ws.includes(w)));   // a group that gets more widgets keeps its background
-  if (was) profile.settings.groupStyles[g] = groupStyle(was);
-  for (const w of ws) w.group = g;
-  pruneGroups(profile.widgets, profile.settings); drawGroups(); saveStep(); setSelection(ws.map(w => w.id));
+  if (wholeGroup(ws)) { toast("These widgets are a group already."); return; }
+  // As in Figma: the new group goes inside the one that holds everything picked, and whole groups picked stay whole
+  // inside it. A widget picked out of a group leaves that group.
+  const g = uid(), at = groupPath(groupAround(ws)), whole = o => groupMembers(o).every(w => ws.includes(w));
+  const paths = ws.map(w => [...at, g, ...groupsOf(w).slice(at.length).filter(whole)]);
+  if (paths.some(p => p.length > GROUPS_DEEP)) { toast(`Groups can sit up to ${GROUPS_DEEP} deep.`); return; }
+  ws.forEach((w, i) => setGroups(w, paths[i]));
+  pruneGroups(profile.widgets, profile.settings); refreshWidgets(ws); drawGroups(); saveStep(); setSelection(ws.map(w => w.id));
   toast(`Grouped ${ws.length} widgets. Ctrl+Shift+G ungroups them.`);
 }
 function ungroupSelected() {
   if (hullPicked() && !hullSplit()) return hullToggle();
-  const gs = new Set(selectedWidgets().map(w => w.group).filter(Boolean));
+  // Each widget's outermost group that is picked whole, else the one it sits in directly. Groups inside it stay.
+  const picked = selectedWidgets(), gs = new Set(picked.map(w => groupsOf(w).find(g => groupMembers(g).every(o => picked.includes(o))) || groupsOf(w).at(-1)).filter(Boolean));
   if (!gs.size) { toast("Nothing selected is in a group."); return; }
-  const ws = profile.widgets.filter(w => gs.has(w.group)); for (const w of ws) delete w.group;
-  pruneGroupStyles(profile.settings, profile.widgets); drawGroups(); saveStep(); setSelection([...selected]);
+  const ws = profile.widgets.filter(w => groupsOf(w).some(g => gs.has(g))); for (const w of ws) setGroups(w, groupsOf(w).filter(g => !gs.has(g)));
+  pruneGroupStyles(profile.settings, profile.widgets); refreshWidgets(ws); drawGroups(); saveStep(); setSelection([...selected]);
   toast(`Ungrouped ${ws.length} widgets`);
 }
 
@@ -9667,14 +9757,16 @@ function layerState(w) { if (w.type === "label") return ""; if (isUnbound(w)) re
 const LAYER_STATE_WORDS = { bound: "bound", unbound: "not bound yet", offline: "not connected", "": "" };
 // Rows in list order: { w } for a widget, { group, ms } for a group's own row. The widget drawn last is in front, so the list runs backwards.
 function layerList() {
-  const out = [], seen = new Set();
-  for (const w of profile.widgets.slice().reverse()) {
-    if (!w.group) { out.push({ w }); continue; }
-    if (seen.has(w.group)) continue; seen.add(w.group);
-    const ms = profile.widgets.filter(o => o.group === w.group).reverse();
-    out.push({ group: w.group, ms });
-    if (!layersClosed.has(w.group)) for (const m of ms) out.push({ w: m, member: true });
-  }
+  const out = [], front = profile.widgets.slice().reverse();
+  const list = (ws, deep) => { const seen = new Set();
+    for (const w of ws) {
+      const g = groupsOf(w)[deep];
+      if (!g) { out.push({ w, deep, member: deep > 0 }); continue; }
+      if (seen.has(g)) continue; seen.add(g);
+      const ms = ws.filter(o => inGroup(o, g)); out.push({ group: g, ms, deep });
+      if (!layersClosed.has(g)) list(ms, deep + 1);
+    } };
+  list(front, 0);
   return out;
 }
 let layersQueued = 0;
@@ -9702,13 +9794,13 @@ function renderLayers() {
     if (due && !r.member && nth(r.w || r.ms[0]) < from) { list.append(...due); due = null; }
     if (r.group) {
       const open = !layersClosed.has(r.group), all = r.ms.every(m => selected.has(m.id));
-      list.append(el("div", { class: "lrow group" + (all ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
+      list.append(el("div", { class: "lrow group" + (r.deep ? " member" : "") + (all ? " sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
         el("span", { class: "caret", "data-fold": r.group, title: open ? "Fold this group" : "Unfold this group", "aria-hidden": "true" }, open ? "▾" : "▸"),
         el("span", { class: "nm" }, groupName(r.group, r.ms.length)), tobind(r.ms)));
       continue;
     }
     const w = r.w, state = layerState(w), name = w.label || TYPES[w.type]?.name || w.type;
-    list.append(el("div", { class: "lrow" + (r.member ? " member" : "") + (selected.has(w.id) ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": w.id, "aria-selected": String(selected.has(w.id)),
+    list.append(el("div", { class: "lrow" + (r.member ? " member" : "") + (selected.has(w.id) ? " sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-id": w.id, "aria-selected": String(selected.has(w.id)),
       title: name + (state ? ", " + LAYER_STATE_WORDS[state] : "") },
       el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 24 24">${icons[w.type] || icons.label}</svg>` }),
       el("span", { class: "nm" }, name), state ? el("i", { class: "dot " + state }) : null));
@@ -9738,7 +9830,7 @@ try { if (localStorage.getItem(LAYERS_KEY) === "1") setLayersOpen(false); } catc
 $("#layers-handle").addEventListener("click", () => setLayersOpen(document.body.classList.contains("layers-closed")));
 // How many of a group's widgets still need binding, in words as well as color (design spec, 2026-12-18: "4 to bind").
 const tobind = ms => { const n = ms.filter(toBind).length; return n ? el("i", { class: "tobind", title: `${n} of ${ms.length} not bound yet: select one and press Bind` }, `${n} to bind`) : null; };
-const layerIds = row => row.dataset.group ? profile.widgets.filter(o => o.group === row.dataset.group).map(o => o.id) : [row.dataset.id];
+const layerIds = row => row.dataset.group ? groupMembers(row.dataset.group).map(o => o.id) : [row.dataset.id];
 function layerClick(row, e) {
   const ids = layerIds(row);
   if (e.shiftKey && layerAnchor) {
@@ -9861,7 +9953,7 @@ document.addEventListener("contextmenu", e => {
   const wEl = e.target.closest("#stage :is(.widget, #hull, .gplate)") || (rz && rz.root) || (e.target.closest("#resize") && hullPicked() ? hull.el : null), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
   e.preventDefault();
   const plate = wEl?.dataset.group, ids = plate ? groupMembers(plate).map(w => w.id) : wEl ? [wEl === hull.el ? hullAt(e) : wEl.dataset.id] : layerIds(row);
-  if (!(wEl === hull.el && selected.has(HULL_ID)) && !ids.every(i => selected.has(i))) setSelection(wEl ? groupMates(ids[0]) : ids);
+  if (!(wEl === hull.el && selected.has(HULL_ID)) && !ids.every(i => selected.has(i))) setSelection(wEl && !plate ? groupMates(ids[0]) : ids);
   openCtx(e.clientX, e.clientY, plate ? undefined : wEl ? ids[0] : row.dataset.id);
 });
 document.addEventListener("pointerdown", e => { if (!e.target.closest("#ctx")) closeCtx(); }, true);
@@ -10127,19 +10219,23 @@ document.addEventListener("pointerdown", e => {
   const wEl = e.target.closest(".widget, #hull, .gplate"), plate = wEl?.dataset.group;   // a group's own background: the group, and never one widget in it
   if (wEl) {
     const at = wEl === hull.el ? hullAt(e) : null, id = plate ? groupMembers(plate)[0].id : at && !hullSplit() && !hullOf(hullPicked())?.part ? HULL_ID : at || wEl.dataset.id;   // inside the pair already, a click stays inside
-    const mates = groupMates(id);
+    // The step a click picks: a group's own background is that group; else, inside a group already (a part of it is
+    // picked), the part under the pointer; else the outermost group.
+    const levels = plate ? groupPath(plate).map(g => groupMembers(g).map(w => w.id)) : pickLevels(id), all = [...selected];
+    const part = all.length && !isHullId(all[0]) && (all.length === 1 || wholeGroup(selectedWidgets())), inside = !part ? -1 : levels.findLastIndex(l => l.length > all.length && all.every(i => l.includes(i)));
+    const mates = at ? groupMates(id) : levels[Math.min(inside + 1, levels.length - 1)];
     let enter = null;
     if (e.shiftKey || e.ctrlKey || e.metaKey) {   // a group goes in or out of the selection as one
-      const add = !mates.every(m => selected.has(m));
-      for (const m of mates) if (add) selected.add(m); else selected.delete(m);
+      const whole = levels[0], add = !whole.every(m => selected.has(m));
+      for (const m of whole) if (add) selected.add(m); else selected.delete(m);
       setSelection([...selected]); if (!add) return;
-    } else if (!selected.has(id) || plate && !mates.every(m => selected.has(m))) {
-      // Inside a group already (one of its widgets picked alone), a click on another of its widgets stays inside.
-      const inside = plate ? false : at ? id === at : selected.size === 1 && mates.length > 1 && mates.includes([...selected][0]);
-      setSelection(inside ? [id] : mates);
-      if (!inside && (mates.length > 1 || at)) groupHint(at ? "Hull or Shield" : undefined);
-    } else if (at && id === HULL_ID && selected.size === 1) enter = at;
-    else if (mates.length > 1 && selected.size === mates.length && mates.every(m => selected.has(m))) enter = plate ? null : id;   // on release, unless it moved
+    } else if (at) {
+      if (!selected.has(id)) { setSelection(id === at ? [id] : mates); if (id !== at || mates.length > 1) groupHint("Hull or Shield"); }
+      else if (id === HULL_ID && selected.size === 1) enter = [at];
+    } else if (plate ? !levels.some(isPicked) : !selected.has(id)) {
+      setSelection(mates);
+      if (inside < 0 && mates.length > 1) groupHint();
+    } else { const now = levels.findIndex(isPicked); if (now >= 0 && now < levels.length - 1) enter = levels[now + 1]; }   // one step in, on release, unless it moved
     const ws = selectedItems();
     // Sizes can't change during a move: measure everything once here, so pointermove never forces a layout.
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf);
@@ -10264,7 +10360,7 @@ document.addEventListener("pointerup", () => {
     refreshWidget(w); syncSelectionClasses(); save(); renderPanel(); return;
   }
   if (baseDrag) { const z = baseDrag; baseDrag = null; drawGuides([]); if (z.moved) { save(); placeResize(); renderPanel(); } return; }
-  if (drag) { const z = drag; drag = null; drawGuides([]); $("#drag-hint").classList.remove("open", "free"); if (z.moved) { save(); renderPanel(); } else if (z.enter) setSelection([z.enter]); return; }
+  if (drag) { const z = drag; drag = null; drawGuides([]); $("#drag-hint").classList.remove("open", "free"); if (z.moved) { save(); renderPanel(); } else if (z.enter) setSelection(z.enter); return; }
   if (marquee) {
     const r = marquee.rect;
     $("#marquee").style.display = "none";
@@ -10319,7 +10415,8 @@ document.addEventListener("keydown", e => {
     // (so the single-key shortcuts work again), and only from the bare canvas, Edit Mode itself.
     if (zoneDraw) endZoneDraw();
     else if (themeWin.open) toggleThemeWin(false);
-    else if (selected.size === 1 && (groupMates([...selected][0]).length > 1 || !selected.has(groupMates([...selected][0])[0]))) setSelection(groupMates([...selected][0]));   // from a member back to its Group (design spec, 2026-12-18)
+    else if (hullPicked() && !selected.has(groupMates(hullPicked())[0])) setSelection(groupMates(hullPicked()));
+    else if ((selected.size === 1 || wholeGroup(selectedWidgets())) && groupAround(selectedWidgets())) setSelection(groupMembers(groupAround(selectedWidgets())).map(w => w.id));   // one step back out, from a member to its Group (design spec, 2026-12-18)
     else if (selected.size) setSelection([]);
     else if (!onCanvas) { if (!e.target.closest("input, select, textarea, [role=dialog]")) e.target.blur(); }
     else if (panelMode === "review" || panelMode === "profiles" || panelMode === "settings" || panelMode === "devices") setSelection([]);   // back to the home panel first
@@ -10443,7 +10540,8 @@ function duplicateSelected() {
   if (!selectedWidgets().length) return toast("There is one Hull and Shield.");
   if (!roomForWidgets(selectedWidgets().length)) return;
   const regroup = Object.create(null);   // copies of a group's widgets form a new group of their own
-  const copies = selectedWidgets().map(w => ({ ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE, ...(w.group ? { group: regroup[w.group] ||= uid() } : {}) }));
+  const picked = selectedWidgets(), whole = g => groupMembers(g).every(w => picked.includes(w));   // a copy of part of a group stands outside it
+  const copies = picked.map(w => { const c = { ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE }; setGroups(c, groupsOf(w).filter(g => whole(g) || g === w.group && !w.inner).map(g => regroup[g] ||= uid())); return c; });
   for (const g in regroup) if (groupStyle(g)) profile.settings.groupStyles[regroup[g]] = JSON.parse(JSON.stringify(groupStyle(g)));
   profile.widgets.push(...copies); pruneGroups(profile.widgets, profile.settings); save(); rebuildAll(); setSelection(copies.map(c => c.id));
 }
@@ -11460,7 +11558,7 @@ function placeShip(pr, look, place) {
   if (place !== "new" && was && was !== pr && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   old.fit = fill;
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
-  if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
+  if (fresh[0]) profile.settings.groupNames[commonPath(fresh).at(-1)] = shipShort(pr);   // the group is named for the ship it now is
   const drop = new Set(fill ? LOOK_SPOTS.filter(k => !old[k] && now[k]).map(k => now[k]) : []);
   if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets, profile.settings); rebuildAll(); }
   const kept = fresh.filter(w => !drop.has(w)), box = kept.length ? unionBox(kept) : spot;
@@ -12267,7 +12365,7 @@ function sliderRow(p, label, obj, key, min, max, unit, after, { hint, fmt } = {}
 }
 // Background opacity sits in both Colors and Tilt and Light: when one moves, the other follows.
 function syncOpacity() {
-  const v = selectedWidgets()[0]; if (!v) return;
+  const v = skins(selectedWidgets())[0]; if (!v) return;
   const a = v.bgAlpha ?? profile.settings.panelAlpha;
   for (const r of document.querySelectorAll('#panel input[type=range][aria-label="Background opacity"]')) {
     if (+r.value === a) continue;
@@ -13596,7 +13694,11 @@ function themeSwatch(t) {
 function applyThemeTo(t, ws, all) {
   did("didTheme");
   const targets = all ? profile.widgets.filter(w => w.type !== "label") : ws, tc = themeColors(t);
-  for (const w of targets) Object.assign(w, tc);
+  // A group picked whole takes the new colors as its widgets do; the opacity a theme may set goes to what is drawn.
+  const { bgAlpha, ...colors } = tc, on = skins(targets), styled = Object.keys(profile.settings.groupStyles || {}).filter(g => groupMembers(g).every(w => targets.includes(w)));
+  for (const w of targets) Object.assign(w, colors);
+  for (const g of styled) { const look = groupLook(g); delete look.bg; delete look.border; }
+  if (bgAlpha != null) for (const o of on) o.bgAlpha = bgAlpha;
   if (all) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: t.id, ...(tc.bgAlpha != null ? { panelAlpha: tc.bgAlpha } : {}) });
   save(); rebuildAll(); syncSelectionClasses();
   toast((t.title || t.name) + " colors applied");
@@ -13671,7 +13773,10 @@ function themeDropdown(current, onPick) {
 function colorSection(p, ws) {
   const w0 = ws[0], upd = () => { for (const w of ws) { w.theme = ""; refreshWidget(w); } syncSelectionClasses(); };
   // Edit all selected widgets together through a proxy of the first one.
-  const proxy = new Proxy({}, { get: (_, k) => w0[k], set: (_, k, v) => { for (const w of ws) w[k] = v; return true; } });
+  const proxy = new Proxy({}, { get: (_, k) => (k === "bgAlpha" ? skins(ws)[0] : w0)[k], set: (_, k, v) => {
+    const on = skins(ws); for (const w of k === "bgAlpha" ? on : ws) w[k] = v;
+    if (k === "bg") for (const o of on) if (!o.id) delete o.bg;   // a group's background follows its widgets'
+    return true; } });
   p.append(el("h5", { id: "sec-colors" }, "Colors"));
   p.append(el("div", { class: "cgrid" },
     ccell("Highlight", colorIn(proxy, "accent", upd, "Highlight")),
@@ -13695,8 +13800,9 @@ function colorSection(p, ws) {
       { hint: "A background just behind the stick, square or radar. With Background opacity at 0, a radar reads as a true circle." });
   }
   p.append(el("div", { class: "actions" }, el("button", { onclick: () => {
-    const s = profile.settings; Object.assign(s, { accent: w0.accent, text: w0.text, panel: w0.bg, panelAlpha: w0.bgAlpha, border: w0.border || "", theme: w0.theme || "" });
-    for (const o of profile.widgets) if (o.type !== "label") Object.assign(o, { accent: w0.accent, text: w0.text, bg: w0.bg, bgAlpha: w0.bgAlpha, border: w0.border, theme: w0.theme });
+    const s = profile.settings, all = profile.widgets.filter(o => o.type !== "label"), { bg, bgAlpha, border } = skins([w0], true)[0], on = skins(all, true); Object.assign(s, { accent: w0.accent, text: w0.text, panel: bg, panelAlpha: bgAlpha, border: border || "", theme: w0.theme || "" });
+    for (const o of all) Object.assign(o, { accent: w0.accent, text: w0.text, bg, border, theme: w0.theme });
+    for (const o of on) { if (!o.id) { delete o.bg; delete o.border; } o.bgAlpha = bgAlpha; }
     save(); rebuildAll(); toast("Colors applied to all widgets");
   } }, "Use These Colors for All Widgets")));
 }
@@ -13707,14 +13813,15 @@ function colorSection(p, ws) {
 const FRAME_POSED = new Set(["rail", "slant-bar", "tag", "bar-brackets", "side-bar", "slanted"]);   // styles with a Left / Center / Right
 // ws: widgets, or a group's look (groupLook) with its own redraw.
 function borderSection(p, ws, redraw) {
+  const picked = ws; if (!redraw) ws = skins(ws);
   const w0 = ws[0], f0 = frameOf(w0), it = redraw ? "group" : "widget";
-  const upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
-  const set = (k, v) => { for (const w of ws) { const f = { ...(w.frame || {}), [k]: v }; if (f[k] === FRAME_DEF[k]) delete f[k]; if (Object.keys(f).length) w.frame = f; else delete w.frame; } };
+  const upd = redraw || (() => { for (const w of picked) refreshWidget(w); syncSelectionClasses(); });
+  const set = (k, v) => { for (const w of k === "join" ? picked : ws) { const f = { ...(w.frame || {}), [k]: v }; if (f[k] === FRAME_DEF[k]) delete f[k]; if (Object.keys(f).length) w.frame = f; else delete w.frame; } };
   const fr = new Proxy({}, { get: (_, k) => k === "wt2" ? Math.round(f0.wt * 2) : k === "glow10" ? Math.round((frameOf(w0).glow || 0) * 10) : k === "back" ? frameOf(w0).back || 0 : k === "grad" ? !!frameOf(w0).grad : frameOf(w0)[k],
     set: (_, k, v) => { if (k === "wt2") set("wt", v / 2); else if (k === "glow10") set("glow", v ? v / 10 : undefined); else if ((k === "back" && !v) || (k === "grad" && !v)) set(k, undefined); else set(k, v); return true; } });
   const named = (FRAME_STYLES.find(s => s[0] === f0.k) || [])[1];
   p = section(p, "Border Options", { key: "border", open: false, fam: "style", icon: "border", summary: named || "" });
-  p.append(el("div", { class: "cgrid" }, ccell("Color", colorIn({ get border() { return w0.border || "#ffffff"; }, set border(v) { for (const w of ws) { w.border = v; w.theme = ""; } } }, "border", upd, "Border color"))));
+  p.append(el("div", { class: "cgrid" }, ccell("Color", colorIn({ get border() { return w0.border || "#ffffff"; }, set border(v) { for (const w of new Set([...ws, ...picked])) { w.border = v; w.theme = ""; } } }, "border", upd, "Border color"))));
   sliderRow(p, "Border opacity", fr, "a", 0, 100, "%", upd);
   sliderRow(p, "Border weight", fr, "wt2", 1, 16, " px", upd, { fmt: v => v / 2 + " px" });
   const tiles = (group, title) => {
@@ -13738,7 +13845,7 @@ function borderSection(p, ws, redraw) {
     ["c", "Center", `Symmetrical, for a ${it} on the center line.`], ["r", "Right", `The heavy side on the right, for a ${it} right of center.`]], upd, { aria: "Border position" });
   toggleRow(p, "Corner Dots", fr, "dots", () => { upd(); renderPanel(); }, "Small squares in the corners, like Drake's own readouts.");
   if (f0.dots) sliderRow(p, "Corner dot size", fr, "ds", 1, 6, " px", upd);
-  if (!redraw) choiceRow(p, "Joins", { get v() { return frameOf(w0).join || ""; }, set v(x) { set("join", x || undefined); } }, "v",
+  if (!redraw && ws.every(w => w.id)) choiceRow(p, "Joins", { get v() { return frameOf(w0).join || ""; }, set v(x) { set("join", x || undefined); } }, "v",
     [["", "None", "The border goes round this widget alone."], ["b", "Widget Below", "One plate with the widget under it: the border runs on into it, with a hairline between."],
       ["t", "Widget Above", "One plate with the widget over it. Set the one above to Widget Below."]], upd, { aria: "Border joins" });
   // Every part of a maker style is a setting here, so a ship layout's border can be rebuilt by hand (AdobeWan,
@@ -13755,10 +13862,10 @@ const FRAME_SECOND = new Map([["tag", "#fe9988"], ["crt", "#2aa932"]]);
 // Effects: Drop Shadow and Outer Glow for the text and for the container. Each switch brings its settings, nested
 // under it while it is on. A glow's color follows the Highlight until one is picked.
 function effectsSection(p, ws, redraw) {
-  const w0 = ws[0], upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
+  const box = redraw ? ws : skins(ws), upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
   p = section(p, "Effects", { key: "effects", fam: "style", icon: "effects" });
-  const fx = part => new Proxy({}, { get: (_, k) => k === "c" ? fxColor(w0, part) : fxOf(w0, part)[k],
-    set: (_, k, v) => { for (const w of ws) { w.fx = { ...(w.fx || {}) }; w.fx[part] = { ...(w.fx[part] || {}), [k]: v }; } return true; } });
+  const fx = (part, on = part.startsWith("box") ? box : ws) => new Proxy({}, { get: (_, k) => k === "c" ? fxColor(on[0], part) : fxOf(on[0], part)[k],
+    set: (_, k, v) => { for (const w of on) { w.fx = { ...(w.fx || {}) }; w.fx[part] = { ...(w.fx[part] || {}), [k]: v }; } return true; } });
   const effect = (label, part, what) => {
     const o = fx(part), name = what + " " + label.toLowerCase(), nest = el("div", { class: "nest" });
     nest.hidden = !o.on;
@@ -13778,15 +13885,15 @@ function effectsSection(p, ws, redraw) {
     effect("Outer Glow", "textGlow", "Text");
     p.append(el("h5", {}, "Container"));
   }
-  if (ws.some(w => !((w.bgAlpha ?? profile.settings.panelAlpha) > 0))) p.append(el("div", { class: "hint small" }, "Shows once Background opacity is above 0%."));
+  if (box.some(w => !((w.bgAlpha ?? profile.settings.panelAlpha) > 0))) p.append(el("div", { class: "hint small" }, "Shows once Background opacity is above 0%."));
   effect("Drop Shadow", "boxShadow", "Container");
   effect("Outer Glow", "boxGlow", "Container");
   p.append(el("div", { class: "actions" },
     redraw ? null : el("button", { onclick: () => {
-      for (const o of profile.widgets) if (w0.fx) o.fx = JSON.parse(JSON.stringify(w0.fx)); else delete o.fx;
+      const from = ws[0].fx; for (const o of profile.widgets) if (from) o.fx = JSON.parse(JSON.stringify(from)); else delete o.fx;
       save(); rebuildAll(); toast("Effects applied to all widgets");
     } }, "Use These Effects for All Widgets"),
-    el("button", { class: "subtle", onclick: () => { for (const w of ws) delete w.fx; upd(); save(); renderPanel(); } }, "Reset Effects")));
+    el("button", { class: "subtle", onclick: () => { for (const w of new Set([...ws, ...box])) delete w.fx; upd(); save(); renderPanel(); } }, "Reset Effects")));
 }
 
 // Width and Height of the stick, bar or rudder as it sits on screen, in px or as a percent of its default (the choice
@@ -13924,8 +14031,8 @@ function resetLayoutRow(p, ws) {
 // glow, background, scanlines) in the open, never behind a disclosure. Projector-only controls follow in their own
 // section while Projector is chosen.
 function perspectiveSection(p, ws) {
-  const w0 = ws[0];   // reading the section writes nothing: a widget gets persp / proj only when a control changes them
-  const upd = () => { for (const w of ws) { applyPerspective(runtime[w.id].root, w); const rt = runtime[w.id]; if (rt.rig) layoutHolo(w, rt); } };
+  const w0 = ws[0], on = skins(ws);   // reading the section writes nothing: a widget gets persp / proj only when a control changes them
+  const upd = () => { queueGroups(); for (const w of ws) { applyPerspective(runtime[w.id].root, w); const rt = runtime[w.id]; if (rt.rig) layoutHolo(w, rt); } };
   const updProj = () => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); };
   const proxy = new Proxy({}, { get: (_, k) => perspOf(w0)[k], set: (_, k, v) => { for (const w of ws) { w.persp = perspOf(w); w.persp[k] = v; } return true; } });
   const pproxy = new Proxy({}, { get: (_, k) => projOf(w0)[k], set: (_, k, v) => { for (const w of ws) { w.proj = projOf(w); w.proj[k] = v; } return true; } });
@@ -13945,9 +14052,9 @@ function perspectiveSection(p, ws) {
         style: `transform:perspective(${Math.round(lp.d * 0.3)}px) rotateX(${lp.rx}deg) rotateY(${lp.ry}deg) rotateZ(${lp.rz}deg)` });
       looks.append(el("button", { class: "look-tile", title: l.name + ": " + l.hint, "aria-label": l.name, "aria-pressed": l === current ? "true" : "false",
         onclick: () => {
+          if (l.alpha != null) for (const o of on) o.bgAlpha = l.alpha;   // a hologram look lets the scene show through; the slider stays the user's after
           for (const w of ws) {
             w.persp = lookPersp(l); w.proj = lookProj(l);
-            if (l.alpha != null) w.bgAlpha = l.alpha;   // a hologram look lets the scene show through; the slider stays the user's after
             if (l.holo) w.holo = JSON.parse(JSON.stringify(l.holo)); else delete w.holo;   // a preset without a projector switches it off
             if (w.type === "stick" && l.face) w.face = l.face; else delete w.face;
           }
@@ -13968,7 +14075,7 @@ function perspectiveSection(p, ws) {
   p.append(el("h5", {}, "Light and Background"));
   slider("Glow", pproxy, "glow", 0, 100, "%", updProj, "In the highlight color, so it follows your theme.");
   // The same value as Colors' Background opacity, so the two sliders always agree.
-  const bgp = new Proxy({}, { get: () => w0.bgAlpha ?? profile.settings.panelAlpha, set: (_, k, v) => { for (const w of ws) w.bgAlpha = v; return true; } });
+  const bgp = new Proxy({}, { get: () => on[0].bgAlpha ?? profile.settings.panelAlpha, set: (_, k, v) => { for (const o of on) o.bgAlpha = v; return true; } });
   slider("Background opacity", bgp, "v", 0, 100, "%", () => { updProj(); syncOpacity(); }, "Lower it to let the scene show through.");
   toggleRow(p, "Scanlines", pproxy, "scan", updProj);
   p.append(el("div", { class: "hint small" }, "Snapping and alignment use the widget's flat footprint."));
@@ -14116,13 +14223,13 @@ function styleTab(p, ws) {
 // The group's own look (drawGroups), beside Layout and Style, which edit the widgets in it. Border Options and Effects
 // are the widgets' own sections, so there is one way to set a border and every maker's style can go round a group.
 function groupTab(p, g) {
-  plateControls(p, groupLook(g), () => { drawGroups(); queueBeams(); }, { opacity: "Group opacity", on: "Group Background", hint: "One background behind the whole group.", fades: "Fades the background and every widget by the same amount.",
+  plateControls(p, groupLook(g), () => { drawGroups(); queueBeams(); }, { opacity: "Group opacity", on: "Group Background", hint: "One background behind the whole group.", fades: "Fades the background and every widget by the same amount.", flip: () => refreshWidgets(groupMembers(g)),
     more: () => groupMembers(g).some(w => (w.bgAlpha ?? profile.settings.panelAlpha) > 0) ? "Each widget still has its own background on top. To show only this one, open Style, then Color Theme, and set Background opacity to 0%." : "" });
 }
 // A plate's settings (drawPlate), for a group and for Hull and Shield (hullPlate).
 function plateControls(p, look, upd, say) {
   sliderRow(p, say.opacity, look, "opacity", 0, 100, "%", upd, { hint: say.fades });
-  toggleRow(p, say.on, look, "on", () => { upd(); renderPanel(); }, say.hint);
+  toggleRow(p, say.on, look, "on", () => { say.flip?.(); upd(); renderPanel(); }, say.hint);
   if (!look.on) return;
   const more = say.more?.(); if (more) p.append(el("div", { class: "hint small" }, more));
   p.append(el("div", { class: "cgrid" }, ccell(say.color || "Background", colorIn(look, "bg", upd, say.color ? "Background color" : "Group background"))));
@@ -14133,17 +14240,23 @@ function plateControls(p, look, upd, say) {
   borderSection(p, [look], upd); effectsSection(p, [look], upd);
 }
 
+// The group a selection sits in, and the way out to it.
+function groupRow(ws, extra) {
+  const g = groupAround(ws); if (!g) return null;
+  const n = groupMembers(g).length, name = groupName(g, n);
+  return el("div", { class: "bind-row tight" }, el("span", { class: "hint small" }, /^Group of /.test(name) ? `In a group of ${n}` : `In ${name}`),
+    el("button", { onclick: () => setSelection(groupMembers(g).map(w => w.id)), title: "Select every widget in this group (Esc)" }, "Select Group"), extra || null);
+}
 function renderWidgetPanel(p) {
   const w = selectedWidgets()[0]; if (!w) return;
   const names = { stick: "Stick", throttle: "Throttle", pedals: "Pedals", axis: "Single Axis", button: "Button/Key", label: "Label" };
   const upd = () => { refreshWidget(w); syncSelectionClasses(); };
   const seen = w.match && padFor(w, connectedPads());
-  const mates = groupMates(w.id);
-  const inGroup = mates.length > 1 ? el("div", { class: "bind-row tight" }, el("span", { class: "hint small" }, `In a group of ${mates.length}`),
-    el("button", { onclick: () => setSelection(mates), title: "Select every widget in this group" }, "Select Group"), resetShipBtn([w])) : null;
+  const inGroup = groupRow([w], resetShipBtn([w]));
   const tab = panelHead(p, w.mouse ? "Mouse" : names[w.type] || w.type, "", el("div", {}, el("div", { class: "fields" }, fld("Name", textIn(w, "label", upd), null, true)), bindRow(w, seen), inGroup),
-    w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]);
+    [...(w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]), ...(wholeGroup([w]) ? ["group"] : [])]);   // the last widget of a group with a background
   if (tab === "layout") layoutTab(p, [w]);
+  else if (tab === "group") groupTab(p, wholeGroup([w]));
   else if (tab === "style") styleTab(p, [w]);
   else if (w.key) {
     const d = section(p, "Key", { key: "device", fam: "input", icon: "device", summary: keyLabel(w.key) });
@@ -14245,10 +14358,10 @@ function renderMultiPanel(p) {
   }
   const groupBtn = el("button", { onclick: groupSelected, title: "Keep these widgets together when you move them (Ctrl+G)", "aria-keyshortcuts": "Control+G" }, "Group");
   const ungroupBtn = el("button", { onclick: ungroupSelected, title: "Let these widgets move on their own again (Ctrl+Shift+G)", "aria-keyshortcuts": "Control+Shift+G" }, "Ungroup");
-  const tab = panelHead(p, whole ? groupName(ws[0].group, ws.length) : items.length + (hs.length ? " layers" : " widgets") + " selected",
+  const tab = panelHead(p, whole ? groupName(whole, ws.length) : items.length + (hs.length ? " layers" : " widgets") + " selected",
     whole ? "Drag any widget to move the group. Double-click one to edit just that one. Layout and Style change every widget in it; Group changes the group itself." : hs.length ? "They move and line up together. Every other setting here is for the widgets: select Hull and Shield by itself for its own." : "Changes apply to all selected widgets. Shift+click a widget to add or remove it.",
-    el("div", { class: "actions" }, whole || hs.length ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), whole ? ["layout", "style", "group"] : ["layout", "style"]);
-  if (tab === "layout") layoutTab(p, ws, items); else if (tab === "group") groupTab(p, ws[0].group); else styleTab(p, ws);
+    el("div", {}, el("div", { class: "actions" }, whole || hs.length ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), whole ? groupRow(ws) : null), whole ? ["layout", "style", "group"] : ["layout", "style"]);
+  if (tab === "layout") layoutTab(p, ws, items); else if (tab === "group") groupTab(p, whole); else styleTab(p, ws);
   panelFoot(p, "Remove " + items.length, "Remove " + items.length + (hs.length ? " layers" : " widgets"));
 }
 

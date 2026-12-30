@@ -43,8 +43,8 @@ test("every field a ship layout sets, in every look, has a panel control, and th
     if (!CONTROLS[p]) continue;
     const found = await page.evaluate(([ship, look, label, words]) => {
       closeWelcome(); profile.widgets = []; buildShipLook(SHIP_TEMPLATES.find(s => s.name === ship), look); closeWizard();
-      const w = profile.widgets.find(o => o.label === label);
-      return ["layout", "style"].some(tab => { panelTab = tab; setSelection([w.id]);
+      const w = profile.widgets.find(o => o.label === label), row = w.inner ? groupMembers(w.inner[0]).map(o => o.id) : [];   // Roll and Throttle's border is their group's
+      return ["layout", "style", "group"].some(tab => { if (tab === "group" && !row.length) return false; panelTab = tab; setSelection(tab === "group" ? row : [w.id]);
         return [...document.querySelectorAll("#panel .sec-b *")].some(e => (e.getAttribute("aria-label") || "").startsWith(words) || (e.children.length === 0 && e.textContent.trim().startsWith(words))); });
     }, [ship, look, label, CONTROLS[p]]);
     if (!found) missing.push(`${p} (${ship}, ${look}, ${label}): no "${CONTROLS[p]}" in the panel`);

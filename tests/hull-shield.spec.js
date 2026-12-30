@@ -559,6 +559,14 @@ test.describe("a name, a style, an order and a selection like any widget's", () 
     await page.evaluate(() => { setSelection(["@hull"]); restack(false); }); await expect.poll(last, "behind the group's background too").toEqual(["hull", "plate", "r", "l"]); await page.evaluate(() => rebuildAll()); await expect.poll(last).toEqual(["hull", "plate", "r", "l"]);
   });
 
+  test("order on a ship layout: behind all of it, the inner group's background too, or in front of all of it", async ({ app, page }) => {
+    await start(app, page); await page.evaluate(() => { addPreset("ship-rsi-hermes", { look: "panel" }); closeWizard(); Object.assign(profile.settings, { hullShield: true, hullAsked: true }); rebuildAll(); });
+    const where = () => page.evaluate(() => { const all = [...document.querySelectorAll("#stage > :is(.gplate, .widget, .holo-rig, #hull)")]; return [all.findIndex(e => e.id === "hull"), all.length - 1, all.filter(e => e.matches(".gplate")).length]; });
+    const [at, last, plates] = await where(); expect(at).toBe(last); expect(plates).toBeGreaterThan(0);
+    await page.evaluate(() => { setSelection(["@hull"]); restack(false); }); await expect.poll(async () => (await where())[0]).toBe(0); await page.evaluate(() => drawGroups()); expect((await where())[0]).toBe(0);
+    await page.evaluate(() => restack(true)); await expect.poll(async () => (await where())[0]).toBe(last);
+  });
+
   test("selected with widgets, it moves, nudges and lines up with them, and one Undo takes all of it back with the selection", async ({ app, page }) => {
     await start(app, page); const a = await rects(page), box = await page.locator("#hull").boundingBox();
     await page.mouse.click(box.x + 60, box.y + 8); await page.locator('.widget[data-id="l"]').click({ modifiers: ["Shift"] }); expect(await page.evaluate(() => [...selected].sort())).toEqual(["@hull", "l"]);

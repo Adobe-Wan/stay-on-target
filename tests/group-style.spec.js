@@ -88,18 +88,20 @@ test("Duplicate copies the look, Ungroup removes it, Undo brings it back, a new 
   expect(await page.evaluate(() => Object.keys(profile.settings.groupStyles))).toEqual(["g1"]);
   await page.evaluate(() => undo());
   expect(await page.locator(".gplate").count()).toBe(2);
-  await page.evaluate(() => { setSelection(["thr"]); deleteSelected(); });   // one left is no group
+  await page.evaluate(() => { setSelection(["thr"]); deleteSelected(); });   // one left keeps the background it stands on
+  expect(await page.evaluate(() => Object.hasOwn(profile.settings.groupStyles, "g1"))).toBe(true);
+  await page.evaluate(() => { setSelection(["roll"]); deleteSelected(); });
   expect(await page.evaluate(() => Object.hasOwn(profile.settings.groupStyles, "g1"))).toBe(false);
-  await page.evaluate(() => undo());
+  await page.evaluate(() => { undo(); undo(); });
   await page.evaluate(() => addBlankLayout());
   expect(await page.evaluate(() => [profile.settings.groupStyles, document.querySelectorAll(".gplate").length])).toEqual([undefined, 0]);
 });
 
-test("adding a widget to a styled group keeps its look; a file's bad values and lost groups are dropped", async ({ app, page }) => {
+test("grouping a styled group with another widget keeps its look inside; a file's bad values and lost groups are dropped", async ({ app, page }) => {
   await open(app, pair({ groupStyles: { g1: { on: true, bg: "red; }", bgAlpha: 900, frame: { k: "inset", join: "b", wt: 1e9 }, fx: { boxGlow: { on: true, b: 9999 }, textGlow: { on: true } }, evil: "<img>" }, gone: { on: true }, constructor: { on: true }, "a b": { on: true } } }, [bar("lone", 700, { group: undefined })]));
   expect(await page.evaluate(() => profile.settings.groupStyles)).toEqual({ g1: { on: true, bgAlpha: 100, frame: { k: "inset", wt: 8 }, fx: { boxGlow: { on: true, b: 64 } } } });
   await page.evaluate(() => { setSelection(["roll", "thr", "lone"]); groupSelected(); });
-  expect(await page.evaluate(() => { const g = profile.widgets[0].group; return [g === "g1", Object.keys(profile.settings.groupStyles).join() === g, document.querySelectorAll(".gplate").length]; })).toEqual([false, true, 1]);
+  expect(await page.evaluate(() => { const g = profile.widgets[0].group; return [g === "g1", profile.widgets.map(w => w.inner), Object.keys(profile.settings.groupStyles), document.querySelectorAll(".gplate").length]; })).toEqual([false, [["g1"], ["g1"], undefined], ["g1"], 1]);
 });
 
 test("a projector that stands on the background stays in front of it and can be dragged; its light fades with the group", async ({ app, page }) => {
@@ -117,7 +119,7 @@ test("Previous Step in Bind Inputs brings a group's look back with the widget it
   await open(app, styled());
   const r = await page.evaluate(() => {
     startBinding(); startDeviceWizard(); wiz = { kind: "device", type: "axis", remap: "thr", axes: {}, inv: {}, step: 0, stage: "steps" }; bindQueue = ["thr"];
-    bindMark(); profile.widgets = profile.widgets.filter(w => w.id !== "thr"); pruneGroups(profile.widgets, profile.settings);
+    bindMark(); profile.widgets = profile.widgets.filter(w => !["roll", "thr"].includes(w.id)); pruneGroups(profile.widgets, profile.settings);
     const gone = profile.settings.groupStyles; bindGoBack();
     return [gone, profile.settings.groupStyles];
   });

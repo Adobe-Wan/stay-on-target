@@ -32,7 +32,7 @@ test("a saved frame draws exactly what Verseglass draws for the same spec", asyn
 test("a ship layout's frames and colors come from its maker in Verseglass", async ({ app, page }) => {
   await app.open({ profile: { ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets: [] }, query: "?edit" });
   const r = await page.evaluate(() => { closeWelcome();
-    const pick = name => { const pr = SHIP_TEMPLATES.find(p => p.name === name); profile.widgets = []; buildShipLook(pr, "panel"); closeWizard(); return profile.widgets.map(w => ({ k: w.frame.k, border: w.border, dots: !!w.frame.dots })); };
+    const pick = name => { const pr = SHIP_TEMPLATES.find(p => p.name === name); profile.widgets = []; buildShipLook(pr, "panel"); closeWizard(); return profile.widgets.map(w => { const f = w.frame || groupStyle(w.inner[0]).frame; return { k: f.k, border: w.border, dots: !!f.dots }; }); };
     return { argo: pick("ARGO RAFT"), mantis: pick("RSI Mantis"), drake: shipLookColors(SHIP_TEMPLATES.find(p => p.theme === "drake"), "panel"), drakeBase: shipColors(SHIP_TEMPLATES.find(p => p.theme === "drake")).bg,
       vgDrake: Verseglass.frame.makers.drake.glass, drakeMfd: themeColors(MFG_THEMES.find(t => t.id === "drake")).bg }; });
   for (const w of r.argo) expect(w).toEqual({ k: "tag", border: "#f4ec8b", dots: false });
