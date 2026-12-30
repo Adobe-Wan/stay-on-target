@@ -14,7 +14,7 @@ Most people need **one** file. Windows 10 or 11.
 
 ## New in 3.3.1
 
-**Hull and Shield can be two layers.** Pick **Hull and Shield** under **Layers** and press **Separate Hull and Shield** to give each its own position and size. **Combine Hull and Shield** puts them back.
+**Hull and Shield work like any other group.** In Edit Mode, double-click Hull or Shield to pick just that one, then move or resize it by itself. They stay one group. Right-click them, on the screen or in **Layers**, for more, such as **Separate Hull and Shield**, which makes two layers. **Combine Hull and Shield** puts them back.
 
 **Set the bars your way.** **Segments** goes from 1 to 20 and **Bar Width** from 2 to 12 px, in the same panel. **Sides** now starts as thin as Arcs. A layout already on Sides keeps its wider bars until you pick Sides again or press **Reset Bars**.
 
