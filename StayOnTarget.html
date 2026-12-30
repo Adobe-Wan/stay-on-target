@@ -2823,7 +2823,7 @@ const SETTINGS_CHECK = {
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
-  hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, in new setups too
+  hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, so a saved layout shows as it did. Setup in In-Game turns it on
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   shieldRecharge: optBool,   // Shield Recharge Countdown (rechargeOn): as speedWallEarly
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
@@ -3668,6 +3668,7 @@ function addPreset(id, { look = nextLook(), game = false, ask = false } = {}) {
   delete profile.settings.emitters;   // a layout made before the Projector took the light over
   if (!pr.template) hullFirst();
   if (!pr.template) for (const k of ["boostGlow", "speedWall", "hullShield"]) profile.settings[k] ??= true;   // on for a new setup (AdobeWan, 2026-12-28), with their switches on You're Set
+  if (!pr.template && IN_GAME) profile.settings.hideAway ??= true;   // AdobeWan, 2026-12-30: "Make hide outside star citizen the default"
   if (pr.template) {
     const tc = pr.theme ? shipColors(pr) : null;
     if (tc) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -12918,7 +12919,7 @@ function renderWiz() {
     if (pr) b.append(setPic(pr));
     b.append(viewLine(pr));
     b.append(overlayList());
-    if (IN_GAME) b.append(updatesRow());
+    if (IN_GAME) b.append(awayRow(el("div", { class: "away-row" }), "The overlay hides while you use another program. Turn this off if you fly another game."), updatesRow());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
@@ -14088,13 +14089,16 @@ function inGameQuiet() {
 let awaySent = false, awayBoot = false;   // awayBoot: the page has started, so the note at launch is up if there is one
 function awayAsk() {
   if (!IN_GAME || !awayBoot) return;
-  const on = profile.settings.hideAway === true && $("#ingame-hint").hidden && $("#dash-time").hidden;
+  const on = awayOn() && $("#ingame-hint").hidden && $("#dash-time").hidden;
   if (on !== awaySent) { awaySent = on; inGameSay({ t: "away", on }); }
 }
 if (IN_GAME) for (const id of ["#ingame-hint", "#dash-time"]) new MutationObserver(awayAsk).observe($(id), { attributeFilter: ["hidden"] });
-function awayRow(p) {
-  toggleRow(p, "Hide Outside Star Citizen", { get v() { return profile.settings.hideAway === true; }, set v(on) { profile.settings.hideAway = on; } }, "v", awayAsk,
-    "The overlay shows only while Star Citizen is the window you are using. It hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows.");
+const awayOn = () => profile.settings.hideAway === true;
+// Said once as the pilot leaves the editor, and at each launch: with no game running yet, a hidden overlay looks broken.
+const AWAY_SAYS = " The overlay shows only while <b>Star Citizen</b> is in front.", AWAY_TOLD = "sot.ingame.away";
+function awayRow(p, hint) {
+  toggleRow(p, "Hide Outside Star Citizen", { get v() { return awayOn(); }, set v(on) { profile.settings.hideAway = on; } }, "v", awayAsk,
+    hint || "The overlay shows only while Star Citizen is the window you are using. It hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows.");
   return p;
 }
 let inGameSent = "";
@@ -14159,7 +14163,7 @@ function inGameHint(left) {
   const h = $("#ingame-hint");
   if (!IN_GAME || !h) return;
   let fresh = true;
-  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed()) return; } catch (e) { /* storage off: say it all */ }
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed() && !(awayOn() && !localStorage.getItem(AWAY_TOLD))) return; if (left && awayOn()) localStorage.setItem(AWAY_TOLD, "1"); } catch (e) { /* storage off: say it all */ }
   const empty = !(profile && profile.widgets.length);
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
@@ -14167,6 +14171,7 @@ function inGameHint(left) {
   if (left && !empty) h.innerHTML = "<b>Ctrl+Alt+E</b> opens the editor.";
   else if (updateNeeded()) h.innerHTML += " <b>Update needed:</b> " + updateNeeded();
   else if (!empty && gameOfferDue()) h.innerHTML += " <b>New:</b> your flight bindings can come straight from Star Citizen. Open the editor to use them.";
+  if (!empty && awayOn()) h.innerHTML += AWAY_SAYS;
   if (linkClosed()) h.innerHTML += CLOSED_HINT;
   h.hidden = false;
   requestAnimationFrame(() => h.classList.add("show"));

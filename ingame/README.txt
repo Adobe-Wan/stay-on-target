@@ -27,7 +27,8 @@ Hotkeys (they work while the game has focus)
 
 Only over the game (optional)
 Edit Layout > Settings > Outside the Game > Hide Outside Star Citizen: the overlay hides when you switch to another
-program, on any monitor, and comes back with the game. It starts off. The editor always shows.
+program, on any monitor, and comes back with the game. The editor always shows. It is on in a new setup, and off in a
+layout you already had. Turn it off if you fly another game.
 
 Tray menu (right-click the icon)
 - Edit Layout, Hide Overlay, Move to Next Monitor, Paste Telemetry Passphrase, Controller Report, Open Folder,
