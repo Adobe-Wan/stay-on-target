@@ -101,7 +101,7 @@ test.describe("Theme window", () => {
     await app.reload("?edit");
     expect((await win.boundingBox()).height).toBe(short.height);
     await page.setViewportSize({ width: 800, height: 600 });   // the toolbar wraps to more rows
-    await clear();
+    await expect(clear).toPass({ timeout: 2000 });   // the wrap is instant; the page's resize event comes with the next frame
     await grip.focus();
     await page.keyboard.press("ArrowUp");
     expect((await win.boundingBox()).height).toBe(short.height - 16);
