@@ -14,7 +14,7 @@ Each test acts as a pilot: it clicks what is on screen, moves simulated sticks, 
 | `binding-sticks.spec.js` | Two identical sticks plus pedals through the HOSAS setup; the flight model in the setup's wording |
 | `binding-devices.spec.js` | + Add for a stick, pedals, throttle, single axis, gamepad and device button |
 | `keyboard.spec.js` | WASD + Mouse keys, binding a key, rebinding a key |
-| `overlay.spec.js` | What OBS shows: saved layout, transparency, inputs followed, no resize while inputs move, no network |
+| `overlay.spec.js` | What OBS shows: saved layout, transparency, inputs followed, no resize while inputs move, no network, hidden behind the mobiGlas when asked |
 | `layout.spec.js` | Drag, undo and redo, remove, duplicate, nudge, rename, Edit Mode on and off |
 | `themes.spec.js` | Maker themes recolor every widget, persist, undo; the approved colors for all 19 themes |
 | `review.spec.js` | Review's lines, the heatmap switch, Reset |

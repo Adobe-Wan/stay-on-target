@@ -76,7 +76,10 @@ What it reads
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head
   points, from Beam Eye Tracker or OpenTrack on this PC, and your key or button for head tracking on and off in the game.
-- Screen: only when you press Set Timing for Me (under Stay on the Dash), small pictures of the screen the overlay is on,
+- Screen, with Hide Behind the mobiGlas on (Settings > Experimental Features, it starts off): the bottom of the screen Star
+  Citizen is on, to see if your mobiGlas is open. Only after you press what you have set in the game for mobiGlas, Map or
+  CommLink App (read from actionmaps.xml), four times a second, for 8 seconds and while it is open. Never saved or sent.
+- Screen, when you press Set Timing for Me (under Stay on the Dash): small pictures of the screen the overlay is on,
   for up to 20 seconds and only while Star Citizen is in front, to see how far the view is behind your head. Never saved or sent.
 - Ship, seat and whether the ship is landed or boosting, with Quantum Travel on, your calibration, the time to arrival
   and the kind of place ahead (never its name), with Speed Wall on, your speed, Gs and master mode, and with Status Overlays on, your

@@ -4,7 +4,8 @@
 //!
 //! - Only the six flight jobs leave this module (which axis, hat, buttons or keys fly each, on which controller, whether
 //!   the game inverts it, that axis's saturation, and whether the mouse flies it) and the three keys that change what the mouse does
-//!   ([`MOUSE_KEYS`]), and what turns head tracking on or off ([`head_in`]). No other binding is passed on.
+//!   ([`MOUSE_KEYS`]), and what turns head tracking on or off ([`head_in`]). With Hide Behind the mobiGlas on, Link reads what
+//!   opens the mobiGlas too ([`opens_in`]), and passes on only what is on a controller. No other binding is passed on.
 //! - The file is only ever read, never written, and only while an overlay asks for bindings.
 //! - The game writes down only what the pilot changed, so [`JOBS`] carries the game's own default for each job. The
 //!   defaults need a check at each game patch; the overlay's Check Your Bindings shows the pilot what was read.
@@ -389,6 +390,39 @@ fn pad_control(name: &str) -> Option<String> {
 /// game), with `w`, what is held with it, and `x`, what makes it another binding of the pilot's when held: with Right Ctrl +
 /// button 18 on something else, button 18 alone counts only without Right Ctrl. One the overlay can't follow is left out.
 pub fn head_in(xml: &str) -> Value {
+    pushes(xml, |map, action| map == HEAD.0 && action == HEAD.1, &[("kb", HEAD.2, &[])])
+}
+
+/// What opens the mobiGlas or goes straight to one of its apps, for Hide Behind the mobiGlas (AdobeWan, 2026-12-30: "mobiglass
+/// tabs have multiple bindings"): the game's action maps, its action, and the key it has until the pilot changes it. The three
+/// actions the game files under mobiGlas and that open it (defaultProfile.xml, Alpha 4.10.2): mobiGlas, Map and CommLink App.
+const OPENS: [(&[&str], &str, &str); 3] = [
+    (&["player", "spaceship_hud", "vehicle_general"], "mobiglas", "F1"),
+    (&["player", "spaceship_hud", "vehicle_general"], "v_starmap", "F2"),
+    (&["default"], "toggle_contact", "F11"),
+];
+
+/// Everything bound to [`OPENS`], on foot, in a ship and in a ground vehicle, as [`head_in`] has it. An empty text gives the
+/// game's own keys.
+pub fn opens_in(xml: &str) -> Value {
+    let mut out: Vec<Value> = Vec::new();
+    for (maps, action, key) in OPENS {
+        // A gamepad opens the mobiGlas, and holding the same two buttons the Map, with LB and Back.
+        let pad: (&str, &str, &[&str]) = ("gp", "b8", &["b4"]);
+        let game = [("kb", key, &[][..]), pad];
+        for map in maps {
+            let Value::Array(found) = pushes(xml, |m, a| m == *map && a == action, if action == "toggle_contact" { &game[..1] } else { &game }) else { continue };
+            for v in found {
+                if !out.contains(&v) { out.push(v); }
+            }
+        }
+    }
+    out.into()
+}
+
+/// The inputs of the action `is` picks, and of the game's `defaults` (the kind of device, the control, what is held with it)
+/// those the pilot didn't replace.
+fn pushes(xml: &str, is: impl Fn(&str, &str) -> bool, defaults: &[(&str, &str, &[&str])]) -> Value {
     let mut devices: HashMap<u8, Device> = HashMap::new();
     let (mut all, mut own) = (Vec::<String>::new(), Vec::<String>::new());
     let (mut map, mut ours, mut other_profile) = (String::new(), false, false);
@@ -403,7 +437,7 @@ pub fn head_in(xml: &str) -> Value {
                     }
                 }
                 "actionmap" => map = attr(&tag, "name").unwrap_or_default(),
-                "action" => ours = map == HEAD.0 && attr(&tag, "name").as_deref() == Some(HEAD.1),
+                "action" => ours = attr(&tag, "name").is_some_and(|a| is(&map, &a)),
                 "rebind" if !other_profile => {
                     let input = attr(&tag, "input").unwrap_or_default().trim_start().to_ascii_lowercase();
                     if ours {
@@ -445,8 +479,12 @@ pub fn head_in(xml: &str) -> Value {
         Some(v)
     }).collect();
     // The game writes down only what the pilot changed: its own key stands until they set or clear a key.
-    if !own.iter().any(|i| i.starts_with("kb") || i.starts_with("mo")) {
-        out.push(json!({ "b": HEAD.2, "w": [], "x": [] }));
+    for (kind, b, w) in defaults {
+        if !own.iter().any(|i| i.starts_with(kind) || (*kind == "kb" && i.starts_with("mo"))) {
+            let mut v = json!({ "b": b, "w": w, "x": [] });
+            if *kind == "gp" { v["d"] = "gp".into(); }
+            out.push(v);
+        }
     }
     out.into()
 }
@@ -494,13 +532,29 @@ impl Watcher {
     pub fn of_the_game() -> Watcher {
         Watcher::new(game_roots())
     }
-    /// The message to send when something is new: `ok` with the jobs, `missing` (no file) or `unreadable`.
-    pub fn check(&mut self) -> Option<Value> {
+    fn find(&mut self) -> Option<(PathBuf, (SystemTime, u64))> {
         if self.tick % RESCAN == 0 {
             self.known = (self.roots)();
         }
         self.tick = self.tick.wrapping_add(1);
-        let Some(found) = newest(&self.known, "actionmaps.xml") else {
+        newest(&self.known, "actionmaps.xml")
+    }
+    /// What opens the mobiGlas ([`opens_in`]), when the file is new or changed. No file: the game's own keys.
+    pub fn opens(&mut self) -> Option<Value> {
+        let Some(found) = self.find() else {
+            self.read = None;
+            return Some(opens_in(""));
+        };
+        if self.read.as_ref() == Some(&found) || found.1 .1 > MAX_FILE {
+            return None;
+        }
+        let text = read_text(&found.0).filter(|t| t.contains("</ActionMaps>"))?;   // half written: the next check reads it
+        self.read = Some(found);
+        Some(opens_in(&text))
+    }
+    /// The message to send when something is new: `ok` with the jobs, `missing` (no file) or `unreadable`.
+    pub fn check(&mut self) -> Option<Value> {
+        let Some(found) = self.find() else {
             self.read = None;
             return Some(json!({ "t": "binds", "s": "missing" }));
         };
@@ -656,6 +710,21 @@ mod tests {
         assert_eq!(head(&set(&["js1_lalt+hat1_up", "kb1_lalt+h"]), "")[1], json!({ "b": "KeyH", "w": ["AltLeft"], "x": [] }));
         assert_eq!(head(&set(&["mo1_mwheel_up", "js9_button1"]), ""), json!([]), "a wheel, and a stick that isn't listed");
         assert_eq!(head_in(&file(&sticks(), &act("headtrack_enabled", "kb1_g"))), json!([key("NumpadDivide")]), "another map's action");
+    }
+
+    #[test]
+    fn everything_that_opens_the_mobiglas_or_one_of_its_apps() {
+        let key = |k: &str| json!({ "b": k, "w": [], "x": [] });
+        let pad = json!({ "b": "b8", "w": ["b4"], "x": [], "d": "gp" });
+        assert_eq!(opens_in(""), json!([key("F1"), pad, key("F2"), key("F11")]), "no file: the game's own");
+        let hud = |acts: &str| opens_in(&file(&sticks(), &format!(r#"</actionmap><actionmap name="spaceship_hud">{acts}"#)));
+        // In the ship on a stick button and another key; on foot F1 stays.
+        let set = r#"<action name="mobiglas"><rebind input="js2_button5"/><rebind input="kb1_lalt+m"/></action>"#;
+        let v = hud(set);
+        let codes: Vec<&str> = v.as_array().unwrap().iter().map(|o| o["b"].as_str().unwrap()).collect();
+        assert_eq!(codes, ["F1", "b8", "b4", "KeyM", "F2", "F11"]);
+        assert_eq!((v[2]["i"].as_u64(), &v[3]["w"]), (Some(2), &json!(["AltLeft"])));
+        assert_eq!(hud(&act("v_weapon_cycle", "kb1_f9")), opens_in(""), "another action");
     }
 
     /// Each source in short: `js2:a3` (an axis), `js1:hl/hr`, `mouse`, `KeyA/KeyD`, `?`; `*` marks the pilot's own.

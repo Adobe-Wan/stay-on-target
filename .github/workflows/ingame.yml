@@ -1,4 +1,4 @@
-# Stay On Target In-Game (ingame/): Rust tests on Linux, and on Windows the ones that read OpenTrack's angles and the screen. The Windows build is made by test-builds.yml for every pull request
+# Stay On Target In-Game (ingame/): Rust tests on Linux, and on Windows the ones that read OpenTrack's angles and the screen, Link's too. The Windows build is made by test-builds.yml for every pull request
 # (docs/TEST-BUILDS.md) and by release.yml for each release.
 name: In-Game
 
@@ -48,3 +48,5 @@ jobs:
           "PROTOC=$env:RUNNER_TEMP\protoc\bin\protoc.exe" | Out-File -Append $env:GITHUB_ENV
       - run: rustup toolchain install stable --profile minimal && rustc -V
       - run: cargo test --locked --lib win
+      - run: cargo test --locked --lib mobiglas   # Hide Behind the mobiGlas looks at a real screen, in Link's own crate
+        working-directory: link
