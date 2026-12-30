@@ -107,7 +107,7 @@ test.describe("building a ship layout", () => {
           unbound: profile.widgets.every(isUnbound), zones: (profile.settings.zones || []).length,
           // each widget's box is centered where the look's box is (to the pixel), whatever its own size
           placed: profile.widgets.every((w, i) => { const b = boxOf(w), t = boxes[i]; return Math.abs(b.x + b.w / 2 - (t.x + t.w / 2)) <= 1 && Math.abs(b.y + b.h / 2 - (t.y + t.h / 2)) <= 1; }),
-          framed: profile.widgets.every(w => !!w.frame && w.bgFit === "widget"),
+          framed: profile.widgets.every(w => !!(w.frame || onPlate(w) && groupStyle(w.inner[0]).frame) && w.bgFit === "widget"),   // Roll and Throttle share their group's
           // Instrument Panel is flat: no Projector on any widget
           projector: profile.widgets.some(w => holoOf(w).on), group: new Set(profile.widgets.map(w => w.group)).size === 1 && profile.settings.groupNames[profile.widgets[0].group],
           inside: profile.widgets.every(w => { const b = boxOf(w); return b.x >= 0 && b.y >= 0 && b.x + b.w <= C.w && b.y + b.h <= C.h; }),

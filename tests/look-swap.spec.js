@@ -34,11 +34,11 @@ test("a swap keeps moved, resized, recolored, renamed, bound and removed widgets
   await page.evaluate(vid => {
     const s = profile.widgets.find(w => w.label === "Strafe"), r = profile.widgets.find(w => w.label === "Roll");
     Object.assign(s, { x: s.x - 200, y: s.y - 40, accent: "#ff00aa", label: "My Strafe", match: vid, nth: 0, axes: { x: 0, y: 1 }, inv: { y: true }, bgAlpha: 91 });
-    s.dims.box += 24; r.frame.k = "corners";
+    s.dims.box += 24; groupStyle(r.inner[0]).frame.k = "corners"; r.frame = { k: "inset", wt: 2, a: 80 };
     profile.widgets = profile.widgets.filter(w => w.label !== "THR"); rebuildAll(); saveStep();
   }, VID);
   // Everything but the light the look owns: glass, border light, tilt and Projector
-  const kept = async () => (await widgets(page)).map(w => { const f = w.frame; for (const k of ["bgAlpha", "holo", "persp", "frame"]) delete w[k]; return { ...w, k: f.k, wt: f.wt, pos: f.pos }; });
+  const kept = async () => (await widgets(page)).map(w => { const f = w.frame; for (const k of ["bgAlpha", "holo", "persp", "frame"]) delete w[k]; return { ...w, k: f.k, wt: f.wt, pos: f.pos }; }).concat(await page.evaluate(() => Object.values(profile.settings.groupStyles).map(st => st.frame.k)));
   const before = await kept();
   for (const to of ["proj", "panel"]) {
     await page.click(`#layers [data-look-set="${to}"]`);

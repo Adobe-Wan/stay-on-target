@@ -206,6 +206,11 @@ body.preview:not(.editing).has-widgets #preview-chip { display: flex; }
    box's own background, border and shadow step aside. It sits under the content, and may reach past the box (a cap bar,
    a side bar). */
 .widget.framed { background: transparent !important; background-image: none !important; border-color: transparent !important; box-shadow: none !important; }
+/* A group's own background and border (drawGroups): under its widgets, over whatever sits behind the group. */
+.gplate { position: absolute; z-index: 1; pointer-events: none; }
+.widget, .holo-rig, .gplate { opacity: var(--group-fade, 1); }   /* Group opacity */
+.holo-rig.on-plate { z-index: 1; }   /* a projector that stands on its group's background is lit in front of it */
+.gplate > .wframe { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
 #beams { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; overflow: visible; }
 .widget .wframe { position: absolute; z-index: -1; overflow: visible; pointer-events: none; }
 .widget .title {
@@ -381,6 +386,11 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 /* Separated, or one moved in the pair (hullParts): each part is placed on its own (hullPaint), and on the bar each has the ship's border, 8 px out as around the pair. */
 #hull.apart .hs-part { transform-origin: 0 0; }
 #hull.apart .hs-part > .hs-frame { margin: -8px 0 0 -44px; }
+/* A background and border the pilot gave it (hullPlates): under what it holds, as a group's is. */
+#hull .hs-plate { position: absolute; z-index: -1; pointer-events: none; text-shadow: none; }
+#hull .hs-plate > .wframe { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+#hull .hs-part.plated { isolation: isolate; }
+#hull .hs-part.plated:not(.hs-line) { position: relative; }
 #hull .hs-box { position: absolute; pointer-events: none; }   /* the part's own box, for the editor's outline and pointer */
 /* Arcs and Sides: one line each, Hull left and Shield right of the crosshair (hullLine). They drain downward. Sides has its percents on top;
    Arcs has a green cross and a blue shield on its lower ends, each percent under its sign (hullPath). */
@@ -426,7 +436,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 /* Beside the game's ship diagram, on the same slant. */
 #hull.at-ship { width: 104px; }
 #hull.at-ship .hs-part > .hs-t { height: var(--hs-wide); }
-#hull.at-ship .hs-n { letter-spacing: var(--vg-tracking-caps); }
+#hull.at-ship .hs-n { letter-spacing: var(--vg-tracking-caps); overflow: hidden; text-overflow: ellipsis; }
 #hull.at-ship .hs-l { display: flex; flex-direction: column; }
 #hull.at-ship .hs-l .hs-v { font-size: var(--hs-xl); line-height: 28px; }
 #hull.at-ship .hs-part + .hs-part { margin-top: 8px; }
@@ -718,7 +728,7 @@ body.zone-draw .zone { cursor: move; touch-action: none; }
 .zone .zh[data-h=ne] { right: -6px; top: -6px; cursor: nesw-resize; } .zone .zh[data-h=sw] { left: -6px; bottom: -6px; cursor: nesw-resize; }
 .zone .zh[data-h=n] { left: calc(50% - 6px); top: -6px; cursor: ns-resize; } .zone .zh[data-h=s] { left: calc(50% - 6px); bottom: -6px; cursor: ns-resize; }
 .zone .zh[data-h=w] { left: -6px; top: calc(50% - 6px); cursor: ew-resize; } .zone .zh[data-h=e] { right: -6px; top: calc(50% - 6px); cursor: ew-resize; }
-body.zone-draw .widget { pointer-events: none; opacity: 0.5; }
+body.zone-draw :is(.widget, .gplate) { pointer-events: none; opacity: calc(0.5 * var(--group-fade, 1)); }
 /* White dashes, not amber: on an amber theme (Drake) the warning must not read as the widget's own border or the selection. */
 body.editing.zones-on .widget.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); outline-offset: 2px; }
 body.zone-draw #panel { opacity: 0.5; pointer-events: none; }   /* inert does this too, from Chromium 102 */
@@ -728,9 +738,12 @@ body.zone-draw #zone-bar { display: flex; }
 #zone-bar span { max-width: 28rem; }
 #marquee { position: fixed; display: none; border: 1px solid var(--vg-accent-default); background: var(--vg-accent-soft); pointer-events: none; z-index: 15; }
 body.editing .widget { cursor: move; }
-body.editing #hull { cursor: move; pointer-events: auto; z-index: 1; }
+body.editing:not(.zone-draw) .gplate { cursor: move; pointer-events: auto; }   /* its background picks up the group, as a widget's does */
+#stage > #hull { z-index: 1; }   /* among the widgets, whose order decides (hullOrder) */
+body.editing #hull { cursor: move; pointer-events: auto; }
 /* Only its lines and numbers are picked up: the space between them belongs to the crosshair and to what lies there. */
 body.editing #hull:is(.at-arcs, .at-sides) { pointer-events: none; }
+body.editing:not(.zone-draw) #hull .hs-plate { pointer-events: auto; }
 body.editing #hull .hs-line :is(.hs-grab, .hs-v) { pointer-events: auto; }
 /* Then each part is picked up by its own box, and the space between the two is nobody's. */
 body.editing #hull.apart { pointer-events: none; }
@@ -778,7 +791,7 @@ body:not(.editing) #layers, body.zone-draw #layers, body:not(.editing) #layers-h
 #layers h3 { margin: 0 0 var(--vg-space-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); font-weight: var(--vg-weight-semibold); letter-spacing: 0.08em; text-transform: uppercase; color: var(--vg-text-2); }
 #layers .lrow { display: flex; align-items: center; gap: var(--vg-space-2); width: 100%; min-height: var(--vg-space-8); padding: 0 var(--vg-space-2); border: 1px solid transparent; border-radius: var(--vg-radius-xs);
   background: none; color: var(--vg-text-1); text-align: left; font: inherit; cursor: default; box-shadow: none; }
-#layers .lrow.member { padding-left: var(--vg-space-8); }
+#layers .lrow.member { padding-left: calc(var(--vg-space-8) + (var(--deep, 1) - 1) * var(--vg-space-4)); }
 #layers .lrow:hover { background: var(--vg-surface-ink-2); }
 #layers .lrow.sel { background: var(--vg-accent-soft); border-color: var(--vg-line-accent); }
 #layers .lrow.over-top { box-shadow: 0 -2px 0 var(--vg-accent-default); } #layers .lrow.over-bottom { box-shadow: 0 2px 0 var(--vg-accent-default); }
@@ -2122,8 +2135,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 
 <script>
 /* global module -- the Verseglass renderer also loads as a CommonJS module; here it sets window.Verseglass */
-/* verseglass:maker-borders 4.1.1 start */
-/* Verseglass Maker Borders 4.1.1, generated by build.js from src/; edit src/, not this file. */
+/* verseglass:maker-borders 4.2.0 start */
+/* Verseglass Maker Borders 4.2.0, generated by build.js from src/; edit src/, not this file. */
 /* Verseglass Frame renderer: draws every Maker Border style as one SVG for a box of any size.
    Product-neutral and framework-free: give it a box size and a frame spec, get SVG markup back.
    Works as a classic script (window.Verseglass.frame) and as a CommonJS module (require).
@@ -2135,6 +2148,8 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
      weight    line weight in px (strokes are exempt from the base 4 rule)
      opacity   0-100, the line opacity
      radius    the box's own corner radius, used by "all"
+     corner    px: how far the corners are cut or rounded, on any style that has corners. Left out, each style keeps the
+               size it was measured at (cornerOf); the fill follows it, and it never passes half the box
      dots      true: a small square inside each corner (Drake)
      dotSize   px, 3 by default: that square's side; its distance from the corner and the brackets' arms scale with it
      accent2   a second line color some styles use (the tag's rule, the CRT's inner line)
@@ -2153,7 +2168,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   if (root) { root.Verseglass = root.Verseglass || {}; root.Verseglass.frame = api; }
 })(typeof window !== "undefined" ? window : typeof globalThis !== "undefined" ? globalThis : null, function () {
   "use strict";
-  const DATA = {"version":"4.1.1","styles":{"all":{"name":"All","group":"basic","followsPosition":false,"summary":"A line on all four sides, at the box's own corner radius."},"top":{"name":"Top","group":"basic","followsPosition":false,"summary":"A line along the top only."},"bottom":{"name":"Bottom","group":"basic","followsPosition":false,"summary":"A line along the bottom only."},"sides":{"name":"Left and Right","group":"basic","followsPosition":false,"summary":"Lines down the left and right sides."},"brackets":{"name":"Brackets","group":"basic","followsPosition":false,"summary":"Square brackets on the left and right. With dots, a small square sits inside each corner."},"corners":{"name":"Corners","group":"basic","followsPosition":false,"summary":"Short marks at the four corners."},"none":{"name":"None","group":"basic","followsPosition":false,"summary":"No line. The fill stays."},"rail":{"name":"Rail","group":"maker","followsPosition":true,"summary":"A heavy rail along the bottom. Its thick part and upturned hook sit on the position side; centered, the thick part is in the middle. Thin open brackets above."},"inset":{"name":"Inset Panel","group":"maker","followsPosition":false,"summary":"A dark panel with one continuous thin line all the way round, corners rounded 2 px."},"slant-bar":{"name":"Slant Bar","group":"maker","followsPosition":true,"summary":"A slanted bar outside the outer side (center: both sides). The panel stays a plain rectangle. Short ink ticks under it."},"tag":{"name":"Tag","group":"maker","followsPosition":true,"summary":"An outline with 5 px cut corners that mirror by position (left: top-left and bottom-right; right: top-right and bottom-left; center: all four), with a second-color rule under it."},"bar-brackets":{"name":"Bar Brackets","group":"maker","followsPosition":true,"summary":"Brackets with 3 px rounded corners, plus a heavy bar outside the outer side."},"cap-bar":{"name":"Cap Bar","group":"maker","followsPosition":false,"summary":"A rounded glass tile with a short bar floating over the top and a thin rule under it."},"side-bar":{"name":"Side Bar","group":"maker","followsPosition":true,"summary":"A bar outside the outer side (center: both sides) and faint square brackets."},"round-brackets":{"name":"Round Brackets","group":"maker","followsPosition":false,"summary":"Brackets with 6 px rounded corners on the left and right."},"hexagon":{"name":"Hexagon","group":"maker","followsPosition":false,"summary":"Pointed ends on wide boxes, cut corners on square ones, and a heavy bar floating the full width of the top."},"crt":{"name":"CRT Bezel","group":"maker","followsPosition":false,"summary":"A heavy bezel, 8 px radius, round a scanlined screen, with a thin inner line in a second color whose corners are concentric with the bezel."},"rounded":{"name":"Rounded","group":"maker","followsPosition":false,"summary":"A line on all sides with 12 px corners (a pill on short boxes)."},"slanted":{"name":"Slanted","group":"maker","followsPosition":true,"summary":"Corners slanted on the position side (left or right), on both sides when centered."},"slab":{"name":"Angled Slab","group":"maker","followsPosition":false,"summary":"A dark slab with its top corners angled 8 px and a bright top edge."},"notched":{"name":"Notched","group":"maker","followsPosition":false,"summary":"Corners notched 5 px, heavy left and right edges wrapping the notches, faint top and bottom."}},"makers":{"aegis":{"name":"Aegis Dynamics","style":"rail","weight":1,"color":"#6EDFF3"},"anvil":{"name":"Anvil Aerospace","style":"inset","weight":1,"color":"#39BBA9","ink":"#3BC4AE","glass":{"color":"#0C1A20","alpha":85},"generations":{"legacy":{"style":"brackets","weight":1.5,"color":"#5FFAEE"}}},"aopoa":{"name":"AopoA","style":"slant-bar","weight":2.5,"color":"#22DCFE","ink":"#BCFF28","glass":{"color":"#0B3A44","alpha":30}},"argo":{"name":"ARGO Astronautics","style":"tag","weight":2,"color":"#F4EC8B","ink":"#F4EC8B","accent2":"#FE9988"},"banu":{"name":"Banu Souli","style":"bar-brackets","weight":2,"color":"#FB7B3B","ink":"#FCFF4A","glass":{"color":"#3A140A","alpha":35}},"consolidated":{"name":"Consolidated Outland","style":"cap-bar","weight":1,"color":"#E8F2F2","ink":"#EEFF6F","glass":{"color":"#3E4C52","alpha":45}},"crusader":{"name":"Crusader Industries","style":"side-bar","weight":2.5,"color":"#15A2E8","ink":"#20DCFE","glass":{"color":"#0A2C44","alpha":30}},"drake":{"name":"Drake Interplanetary","style":"brackets","weight":1.5,"color":"#E59A3C","dots":true,"glass":{"color":"#C47412","alpha":30,"alphaTop":25,"alphaBottom":34}},"esperia":{"name":"Esperia","style":"round-brackets","weight":2,"color":"#FC7057","generations":{"stinger":{"style":"cap-bar","weight":3,"color":"#A873F9","ink":"#D9C8FF","glass":{"color":"#2A1050","alpha":55}}}},"gatac":{"name":"GATAC Manufacture","style":"hexagon","weight":1,"color":"#776EFF"},"greys":{"name":"Grey's Market","style":"crt","weight":3,"color":"#2B2E27","ink":"#BEFA94","accent2":"#2AA932","glass":{"color":"#0F2A12","alpha":88}},"kruger":{"name":"Kruger Intergalactic","style":"rounded","weight":2,"color":"#95FDDC"},"mirai":{"name":"Mirai","style":"slanted","weight":1,"color":"#3AC2EE"},"misc":{"name":"MISC","style":"round-brackets","weight":3,"color":"#F1D256"},"origin":{"name":"Origin Jumpworks","style":"round-brackets","weight":1,"color":"#68B1FA","glass":{"color":"#0C1A2A","alpha":60}},"rsi":{"name":"Roberts Space Industries","style":"slab","weight":1,"color":"#E6E8F5","ink":"#E6E8F5","glass":{"color":"#1A1D2A","alpha":80},"generations":{"legacy":{"style":"notched","weight":2,"color":"#C3E4FF"},"classic":{"style":"round-brackets","weight":2,"color":"#A2ACE9"}}}},"generations":{"legacy":"An older style a maker has since replaced. Used by Anvil and RSI.","classic":"An older RSI style, older than legacy.","stinger":"Esperia's violet style, used by one cockpit only."},"defaults":{"opacity":90}};
+  const DATA = {"version":"4.2.0","styles":{"all":{"name":"All","group":"basic","followsPosition":false,"summary":"A line on all four sides, at the box's own corner radius."},"top":{"name":"Top","group":"basic","followsPosition":false,"summary":"A line along the top only."},"bottom":{"name":"Bottom","group":"basic","followsPosition":false,"summary":"A line along the bottom only."},"sides":{"name":"Left and Right","group":"basic","followsPosition":false,"summary":"Lines down the left and right sides."},"brackets":{"name":"Brackets","group":"basic","followsPosition":false,"summary":"Square brackets on the left and right. With dots, a small square sits inside each corner."},"corners":{"name":"Corners","group":"basic","followsPosition":false,"summary":"Short marks at the four corners."},"none":{"name":"None","group":"basic","followsPosition":false,"summary":"No line. The fill stays."},"rail":{"name":"Rail","group":"maker","followsPosition":true,"summary":"A heavy rail along the bottom. Its thick part and upturned hook sit on the position side; centered, the thick part is in the middle. Thin open brackets above."},"inset":{"name":"Inset Panel","group":"maker","followsPosition":false,"summary":"A dark panel with one continuous thin line all the way round, corners rounded 2 px."},"slant-bar":{"name":"Slant Bar","group":"maker","followsPosition":true,"summary":"A slanted bar outside the outer side (center: both sides). The panel stays a plain rectangle. Short ink ticks under it."},"tag":{"name":"Tag","group":"maker","followsPosition":true,"summary":"An outline with 5 px cut corners that mirror by position (left: top-left and bottom-right; right: top-right and bottom-left; center: all four), with a second-color rule under it."},"bar-brackets":{"name":"Bar Brackets","group":"maker","followsPosition":true,"summary":"Brackets with 3 px rounded corners, plus a heavy bar outside the outer side."},"cap-bar":{"name":"Cap Bar","group":"maker","followsPosition":false,"summary":"A rounded glass tile with a short bar floating over the top and a thin rule under it."},"side-bar":{"name":"Side Bar","group":"maker","followsPosition":true,"summary":"A bar outside the outer side (center: both sides) and faint square brackets."},"round-brackets":{"name":"Round Brackets","group":"maker","followsPosition":false,"summary":"Brackets with 6 px rounded corners on the left and right."},"hexagon":{"name":"Hexagon","group":"maker","followsPosition":false,"summary":"Pointed ends on wide boxes, cut corners on square ones, and a heavy bar floating the full width of the top."},"crt":{"name":"CRT Bezel","group":"maker","followsPosition":false,"summary":"A heavy bezel, 8 px radius, round a scanlined screen, with a thin inner line in a second color whose corners are concentric with the bezel."},"rounded":{"name":"Rounded","group":"maker","followsPosition":false,"summary":"A line on all sides with 12 px corners (a pill on short boxes)."},"slanted":{"name":"Slanted","group":"maker","followsPosition":true,"summary":"Corners slanted on the position side (left or right), on both sides when centered."},"slab":{"name":"Angled Slab","group":"maker","followsPosition":false,"summary":"A dark slab with its top corners angled 8 px and a bright top edge."},"notched":{"name":"Notched","group":"maker","followsPosition":false,"summary":"Corners notched 5 px, heavy left and right edges wrapping the notches, faint top and bottom."}},"makers":{"aegis":{"name":"Aegis Dynamics","style":"rail","weight":1,"color":"#6EDFF3"},"anvil":{"name":"Anvil Aerospace","style":"inset","weight":1,"color":"#39BBA9","ink":"#3BC4AE","glass":{"color":"#0C1A20","alpha":85},"generations":{"legacy":{"style":"brackets","weight":1.5,"color":"#5FFAEE"}}},"aopoa":{"name":"AopoA","style":"slant-bar","weight":2.5,"color":"#22DCFE","ink":"#BCFF28","glass":{"color":"#0B3A44","alpha":30}},"argo":{"name":"ARGO Astronautics","style":"tag","weight":2,"color":"#F4EC8B","ink":"#F4EC8B","accent2":"#FE9988"},"banu":{"name":"Banu Souli","style":"bar-brackets","weight":2,"color":"#FB7B3B","ink":"#FCFF4A","glass":{"color":"#3A140A","alpha":35}},"consolidated":{"name":"Consolidated Outland","style":"cap-bar","weight":1,"color":"#E8F2F2","ink":"#EEFF6F","glass":{"color":"#3E4C52","alpha":45}},"crusader":{"name":"Crusader Industries","style":"side-bar","weight":2.5,"color":"#15A2E8","ink":"#20DCFE","glass":{"color":"#0A2C44","alpha":30}},"drake":{"name":"Drake Interplanetary","style":"brackets","weight":1.5,"color":"#E59A3C","dots":true,"glass":{"color":"#C47412","alpha":30,"alphaTop":25,"alphaBottom":34}},"esperia":{"name":"Esperia","style":"round-brackets","weight":2,"color":"#FC7057","generations":{"stinger":{"style":"cap-bar","weight":3,"color":"#A873F9","ink":"#D9C8FF","glass":{"color":"#2A1050","alpha":55}}}},"gatac":{"name":"GATAC Manufacture","style":"hexagon","weight":1,"color":"#776EFF"},"greys":{"name":"Grey's Market","style":"crt","weight":3,"color":"#2B2E27","ink":"#BEFA94","accent2":"#2AA932","glass":{"color":"#0F2A12","alpha":88}},"kruger":{"name":"Kruger Intergalactic","style":"rounded","weight":2,"color":"#95FDDC"},"mirai":{"name":"Mirai","style":"slanted","weight":1,"color":"#3AC2EE"},"misc":{"name":"MISC","style":"round-brackets","weight":3,"color":"#F1D256"},"origin":{"name":"Origin Jumpworks","style":"round-brackets","weight":1,"color":"#68B1FA","glass":{"color":"#0C1A2A","alpha":60}},"rsi":{"name":"Roberts Space Industries","style":"slab","weight":1,"color":"#E6E8F5","ink":"#E6E8F5","glass":{"color":"#1A1D2A","alpha":80},"generations":{"legacy":{"style":"notched","weight":2,"color":"#C3E4FF"},"classic":{"style":"round-brackets","weight":2,"color":"#A2ACE9"}}}},"generations":{"legacy":"An older style a maker has since replaced. Used by Anvil and RSI.","classic":"An older RSI style, older than legacy.","stinger":"Esperia's violet style, used by one cockpit only."},"defaults":{"opacity":90}};
 
   const POS = { left: "l", center: "c", right: "r", l: "l", c: "c", r: "r" };
   const normHex = v => {
@@ -2166,70 +2181,93 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   // A missing or bad color draws in Verseglass blue rather than failing.
   const rgba = (hex, a) => { const c = hexRgb(hex); return c ? `rgba(${c.join(",")},${a})` : `rgba(94,174,250,${a})`; };
 
-  // The outline the fill takes. r: a corner radius in place of the style's own (an inner, concentric line).
+  // Each style's corner size as measured, in px: the cut or the radius it has when a spec names no corner. A style that
+  // isn't here has no corners of its own ("all" takes radius).
+  const CORNER = { brackets: 0, corners: 0, rail: 0, "side-bar": 0, hexagon: 14, notched: 5, slanted: 12, rounded: 12, "round-brackets": 6, tag: 5, "bar-brackets": 3, inset: 2, "cap-bar": 4, crt: 8, slab: 8 };
+  // The outline the fill takes. r: a corner size in place of the style's own (spec.corner, or an inner, concentric line).
   function path(style, W, H, position, r) {
-    const k = style, p = POS[position] || "c";
+    const k = style, p = POS[position] || "c", own = r == null, size = d => own ? d : Math.max(0, Math.min(r, W / 2, H / 2));
     const r2 = (r) => `M${r} 0H${W - r}A${r} ${r} 0 0 1 ${W} ${r}V${H - r}A${r} ${r} 0 0 1 ${W - r} ${H}H${r}A${r} ${r} 0 0 1 0 ${H - r}V${r}A${r} ${r} 0 0 1 ${r} 0Z`;
     const q2 = (r) => `M${r} 0H${W - r}Q${W} 0 ${W} ${r}V${H - r}Q${W} ${H} ${W - r} ${H}H${r}Q0 ${H} 0 ${H - r}V${r}Q0 0 ${r} 0Z`;
-    if (k === "hexagon") { if (W >= H * 1.5) { const c = Math.min(14, H / 2); return `M${c} 0H${W - c}L${W} ${H / 2}L${W - c} ${H}H${c}L0 ${H / 2}Z`; } const c = 8; return `M${c} 0H${W - c}L${W} ${c}V${H - c}L${W - c} ${H}H${c}L0 ${H - c}V${c}Z`; }
-    if (k === "notched") { const c = 5; return `M${c} 0H${W - c}L${W} ${c}V${H - c}L${W - c} ${H}H${c}L0 ${H - c}V${c}Z`; }
-    if (k === "slanted") { const c = Math.min(12, H / 3), L = p !== "r", R = p !== "l"; return `M${L ? c : 0} 0H${R ? W - c : W}` + (R ? `L${W} ${c}V${H - c}L${W - c} ${H}` : `V${H}`) + `H${L ? c : 0}` + (L ? `L0 ${H - c}V${c}Z` : "Z"); }
-    if (k === "rounded") return r2(Math.min(12, H / 2));
-    if (k === "round-brackets") return q2(6);
-    if (k === "tag") { const c = 5, l = p === "l" || p === "c", rr = p === "r" || p === "c"; return `M${l ? c : 0} 0H${W - (rr ? c : 0)}L${W} ${rr ? c : 0}V${H - (l ? c : 0)}L${W - (l ? c : 0)} ${H}H${rr ? c : 0}L0 ${H - (rr ? c : 0)}V${l ? c : 0}Z`; }
-    if (k === "bar-brackets") return q2(3);
-    if (k === "inset") return q2(2);
-    if (k === "cap-bar") return r2(4);
-    if (k === "crt") return r2(r ?? 8);
-    if (k === "slab") { const c = 8; return `M${c} 0H${W - c}L${W} ${c}V${H}H0V${c}Z`; }
+    if (k === "hexagon") { if (W >= H * 1.5) { const c = Math.min(size(14), H / 2); return `M${c} 0H${W - c}L${W} ${H / 2}L${W - c} ${H}H${c}L0 ${H / 2}Z`; } const c = size(8); return `M${c} 0H${W - c}L${W} ${c}V${H - c}L${W - c} ${H}H${c}L0 ${H - c}V${c}Z`; }
+    if (k === "notched") { const c = size(5); return `M${c} 0H${W - c}L${W} ${c}V${H - c}L${W - c} ${H}H${c}L0 ${H - c}V${c}Z`; }
+    if (k === "slanted") { const c = Math.min(size(12), H / 3), L = p !== "r", R = p !== "l"; return `M${L ? c : 0} 0H${R ? W - c : W}` + (R ? `L${W} ${c}V${H - c}L${W - c} ${H}` : `V${H}`) + `H${L ? c : 0}` + (L ? `L0 ${H - c}V${c}Z` : "Z"); }
+    if (k === "rounded") return r2(Math.min(size(12), H / 2));
+    if (k === "round-brackets") return q2(size(6));
+    if (k === "tag") { const c = size(5), l = p === "l" || p === "c", rr = p === "r" || p === "c"; return `M${l ? c : 0} 0H${W - (rr ? c : 0)}L${W} ${rr ? c : 0}V${H - (l ? c : 0)}L${W - (l ? c : 0)} ${H}H${rr ? c : 0}L0 ${H - (rr ? c : 0)}V${l ? c : 0}Z`; }
+    if (k === "bar-brackets") return q2(size(3));
+    if (k === "inset") return q2(size(2));
+    if (k === "cap-bar") return r2(size(4));
+    if (k === "crt") return r2(size(8));
+    if (k === "slab") { const c = size(8); return `M${c} 0H${W - c}L${W} ${c}V${H}H0V${c}Z`; }
+    if (!own && k in CORNER) return r2(size(0));
     return `M0 0H${W}V${H}H0Z`;
   }
 
   // The lines. color: the line color; ink: the content's text color, for the small marks some styles add.
   function lines(spec, W, H, { color, ink } = {}) {
     const f = norm(spec), c = color, w = f.weight, h = w / 2, a = f.opacity / 100, p = f.p, k = f.style;
+    const set = f.corner != null, q = set ? Math.max(0, Math.min(f.corner, W / 2, H / 2)) : 0;   // q: a rounding for the styles measured square
+    const arc = (x, y) => q ? `A${q} ${q} 0 0 1 ${x} ${y}` : "", rra = (x, y) => q ? `A${q} ${q} 0 0 0 ${x} ${y}` : "";
     const col = (m = 1, hex = c) => rgba(hex, Math.max(0, Math.min(1, a * m)));
     const P = (d, sw = w, m = 1, hex) => `<path d="${d}" fill="none" stroke="${col(m, hex)}" stroke-width="${sw}"/>`;
+    // The rail with rounded corners: its bottom line, thin and heavy parts alike, turns up into the sides.
+    const roundRail = () => {
+      const y = H - 1.25, t = H - 0.75, top = Math.min(H - 6, t - q), e = Math.max(5, q + 4), up = Math.min(H - 9, y - q);
+      const side = heavy => heavy ? up : top;
+      const br = P(`M${e} ${h}H${h + q}${rra(h, h + q)}V${side(p === "l")}M${W - e} ${h}H${W - h - q}${arc(W - h, h + q)}V${side(p === "r")}`, 1, 0.6);
+      const thinL = to => `M${h} ${top}V${t - q}${rra(h + q, t)}H${to}`, thinR = from => `M${from} ${t}H${W - h - q}${rra(W - h, t - q)}V${top}`;
+      if (p === "l") return br + P(`M1.25 ${up}V${y - q}${rra(1.25 + q, y)}H${Math.max(W * 0.58, 1.25 + q)}`, 2.5 * w) + P(thinR(Math.min(W * 0.62, W - h - q)), 1, 0.8);
+      if (p === "r") return br + P(`M${W - 1.25} ${up}V${y - q}${arc(W - 1.25 - q, y)}H${Math.min(W * 0.42, W - 1.25 - q)}`, 2.5 * w) + P(thinL(Math.max(W * 0.38, h + q)), 1, 0.8);
+      const a0 = Math.max(W * 0.24, h + q);
+      return br + (a0 < W - a0 ? P(`M${a0} ${y}H${W - a0}`, 2.5 * w) : "") + P(thinL(Math.max(W * 0.2, h + q)) + thinR(Math.min(W * 0.8, W - h - q)), 1, 0.8);
+    };
     let o = "";
     if (k === "all") o = `<rect x="${h}" y="${h}" width="${Math.max(0, W - w)}" height="${Math.max(0, H - w)}" rx="${Math.max(0, f.radius - h)}" fill="none" stroke="${col()}" stroke-width="${w}"/>`;
     else if (k === "top") o = P(`M0 ${h}H${W}`);
     else if (k === "bottom") o = P(`M0 ${H - h}H${W}`);
     else if (k === "sides") o = P(`M${h} 0V${H}M${W - h} 0V${H}`);
-    else if (k === "brackets") { const r = f.dots ? 3 * f.dotSize : 7; o = P(`M${r} ${h}H${h}V${H - h}H${r}M${W - r} ${h}H${W - h}V${H - h}H${W - r}`); }
-    else if (k === "corners") { const r = Math.min(8, W / 4, H / 4); o = P(`M${h} ${r}V${h}H${r}M${W - r} ${h}H${W - h}V${r}M${W - h} ${H - r}V${H - h}H${W - r}M${r} ${H - h}H${h}V${H - r}`); }
+    else if (k === "brackets") { const r = f.dots ? 3 * f.dotSize : 7; o = P(`M${r} ${h}H${h}V${H - h}H${r}M${W - r} ${h}H${W - h}V${H - h}H${W - r}`);
+      if (q) { const e = Math.min(Math.max(r, q + 4), W / 2); o = P(`M${e} ${h}H${h + q}${rra(h, h + q)}V${H - h - q}${rra(h + q, H - h)}H${e}M${W - e} ${h}H${W - h - q}${arc(W - h, h + q)}V${H - h - q}${arc(W - h - q, H - h)}H${W - e}`); } }
+    else if (k === "corners") { const r = Math.min(8, W / 4, H / 4); o = P(`M${h} ${r}V${h}H${r}M${W - r} ${h}H${W - h}V${r}M${W - h} ${H - r}V${H - h}H${W - r}M${r} ${H - h}H${h}V${H - r}`);
+      if (q) { const e = Math.min(Math.max(r, q + 4), W / 2, H / 2); o = P(`M${h} ${e}V${h + q}${arc(h + q, h)}H${e}M${W - e} ${h}H${W - h - q}${arc(W - h, h + q)}V${e}M${W - h} ${H - e}V${H - h - q}${arc(W - h - q, H - h)}H${W - e}M${e} ${H - h}H${h + q}${arc(h, H - h - q)}V${H - e}`); } }
     else if (k === "rail") {
-      const y = H - 1.25, br = P(`M5 ${h}H${h}V${H - 6}M${W - 5} ${h}H${W - h}V${H - 6}`, 1, 0.6);
-      if (p === "l") o = br + P(`M1.25 ${H - 9}V${y}H${W * 0.58}`, 2.5 * w) + P(`M${W * 0.62} ${H - 0.75}H${W}`, 1, 0.8);
-      else if (p === "r") o = br + P(`M${W - 1.25} ${H - 9}V${y}H${W * 0.42}`, 2.5 * w) + P(`M0 ${H - 0.75}H${W * 0.38}`, 1, 0.8);
-      else o = br + P(`M${W * 0.24} ${y}H${W * 0.76}`, 2.5 * w) + P(`M0 ${H - 0.75}H${W * 0.2}M${W * 0.8} ${H - 0.75}H${W}`, 1, 0.8);
-    } else if (k === "inset") o = `<path d="${path("inset", W - 1, H - 1)}" transform="translate(.5 .5)" fill="none" stroke="${col(0.75)}" stroke-width="${w}"/>`;
+      if (q) o = roundRail(); else {
+        const y = H - 1.25, br = P(`M5 ${h}H${h}V${H - 6}M${W - 5} ${h}H${W - h}V${H - 6}`, 1, 0.6);
+        if (p === "l") o = br + P(`M1.25 ${H - 9}V${y}H${W * 0.58}`, 2.5 * w) + P(`M${W * 0.62} ${H - 0.75}H${W}`, 1, 0.8);
+        else if (p === "r") o = br + P(`M${W - 1.25} ${H - 9}V${y}H${W * 0.42}`, 2.5 * w) + P(`M0 ${H - 0.75}H${W * 0.38}`, 1, 0.8);
+        else o = br + P(`M${W * 0.24} ${y}H${W * 0.76}`, 2.5 * w) + P(`M0 ${H - 0.75}H${W * 0.2}M${W * 0.8} ${H - 0.75}H${W}`, 1, 0.8);
+      }
+    } else if (k === "inset") o = `<path d="${path("inset", W - 1, H - 1, p, f.corner)}" transform="translate(.5 .5)" fill="none" stroke="${col(0.75)}" stroke-width="${w}"/>`;
     else if (k === "slant-bar") {
       // The panel stays a plain rectangle; only the bars slant, and they stay clear of it.
       const s = 6, g = 3 + w / 2;
       if (p !== "r") o += P(`M${-g} -2L${-g - s} ${H + 2}`);
-      // On the right the bar leans the other way, mirroring the left one (AdobeWan, 2026-12-21, on the San'tok.yai: "Make the
-      // right stick 'borders' tilt the other way so it lines up with the dash below"); centered, the two bars lean apart
-      // too, a trapezoid wider at the bottom ("make both sides ... lean the same way so it continues the trapezoidal
-      // shape from below").
+      // The right bar mirrors the left one, so centered the two lean apart, a trapezoid wider at the bottom (AdobeWan, 2026-12-21).
       if (p !== "l") o += P(`M${W + g} -2L${W + g + s} ${H + 2}`);
       o += P(`M${W * 0.18} ${H + 3}H${W * 0.42}M${W * 0.58} ${H + 3}H${W * 0.82}`, 1, 0.55, ink);
-    } else if (k === "tag") o = P(path("tag", W, H, p)) + P(`M6 ${H + 3}H${W - 6}`, 1.5, 0.85, f.accent2 || "#FE9988");
+    } else if (k === "tag") o = P(path("tag", W, H, p, f.corner)) + P(`M${Math.max(6, q)} ${H + 3}H${W - Math.max(6, q)}`, 1.5, 0.85, f.accent2 || "#FE9988");
     else if (k === "bar-brackets") {
-      const r = 3; o = P(`M8 ${h}H${r + h}Q${h} ${h} ${h} ${r + h}V${H - r - h}Q${h} ${H - h} ${r + h} ${H - h}H8M${W - 8} ${h}H${W - r - h}Q${W - h} ${h} ${W - h} ${r + h}V${H - r - h}Q${W - h} ${H - h} ${W - r - h} ${H - h}H${W - 8}`);
+      const r = set ? q : 3, e = set ? Math.min(Math.max(8, r + 5), W / 2) : 8; o = P(`M${e} ${h}H${r + h}Q${h} ${h} ${h} ${r + h}V${H - r - h}Q${h} ${H - h} ${r + h} ${H - h}H${e}M${W - e} ${h}H${W - r - h}Q${W - h} ${h} ${W - h} ${r + h}V${H - r - h}Q${W - h} ${H - h} ${W - r - h} ${H - h}H${W - e}`);
       if (p === "l") o += P(`M-5 2V${H - 2}`, 2.5); if (p === "r") o += P(`M${W + 5} 2V${H - 2}`, 2.5);
     } else if (k === "cap-bar") o = `<rect x="${W * 0.3}" y="-7" width="${W * 0.4}" height="3" rx="1" fill="${col()}"/>` + P(`M2 -2.5H${W - 2}`, 1, 0.7);
     else if (k === "side-bar") {
-      o = P(`M6 .75H.75V${H - 0.75}H6M${W - 6} .75H${W - 0.75}V${H - 0.75}H${W - 6}`, 1, 0.35);
+      if (q) { const e = Math.min(Math.max(6, q + 4), W / 2), b = 0.75; o = P(`M${e} ${b}H${b + q}${rra(b, b + q)}V${H - b - q}${rra(b + q, H - b)}H${e}M${W - e} ${b}H${W - b - q}${arc(W - b, b + q)}V${H - b - q}${arc(W - b - q, H - b)}H${W - e}`, 1, 0.35); }
+      else o = P(`M6 .75H.75V${H - 0.75}H6M${W - 6} .75H${W - 0.75}V${H - 0.75}H${W - 6}`, 1, 0.35);
       if (p !== "r") o += P(`M-4 0V${H}`); if (p !== "l") o += P(`M${W + 4} 0V${H}`);
-    } else if (k === "round-brackets") { const r = 6; o = P(`M${r} ${h}Q${h} ${h} ${h} ${r}V${H - r}Q${h} ${H - h} ${r} ${H - h}M${W - r} ${h}Q${W - h} ${h} ${W - h} ${r}V${H - r}Q${W - h} ${H - h} ${W - r} ${H - h}`); }
-    else if (k === "hexagon") o = P(path(k, W, H)) + P(`M0 -4.5H${W}`, 3 * w, 0.85);   // the top bar floats the full width
+    } else if (k === "round-brackets") {   // the arms are the curves themselves, and at least 6 px long
+      const r = set ? q : 6, arm = r < 6, H1 = x => arm ? `H${x}` : "", e = arm ? 6 : r;
+      o = P(`M${e} ${h}${H1(r)}Q${h} ${h} ${h} ${r}V${H - r}Q${h} ${H - h} ${r} ${H - h}${H1(e)}M${W - e} ${h}${H1(W - r)}Q${W - h} ${h} ${W - h} ${r}V${H - r}Q${W - h} ${H - h} ${W - r} ${H - h}${H1(W - e)}`); }
+    else if (k === "hexagon") o = P(path(k, W, H, p, f.corner)) + P(`M0 -4.5H${W}`, 3 * w, 0.85);   // the top bar floats the full width
     else if (k === "crt") {
-      for (let y = 3; y < H; y += 3) o += `<path d="M3 ${y}H${W - 3}" stroke="rgba(0,0,0,.18)" stroke-width="1"/>`;
+      // The scanlines stop inside the corners.
+      const inn = y => { const d = q - Math.min(y, H - y); return q > 8 && d > 0 ? Math.max(3, Math.ceil(q - Math.sqrt(q * q - d * d)) + 1) : 3; };
+      for (let y = 3; y < H; y += 3) o += `<path d="M${inn(y)} ${y}H${W - inn(y)}" stroke="rgba(0,0,0,.18)" stroke-width="1"/>`;
       // The inner line sits 3 px in, its corners concentric with the bezel's (radius 8 - 3), so the gap is even.
-      o += `<path d="${path(k, W, H)}" fill="none" stroke="${rgba(c, Math.max(a, 0.9))}" stroke-width="${w}"/><path d="${path(k, W - 6, H - 6, p, 8 - 3)}" transform="translate(3 3)" fill="none" stroke="${col(0.45, f.accent2 || "#2AA932")}" stroke-width="1"/>`;
-    } else if (k === "rounded" || k === "slanted") o = P(path(k, W, H, p));
-    else if (k === "slab") o = P(path(k, W, H), 1, 0.35) + P(`M8 .75H${W - 8}`, 1.5 * w, 0.8);
-    else if (k === "notched") { const q = 5; o = P(path(k, W, H), 1, 0.3) + P(`M${q} ${h}L${h} ${q}V${H - q}L${q} ${H - h}M${W - q} ${h}L${W - h} ${q}V${H - q}L${W - q} ${H - h}`); }
+      o += `<path d="${path(k, W, H, p, f.corner)}" fill="none" stroke="${rgba(c, Math.max(a, 0.9))}" stroke-width="${w}"/><path d="${path(k, W - 6, H - 6, p, set ? Math.max(0, q - 3) : 8 - 3)}" transform="translate(3 3)" fill="none" stroke="${col(0.45, f.accent2 || "#2AA932")}" stroke-width="1"/>`;
+    } else if (k === "rounded" || k === "slanted") o = P(path(k, W, H, p, f.corner));
+    else if (k === "slab") o = P(path(k, W, H, p, f.corner), 1, 0.35) + P(`M${set ? q : 8} .75H${W - (set ? q : 8)}`, 1.5 * w, 0.8);
+    else if (k === "notched") { const n = set ? q : 5; o = P(path(k, W, H, p, f.corner), 1, 0.3) + P(n <= h ? `M${h} 0V${H}M${W - h} 0V${H}` : `M${n} ${h}L${h} ${n}V${H - n}L${n} ${H - h}M${W - n} ${h}L${W - h} ${n}V${H - n}L${W - n} ${H - h}`); }
     if (f.dots) { const s = f.dotSize, i = 2 * s, e = 3 * s, d = (x, y) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${col(0.8)}"/>`; o += d(i, i) + d(W - e, i) + d(i, H - e) + d(W - e, H - e); }
     return o;
   }
@@ -2242,36 +2280,37 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   function svg(spec, W, H, { color, ink, fill = "", fillColor = "", fillAlpha = 1, idPrefix = "vgf", className = "vg-frame-svg" } = {}) {
     const f = norm(spec);
     const id = idPrefix + (seq++);
-    const shape = path(["rail", "side-bar", "slant-bar"].includes(f.style) ? "rect" : f.style === "all" || ["top", "bottom", "sides", "brackets", "corners", "none"].includes(f.style) ? "inset" : f.style, W, H, f.p);
+    const shape = f.corner != null ? path(f.style === "all" ? "rounded" : f.style, W, H, f.p, f.corner) : path(["rail", "side-bar", "slant-bar"].includes(f.style) ? "rect" : f.style === "all" || ["top", "bottom", "sides", "brackets", "corners", "none"].includes(f.style) ? "inset" : f.style, W, H, f.p);
     let defs = "", under = "";
     if (f.backing) { const b = (f.backing / 100).toFixed(2); defs += `<filter id="${id}s" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="5"/></filter>`;
       under = `<path d="${shape}" fill="rgba(2,6,12,${(f.backing / 100 * 0.7).toFixed(2)})" filter="url(#${id}s)" transform="translate(0,2)"/><path d="${shape}" fill="rgba(2,6,12,${b})"/>`; }
     if (f.fade && fillColor) { defs += `<linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${rgba(fillColor, fillAlpha * 0.4)}"/><stop offset="1" stop-color="${rgba(fillColor, fillAlpha)}"/></linearGradient>`; fill = `url(#${id}g)`; }
     if (f.glow) defs += `<filter id="${id}l" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${f.glow}" result="b0"/><feComponentTransfer in="b0" result="b"><feFuncA type="linear" slope=".45"/></feComponentTransfer><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
     const ln = lines(f, W, H, { color, ink });
-    const bg = !fill ? "" : RECT_FILL.includes(f.style) ? `<rect width="${W}" height="${H}" rx="${["slant-bar", "side-bar"].includes(f.style) ? 0 : f.radius || 0}" fill="${fill}"/>` : `<path d="${path(f.style, W, H, f.p)}" fill="${fill}"/>`;
+    const bg = !fill ? "" : RECT_FILL.includes(f.style) ? `<rect width="${W}" height="${H}" rx="${f.corner != null && f.style in CORNER ? Math.min(f.corner, W / 2, H / 2) : ["slant-bar", "side-bar"].includes(f.style) ? 0 : f.radius || 0}" fill="${fill}"/>` : `<path d="${path(f.style, W, H, f.p, f.corner)}" fill="${fill}"/>`;
     return `<svg class="${className}" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true">${defs ? `<defs>${defs}</defs>` : ""}${under}${bg}${f.glow ? `<g filter="url(#${id}l)">${ln}</g>` : ln}</svg>`;
   }
 
   // How far a frame must reach past a W x H content box so its cut or rounded corners, and the lines on them, stay
   // outside the content. 0 for the square styles and for those whose bars already sit outside the box.
   function outset(spec, W, H) {
-    const f = norm(spec), pad = (f.weight || 1) / 2 + 1, k = f.style, round = r => r * (1 - Math.SQRT1_2);
+    const f = norm(spec), pad = (f.weight || 1) / 2 + 1, k = f.style, round = r => r * (1 - Math.SQRT1_2), own = f.corner == null, size = (d, w, h) => own ? d : Math.max(0, Math.min(f.corner, w / 2, h / 2));
     let m = 0;
     for (let i = 0, prev = 0; i < 2; i++, prev = m) {   // the frame's size depends on the outset; twice is enough to settle
       const w = W + 2 * m, h = H + 2 * m;
-      if (k === "slanted") m = Math.min(12, h / 3) / 2;
-      else if (k === "hexagon") { if (w >= h * 1.5) { const c = Math.min(14, h / 2); m = c / (1 + 2 * c / h); } else m = 4; }
-      else if (k === "tag" || k === "notched") m = 2.5;
-      else if (k === "slab") m = 4;
-      else if (k === "rounded") m = round(Math.min(12, h / 2));
-      else if (k === "crt") m = 3 + round(8);
-      else if (k === "round-brackets") m = round(6);
-      else if (k === "bar-brackets") m = round(3);
-      else if (k === "cap-bar") m = round(4);
-      else if (k === "inset") m = round(2);
+      if (k === "slanted") m = Math.min(size(12, w, h), h / 3) / 2;
+      else if (k === "hexagon") { if (w >= h * 1.5) { const c = Math.min(size(14, w, h), h / 2); m = c / (1 + 2 * c / h); } else m = size(8, w, h) / 2; }
+      else if (k === "tag" || k === "notched") m = size(5, w, h) / 2;
+      else if (k === "slab") m = size(8, w, h) / 2;
+      else if (k === "rounded") m = round(Math.min(size(12, w, h), h / 2));
+      else if (k === "crt") m = 3 + round(size(8, w, h));
+      else if (k === "round-brackets") m = round(size(6, w, h));
+      else if (k === "bar-brackets") m = round(size(3, w, h));
+      else if (k === "cap-bar") m = round(size(4, w, h));
+      else if (k === "inset") m = round(size(2, w, h));
       else if (k === "all" && f.radius > 0) m = round(Math.min(f.radius, h / 2));
-      else if (k === "rail") m = 2.5 * (f.weight || 1) / 2;   // the heavy rail sits on the bottom edge, half of it inside
+      else if (k === "rail") m = Math.max(2.5 * (f.weight || 1) / 2, round(size(0, w, h)));   // the heavy rail sits on the bottom edge, half of it inside
+      else if (f.corner > 0 && k in CORNER) m = round(size(0, w, h));
       else return 0;
       m = Math.max(prev, Math.ceil(m + pad));   // never shrink: a hexagon can flip between its wide and square shape
     }
@@ -2308,6 +2347,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
     makers: DATA ? DATA.makers : {},
     positions: ["left", "center", "right"],
     path, lines, svg, outset, isPlain, forMaker, rgba,
+    cornerOf: style => CORNER[style] ?? null,   // px, or null for a style with no corners of its own
     resetIds() { seq = 0; }
   };
 });
@@ -2672,7 +2712,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullAsked", "viewFov", "viewShape", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullNames", "hullPlates", "hullAsked", "viewFov", "viewShape", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2822,8 +2862,14 @@ const WIDGET_CHECK = {
   fx: v => isObj(v) ? pickFields(v, FX_CHECK) : undefined,
   frame: v => isObj(v) ? pickFields(v, FRAME_CHECK) : undefined,   // Border Options (drawFrame); none: the plain border
   beam: v => { const b = isObj(v) ? pickFields(v, BEAM_CHECK) : {}; return b.x != null && b.y != null ? b : undefined; },   // Projection: the emitter this widget is lit from (drawBeams)
-  group: v => typeof v === "string" && ID_RE.test(v) ? v : undefined   // widgets that move as one (groupSelected)
+  group: v => typeof v === "string" && ID_RE.test(v) ? v : undefined,   // widgets that move as one (groupSelected); the outermost, when groups nest
+  inner: v => { const l = Array.isArray(v) ? [...new Set(v.filter(g => typeof g === "string" && ID_RE.test(g)))].slice(0, GROUPS_DEEP - 1) : []; return l.length ? l : undefined; }   // the groups inside that one, outer to inner (groupsOf)
 };
+// What a group can have of its own (settings.groupStyles, by group id; drawGroups): the names, limits and defaults are a
+// widget's, so the panel's Border Options and Effects set both. on: Group Background. No entry draws nothing.
+const GROUP_CHECK = { on: optBool, bg: optHex, bgAlpha: numRange(0, 100), border: optHex, pad: numRange(0, 100), radius: numRange(0, 100), divider: optBool, opacity: numRange(0, 100),
+  frame: v => { if (!isObj(v)) return undefined; const f = pickFields(v, FRAME_CHECK); delete f.join; return f; },
+  fx: v => isObj(v) ? pickFields(v, { boxShadow: FX_CHECK.boxShadow, boxGlow: FX_CHECK.boxGlow }) : undefined };
 const DEF = DEFAULT_SETTINGS;
 // Keep-clear zones: up to 24 boxes as fractions of the screen, so they follow the window's size and shape.
 const ZONES_MAX = 24, ZONE_CHECK = { x: numRange(0, 1), y: numRange(0, 1), w: numRange(0.005, 1), h: numRange(0.005, 1) };
@@ -2850,6 +2896,12 @@ function hullBarsOk(v) {
   }
   return Object.keys(out).length ? out : undefined;
 }
+// Hull and Shield's own style: the pair's, and each part's, with a group's fields (hullPlate). on: false is kept, because on Bar it has a border without being asked.
+const hullPlatesOk = (v, empty) => {
+  if (!isObj(v)) return undefined; const out = {};
+  for (const k of ["pair", "hull", "shield"]) { const o = isObj(v[k]) ? pickFields(v[k], GROUP_CHECK) : {}; if (Object.keys(o).length) out[k] = o; }
+  return empty || Object.keys(out).length ? out : undefined;
+};
 const SETTINGS_CHECK = {
   scaleMode: v => oneOf(v, ["auto", "manual"]) ?? DEF.scaleMode, scale: v => inRange(v, 0.3, 4) ?? DEF.scale,
   uiScale: v => v === "auto" ? v : oneOf(+v, [1, 1.25, 1.5, 2, 2.5]) ?? DEF.uiScale,
@@ -2876,6 +2928,9 @@ const SETTINGS_CHECK = {
   hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places, and whether its two parts are separated there; a place without one is at HULL_AT
   hullBars: v => hullBarsOk(v),   // Segments and Bar Width of each part (hullBar), for each of those places but the numbers; unset: HULL_BARS
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
+  hullPlates: v => hullPlatesOk(v), hullOwnPlates: v => hullPlatesOk(v, true),   // its style (hullPlate), for every profile, and for this profile alone; the second is not a shared setting
+  hullNames: v => { const o = {}; if (isObj(v)) for (const k of ["pair", "hull", "shield"]) if (typeof v[k] === "string" && v[k].trim()) o[k] = v[k].trim().slice(0, 40); return Object.keys(o).length ? o : undefined; },   // names the pilot gave it (hullName)
+  hullBehind: v => typeof v === "string" && ID_RE.test(v) ? v : undefined,   // the widget it sits right behind (hullOrder), in this profile alone; unset: in front of them all
   hullAsked: optBool,   // the pilot has said where a move counts (hullAsk)
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
   viewShape: v => numRange(1.2, 6)(v),   // Game Screen: how wide the game's screen is for its height; unset is this one's (viewAspect)
@@ -2885,7 +2940,9 @@ const SETTINGS_CHECK = {
   emitters: v => emitterList(v),   // Projection: emitter hardware a ship layout draws (drawBeams)
   // A group's name, by group id (a ship layout's group is named after the ship, AdobeWan 2026-12-17). Shown in Layers
   // and on the panel; a group without one is "Group of N".
-  groupNames: v => isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k, n]) => ID_RE.test(k) && typeof n === "string" && n.trim()).slice(0, 100).map(([k, n]) => [k, n.trim().slice(0, 40)])) : undefined
+  groupNames: v => isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k, n]) => ID_RE.test(k) && typeof n === "string" && n.trim()).slice(0, 100).map(([k, n]) => [k, n.trim().slice(0, 40)])) : undefined,
+  groupStyles: v => { if (!isObj(v)) return undefined; const all = Object.entries(v).filter(([k, g]) => ID_RE.test(k) && isObj(g)).slice(0, WIDGETS_MAX).map(([k, g]) => [k, pickFields(g, GROUP_CHECK)]).filter(([, g]) => Object.keys(g).length);
+    return all.length ? Object.fromEntries(all) : undefined; }
 };
 function normalizeWidget(src) {
   if (!isObj(src) || typeof src.id !== "string" || !ID_RE.test(src.id) || !WIDGET_TYPES.has(src.type)) return null;
@@ -2925,14 +2982,32 @@ function keepV2Sizes(w) {
   const old = { ...base, ...((w.type === "throttle" || w.type === "axis") && w.orient === "h" ? { bw: 20, bh: 152 } : {}) };
   w.dims = { ...old, ...(w.dims || {}) };
 }
-// A group is the widgets that share one w.group id. A group needs two: an id left on a single widget (its others
-// removed, or a file that names it once) is dropped.
+// A group is the widgets that share a group id. Groups nest (AdobeWan, 2026-12-30: "Group for moving components ... Nested
+// group/container: roll + Throttle"): w.group is the outermost and w.inner lists the ones inside it. A group needs two:
+// an id left on a single widget (its others removed, or a file that names it once) is dropped, unless the group has a
+// background, which the widget left in it stands on.
+const GROUPS_DEEP = 8;   // far past any real overlay
+const groupsOf = w => w.group ? w.inner ? [w.group, ...w.inner] : [w.group] : [];
+function setGroups(w, path) { path = [...new Set(path)]; if (path.length) w.group = path[0]; else delete w.group; if (path.length > 1) w.inner = path.slice(1); else delete w.inner; }
 const WIDGETS_MAX = 300, DRAW_BUDGET = 4096 * 4096, HOLO_MAX = 48, DRAWN_TYPES = new Set(["stick", "throttle", "axis", "pedals"]);   // per profile: far past any real overlay
 // The same limit while editing, so a layout never grows past what a reload would keep.
 function roomForWidgets(n) { if (profile.widgets.length + n <= WIDGETS_MAX) return true; toast(`A profile holds up to ${WIDGETS_MAX} widgets.`); return false; }
-function pruneGroups(ws) {
-  const n = new Map(); for (const w of ws) if (w.group) n.set(w.group, (n.get(w.group) || 0) + 1);   // a Map: a group id is text from a file
-  for (const w of ws) if (w.group && n.get(w.group) < 2) delete w.group;
+function pruneGroups(ws, settings) {
+  const n = new Map(), up = new Map();   // Maps: a group id is text from a file
+  for (const w of ws) {
+    // A group sits in one other group at most: the first widget says where, and one that says otherwise leaves it.
+    const path = []; for (const g of groupsOf(w)) { const at = path.join(" "); if (!up.has(g)) up.set(g, at); if (up.get(g) === at) path.push(g); else break; }
+    setGroups(w, path); for (const g of path) n.set(g, (n.get(g) || 0) + 1);
+  }
+  for (const w of ws) if (w.group) setGroups(w, groupsOf(w).filter(g => n.get(g) >= 2 || settings.groupStyles && Object.hasOwn(settings.groupStyles, g) && settings.groupStyles[g].on));
+  pruneGroupStyles(settings, ws);
+}
+// A group that is gone takes its background and border along.
+function pruneGroupStyles(settings, ws) {
+  const all = settings.groupStyles; if (!all) return;
+  const live = new Set(ws.flatMap(groupsOf));
+  for (const g of Object.keys(all)) if (!live.has(g)) delete all[g];
+  if (!Object.keys(all).length) delete settings.groupStyles;
 }
 function normalize(p) {
   const n = newProfile();
@@ -2949,7 +3024,7 @@ function normalize(p) {
 // what the layout wrote itself: the name of its group and its maker's theme, and both must say the same ship. A profile
 // the pilot renamed or recolored stays as it is, rather than guessed at.
 function forgottenShip(l) {
-  const names = l.settings.groupNames || {}, has = pr => l.widgets.some(w => w.group && names[w.group] === shipShort(pr));
+  const names = l.settings.groupNames || {}, has = pr => l.widgets.some(w => groupsOf(w).some(g => names[g] === shipShort(pr)));
   const pr = ALL_SHIP_TEMPLATES.find(t => t.id.length > 32 && l.settings.theme === shipColors(t).theme && has(t));
   return pr ? pr.id : null;
 }
@@ -2976,7 +3051,7 @@ function normalizeLayout(p, ver) {
     if (drawn > DRAW_BUDGET) { delete w.dims; w.size = 1; drawn += 96 * 96 - side * side; }
   }
   for (const w of n.widgets) { while (ids.has(w.id)) w.id = uid(); ids.add(w.id); }   // two widgets can't share one runtime entry
-  pruneGroups(n.widgets);
+  pruneGroups(n.widgets, n.settings);
   // Migrate the former 62% default background, too faint over Star Citizen's HUD, to 88%.
   if (n.settings.panelAlpha === 62) { n.settings.panelAlpha = 88; n.settings.panel = "#05080c"; n.settings.text = "#f2f7fb"; }
   for (const w of n.widgets) {
@@ -3344,8 +3419,8 @@ function stepHistory(from, to, what) {
   profile.settings = s.settings; profile.widgets = s.widgets; profile.layouts = s.layouts; profile.savedAt = Date.now();
   persist();
   layoutFor = null;   // that step's positions: adaptLayout reads the screen they were made on
-  const ids = [...selected].filter(id => profile.widgets.some(w => w.id === id));
-  rebuildAll();
+  const was = [...selected]; rebuildAll();
+  const ids = was.filter(id => isHullId(id) ? hullShows() && hullPicks().includes(id) : profile.widgets.some(w => w.id === id));
   if (panelMode === "home" || panelMode === "widget" || panelMode === "multi") setSelection(ids);
   else { selected.clear(); ids.forEach(id => selected.add(id)); syncSelectionClasses(); renderPanel(); }
   syncUndoButtons();
@@ -3497,8 +3572,8 @@ function newLayout(name, widgets = [], fresh = false) {
   const settings = { ...(fresh ? DEFAULT_SETTINGS : profile.settings) }; delete settings.layoutW; delete settings.layoutH; settings.spaceGap = ""; delete settings.gridCols;
   delete settings.zones;   // keep-clear zones belong to one cockpit: a new profile starts without them
   delete settings.emitters;   // so does a ship's drawn emitter hardware (Projection)
-  delete settings.hullOwn;   // and the spot Hull and Shield has in this profile alone
-  delete settings.groupNames;   // and the names of groups this profile's widgets were in
+  delete settings.hullOwn; delete settings.hullOwnPlates; delete settings.hullBehind;   // and the spot, style and order Hull and Shield has in this profile alone
+  delete settings.groupNames; delete settings.groupStyles;   // and the names and looks of groups this profile's widgets were in
   const lib = profile.layouts, e = { id: uid(), name: uniqueLayoutName(name), settings, widgets };
   stashActive();
   lib.list.splice(lib.list.indexOf(activeLayout()) + 1, 0, e);
@@ -4446,6 +4521,11 @@ function relightShipLook(e, pr, look) {
     put(w, a, b, "bgAlpha", true); put(w, a, b, "persp"); if (mine[k]) w.holo = { ...mine[k], on: look === "proj" }; else put(w, a, b, "holo");
     if (w.frame && a.frame && b.frame) { put(w.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(w.frame, a.frame, b.frame, f); }
   }
+  const st = rowJoined(was) && rowJoined(now) && groupStyle(rowGroup(have));   // the row's own background and border, the same way
+  if (st) {
+    const a = rowStyle(was.roll), b = rowStyle(now.roll); put(st, a, b, "bgAlpha", true);
+    st.frame ||= {}; put(st.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(st.frame, a.frame, b.frame, f);
+  }
   e.look = look;
   refreshWidgets(ks.map(k => have[k]));
   // The rays start at the ship's emitter. A widget the pilot moved carries its light with it, as when it is dragged.
@@ -4496,19 +4576,29 @@ function shipRolesIn(ws) {
 // quiet: bars that just took a stick's place go to its spot, and keep the pilot's colors.
 function resetToShipLayout(ws, quiet = false) {
   const r = shipRolesIn(ws); if (!r) return false;
-  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have));
+  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have)), rows = ["roll", "thr"].filter(k => r.have[k]); let row = rowJoined(tpl) && rowGroup(r.have);
+  if (rowJoined(tpl) && !quiet) {
+    if (!row && rows.length === 2 && rows.every(k => r.ks.includes(k))) {   // ungrouped, or saved before the two had a group
+      row = uid(); const l = rows.map(k => r.have[k]), at = commonPath(l); for (const w of l) setGroups(w, [...at, row]);
+      (profile.settings.groupNames ||= {})[row] = ROW_NAME; (profile.settings.groupStyles ||= {})[row] = {};
+    }
+    if (row && (rows.every(k => r.ks.includes(k)) || !groupStyle(row).on)) profile.settings.groupStyles[row] = rowStyle(tpl.roll);
+  }
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
-    const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group };
+    const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group, ...(w.inner ? { inner: w.inner } : {}) };
     for (const f of Object.keys(w)) delete w[f];
     Object.assign(w, newWidgetBase(), t, keep); copyBinding(was, w);
     if (quiet) for (const f of LOOK_KEEPS) if (f !== "label" && was[f] !== undefined) w[f] = was[f];
+    if (row && (k === "roll" || k === "thr")) bareRow(w);
     refreshWidget(w);
     const p = lookSpot(w, box); w.x = p.x; w.y = p.y; positionWidget(w);
     if (aim) aimBaseAt(w, cockpitX(aim.x / DESIGN_W), cockpitY(aim.y / DESIGN_H));
   }
   if (quiet) return true;
-  saveStep(); renderPanel(); syncSelectionClasses();
+  const g = wholeGroup(ws);
+  if (g && g !== row && groupStyle(g)) delete profile.settings.groupStyles[g];   // a ship layout gives its group none
+  pruneGroups(profile.widgets, profile.settings); drawGroups(); saveStep(); renderPanel(); syncSelectionClasses();
   toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${shipLabel(r.pr)} ${LOOK_NAMES[r.look]} layout.`);
   return true;
 }
@@ -4520,6 +4610,16 @@ const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => reset
 const shipShort = pr => shipLabel(pr).replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
 // was (a Display Style switch): the old look's template by job. A name, color or label switch the pilot changed from it
 // carries over, and a widget the pilot removed stays removed.
+// Roll over Throttle is one plate in the look's template (two joined borders, plate() in shipLookBase). On screen it is a
+// group of its own inside the ship's, whose background and border a pilot can edit or build by hand (AdobeWan, 2026-12-30:
+// "Nested group/container: roll + Throttle, styled for a shared background plus border"). The two widgets have none.
+const ROW_NAME = "Roll and Throttle";
+const rowJoined = t => !!(t && t.roll && t.thr && t.roll.frame && t.roll.frame.join === "b" && t.thr.frame && t.thr.frame.join === "t");
+function rowStyle(roll) { const frame = JSON.parse(JSON.stringify(roll.frame)); delete frame.join; return { on: true, bgAlpha: roll.bgAlpha, pad: 0, radius: roll.radius ?? RADIUS, divider: true, frame }; }
+function bareRow(w) { delete w.frame; w.bgAlpha = 0; }
+const commonPath = ws => ws.length ? groupsOf(ws[0]).filter(g => ws.every(w => inGroup(w, g))) : [];
+// The group Roll and Throttle share without the ship's sticks, found by job (lookRoles); "" in a layout from before it.
+function rowGroup(f) { const l = [f.roll, f.thr].filter(Boolean), g = commonPath(l).at(-1), rest = LOOK_SPOTS.map(k => f[k]).filter(w => w && !l.includes(w)); return g && l.length && groupStyle(g) && !rest.some(w => inGroup(w, g)) ? g : ""; }
 const LOOK_KEEPS = ["label", "accent", "text", "bg", "theme", "showTitle", "showValues", "showAxisLabels"];
 function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   const all = shipLookWidgets(pr, look, old), jobs = lookRoles(all), ws = was ? all.filter(w => LOOK_SPOTS.some(k => jobs[k] === w && old[k])) : all, boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
@@ -4534,12 +4634,23 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
       if (h) { now[k].holo = { ...JSON.parse(JSON.stringify(h)), on: look === "proj" }; aims[fresh.indexOf(now[k])] = null; }
     }
   }
-  // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
-  const g = LOOK_SPOTS.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
-  const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
-  names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
-  profile.settings.groupNames = names;
-  profile.widgets = [...fresh, ...extras];
+  // A Look switch keeps the groups (design spec, 2026-12-18): each new widget joins the old one's, the pilot's own included.
+  const spots = LOOK_SPOTS.filter(k => old[k] && old[k].group), oldRow = rowGroup(old), pathOf = w => groupsOf(w).filter(g => g !== oldRow);
+  let path = commonPath(spots.map(k => old[k])).filter(g => g !== oldRow); if (!path.length) path = [spots.map(k => pathOf(old[k])[0]).find(Boolean) || uid()];
+  const g = path.at(-1), at = k => { const p = old[k] ? pathOf(old[k]) : []; return path.every((o, i) => p[i] === o) ? p : path; };
+  for (const w of fresh) setGroups(w, path);
+  for (const k of LOOK_SPOTS) if (now[k]) setGroups(now[k], at(k));
+  const names = profile.settings.groupNames || {}, kept = { [g]: names[g] || shipShort(pr) };
+  if (rowJoined(jobs) && (now.roll && now.thr || oldRow)) {
+    const row = oldRow || uid(), had = groupStyle(oldRow) || {}, st = rowStyle(jobs.roll), l = [now.roll, now.thr].filter(Boolean), up = l.map(w => groupsOf(w).join(" ")), own = groupsOf(l[0]);
+    if (was) for (const f of ["bg", "opacity"]) if (had[f] !== undefined) st[f] = had[f];   // what a widget keeps (LOOK_KEEPS)
+    kept[row] = names[oldRow] || ROW_NAME;
+    (profile.settings.groupStyles ||= {})[row] = st;
+    for (const w of l) { bareRow(w); setGroups(w, [...(up.every(p => p === up[0]) ? own : path), row]); }
+  }
+  for (const o of [...fresh, ...extras].flatMap(groupsOf)) if (names[o]) kept[o] = names[o];
+  profile.settings.groupNames = kept;
+  profile.widgets = [...fresh, ...extras]; pruneGroupStyles(profile.settings, profile.widgets);   // the ship's group keeps its look, as it keeps its name
   const e = activeLayout(), v = viewNow(); if (v) e.fit = v; else delete e.fit;
   delete profile.settings.emitters;   // the light comes from each widget's own Projector
   rebuildAll(); placeShipLook(fresh, boxes, aims);
@@ -4992,12 +5103,12 @@ let bindBack = [];
 function bindMark() {
   if (!wiz || !wiz.remap || bindQueue[0] !== wiz.remap || wiz.kind !== "device") return;
   const { type, job, name, label, verb, axes, inv, center, dev, split, step, stage, remap, only } = wiz;
-  bindBack.push({ widgets: JSON.stringify(profile.widgets), made: activeLayout().made, queue: bindQueue.slice(), total: bindTotal,
+  bindBack.push({ widgets: JSON.stringify(profile.widgets), looks: JSON.stringify(profile.settings.groupStyles || null), made: activeLayout().made, queue: bindQueue.slice(), total: bindTotal,
     wiz: { kind: "device", type, job, name, label, verb, remap, only, axes: { ...axes }, inv: { ...inv }, center: { ...(center || {}) }, dev, split, step, stage: stage === "check" ? "steps" : stage } });
 }
 function bindGoBack() {
   const s = bindBack.pop(), e = activeLayout(); if (!s) return;
-  profile.widgets = JSON.parse(s.widgets); if (s.made) e.made = s.made; else delete e.made;
+  profile.widgets = JSON.parse(s.widgets); profile.settings.groupStyles = JSON.parse(s.looks) || undefined; pruneGroupStyles(profile.settings, profile.widgets); if (s.made) e.made = s.made; else delete e.made;
   bindQueue = s.queue; bindTotal = s.total; bindHeard.delete(s.wiz.remap);
   rebuildAll(); save(); setSelection([s.wiz.remap]);
   wiz = { ...s.wiz, rest: knownRest };
@@ -5022,7 +5133,7 @@ function trimToPedals(w) {
   const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap(), was = boxOf(w), names = SPLIT_NAMES[w.axisNames];
   const word = GAME_JOBS[keys[k]].toLowerCase(), gone = w.type !== "stick", known = lacks(w), name = spokenName(w), other = k === "x" ? "y" : "x";
   if (gone) {
-    profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[w.id];
+    profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets, profile.settings); delete runtime[w.id];
     bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
   } else if (known) {
     oneBar(w); bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
@@ -5062,7 +5173,7 @@ function dropBinding() {
   bindMark();
   const half = w && lacks(w), gone = half ? lackName(w) : "", kept = half ? hasName(w) : "";
   if (half) { const was = boxOf(w); oneBar(w); rebuildAll(); if (!resetToShipLayout([w], true)) regrowInPlace(w, was, boxOf(w)); if (plain) stampSetup(); save(); }   // only the job that was asked goes; the one from the game stays
-  else if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
+  else if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets, profile.settings); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
   const said = half ? `${gone} isn't shown. ${kept} stays, on a bar of its own. Ctrl+Z undoes it.` : w ? `Removed ${spokenName(w)}. Ctrl+Z brings it back.` : "";
   if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(said); return; }
@@ -5442,7 +5553,7 @@ function wizSetJob(k) {
     && isUnbound(o) && bindQueue.includes(o.id) && jobOf(o, o.type === "axis" ? "a" : "t") === j);
   if (twin) {
     const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap();
-    profile.widgets = profile.widgets.filter(o => o !== twin); pruneGroups(profile.widgets); delete runtime[twin.id]; save(); rebuildAll();
+    profile.widgets = profile.widgets.filter(o => o !== twin); pruneGroups(profile.widgets, profile.settings); delete runtime[twin.id]; save(); rebuildAll();
     if (auto && formationRoles(profile.widgets)) placePresetRow(presetAuto.pr);   // the formation closes the gap it left
     if (plain) stampSetup();
     save();
@@ -5839,7 +5950,7 @@ function usePedalMerge() {
   const said = `Your pedals show ${word}, so the separate ${barName} widget was removed. Ctrl+Z brings it back.`;
   const gone = m.bar.id;
   bindMark();
-  profile.widgets = profile.widgets.filter(o => o.id !== gone); pruneGroups(profile.widgets); delete runtime[gone];
+  profile.widgets = profile.widgets.filter(o => o.id !== gone); pruneGroups(profile.widgets, profile.settings); delete runtime[gone];
   if (m.binding === "pedals") {   // the pedals being bound carry on, with the bar's job
     wiz.job = m.job; bindQueue = bindQueue.filter(id => id !== gone); bindTotal = Math.max(1, bindTotal - 1);
     save(); rebuildAll(); toast(said, 5000); return useFound();
@@ -6306,7 +6417,7 @@ const FRAME_STYLES = [
 ].map(([id, grp, hint]) => [id, VGF.styles[id].name, grp, hint]);
 const FRAME_IDS = FRAME_STYLES.map(s => s[0]);
 const FRAME_POS = ["l", "c", "r"];
-const FRAME_CHECK = { k: v => oneOf(v, FRAME_IDS), pos: v => oneOf(v, FRAME_POS), wt: numRange(0.5, 8), a: numRange(0, 100), dots: optBool, ds: numRange(1, 6), c2: optHex,
+const FRAME_CHECK = { k: v => oneOf(v, FRAME_IDS), pos: v => oneOf(v, FRAME_POS), wt: numRange(0.5, 8), a: numRange(0, 100), dots: optBool, ds: numRange(1, 6), c2: optHex, cs: numRange(0, 24),   // cs: corner size; none: the style's own
   grad: optBool, glow: numRange(0, 4), back: numRange(0, 100), join: v => oneOf(v, ["t", "b"]) };   // join: the frame runs on into the widget below (b) or above (t)   // the Projection look: a fill that fades upward, a soft glow on the lines, a dark backing
 const FRAME_DEF = { k: "all", pos: "c", wt: 1, a: 60, dots: false, ds: 3 };
 const frameOf = w => ({ ...FRAME_DEF, ...(w.frame || {}) });
@@ -6315,7 +6426,7 @@ function framePlain(f) { return VGF.isPlain(vgFrame(f)); }
 // The saved frame (w.frame) as a Verseglass frame spec. The saved format stays as it was, so old profiles load.
 const FRAME_VG_POS = { l: "left", c: "center", r: "right" };
 function vgFrame(f) {
-  const v = { style: f.k, position: FRAME_VG_POS[f.pos] || "center", weight: f.wt, opacity: f.a, radius: f.r, dots: !!f.dots, dotSize: f.ds, accent2: f.c2,
+  const v = { style: f.k, position: FRAME_VG_POS[f.pos] || "center", weight: f.wt, opacity: f.a, radius: f.r, corner: f.cs, dots: !!f.dots, dotSize: f.ds, accent2: f.c2,
     fade: !!f.grad, glow: f.glow, backing: f.back };
   for (const k in v) if (v[k] === undefined) delete v[k];
   return v;
@@ -6352,7 +6463,7 @@ function drawBeams() {
   let o = `<defs><filter id="bm-s" filterUnits="userSpaceOnUse" x="0" y="0" width="${Math.ceil(C.w)}" height="${Math.ceil(C.h)}"><feGaussianBlur stdDeviation="2.4"/></filter><filter id="bm-b"><feGaussianBlur stdDeviation="1.2"/></filter></defs>`;
   let n = 0;
   for (const w of ws) {
-    const b = boxOf(w), ax = cockpitX(w.beam.x), ay = cockpitY(w.beam.y), a0 = (w.beam.a ?? 30) / 100, c = w.accent || profile.settings.accent;
+    const b = boxOf(w), ax = cockpitX(w.beam.x), ay = cockpitY(w.beam.y), a0 = (w.beam.a ?? 30) / 100 * groupFade(w), c = w.accent || profile.settings.accent;
     if (!b.w || a0 <= 0) continue;
     // The facing edge: the bottom when the emitter is below the widget's middle, the top when above, a side when the
     // emitter is level with it.
@@ -6422,6 +6533,128 @@ function drawFrame(w, rt) {
   sv.style.left = x + "px"; sv.style.top = (J === "t" ? y - H : y) + "px";
   if (J) sv.style.clipPath = J === "b" ? `inset(-32px -32px ${H}px -32px)` : `inset(${H}px -32px -32px -32px)`;
   root.classList.add("framed"); root.prepend(sv);
+}
+// ---------- Groups: a background, border and effects of their own ----------
+// AdobeWan, 2026-12-30: "add the ability to give properties to layer groups, including background color, opacity, border
+// styles, border radius, etc." One plate behind a group's widgets, drawn from settings.groupStyles (GROUP_CHECK) with the
+// same frames and effects as a widget's box, and only when the group changes: nothing per frame.
+const GROUP_PAD = 8;
+const inGroup = (w, g) => w.group === g || !!w.inner && w.inner.includes(g), groupMembers = g => profile.widgets.filter(w => inGroup(w, g));
+const groupStyle = g => { const all = profile.settings.groupStyles; return g && all && Object.hasOwn(all, g) ? all[g] : null; };
+const fadeOf = path => path.reduce((a, g) => a * (groupStyle(g)?.opacity ?? 100) / 100, 1), groupFade = w => fadeOf(groupsOf(w));   // a group inside a faded one fades with it
+const onPlate = w => !!(w.frame && w.frame.join) || !!groupStyle(groupsOf(w).at(-1))?.on;   // shares one background with its neighbor: a group's, or two joined borders (Joins)
+// What carries the background and border of these widgets. A ship's Roll and Throttle have none of their own, so when
+// they are picked together with others (the whole ship), a change to the background or border goes to their group's.
+const isBare = w => w.bgAlpha === 0 && !w.frame && !!groupStyle(groupsOf(w).at(-1))?.on;
+function skins(ws, any = false) {
+  const has = new Set(ws), out = new Map();
+  for (const w of ws) { const g = isBare(w) && groupsOf(w).at(-1), ms = g && groupMembers(g); if (g && (any || ms.length < ws.length && ms.every(o => has.has(o)))) out.set(g, out.get(g) || groupLook(g)); else out.set(w, w); }
+  return [...out.values()];
+}
+const groupPath = g => { const p = groupsOf(groupMembers(g)[0] || {}); return p.slice(0, p.indexOf(g) + 1); };   // the groups it sits in, and itself last
+// A group's style read and written like a widget. What the pilot hasn't set follows the group's first widget, so a
+// theme or a new ship's colors reach the plate too.
+function groupLook(g) {
+  const first = k => groupMembers(g)[0]?.[k], s = profile.settings;
+  const base = { bg: () => first("bg") || s.panel, bgAlpha: () => s.panelAlpha, border: () => first("border") || s.border, text: () => first("text"), accent: () => first("accent"),
+    pad: () => GROUP_PAD, radius: () => ["all", "none"].includes(frameOf(groupStyle(g) || {}).k) ? RADIUS : 0, opacity: () => 100 };   // radius: the other styles draw square lines or corners of their own, which a rounded fill would leave hanging
+  const drop = k => { const o = groupStyle(g); if (o) { delete o[k]; pruneEmpty(); } return true; };
+  const pruneEmpty = () => { if (!Object.keys(s.groupStyles[g]).length) delete s.groupStyles[g]; if (!Object.keys(s.groupStyles).length) delete s.groupStyles; };
+  return new Proxy({}, { get: (_, k) => groupStyle(g)?.[k] ?? base[k]?.(), deleteProperty: (_, k) => drop(k),
+    set: (_, k, v) => { if (!Object.hasOwn(GROUP_CHECK, k)) return true;   // a theme's name: groups have none
+      if (v === undefined || v === false || (k === "opacity" && v === 100)) return drop(k);
+      s.groupStyles ||= {}; if (!groupStyle(g)) s.groupStyles[g] = {}; s.groupStyles[g][k] = v; return true; } });
+}
+// The plate's box: what it holds (boxes on the canvas) and its padding, grown where a cut or rounded corner would
+// reach into an input (inputs), the rule every frame keeps (frameOutset).
+function plateBox(look, boxes, inputs = []) {
+  const f = plateFrame(look), p = look.pad, all = [...boxes.map(b => [b, p]), ...inputs.map(b => [b, frameOutset(f, b.w, b.h)])];
+  const x = Math.min(...all.map(([b, m]) => b.x - m)), y = Math.min(...all.map(([b, m]) => b.y - m));
+  return { x, y, w: Math.max(...all.map(([b, m]) => b.x + b.w + m)) - x, h: Math.max(...all.map(([b, m]) => b.y + b.h + m)) - y };
+}
+const plateFrame = look => ({ ...frameOf(look), r: look.radius });
+const joinBoxes = bs => { const x = Math.min(...bs.map(b => b.x)), y = Math.min(...bs.map(b => b.y)); return { x, y, w: Math.max(...bs.map(b => b.x + b.w)) - x, h: Math.max(...bs.map(b => b.y + b.h)) - y }; };
+// Where its Divider Lines go: between its rows, or between its columns when everything is on one row. at: canvas px.
+function plateDividers(boxes) {
+  const cuts = (a, len) => { const at = []; let end = null; for (const b of [...boxes].sort((p, q) => p[a] - q[a])) { if (end != null && b[a] >= end - 0.5) at.push((end + b[a]) / 2); end = Math.max(end ?? -Infinity, b[a] + b[len]); } return at; };
+  const rows = cuts("y", "h"); return rows.length ? rows.map(at => ({ at })) : cuts("x", "w").map(at => ({ at, v: true }));
+}
+// A plate's drop shadow and outer glow, thrown by its real outline (a hexagon's glow is a hexagon) and cut away under it,
+// so a see-through background stays clean. The numbers mean what they mean in a box-shadow.
+let plateSeq = 0;
+function plateEffects(look, f, W, H) {
+  if (!(look.bgAlpha > 0)) return "";
+  const v = vgFrame(f), R = Math.min(f.r, W / 2, H / 2), rect = VGF.path(v.style, W, H, v.position, v.corner) === `M0 0H${W}V${H}H0Z`;
+  const shape = more => rect ? `<rect width="${W}" height="${H}" rx="${R}" ${more}/>` : `<path d="${VGF.path(v.style, W, H, v.position, v.corner)}" ${more}/>`;
+  const layers = ["boxGlow", "boxShadow"].map(part => ({ ...fxOf(look, part), c: fxColor(look, part), spread: part === "boxGlow" })).filter(x => x.on); if (!layers.length) return "";
+  const id = "gp" + (plateSeq++), far = Math.max(...layers.map(x => x.b * 1.5 + Math.max(Math.abs(x.x || 0), Math.abs(x.y || 0)))) + 8, area = `x="${-far}" y="${-far}" width="${W + 2 * far}" height="${H + 2 * far}"`;
+  return `<svg class="wframe" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><mask id="${id}" maskUnits="userSpaceOnUse" ${area}><rect ${area} fill="#fff"/>${shape('fill="#000"')}</mask>${layers.map((x, i) => `<filter id="${id}b${i}" filterUnits="userSpaceOnUse" ${area}><feGaussianBlur stdDeviation="${x.b / 2}"/></filter>`).join("")}</defs><g mask="url(#${id})">`
+    + layers.map((x, i) => { const c = hexA(x.c, 1), wide = x.spread ? Math.round(x.b / 4) * 2 : 0; return `<g opacity="${x.a / 100}" filter="url(#${id}b${i})">${shape(`fill="${c}" stroke="${c}" stroke-width="${wide}" stroke-linejoin="round" transform="translate(${x.x || 0} ${x.y || 0})"`)}</g>`; }).join("") + "</g></svg>";
+}
+// Draws a plate into its element: any object with a widget's style fields, a box and what it holds.
+function drawPlate(node, look, box, boxes, tilt = "") {
+  if (node.style.transform !== tilt) node.style.transform = tilt;
+  const f = plateFrame(look), c = look.border || "#ffffff", solid = look.bgAlpha > 0, { w: W, h: H } = box;
+  const cuts = look.divider ? plateDividers(boxes).map(d => { const p = Math.round((d.at - (d.v ? box.x : box.y)) * 100) / 100 - 0.5; return d.v ? `M${p} 8V${H - 8}` : `M8 ${p}H${W - 8}`; }).join("") : "";
+  const key = JSON.stringify([f, c, look.text, look.bg, look.bgAlpha, W, H, cuts, look.fx, look.accent]);
+  node.style.left = box.x + "px"; node.style.top = box.y + "px";
+  if (node._key === key) return;   // it only moved
+  node._key = key; node.style.width = W + "px"; node.style.height = H + "px";
+  const svg = frameSvg(f, W, H, { c, ink: look.text || profile.settings.text, fill: solid ? hexA(look.bg, look.bgAlpha / 100) : "", fillHex: solid ? look.bg : "", fillA: look.bgAlpha / 100 });
+  node.innerHTML = plateEffects(look, f, W, H) + (cuts ? svg.replace(/<\/svg>$/, `<path d="${cuts}" stroke="${hexA(c, Math.min(1, f.a / 100) * 0.45)}" stroke-width="1"/></svg>`) : svg);
+}
+let groupsQueued = false;
+function queueGroups() { if (groupsQueued) return; groupsQueued = true; requestAnimationFrame(drawGroups); }
+// A widget that grows without being moved (a "not connected" note, a font that arrives late) takes its plate along.
+const groupRO = window.ResizeObserver ? new ResizeObserver(queueGroups) : null, groupSeen = new Set();
+const fadeAs = (e, a) => { const v = a < 1 ? String(a) : ""; if (e.style.getPropertyValue("--group-fade") !== v) e.style.setProperty("--group-fade", v); };
+function drawGroups() {
+  groupsQueued = false;
+  const stage = $("#stage"), plates = new Map([...stage.querySelectorAll(":scope > .gplate")].map(e => [e.dataset.group, e])), seen = new Set(), todo = [];
+  // All measured first, in one layout, then drawn. Inner groups before the ones they are in: an outer background goes
+  // round an inner one's edge, padding and all, and its Divider Lines go between what it holds, not through it.
+  const styled = Object.keys(profile.settings.groupStyles || {}).filter(g => groupStyle(g).on).map(g => ({ g, path: groupPath(g) })).filter(o => o.path.length).sort((a, b) => b.path.length - a.path.length), done = new Map();
+  for (const { g, path } of styled) {
+    const look = groupLook(g), ws = groupMembers(g).filter(w => runtime[w.id]?.root?.isConnected); if (!ws.length) continue;
+    const units = new Map(); for (const w of ws) { const p = groupsOf(w), k = p[path.length] || w; if (!units.has(k)) units.set(k, []); units.get(k).push(w); }
+    const boxes = [...units].map(([k, l]) => done.get(k) || joinBoxes(l.flatMap(w => { const p = groupsOf(w).slice(path.length).find(x => done.has(x)); return p ? [done.get(p)] : [boxOf(w)]; }))); if (!boxes.some(b => b.w)) continue;
+    const box = plateBox(look, boxes, ws.filter(w => runtime[w.id].canvas).map(canvasBox));
+    done.set(g, box); todo.unshift({ g, path, look, ws, boxes, box });
+  }
+  for (const w of profile.widgets) { const rt = runtime[w.id]; for (const e of rt ? [rt.root, rt.rig] : []) if (e) { fadeAs(e, groupFade(w)); if (e === rt.rig) e.classList.remove("on-plate"); } }
+  const drawn = new Map();   // outer groups first
+  for (const { g, path, look, ws, boxes, box } of todo) {
+    const node = plates.get(g) || el("div", { class: "gplate", "data-group": g, "aria-hidden": "true" }); plates.delete(g);
+    drawn.set(g, { path, ws, node });
+    const lean = perspKey(ws[0]); drawPlate(node, look, box, boxes, ws.every(w => perspKey(w) === lean) ? lean : ""); fadeAs(node, fadeOf(path));
+    for (const w of ws) {
+      const rt = runtime[w.id], q = rt.rig && !holoOf(w).base.hidden && rt.holoBaseBox; seen.add(rt.root);
+      if (q) { const x = w.x + q.x + q.w / 2, y = w.y + q.y + q.h / 2; rt.rig.classList.toggle("on-plate", x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h); }
+    }
+  }
+  for (const e of plates.values()) e.remove();
+  // What a background holds stands together right in front of it, where the group's front widget is, as in Figma: a widget
+  // that isn't in the group is behind all of it or in front of all of it. Nodes already in place aren't touched: a drag
+  // holds on to the one it began on.
+  const nodesOf = (ws, depth) => {   // back to front
+    const units = new Map(); for (const w of ws) { const g = groupsOf(w).slice(depth).find(x => drawn.has(x)), k = g || w; units.delete(k); units.set(k, g); }
+    return [...units].flatMap(([k, g]) => { if (g) { const d = drawn.get(g); return [d.node, ...nodesOf(d.ws, d.path.length)]; } const { rig, root } = runtime[k.id]; return rig?.isConnected ? [rig, root] : [root]; });
+  };
+  for (const { path, ws, node } of drawn.values()) {
+    if (path.slice(0, -1).some(g => drawn.has(g))) continue;   // placed with the background round it
+    const nodes = [node, ...nodesOf(ws, path.length)]; let next = nodes.pop();
+    for (const n of nodes.reverse()) { if (n.nextElementSibling !== next) stage.insertBefore(n, next); next = n; }
+  }
+  hullOrder();
+  if (!groupRO) return;
+  for (const e of [...groupSeen]) if (!seen.has(e)) { groupRO.unobserve(e); groupSeen.delete(e); }
+  for (const e of seen) if (!groupSeen.has(e)) { groupRO.observe(e, { box: "border-box" }); groupSeen.add(e); }
+}
+// A widget's gauge on the canvas, as laid out: unlike inputBox, a tilt doesn't change it.
+function canvasBox(w) {
+  const { root, canvas: c } = runtime[w.id]; let x = w.x + root.clientLeft, y = w.y + root.clientTop;
+  for (let e = c; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+  return { x, y, w: c.offsetWidth, h: c.offsetHeight };
 }
 // Blend two #rrggbb colors; t = 0 gives a, 1 gives b.
 function mixHex(a, b, t) {
@@ -6546,11 +6779,14 @@ function applyEffects(root, w) {
 // A projected widget that moves (Subtle, Full) keeps a transform (and its promoted layer) even when every angle is 0.
 // Its idle float is the holo-float animation, which writes this same transform with the float between perspective()
 // and the rotations; --holo-pre and --holo-post hand it the two halves.
+const tiltOf = q => `rotateX(${q.rx || 0}deg) rotateY(${q.ry || 0}deg) rotateZ(${q.rz || 0}deg) skew(${q.sx || 0}deg, ${q.sy || 0}deg)`;
+// A background leans with its widgets when they all lean the same way; "" when they stand straight.
+const perspKey = ({ persp: p }) => p && (p.rx || p.ry || p.rz || p.sx || p.sy) ? `perspective(${p.d || PERSP_DEFAULT.d}px) ${tiltOf(p)}` : "";
 function applyPerspective(root, w) {
   const p = w.persp, h = holoOf(w), live = h.on && holoTier(h) !== "static";
   const flat = !live && (!p || (!p.rx && !p.ry && !p.rz && !p.sx && !p.sy));
   root.classList.toggle("tilted", !flat);
-  const q = p || {}, pre = `perspective(${q.d || PERSP_DEFAULT.d}px)`, post = `rotateX(${q.rx || 0}deg) rotateY(${q.ry || 0}deg) rotateZ(${q.rz || 0}deg) skew(${q.sx || 0}deg, ${q.sy || 0}deg)`;
+  const q = p || {}, pre = `perspective(${q.d || PERSP_DEFAULT.d}px)`, post = tiltOf(q);
   root.style.transform = flat ? "" : pre + (live ? " translate(0.00px, 0.00px) " : " ") + post;
   if (live && h.float) { root.style.setProperty("--holo-pre", pre); root.style.setProperty("--holo-post", post); }
 }
@@ -6562,6 +6798,7 @@ function positionWidget(w, size) {
   if (selected.size === 1 && selected.has(w.id)) placeResize(size);
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
   if (w.beam || profile.settings.emitters) queueBeams();
+  if (w.group && profile.settings.groupStyles) queueGroups();
   if (rt.rig) { rt.rig.style.left = (w.x + rt.holoBox.x) + "px"; rt.rig.style.top = (w.y + rt.holoBox.y) + "px"; }   // the rig's insides are relative to the widget
   queueZoneCheck(); queueCrisp();
 }
@@ -6673,7 +6910,7 @@ function buildWidget(w, grow) {
   if (title && w.fonts && w.fonts.title && w.fonts.title.s <= 10) title.style.marginBottom = "4px";
   if (title && w.titlePos && w.type !== "stick") root.classList.add("tp-" + w.titlePos);
   else if (w.titlePos === "above" && isPart(w)) root.classList.add("tp-above");   // a stick's job on a bar of its own (PART_SPOTS): its value inside the frame
-  else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
+  else if (w.titlePos && onPlate(w)) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
   // A small name on a plate row too short for its 12 px line and 4 px gap over a gauge that tall: its line is its own
   // height, 2 px over the gauge (0 where the row and its 1 px edges leave no more), so the row keeps its size.
   const snugName = gauge => { const s = w.fonts && w.fonts.title && w.fonts.title.s;
@@ -6726,7 +6963,7 @@ function buildWidget(w, grow) {
     const ro = showVals && w.valueIn ? null : readout(span("v"));
     snugName(D.cd * k / 2 + 4);
     // A plate's top row without a name, the arc 5 px from its edge: 2 px lower, so no maker's border has to grow round it.
-    if (!title && w.titlePos === "above" && w.frame && w.frame.join === "b" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
+    if (!title && w.titlePos === "above" && onPlate(w) && (w.frame || {}).join !== "t" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
     const row = beside(d);
     root.append(...(row ? [row, ro] : [w.titlePos ? title : null, d, ro]).filter(Boolean));
   } else if (isBar(w) && isDial(w)) {
@@ -6928,6 +7165,7 @@ function attachHolo(w, rt, measured) {
   if (rt.holoDisc) Object.assign(rt.roll.style, { left: (rt.holoDisc.x - rt.holoDisc.r) + "px", top: (rt.holoDisc.y - rt.holoDisc.r) + "px", width: rt.holoDisc.r * 2 + "px", height: rt.holoDisc.r * 2 + "px", borderRadius: "50%" });
   const rig = el("div", { class: "holo-rig", "data-for": w.id });
   setHoloVars(rig, rt.holoColors, h);
+  if (w.group && profile.settings.groupStyles) { fadeAs(rig, groupFade(w)); queueGroups(); }
   const svg = svgEl("svg", { class: "holo-rays", "aria-hidden": "true" });
   const grad = svgEl("radialGradient", { id, gradientUnits: "userSpaceOnUse" });
   grad.append(svgEl("stop", { offset: "0", class: "a" }), svgEl("stop", { offset: "1", class: "b" }));
@@ -7186,7 +7424,7 @@ function rebuildAll() {
   for (const w of profile.widgets) drawFrame(w, runtime[w.id]);
   syncHoloList();
   adaptLayout(); refitShip(); applyReference();
-  drawBeams();
+  drawBeams(); drawGroups(); hullOrder();
   renderZones();
   renderPanel();
   updateOffscreenNote();
@@ -7780,7 +8018,7 @@ const picSticks = g => {
 };
 // Input Overlays: every widget of the layout. Off hides them in flight only; what they read still runs the Speed Wall.
 const inputsOn = () => profile.settings.inputOverlays !== false, inputsHidden = () => !inputsOn() && !editing;
-function inputsApply() { document.body.classList.toggle("no-inputs", !inputsOn()); wake(true); }
+function inputsApply() { document.body.classList.toggle("no-inputs", !inputsOn()); if (hullAhead()) hullPaint(); wake(true); }
 function inputsRow(setup) {
   const c = setup ? overlayPic((g, on) => { g.globalAlpha = on ? 1 : 0.2; picSticks(g); g.globalAlpha = 1; }) : null, hint = el("small", {});
   const obj = { get v() { return inputsOn() ? "on" : "off"; }, set v(x) { profile.settings.inputOverlays = x === "on"; inputsApply(); } };
@@ -8710,13 +8948,14 @@ function hullSeen(p, at, to) {
 // two layers"). `parts` beside the pair's spot says so, for that position. A part without a spot of its own is where it belongs on this ship, and the pair's
 // spot is kept for Combine. A part's x and y are its own box's corner, in the same 1920 x 1080 as the pair's.
 const HULL_PARTS = { hull: "Hull", shield: "Shield" }, isHullId = id => typeof id === "string" && id.startsWith(HULL_ID);
-const hullEntry = () => hullOwned() || hullShared(), hullParts = () => (hullEntry() || {}).parts || null, hullSplit = () => hullEntry()?.grouped ? null : hullParts();
+const hullMine = () => !!(hullOwned() || profile.settings.hullOwnPlates || hullAhead());   // a spot, a style or an order of its own in this profile
+const hullEntry = () => hullMine() ? hullOwned() : hullShared(), hullParts = () => (hullEntry() || {}).parts || null, hullSplit = () => hullEntry()?.grouped ? null : hullParts();
 const hullIds = () => hullSplit() ? Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k) : [HULL_ID];   // what there is to pick
 // A part moved by itself stays in the group, as a widget does ("Stay grouped", AdobeWan, 2026-12-30): `grouped` beside `parts` says so. Then the pair is
 // the box around both, and the pair's own spot goes along with it, for a part that never moved.
 // Combined, it is a group like any other: the pair, or one part picked inside it (AdobeWan, 2026-12-30: "double clicking on the elements should select the sub-elements").
 const hullPicks = () => hullSplit() ? hullIds() : [HULL_ID, ...Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k)];
-const hullItems = () => (hullPicked() && hullOf(hullPicked()).part ? Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k) : hullIds()).map(hullOf), hullPicked = () => [...selected].find(isHullId);
+const hullItems = () => (hullPicked() && hullOf(hullPicked()).part ? Object.keys(HULL_PARTS).map(k => HULL_ID + "." + k) : hullIds()).map(hullOf), hullPicked = () => selected.size === 1 ? [...selected].find(isHullId) : undefined;   // picked: by itself, with nothing else
 // A part's box and where it starts, in the pair's own pixels: [x, y, w, h], [x, y]. On the bar the two borders need room, so Shield goes up
 // 20 px and Hull stays, no closer to the dash than the pair was: 8 px between them, because some makers draw a line outside their border.
 function hullPart(k) {
@@ -8732,7 +8971,7 @@ function hullPartSpot(k) {
   const o = hullSpot(), { home } = hullPart(k); return { x: o.x + home[0] * o.size, y: o.y + home[1] * o.size, size: o.size };
 }
 function hullSeparate(on) {
-  const p = hullPlace(), was = hullEntry(), key = hullOwned() || !profile.settings.hullAsked ? "hullOwn" : "hullAt"; if (on === !!hullSplit()) return;
+  const p = hullPlace(), was = hullEntry(), key = hullMine() || !profile.settings.hullAsked ? "hullOwn" : "hullAt"; if (on === !!hullSplit()) return;
   if (on) {   // a pair the pilot moved comes apart where it is
     const had = was?.parts, parts = Object.fromEntries(Object.keys(HULL_PARTS).map(k => [k, had?.[k].x != null || was?.x != null ? { ...hullPartSpot(k) } : {}])), rest = { ...was }; delete rest.grouped;
     if (!had && parts.shield.y != null && p === "bar") { parts.shield.y -= (24 - hullStack().gap) * parts.shield.size; parts.hull.y -= (8 - hullStack().gap / 2) * parts.hull.size; }   // room for their borders (hullPart)
@@ -8766,10 +9005,10 @@ function hullPair() {
 function hullLoosen(k) {
   if (!k || hullParts()) return false;
   const at = { ...hullPartSpot(k) }, parts = { hull: {}, shield: {} }; if (hullPlace() === "bar" && k === "hull") at.y -= (8 - hullStack().gap / 2) * at.size;   // its own border is 8 px out
-  parts[k] = at; hullKeep(hullOwned() || !profile.settings.hullAsked ? "hullOwn" : "hullAt", hullPlace(), { ...hullEntry(), grouped: true, parts }); hullPaint(); queueLayers(); return true;
+  parts[k] = at; hullKeep(hullMine() || !profile.settings.hullAsked ? "hullOwn" : "hullAt", hullPlace(), { ...hullEntry(), grouped: true, parts }); hullPaint(); queueLayers(); return true;
 }
 function hullMove(to, k) {
-  const asked = profile.settings.hullAsked, key = hullOwned() || !asked ? "hullOwn" : "hullAt", p = hullPlace(), round = o => Object.fromEntries(Object.entries(o).map(([i, v]) => [i, Math.round(v * 100) / 100])), was = hullEntry();
+  const asked = profile.settings.hullAsked, key = hullMine() || !asked ? "hullOwn" : "hullAt", p = hullPlace(), round = o => Object.fromEntries(Object.entries(o).map(([i, v]) => [i, Math.round(v * 100) / 100])), was = hullEntry();
   if (k) { hullLoosen(k); const at = hullEntry(); hullKeep(key, p, { ...at, parts: { ...at.parts, [k]: round({ ...hullPartSpot(k), ...to }) } }); }
   else if (hullParts()) {   // both, and the spot they started from, by the same step and the same growth. No part leaves the sizes there are
     const from = hullPair(), o = { ...from, ...to }, all = Object.values(was.parts).filter(v => v.x != null), n = [from, ...all].map(v => v.size), m = clamp(o.size / from.size, 0.5 / Math.min(...n), 2.5 / Math.max(...n));
@@ -8782,14 +9021,83 @@ function hullMove(to, k) {
 function hullReset(k) {
   if (k) {   // with no part moved any more, the pair is whole again
     const { parts: had, grouped, ...pair } = hullEntry() || {}; if (!had) return; const parts = { ...had, [k]: {} }, any = !grouped || Object.values(parts).some(v => v.x != null);
-    hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace(), any ? { ...pair, ...(grouped && { grouped }), parts } : pair.x != null ? pair : null); hullPaint(); return queueLayers();
+    hullKeep(hullMine() ? "hullOwn" : "hullAt", hullPlace(), any ? { ...pair, ...(grouped && { grouped }), parts } : pair.x != null ? pair : null); hullPaint(); return queueLayers();
   }
-  hullKeep(hullOwned() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers();
+  hullKeep(hullMine() ? "hullOwn" : "hullAt", hullPlace()); hullPaint(); queueLayers();
 }
+// A style or an order of its own makes it this profile's: the spots it has everywhere come along, so nothing moves.
+function hullTake() { const s = profile.settings; if (s.hullOwnPlates || hullAhead() || !s.hullAt) return; s.hullOwn = { ...JSON.parse(JSON.stringify(s.hullAt)), ...s.hullOwn }; }
+// ---------- Hull and Shield: name, order and style ----------
+// AdobeWan, 2026-12-30: "hull and shield becomes editable like the other widgets".
+const hullName = k => (profile.settings.hullNames || {})[k || "pair"] || (k ? HULL_PARTS[k] : "Hull and Shield");
+function hullRename(k, v) { const o = { ...profile.settings.hullNames }, name = String(v).slice(0, 40); if (name.trim() && name !== (k ? HULL_PARTS[k] : "Hull and Shield")) o[k || "pair"] = name; else delete o[k || "pair"]; if (Object.keys(o).length) profile.settings.hullNames = o; else delete profile.settings.hullNames; }
+// The widget it is right behind, or none when it is in front of them all.
+const hullAhead = () => { const id = profile.settings.hullBehind; return id ? profile.widgets.find(w => w.id === id) : undefined; };
+// Every layer in drawing order, back to front, with Hull and Shield where it is.
+function stackIds() { const ids = profile.widgets.map(w => w.id), a = hullAhead(); ids.splice(a ? ids.indexOf(a.id) : ids.length, 0, HULL_ID); return ids; }
+// From such an order: the next widget in front of it that is still there. A group keeps its widgets together, so it goes behind all of it.
+function hullFollow(order) {
+  const id = order.slice(order.indexOf(HULL_ID) + 1).find(i => profile.widgets.some(w => w.id === i)), w = profile.widgets.find(o => o.id === id);
+  if (!w) return void delete profile.settings.hullBehind;
+  hullTake(); profile.settings.hullBehind = w.group ? groupMembers(w.group)[0].id : id;
+}
+// In the editor it lies among the widgets, in flight only when it is behind one: otherwise it stands apart, so Input Overlays Off keeps it.
+const hullIn = () => editing || !!hullAhead() && inputsOn();
+function hullOrder() {
+  const e = hull.el, stage = $("#stage"); if (!e) return;
+  if (!hullIn()) { if (e.parentNode !== stage.parentNode) stage.after(e); return; }
+  // Behind the first thing on the stage that belongs to a widget in front of it, a group's background included.
+  const a = hullAhead(); let to = null;
+  if (a) { const ws = profile.widgets.slice(profile.widgets.indexOf(a)), ids = new Set(ws.flatMap(w => [w.id, ...groupsOf(w)])); to = [...stage.children].find(c => c !== e && ids.has(c.dataset.id || c.dataset.for || c.dataset.group)) || null; }
+  if (e.parentNode !== stage || (to ? e.nextElementSibling !== to : [...stage.querySelectorAll(":scope > :is(.widget, .holo-rig, .gplate)")].some(w => e.compareDocumentPosition(w) & 4))) stage.insertBefore(e, to);
+}
+// The style of the pair or a part, read and written like a group's (groupLook). What isn't set follows the ship's border on Bar (hullMaker), and a new background elsewhere.
+const hullPlates = () => profile.settings.hullOwnPlates || profile.settings.hullPlates || {};
+const hullMakes = k => hullPlace() === "bar" && !!k === !!hullParts();   // it has the ship's border by itself there: the pair, or each part once they are apart
+const hullStyled = k => Object.keys(hullPlates()[k || "pair"] || {}).some(i => i !== "on" && i !== "opacity");
+function hullPlatePut(k, o) {
+  const s = profile.settings, own = !!s.hullOwnPlates || hullMine(), key = own ? "hullOwnPlates" : "hullPlates", all = { ...hullPlates() }; k ||= "pair"; if (own) hullTake();
+  if (o && Object.keys(o).length) all[k] = o; else delete all[k];
+  if (Object.keys(all).length || own && s.hullPlates) s[key] = all; else delete s[key];
+}
+function hullPlate(k) {
+  const s = profile.settings, mine = () => hullPlates()[k || "pair"] || {}, maker = hullMakes(k) ? hullMaker(hullLook(), hullStack().tall) : null;
+  const base = { on: hullMakes(k) && !(k && !hullSplit() && (hullPlates().pair || {}).on), bg: s.panel, bgAlpha: s.panelAlpha, border: s.border || "#ffffff", text: s.text, accent: s.accent, pad: GROUP_PAD, opacity: 100, cornerOf: k => k === "hexagon" ? HULL_CUT : VGF.cornerOf(k), ...maker };
+  // Around the crosshair one background behind both would cover the middle of the view, so there the pair's goes behind each of them, and each can have its own.
+  if (k && hullLine(hullPlace()) && !hullSplit()) Object.assign(base, hullPlates().pair, { opacity: 100 });   // its opacity fades both already
+  if (!maker) base.radius ??= ["all", "none"].includes(frameOf({ ...base, ...mine() }).k) ? RADIUS : 0;
+  return new Proxy({}, { get: (_, i) => mine()[i] ?? base[i], deleteProperty: (_, i) => { const o = { ...mine() }; delete o[i]; hullPlatePut(k, o); return true; },
+    set: (_, i, v) => { if (!Object.hasOwn(GROUP_CHECK, i)) return true;
+      const o = { ...mine(), ...(i !== "opacity" && { on: true }), [i]: v }; if (v === undefined || i !== "on" && v === false || i === "opacity" && v === 100 || i === "on" && v === base.on) delete o[i];
+      hullPlatePut(k, o); return true; } });
+}
+// Draws them: the pair's behind both parts, a part's behind that part. In its own pixels, before its size.
+function hullPlatesDraw() {
+  const place = hullPlace(), o = hullSpot(), local = k => { const [x, y, w, h] = hullPart(k).b, at = hullParts() ? hullPartSpot(k) : null, m = at ? at.size / o.size : 1, l = place === "bar" ? 36 : 0; return { x: (at ? (at.x - o.x) / o.size : x) + l * m, y: at ? (at.y - o.y) / o.size : y, w: (w - l) * m, h: h * m }; };
+  for (const k of [null, ...Object.keys(HULL_PARTS)]) {
+    const into = k ? hull.el.querySelector(".hs-" + k) : hull.el, look = hullPlate(k), show = (k || !hullSplit() && !hullLine(place)) && look.on && (hullStyled(k) || !hullMakes(k)); let node = into.querySelector(":scope > .hs-plate");
+    fadeHull(into, k || !hullSplit() ? look.opacity : 100); if (k) into.classList.toggle("plated", show);
+    if (!show) { node?.remove(); continue; }
+    if (!node) into.prepend(node = el("div", { class: "hs-plate" }));
+    const boxes = k ? [place === "bar" ? { x: 0, y: 0, w: 160, h: hullBar(k).w } : (([x, y, w, h], up) => ({ x: x - into.offsetLeft, y: y - into.offsetTop + up, w, h: h - up }))(hullPart(k).b, hullLine(place) ? 32 : 0)]   // Arcs and Sides leave 32 px free above their upper ends
+      : place === "bar" && !hullParts() ? [{ x: 44, y: 8, w: 160, h: hullStack().tall - 16 }] : Object.keys(HULL_PARTS).map(local);
+    const box = plateBox(look, boxes), was = node._key; drawPlate(node, look, box, boxes);
+    if (node._key !== was && frameOf(look).k === "hexagon") hullCuts(node, box.w, box.h, frameOf(look).cs);
+  }
+}
+const fadeHull = (e, v) => { const o = v < 100 ? String(v / 100) : ""; if (e.style.opacity !== o) e.style.opacity = o; };
+// On a wide box Verseglass's hexagon meets in points, through the bars. Gatac's widgets show its other shape, four 8 px cuts.
+const HULL_CUT = 8, hullCut = (W, H, size = HULL_CUT) => { const c = Math.min(size, W / 2, H / 2); return `M${c} 0H${W - c}L${W} ${c}V${H - c}L${W - c} ${H}H${c}L0 ${H - c}V${c}Z`; };
+function hullCuts(node, W, H, size) { const d = VGF.path("hexagon", W, H, "center", size); for (const p of node.querySelectorAll("path")) if (p.getAttribute("d") === d) p.setAttribute("d", hullCut(W, H, size)); }
+
 // Between the two: its spot goes along, so nothing moves on the screen. For this profile alone that also pins a spot it never moved.
 function hullOnly(one) {
-  profile.settings.hullAsked = true; const p = hullPlace(), at = hullOwned(); if (one === !!at) return;
-  if (one) { if (hullParts()) hullKeep("hullOwn", p, hullShared()); else hullPut("hullOwn"); } else { hullKeep("hullAt", p, at); hullKeep("hullOwn", p); }
+  profile.settings.hullAsked = true; const p = hullPlace(), s = profile.settings; if (one === hullMine()) return;
+  if (one) { if (hullParts()) hullKeep("hullOwn", p, hullShared()); else hullPut("hullOwn"); }
+  else {   // its style goes along. An order is about this profile's widgets, so it ends here
+    const at = hullOwned(), was = { ...s.hullOwn }; hullKeep("hullAt", p, at); if (s.hullOwnPlates) { if (Object.keys(s.hullOwnPlates).length) s.hullPlates = s.hullOwnPlates; else delete s.hullPlates; }
+    delete s.hullOwnPlates; delete s.hullBehind; hullKeep("hullOwn", p); for (const k in was) if (k !== p && JSON.stringify(was[k]) === JSON.stringify((s.hullAt || {})[k])) hullKeep("hullOwn", k);
+  }
   hullPaint(); queueLayers(); toast(one ? "Hull and Shield now has its own spot in this profile." : "This spot now counts in every profile without its own. Ctrl+Z undoes it.", 4000);
 }
 // The first move asks, once the hand has left it (AdobeWan, 2026-12-29: "Groups and the pop-up"). Until the answer it counts in this profile only, so
@@ -8806,7 +9114,7 @@ async function hullAsk() {
 // k: the part it stands for, or none for the pair.
 const hullStand = k => {
   const spot = () => k ? hullPartSpot(k) : hullPair(), box = () => k ? hullPart(k).b.slice(2) : [spot().w, spot().h];
-  return { id: k ? HULL_ID + "." + k : HULL_ID, type: "hull", part: k, label: k ? HULL_PARTS[k] : "Hull and Shield",
+  return { id: k ? HULL_ID + "." + k : HULL_ID, type: "hull", part: k, get label() { return hullName(k); }, set label(v) { hullRename(k, v); },
     get x() { return (innerWidth / 2 + (spot().x - DESIGN_W / 2) * hullScale()) / overlayScale(); }, set x(v) { hullMove({ x: (v * overlayScale() - innerWidth / 2) / hullScale() + DESIGN_W / 2 }, k); },
     get y() { return (innerHeight / 2 + (spot().y - DESIGN_H / 2) * hullScale()) / overlayScale(); }, set y(v) { hullMove({ y: (v * overlayScale() - innerHeight / 2) / hullScale() + DESIGN_H / 2 }, k); },
     get size() { return spot().size; }, set size(v) { hullLoosen(k); const o = spot(), half = (v - o.size) / 2, [w, h] = box(); hullMove({ x: o.x - w * half, y: o.y - h * half, size: v }, k); } };   // around its center
@@ -8855,15 +9163,19 @@ function hullLook() {
   const t = mfg || FEATURED_THEMES.find(t => t.id === s.theme), hand = t && t.id !== (shipColors(own) || {}).theme && profile.widgets.some(w => w.theme === t.id) ? t : null;
   return { ship: own, hand: hand && themeColors(hand) };
 }
-function hullFrame({ ship, hand }, BW = 176, BH = 36) {
+// That border as a plate's style (hullPlate), so a pilot who changes one thing in it keeps the rest. Two styles draw bars beside the panel, 4 px out.
+function hullMaker({ ship, hand }, BH) {
   const m = ship && makerFrame(shipFrame(ship), "c", true), st = profile.settings;
-  if (!m) return `<div class="hs-frame">${frameSvg({ ...FRAME_DEF, r: RADIUS }, BW, BH, { c: "#ffffff", ink: st.text, fill: hexA(st.panel, st.panelAlpha / 100) })}</div>`;
-  const f = { ...FRAME_DEF, ...m.frame }, c = Object.assign(shipLookColors(ship, "panel"), hand), k = f.k, out = k === "side-bar" || k === "slant-bar" ? 4 : 0, W = BW - 2 * out, H = BH - 2 * out;
+  if (!m) return { frame: { ...FRAME_DEF }, radius: RADIUS, border: "#ffffff", text: st.text, bg: st.panel, bgAlpha: st.panelAlpha, pad: 8 };
+  const f = { ...FRAME_DEF, ...m.frame }, c = Object.assign(shipLookColors(ship, "panel"), hand), out = f.k === "side-bar" || f.k === "slant-bar" ? 4 : 0, H = BH - 2 * out;
   if (ship.theme === "drake") Object.assign(f, { wt: drakeMarks(H).wt, ds: drakeMarks(H).ds, back: DRAKE_PANEL.back });
-  let svg = frameSvg(f, W, H, { c: hand ? hand.border || "#ffffff" : m.border, ink: c.text, fill: hexA(c.bg, c.bgAlpha / 100) });
-  // On a wide box Verseglass's hexagon meets in points, through the bars. Gatac's widgets show its other shape, four 8 px cuts.
-  if (k === "hexagon") svg = svg.split(VGF.path(k, W, H)).join(`M8 0H${W - 8}L${W} 8V${H - 8}L${W - 8} ${H}H8L0 ${H - 8}V8Z`);
-  return `<div class="hs-frame" data-style="${k}" style="left:${36 + out}px;top:${out}px">${svg}</div>`;
+  return { frame: f, radius: f.r, border: hand ? hand.border || "#ffffff" : m.border, text: c.text, bg: c.bg, bgAlpha: c.bgAlpha, pad: 8 - out, maker: true };
+}
+function hullFrame(look, BW = 176, BH = 36) {
+  const { frame, radius: r, border: c, text: ink, bg, bgAlpha, pad, maker } = hullMaker(look, BH), out = 8 - pad, W = BW - 2 * out, H = BH - 2 * out;
+  let svg = frameSvg({ ...frame, r }, W, H, { c, ink, fill: hexA(bg, bgAlpha / 100) });
+  if (frame.k === "hexagon") svg = svg.split(VGF.path(frame.k, W, H)).join(hullCut(W, H));
+  return `<div class="hs-frame"${maker ? ` data-style="${frame.k}" style="left:${36 + out}px;top:${out}px"` : ""}>${svg}</div>`;
 }
 // One upright gauge of Arcs or Sides, drawn from its lower end up, 100 long whatever its shape, with a cut between its segments.
 // The arcs are parallel to the game's NAV ring (AdobeWan, 2026-12-29: "can we make the arcs more parallel"). Each half of that ring is a circle of
@@ -8930,7 +9242,7 @@ function hullBuild(place, four, look, beside, apart) {
     place === "hud" ? null : bar(k), place === "ship" ? el("div", { class: "hs-w" }) : null,
     place === "ship" && four && k === "shield" ? el("div", { class: "hs-faces" }, ...HULL_FACES.map((n, i) => el("div", { class: "hs-face", "data-part": "face" + i }, el("span", { class: "hs-w" }, n), el("span", { class: "hs-v" }), bar("face" + i)))) : null);
   const wait = () => el("div", { class: "hs-wait" }, el("i", {}));
-  const parts = hullLine(place) ? [hullPath(place, "shield", beside), hullPath(place, "hull", beside)] : [part("shield", "Shield"), part("hull", "Hull")];
+  const parts = hullLine(place) ? [hullPath(place, "shield", beside), hullPath(place, "hull", beside)] : [part("shield", hullName("shield")), part("hull", hullName("hull"))];
   hull.el.className = "at-" + place + (apart ? " apart" : ""); hull.el.replaceChildren(...parts); hull.was = {};
   if (!hullLine(place)) hull.el.querySelector(place === "hud" ? ".hs-shield" : ".hs-shield > .hs-t").append(wait());
   for (const e of parts) if (place !== "hud") {
@@ -8939,10 +9251,12 @@ function hullBuild(place, four, look, beside, apart) {
   }
   const { gap, tall } = hullStack(); hull.el.style.setProperty("--hs-gap", gap + "px"); hull.el.style.setProperty("--hs-tall", tall + "px");
   for (const e of parts) {
-    if (apart && place === "bar") { e.insertAdjacentHTML("afterbegin", hullFrame(look, 176, hullBar(e.dataset.part).w + 16)); e.classList.toggle("slant", e.firstChild.dataset.style === "slant-bar"); }
+    const k = e.dataset.part, own = place === "bar" && hullPlate(apart ? k : null), on = own && own.on && (apart || hullStyled());
+    if (on && !(apart && hullStyled(k))) { if (apart) e.insertAdjacentHTML("afterbegin", hullFrame(look, 176, hullBar(k).w + 16)); }
+    if (on) e.classList.toggle("slant", frameOf(own).k === "slant-bar");
     e.append(el("div", { class: "hs-box" }));
   }
-  if (!apart && place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look, 176, tall));
+  if (!apart && place === "bar" && !hullStyled() && hullPlate().on) hull.el.insertAdjacentHTML("afterbegin", hullFrame(look, 176, tall));
 }
 // Each part's box, for the editor. Separated, each part to its own spot and size too, within the pair's transform. e's own corner is f, its box's is b. Beside the ship diagram the pair is slanted, so a step to the side is taken back out.
 function hullSpread() {
@@ -8956,19 +9270,18 @@ function hullSpread() {
   }
 }
 // Its place on the screen, turned with the cockpit while Stay on the Dash is on (dashFrame): it stands apart from the stage in flight.
-function hullTurn() { if (hull.el && hull.at) hull.el.style.transform = (editing ? "" : dash.at) + hull.at; }
+function hullTurn() { if (hull.el && hull.at) hull.el.style.transform = (hullIn() ? "" : dash.at) + hull.at; }
 function hullPaint() {
   const h = hullReal() ? hull : HULL_SAMPLE, shows = hullShows();
   if (hull.shown !== shows) { hull.shown = shows; if (editing) queueLayers(); }
   if (!shows) { if (hull.el) { hull.el.hidden = true; hull.was = {}; } return; }   // in Quantum the tunnel stands in for every widget
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
-  // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
-  const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), apart = !!hullParts(), sig = place + four + beside + apart + hullStyle(place) + JSON.stringify((profile.settings.hullBars || {})[place] || 0) + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
-  if (hull.built !== sig) { hullBuild(place, four, look, beside, apart); hull.built = sig; }
+  hullOrder();
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), apart = !!hullParts(), sig = place + four + beside + apart + hullStyle(place) + JSON.stringify([(profile.settings.hullBars || {})[place], profile.settings.hullNames, hullPlates(), !!hullSplit()]) + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  const fresh = hull.built !== sig; if (fresh) { hullBuild(place, four, look, beside, apart); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale(), at = (i, full, design) => (full / 2 + (hullSpot()[i] - design / 2) * hullScale()) / sc;
-  hull.at = (editing ? "" : `scale(${sc}) `) + `translate(${at("x", innerWidth, DESIGN_W)}px, ${at("y", innerHeight, DESIGN_H)}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
+  hull.at = (hullIn() ? "" : `scale(${sc}) `) + `translate(${at("x", innerWidth, DESIGN_W)}px, ${at("y", innerHeight, DESIGN_H)}px) scale(${hullScale() * hullSpot().size / sc})` + (place === "ship" ? " skewY(4deg)" : ""); hullTurn();
   e.style.setProperty("--hs-rem", 1 / uiScale());
   const nav = h.mode === "nav";   // shields are down on purpose there: no alarm
   const set = (id, v, quiet) => {
@@ -8985,7 +9298,8 @@ function hullPaint() {
   if (four) h.faces.forEach((v, i) => set("face" + i, v, nav));
   e.classList.toggle("small", place === "bar" && (viewNow()?.s ?? 1) < 0.9 && hullSpot().size < 0.9);
   e.classList.toggle("selected", selected.has(HULL_ID));
-  e.hidden = false; if (apart || editing) hullSpread(); rechargePaint();
+  e.hidden = false; if (fresh && place === "hud" && profile.settings.hullNames) { const ns = [...e.querySelectorAll(".hs-n")]; for (const n of ns) n.style.width = "auto"; const w = Math.max(56, ...ns.map(n => n.offsetWidth + 8)); for (const n of ns) n.style.width = w + "px"; }
+  if (fresh || editing) hullPlatesDraw(); if (apart || editing) hullSpread(); rechargePaint();
 }
 // Shield Recharge Countdown (AdobeWan, 2026-12-29: "for all shields, implement the design you proposed that tracks the countdown to regen"). The game
 // doesn't say how long a shield waits before it recharges, so this times it, on two timers (AdobeWan, 2026-12-30: "it gets confused between a shield tap and
@@ -9059,13 +9373,19 @@ function rechargePaint() {
   if (g.firstElementChild.tagName === "I") g.firstElementChild.style.transform = `scaleX(${u.toFixed(3)})`; else g.lastElementChild.setAttribute("d", g.closest(".hs-part").wait(u));
   if (recharge.from) recharge.timer = setTimeout(rechargePaint, RECHARGE.TICK);
 }
-// The side panel while it is selected: a widget's own Position and Size, and the way back to where it belongs.
+// The side panel while it is selected: a widget's own Name, Position and Size, and a group's background and border.
 function renderHullPanel(p) {
-  const row = el("div", { class: "place-row" }, el("span", { class: "hint small", "aria-hidden": "true" }, "Place")); placeRow(row);
   const it = hullOf(hullPicked()), split = !!hullSplit();
-  p.append(el("div", { class: "p-head" }, el("h3", {}, it.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
-  const at = positionSection(p, [it]), scope = { get v() { return hullOwned() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
-  choiceRow(at, "Moves Count In", scope, "v", [["all", "All Profiles", "This spot and size count in every profile that has none of its own."], ["one", "This Profile", "This profile keeps its own spot and size."]], () => { placeResize(); }, { aria: "Where Hull and Shield moves count" });
+  const tab = panelHead(p, it.part ? HULL_PARTS[it.part] : "Hull and Shield", "Its colors stay the same on every ship.", el("div", { class: "fields" }, fld("Name", textIn(it, "label", () => { hullPaint(); queueLayers(); placeResize(); }), null, true)), ["layout", "style"]);
+  if (tab === "style") {
+    const upd = () => { hullPaint(); placeResize(); }, k = it.part;
+    plateControls(p, hullPlate(k), upd, { opacity: "Opacity", on: "Background", color: "Color", divider: k || hullLine(hullPlace()) ? "" : "A thin line between the two.",
+      hint: k ? "Behind this one alone." : hullLine(hullPlace()) ? "Behind each of the two, so the crosshair stays clear." : "Behind both, together.", fades: k ? "Fades it with its background." : "Fades both, with their background." });
+    p.append(el("div", { class: "hint small" }, hullMine() ? "In this profile." : "In every profile."), el("div", { class: "actions" }, el("button", { onclick: () => { hullPlatePut(k, null); upd(); save(); renderPanel(); } }, "Reset Style")));
+    return;
+  }
+  const at = positionSection(p, [it]), scope = { get v() { return hullMine() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
+  choiceRow(at, "Moves Count In", scope, "v", [["all", "All Profiles", "This spot, size and style count in every profile that has none of its own."], ["one", "This Profile", "This profile keeps its own spot, size and style."]], () => { placeResize(); }, { aria: "Where Hull and Shield moves count" });
   if (hullPlace() !== "hud") {
     const ks = it.part ? [it.part] : Object.keys(HULL_PARTS), bars = section(p, "Bars", { key: "hullbars", icon: "layout" }), done = () => { hullPaint(); placeResize(); };
     for (const k of ks) sliderRow(bars, it.part ? "Segments" : HULL_PARTS[k] + " Segments", { get v() { return hullBar(k).n; }, set v(n) { hullBarPut([k], { n }); } }, "v", ...HULL_SEGS, "", done);
@@ -9546,8 +9866,9 @@ const median = a => { const s = [...a].sort((x, y) => x - y); return s[s.length 
 
 // ---------- selection ----------
 function setSelection(ids, mode) {
-  if (ids.length > 1 && ids.every(isHullId)) ids = ids.slice(-1);
-  selected.clear(); for (const id of ids) if (!isHullId(id) || ids.length === 1) selected.add(id);   // Hull and Shield is picked on its own: what several widgets share isn't for it
+  // Together, Hull and Shield is one thing: a part of it is picked alone, and with anything else it is the pair.
+  if (ids.length > 1 && !hullSplit() && ids.some(isHullId)) ids = [...new Set(ids.map(id => isHullId(id) ? HULL_ID : id))];
+  selected.clear(); for (const id of ids) selected.add(id);
   panelMode = mode || (selected.size > 1 ? "multi" : selected.size === 1 ? "widget" : "home");
   syncSelectionClasses(); renderPanel();
 }
@@ -9567,10 +9888,13 @@ function syncSelectionClasses() {
   if (hull.el) { hull.el.classList.toggle("selected", selected.has(HULL_ID)); for (const k in HULL_PARTS) hull.el.querySelector(".hs-" + k)?.classList.toggle("selected", selected.has(HULL_ID + "." + k)); }
 }
 const selectedWidgets = () => profile.widgets.filter(w => selected.has(w.id));
-const selectedItems = () => hullPicked() ? [hullOf(hullPicked())] : selectedWidgets();   // what moves and resizes: Hull and Shield too
+const selectedHull = () => [...selected].filter(isHullId).map(hullOf), selectedItems = () => [...selectedWidgets(), ...selectedHull()];   // what moves and resizes: Hull and Shield too
 // Groups: a click selects every widget in the widget's group; a second click on it picks just that one (as Figma
 // enters a group), so it can still be moved and styled on its own.
-const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? profile.widgets.filter(o => o.group === w.group).map(o => o.id) : [id]; };
+const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? groupMembers(w.group).map(o => o.id) : [id]; };
+// What a click can pick at a widget, from its outermost group in to the widget itself, each as a list of ids.
+const pickLevels = id => { const w = !isHullId(id) && profile.widgets.find(o => o.id === id); return w ? [...groupsOf(w).map(g => groupMembers(g).map(o => o.id)).filter(l => l.length > 1), [id]] : [groupMates(id)]; };
+const isPicked = ids => ids.length === selected.size && ids.every(i => selected.has(i));
 const withGroups = ids => [...new Set(ids.flatMap(groupMates))];
 // The first three times a Group is picked on the canvas, say how to get inside it and back out.
 const GROUP_HINT_KEY = "joi.groupHint";
@@ -9580,22 +9904,34 @@ function groupHint(what = "a widget") {
   try { localStorage.setItem(GROUP_HINT_KEY, String(n + 1)); } catch (e) {}
   toast(`Double-click ${what} to edit it on its own. Esc steps back out.`, 6000);
 }
-const wholeGroup = ws => ws.length > 1 && !!ws[0].group && ws.every(w => w.group === ws[0].group) && groupMates(ws[0].id).length === ws.length;
+// The group that ws is exactly, or "". Two can hold the same widgets, once others left the outer one: the inner is meant.
+const wholeGroup = ws => ws.length && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length === ws.length) || "";
+// The group round a selection, one step out; "" when nothing holds more than what is picked.
+const groupAround = ws => ws.length && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length > ws.length) || "";
 const groupName = (g, n) => ((profile.settings.groupNames || {})[g]) || `Group of ${n}`;
 function groupSelected() {
   if (hullPicked()) return hullSplit() ? hullToggle() : toast("Hull and Shield are together already.");
-  const ws = selectedWidgets();
+  const ws = selectedWidgets(), hs = selectedHull();
+  if (hs.length && !ws.length) return hullToggle();
+  if (hs.length) return toast("Hull and Shield can't join a group of widgets. You can still move and line them up together.");
   if (ws.length < 2) { toast("Select two or more widgets to group them."); return; }
-  const g = uid(); for (const w of ws) w.group = g;
-  pruneGroups(profile.widgets); saveStep(); setSelection(ws.map(w => w.id));
+  if (wholeGroup(ws)) { toast("These widgets are a group already."); return; }
+  // As in Figma: the new group goes inside the one that holds everything picked, and whole groups picked stay whole
+  // inside it. A widget picked out of a group leaves that group.
+  const g = uid(), at = groupPath(groupAround(ws)), whole = o => groupMembers(o).every(w => ws.includes(w));
+  const paths = ws.map(w => [...at, g, ...groupsOf(w).slice(at.length).filter(whole)]);
+  if (paths.some(p => p.length > GROUPS_DEEP)) { toast(`Groups can sit up to ${GROUPS_DEEP} deep.`); return; }
+  ws.forEach((w, i) => setGroups(w, paths[i]));
+  pruneGroups(profile.widgets, profile.settings); refreshWidgets(ws); drawGroups(); saveStep(); setSelection(ws.map(w => w.id));
   toast(`Grouped ${ws.length} widgets. Ctrl+Shift+G ungroups them.`);
 }
 function ungroupSelected() {
   if (hullPicked() && !hullSplit()) return hullToggle();
-  const gs = new Set(selectedWidgets().map(w => w.group).filter(Boolean));
+  // Each widget's outermost group that is picked whole, else the one it sits in directly. Groups inside it stay.
+  const picked = selectedWidgets(), gs = new Set(picked.map(w => groupsOf(w).find(g => groupMembers(g).every(o => picked.includes(o))) || groupsOf(w).at(-1)).filter(Boolean));
   if (!gs.size) { toast("Nothing selected is in a group."); return; }
-  const ws = profile.widgets.filter(w => gs.has(w.group)); for (const w of ws) delete w.group;
-  saveStep(); setSelection([...selected]);
+  const ws = profile.widgets.filter(w => groupsOf(w).some(g => gs.has(g))); for (const w of ws) setGroups(w, groupsOf(w).filter(g => !gs.has(g)));
+  pruneGroupStyles(profile.settings, profile.widgets); refreshWidgets(ws); drawGroups(); saveStep(); setSelection([...selected]);
   toast(`Ungrouped ${ws.length} widgets`);
 }
 
@@ -9616,14 +9952,16 @@ function layerState(w) { if (w.type === "label") return ""; if (isUnbound(w)) re
 const LAYER_STATE_WORDS = { bound: "bound", unbound: "not bound yet", offline: "not connected", "": "" };
 // Rows in list order: { w } for a widget, { group, ms } for a group's own row. The widget drawn last is in front, so the list runs backwards.
 function layerList() {
-  const out = [], seen = new Set();
-  for (const w of profile.widgets.slice().reverse()) {
-    if (!w.group) { out.push({ w }); continue; }
-    if (seen.has(w.group)) continue; seen.add(w.group);
-    const ms = profile.widgets.filter(o => o.group === w.group).reverse();
-    out.push({ group: w.group, ms });
-    if (!layersClosed.has(w.group)) for (const m of ms) out.push({ w: m, member: true });
-  }
+  const out = [], front = profile.widgets.slice().reverse();
+  const list = (ws, deep) => { const seen = new Set();
+    for (const w of ws) {
+      const g = groupsOf(w)[deep];
+      if (!g) { out.push({ w, deep, member: deep > 0 }); continue; }
+      if (seen.has(g)) continue; seen.add(g);
+      const ms = ws.filter(o => inGroup(o, g)); out.push({ group: g, ms, deep });
+      if (!layersClosed.has(g)) list(ms, deep + 1);
+    } };
+  list(front, 0);
   return out;
 }
 let layersQueued = 0;
@@ -9637,28 +9975,32 @@ function renderLayers() {
   const list = el("div", { role: "listbox", "aria-labelledby": "layers-title", "aria-multiselectable": "true" });
   // Under All Profiles, or under this profile's name once it has its own spot here.
   // Combined it is a group's row with Hull and Shield inside; separated, two rows of their own (hullSplit).
-  const own = !!hullOwned(), split = hullSplit(), moved = k => (hullParts() || {})[k]?.x != null, head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
+  const own = hullMine(), split = hullSplit(), moved = k => (hullParts() || {})[k]?.x != null, head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
   const sign = d => el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="-12 -12 24 24"><path transform="scale(1.2)" d="${d}"/></svg>` });
   const hullLayer = (id, name, o) => { const sel = selected.has(id) || !!o.member && selected.has(HULL_ID); return el("div", { class: "lrow" + (o.group ? " group" : "") + (o.member ? " member" : "") + (sel ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": id, "aria-selected": String(sel), ...(o.group ? { "aria-expanded": String(!layersClosed.has(HULL_ID)) } : {}),
     title: name + (o.moved ? ", moved from its usual spot" : "") },
     o.group ? el("span", { class: "caret", "data-fold": HULL_ID, title: layersClosed.has(HULL_ID) ? "Unfold this group" : "Fold this group", "aria-hidden": "true" }, layersClosed.has(HULL_ID) ? "▸" : "▾") : sign(HULL_SIGN[o.part]), el("span", { class: "nm" }, name), o.moved ? el("i", { class: "moved" }, "Moved") : null); };
-  const parts = o => Object.keys(HULL_PARTS).map(k => hullLayer(HULL_ID + "." + k, HULL_PARTS[k], { part: k, ...o(k) }));
+  const parts = o => Object.keys(HULL_PARTS).map(k => hullLayer(HULL_ID + "." + k, hullName(k), { part: k, ...o(k) }));
   const rows = !hullShows() ? null : split ? parts(k => ({ moved: moved(k) })) : [hullLayer(HULL_ID, hullItem.label, { group: true, moved: !!hullEntry() }), ...(layersClosed.has(HULL_ID) ? [] : parts(k => ({ member: true, moved: moved(k) })))];
-  if (rows) list.append(...[head("All Profiles", "all"), ...(own ? [el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.")] : rows), head(activeLayout().name, "one"), ...(own ? rows : [])]);
+  if (rows) list.append(...[head("All Profiles", "all"), ...(own ? [el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.")] : rows), head(activeLayout().name, "one")]);
+  // Its own to this profile, it stands in the list where it is drawn.
+  const nth = w => profile.widgets.indexOf(w), ahead = hullAhead(), from = ahead ? nth(ahead) : Infinity; let due = own && rows;
   for (const r of layerList()) {
+    if (due && !r.member && nth(r.w || r.ms[0]) < from) { list.append(...due); due = null; }
     if (r.group) {
       const open = !layersClosed.has(r.group), all = r.ms.every(m => selected.has(m.id));
-      list.append(el("div", { class: "lrow group" + (all ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
+      list.append(el("div", { class: "lrow group" + (r.deep ? " member" : "") + (all ? " sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
         el("span", { class: "caret", "data-fold": r.group, title: open ? "Fold this group" : "Unfold this group", "aria-hidden": "true" }, open ? "▾" : "▸"),
         el("span", { class: "nm" }, groupName(r.group, r.ms.length)), tobind(r.ms)));
       continue;
     }
     const w = r.w, state = layerState(w), name = w.label || TYPES[w.type]?.name || w.type;
-    list.append(el("div", { class: "lrow" + (r.member ? " member" : "") + (selected.has(w.id) ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": w.id, "aria-selected": String(selected.has(w.id)),
+    list.append(el("div", { class: "lrow" + (r.member ? " member" : "") + (selected.has(w.id) ? " sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-id": w.id, "aria-selected": String(selected.has(w.id)),
       title: name + (state ? ", " + LAYER_STATE_WORDS[state] : "") },
       el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 24 24">${icons[w.type] || icons.label}</svg>` }),
       el("span", { class: "nm" }, name), state ? el("i", { class: "dot " + state }) : null));
   }
+  if (due) list.append(...due);
   box.append(list); list.scrollTop = st;
 }
 // Display Style, at the top of the left panel (AdobeWan, 2026-12-22: "add a lightweight way to switch between Instrument
@@ -9683,7 +10025,7 @@ try { if (localStorage.getItem(LAYERS_KEY) === "1") setLayersOpen(false); } catc
 $("#layers-handle").addEventListener("click", () => setLayersOpen(document.body.classList.contains("layers-closed")));
 // How many of a group's widgets still need binding, in words as well as color (design spec, 2026-12-18: "4 to bind").
 const tobind = ms => { const n = ms.filter(toBind).length; return n ? el("i", { class: "tobind", title: `${n} of ${ms.length} not bound yet: select one and press Bind` }, `${n} to bind`) : null; };
-const layerIds = row => row.dataset.group ? profile.widgets.filter(o => o.group === row.dataset.group).map(o => o.id) : [row.dataset.id];
+const layerIds = row => row.dataset.group ? groupMembers(row.dataset.group).map(o => o.id) : [row.dataset.id];
 function layerClick(row, e) {
   const ids = layerIds(row);
   if (e.shiftKey && layerAnchor) {
@@ -9695,7 +10037,7 @@ function layerClick(row, e) {
   setSelection(ids);
 }
 function layerRename(id) {
-  const w = profile.widgets.find(o => o.id === id), row = $("#layers").querySelector(`.lrow[data-id="${id}"]`), nm = row && row.querySelector(".nm"); if (!w || !nm) return;
+  const w = isHullId(id) ? hullOf(id) : profile.widgets.find(o => o.id === id), row = $("#layers").querySelector(`.lrow[data-id="${id}"]`), nm = row && row.querySelector(".nm"); if (!w || !nm) return;
   const inp = el("input", { type: "text", maxlength: "40", value: w.label || "", "aria-label": "Name" });
   let done = false;
   const end = keep => { if (done) return; done = true; const v = inp.value.trim(); inp.remove(); if (keep && v && v !== w.label) { w.label = v; saveStep(); rebuildAll(); syncSelectionClasses(); } renderPanel(); };
@@ -9703,21 +10045,23 @@ function layerRename(id) {
   inp.addEventListener("blur", () => end(true));
   nm.replaceWith(inp); row.draggable = false; inp.focus(); inp.select();
 }
-// Move widgets in the drawing order. ids keep their own order. before: the widget they go behind (null: to the very front).
-function moveLayers(ids, before) {
-  const set = new Set(ids), moving = profile.widgets.filter(w => set.has(w.id)); if (!moving.length || (before && set.has(before))) return false;
-  const rest = profile.widgets.filter(w => !set.has(w.id)), at = before ? rest.findIndex(w => w.id === before) : rest.length;
+// Move layers in the drawing order. ids keep their own order. before: the one they go behind (null: to the very front). Hull and Shield stays in front of
+// everything until it is moved itself, or something is dropped on it (past).
+function moveLayers(ids, before, past) {
+  const set = new Set(ids.map(i => isHullId(i) ? HULL_ID : i)), was = stackIds(), held = !past && !set.has(HULL_ID) && !hullAhead(), all = held ? was.filter(i => i !== HULL_ID) : was, moving = all.filter(i => set.has(i)); if (!moving.length || (before && set.has(before))) return false;
+  const rest = all.filter(i => !set.has(i)), at = before ? rest.indexOf(before) : rest.length;
   rest.splice(at < 0 ? rest.length : at, 0, ...moving);
-  if (rest.every((w, i) => w === profile.widgets[i])) return false;
-  profile.widgets = rest; presetAuto = null; saveStep(); rebuildAll(); syncSelectionClasses(); renderPanel(); return true;
+  if (rest.every((id, i) => id === all[i])) return false;
+  const by = new Map(profile.widgets.map(w => [w.id, w]));
+  profile.widgets = rest.filter(i => by.has(i)).map(i => by.get(i)); presetAuto = null; if (!held) hullFollow(rest);
+  saveStep(); rebuildAll(); syncSelectionClasses(); renderPanel(); return true;
 }
 // Bring to Front / Send to Back, for the selection.
 function restack(front) {
-  if (hullPicked()) return toast("Hull and Shield are always in front of your widgets.");
-  const ids = selectedWidgets().map(w => w.id); if (!ids.length) return;
-  const set = new Set(ids), first = profile.widgets.find(w => !set.has(w.id));
+  const ids = selectedItems().map(w => w.id); if (!ids.length) return;
+  const set = new Set(ids), first = profile.widgets.find(w => !set.has(w.id)), own = hullMine();
   if (!moveLayers(ids, front ? null : first ? first.id : null)) return toast(front ? "Already in front" : "Already at the back");
-  toast(front ? "Brought to front" : "Sent to back");
+  toast((front ? "Brought to front" : "Sent to back") + (!own && hullMine() ? ". Hull and Shield is now set for this profile only." : ""));
 }
 {
   const box = $("#layers");
@@ -9745,19 +10089,29 @@ function restack(front) {
   box.addEventListener("mouseover", e => hover(e, true)); box.addEventListener("mouseout", e => hover(e, false));
   // Drag a row: above another row puts it in front of that widget, below puts it behind.
   const clear = () => box.querySelectorAll(".over-top, .over-bottom").forEach(r => r.classList.remove("over-top", "over-bottom")), over = k => box.querySelectorAll(".lhead").forEach(h => h.classList.toggle("over", h.dataset.scope === k));
-  // Hull and Shield goes between the two headings: under All Profiles, or under this profile's name.
+  // Hull and Shield goes under All Profiles, or among this profile's layers: in front of or behind the one it is dropped on.
   const scopeAt = e => { const h = box.querySelector('.lhead[data-scope="one"]'); return h && e.clientY >= h.getBoundingClientRect().top ? "one" : "all"; }, hullDrag = () => !!layerDrag && isHullId(layerDrag[0]);
   box.addEventListener("dragstart", e => { const row = e.target.closest(".lrow"); if (!row) return; layerDrag = layerIds(row); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", "layer"); });
-  box.addEventListener("dragover", e => { if (hullDrag()) { e.preventDefault(); return over(scopeAt(e)); } const row = e.target.closest(".lrow"); if (!layerDrag || !row || isHullId(row.dataset.id)) return; e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom"); });
+  box.addEventListener("dragover", e => {
+    const row = e.target.closest(".lrow"), one = scopeAt(e) === "one", hs = hullDrag(), onHull = row && isHullId(row.dataset.id); if (!layerDrag) return;
+    if (hs) { e.preventDefault(); clear(); over(one && row && !onHull ? "" : scopeAt(e)); }
+    if (!row || onHull && (hs || !one) || hs && !one) return;
+    e.preventDefault(); clear(); const r = row.getBoundingClientRect(); row.classList.add(e.clientY < r.top + r.height / 2 ? "over-top" : "over-bottom");
+  });
   box.addEventListener("dragend", () => { layerDrag = null; clear(); over(); });
   box.addEventListener("drop", e => {
-    if (hullDrag()) { e.preventDefault(); layerDrag = null; over(); hullOnly(scopeAt(e) === "one"); save(); return renderPanel(); }
-    const row = e.target.closest(".lrow"), ids = layerDrag; layerDrag = null; clear(); if (!ids || !row || isHullId(row.dataset.id)) return; e.preventDefault();
-    const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2, target = layerIds(row).filter(i => !ids.includes(i)); if (!target.length) return;
-    // In the drawing order, "in front of" is "after". The dragged widgets go behind `before`.
-    const order = profile.widgets.map(w => w.id).filter(i => !ids.includes(i)), idx = target.map(i => order.indexOf(i));
+    const row = e.target.closest(".lrow"), one = scopeAt(e) === "one", hs = hullDrag(), onHull = !!row && isHullId(row.dataset.id), ids = layerDrag; layerDrag = null; clear(); over(); if (!ids) return;
+    if (hs) {
+      e.preventDefault(); if (!one || !row || onHull) { hullOnly(one); save(); return renderPanel(); }
+      if (!hullMine()) hullOnly(true);
+    } else if (!row || onHull && !one) return;
+    e.preventDefault();
+    const r = row.getBoundingClientRect(), above = e.clientY < r.top + r.height / 2, target = (onHull ? [HULL_ID] : layerIds(row)).filter(i => !ids.includes(i)); if (!target.length) return;
+    // In the drawing order, "in front of" is "after". The dragged layers go behind `before`.
+    const order = stackIds().filter(i => !ids.includes(i) && !(hs && i === HULL_ID)), idx = target.map(i => order.indexOf(i));
     const before = above ? order[Math.max(...idx) + 1] || null : order[Math.min(...idx)];
-    moveLayers(ids, before);
+    if (moveLayers(ids, before, onHull) || !hs) return;
+    save(); renderPanel();   // in front already: it is only this profile's now
   });
 }
 
@@ -9766,20 +10120,19 @@ function restack(front) {
 // key beside it, so it counts like a hotkey under the one-way-in rule (AdobeWan's yes, 2026-12-16).
 function closeCtx() { const m = $("#ctx"); if (m.hidden) return; m.hidden = true; m.innerHTML = ""; }
 function openCtx(x, y, hit) {
-  const ws = selectedWidgets(), hs = hullOf(hullPicked()); if (!ws.length && !hs) return;
-  const one = ws.length === 1 ? ws[0] : null, inGroup = ws.some(w => w.group), items = [];
-  if (one && one.type !== "label" && !one.mouse) items.push([toBind(one) ? "Bind" : "Rebind", "", () => startRemap(one)]);
+  const ws = selectedWidgets(), all = selectedHull(), hs = all.length && !ws.length ? hullOf(hullPicked()) || all[0] : null; if (!ws.length && !hs) return;
+  const one = ws.length === 1 && !all.length ? ws[0] : hs && all.length === 1 ? hs : null, inGroup = ws.some(w => w.group), items = [];
+  if (one && !hs && one.type !== "label" && !one.mouse) items.push([toBind(one) ? "Bind" : "Rebind", "", () => startRemap(one)]);
   if (one) items.push(["Rename", "F2", () => { showPanel(); renderLayers(); layerRename(one.id); }]);
-  if (hit && ws.length > 1 && ws.some(w => w.id === hit)) items.push(["Select Just This Widget", "", () => setSelection([hit])]);
-  if (hs) {   // one of each, always in front, under their own names: so no Duplicate, no order and no Rename
+  if (hit && ws.length + all.length > 1 && ws.some(w => w.id === hit)) items.push(["Select Just This Widget", "", () => setSelection([hit])]);
+  if (hs) {   // one of each, so no Duplicate
     if (!hs.part && isHullId(hit) && hit !== HULL_ID) items.push([`Select Just ${hullOf(hit).label}`, "", () => setSelection([hit])]);
     items.push([hullPairName(), hullSplit() ? "Ctrl+G" : "Ctrl+Shift+G", hullToggle]);
-    if (!hs.part || hullParts()) items.push(["Reset Position and Size", "", hullResetPicked]);
-    items.push(null, ["Turn Off Status Overlays", "Del", deleteSelected]);
+    if (one && (!hs.part || hullParts())) items.push(["Reset Position and Size", "", hullResetPicked]);
   } else items.push(null, ["Duplicate", "Ctrl+D", duplicateSelected]);
-  if (ws.length > 1 && !wholeGroup(ws)) items.push(["Group", "Ctrl+G", groupSelected]);
+  if (ws.length > 1 && !all.length && !wholeGroup(ws)) items.push(["Group", "Ctrl+G", groupSelected]);
   if (inGroup) items.push(["Ungroup", "Ctrl+Shift+G", ungroupSelected]);
-  if (!hs) items.push(null, ["Bring to Front", "Ctrl+]", () => restack(true)], ["Send to Back", "Ctrl+[", () => restack(false)], null, ["Remove", "Del", deleteSelected]);
+  items.push(null, ["Bring to Front", "Ctrl+]", () => restack(true)], ["Send to Back", "Ctrl+[", () => restack(false)], null, hs ? ["Turn Off Status Overlays", "Del", deleteSelected] : ["Remove", "Del", deleteSelected]);
   while (items[0] === null) items.shift();
   const m = $("#ctx"); m.innerHTML = "";
   for (const it of items) m.append(it ? el("button", { type: "button", role: "menuitem", onclick: () => { closeCtx(); it[2](); } }, it[0], it[1] ? el("kbd", {}, it[1]) : null) : el("hr"));
@@ -9792,11 +10145,11 @@ document.addEventListener("contextmenu", e => {
   if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #news, #update, #obs-dlg")) return;
   // A resize handle belongs to the one selected widget; on a slim bar the handles cover most of it.
   const rz = e.target.closest("#resize") && selected.size === 1 ? runtime[[...selected][0]] : null;
-  const wEl = e.target.closest("#stage :is(.widget, #hull)") || (rz && rz.root) || (e.target.closest("#resize") && hullPicked() ? hull.el : null), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
+  const wEl = e.target.closest("#stage :is(.widget, #hull, .gplate)") || (rz && rz.root) || (e.target.closest("#resize") && hullPicked() ? hull.el : null), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
   e.preventDefault();
-  const ids = wEl ? [wEl === hull.el ? hullAt(e) : wEl.dataset.id] : layerIds(row);
-  if (!(wEl === hull.el && selected.has(HULL_ID)) && !ids.every(i => selected.has(i))) setSelection(wEl ? groupMates(ids[0]) : ids);
-  openCtx(e.clientX, e.clientY, wEl ? ids[0] : row.dataset.id);
+  const plate = wEl?.dataset.group, ids = plate ? groupMembers(plate).map(w => w.id) : wEl ? [wEl === hull.el ? hullAt(e) : wEl.dataset.id] : layerIds(row);
+  if (!(wEl === hull.el && selected.has(HULL_ID)) && !ids.every(i => selected.has(i))) setSelection(wEl && !plate ? groupMates(ids[0]) : ids);
+  openCtx(e.clientX, e.clientY, plate ? undefined : wEl ? ids[0] : row.dataset.id);
 });
 document.addEventListener("pointerdown", e => { if (!e.target.closest("#ctx")) closeCtx(); }, true);
 $("#ctx").addEventListener("keydown", e => {
@@ -9875,7 +10228,7 @@ function inputBox(w) {
   const rr = rt.root.getBoundingClientRect(), cr = c.getBoundingClientRect(), k = rr.width / rt.root.offsetWidth || 1;
   return { x: w.x + (cr.left - rr.left) / k, y: w.y + (cr.top - rr.top) / k, w: cr.width / k, h: cr.height / k };
 }
-function moveWidgets(ws, dx, dy) { const whole = v => isHull(ws[0]) ? v : Math.round(v); for (const w of ws) { w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
+function moveWidgets(ws, dx, dy) { for (const w of ws) { const whole = v => isHull(w) ? v : Math.round(v); w.x = whole(w.x + dx); w.y = whole(w.y + dy); positionWidget(w); } }
 
 // Snap a moving box: smart guides first (screen center/edges/safe margin and other
 // widgets' edges and centers), then the grid. Returns the adjusted delta and guide lines.
@@ -9958,7 +10311,7 @@ const gapOf = g => g !== "" && g != null && !isNaN(+g) ? Math.max(0, +g) : null;
 // Space widgets apart. With a gap (px) they sit that far apart, starting from the
 // leftmost/topmost one; without one, 3+ widgets spread evenly between the outermost two.
 function distribute(horizontal, fixedGap) {
-  const ws = selectedWidgets(), typed = gapOf(fixedGap), fixed = typed != null;
+  const ws = selectedItems(), typed = gapOf(fixedGap), fixed = typed != null;
   if (ws.length < (fixed ? 2 : 3)) { toast(fixed ? "Select 2 or more widgets to space" : "Select 3 or more widgets, or enter a gap in pixels"); return; }
   // Auto spreads the input areas evenly (grid to grid); a typed gap is the clear space between the widgets' boxes.
   const items = ws.map(w => ({ w, b: fixed ? boxOf(w) : inputBox(w), o: fixed ? 0 : (horizontal ? boxOf(w).x - inputBox(w).x : boxOf(w).y - inputBox(w).y) })).sort((a, b) => horizontal ? a.b.x - b.b.x : a.b.y - b.b.y);
@@ -9978,7 +10331,7 @@ function distribute(horizontal, fixedGap) {
 // tidies up the way it looks; a number sets the columns. Each column is as wide as its widest widget and each row
 // as tall as its tallest, every widget centered in its cell, gap px apart (Auto: the grid size). One pass, on click.
 function arrangeGrid(cols, fixedGap) {
-  const ws = selectedWidgets(); if (ws.length < 2) { toast("Select 2 or more widgets to arrange"); return; }
+  const ws = selectedItems(); if (ws.length < 2) { toast("Select 2 or more widgets to arrange"); return; }
   const s = profile.settings, gap = gapOf(fixedGap) ?? s.gridSize;
   const items = ws.map(w => ({ w, b: boxOf(w) })), u = unionBox(ws);
   let rows = [];
@@ -10058,22 +10411,26 @@ document.addEventListener("pointerdown", e => {
     $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId);
     return;
   }
-  const wEl = e.target.closest(".widget, #hull");
+  const wEl = e.target.closest(".widget, #hull, .gplate"), plate = wEl?.dataset.group;   // a group's own background: the group, and never one widget in it
   if (wEl) {
-    const at = wEl === hull.el ? hullAt(e) : null, id = at && !hullSplit() && !hullOf(hullPicked())?.part ? HULL_ID : at || wEl.dataset.id;   // inside the pair already, a click stays inside
-    const mates = groupMates(id);
+    const at = wEl === hull.el ? hullAt(e) : null, id = plate ? groupMembers(plate)[0].id : at && !hullSplit() && !hullOf(hullPicked())?.part ? HULL_ID : at || wEl.dataset.id;   // inside the pair already, a click stays inside
+    // The step a click picks: a group's own background is that group; else, inside a group already (a part of it is
+    // picked), the part under the pointer; else the outermost group.
+    const levels = plate ? groupPath(plate).map(g => groupMembers(g).map(w => w.id)) : pickLevels(id), all = [...selected];
+    const part = all.length && !isHullId(all[0]) && (all.length === 1 || wholeGroup(selectedWidgets())), inside = !part ? -1 : levels.findLastIndex(l => l.length > all.length && all.every(i => l.includes(i)));
+    const mates = at ? groupMates(id) : levels[Math.min(inside + 1, levels.length - 1)];
     let enter = null;
     if (e.shiftKey || e.ctrlKey || e.metaKey) {   // a group goes in or out of the selection as one
-      const add = !mates.every(m => selected.has(m));
-      for (const m of mates) if (add) selected.add(m); else selected.delete(m);
+      const whole = levels[0], add = !whole.every(m => selected.has(m));
+      for (const m of whole) if (add) selected.add(m); else selected.delete(m);
       setSelection([...selected]); if (!add) return;
-    } else if (!selected.has(id)) {
-      // Inside a group already (one of its widgets picked alone), a click on another of its widgets stays inside.
-      const inside = at ? id === at : selected.size === 1 && mates.length > 1 && mates.includes([...selected][0]);
-      setSelection(inside ? [id] : mates);
-      if (!inside && (mates.length > 1 || at)) groupHint(at ? "Hull or Shield" : undefined);
-    } else if (at && id === HULL_ID) enter = at;
-    else if (mates.length > 1 && selected.size === mates.length && mates.every(m => selected.has(m))) enter = id;   // on release, unless it moved
+    } else if (at) {
+      if (!selected.has(id)) { setSelection(id === at ? [id] : mates); if (id !== at || mates.length > 1) groupHint("Hull or Shield"); }
+      else if (id === HULL_ID && selected.size === 1) enter = [at];
+    } else if (plate ? !levels.some(isPicked) : !selected.has(id)) {
+      setSelection(mates);
+      if (inside < 0 && mates.length > 1) groupHint();
+    } else { const now = levels.findIndex(isPicked); if (now >= 0 && now < levels.length - 1) enter = levels[now + 1]; }   // one step in, on release, unless it moved
     const ws = selectedItems();
     // Sizes can't change during a move: measure everything once here, so pointermove never forces a layout.
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf);
@@ -10175,8 +10532,8 @@ document.addEventListener("pointermove", e => {
     const free = e.altKey || e.ctrlKey || e.metaKey || e.shiftKey;
     const r = snapMove(drag.box, rdx, rdy, drag.ids, free, drag.others, drag.ext, drag.inp);
     const dh = $("#drag-hint"); dh.classList.add("open"); dh.classList.toggle("free", free);
-    const met = v => isHull(drag.start[0].w) && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
-    for (const s of drag.start) { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
+    const met = v => drag.start.length === 1 && isHull(drag.start[0].w) && r.guides.some(g => g.v === v);   // on a guide Hull and Shield sits exactly
+    for (const s of drag.start) if (isHull(s.w) && drag.start.length > 1) { s.w.x = s.x + Math.round(r.dx); s.w.y = s.y + Math.round(r.dy); } else { s.w.x = met(true) ? s.x + r.dx : Math.round(s.x + r.dx); s.w.y = met(false) ? s.y + r.dy : Math.round(s.y + r.dy); positionWidget(s.w, drag.size); }
     drawGuides(r.guides);
     // Dragged under the +: it yields until the drop, then placeFab finds it a spot.
     const b = drag.box, k = drag.sc, at = { left: (b.x + r.dx) * k, right: (b.x + r.dx + b.w) * k, top: (b.y + r.dy) * k, bottom: (b.y + r.dy + b.h) * k };
@@ -10198,7 +10555,7 @@ document.addEventListener("pointerup", () => {
     refreshWidget(w); syncSelectionClasses(); save(); renderPanel(); return;
   }
   if (baseDrag) { const z = baseDrag; baseDrag = null; drawGuides([]); if (z.moved) { save(); placeResize(); renderPanel(); } return; }
-  if (drag) { const z = drag; drag = null; drawGuides([]); $("#drag-hint").classList.remove("open", "free"); if (z.moved) { save(); renderPanel(); } else if (z.enter) setSelection([z.enter]); return; }
+  if (drag) { const z = drag; drag = null; drawGuides([]); $("#drag-hint").classList.remove("open", "free"); if (z.moved) { save(); renderPanel(); } else if (z.enter) setSelection(z.enter); return; }
   if (marquee) {
     const r = marquee.rect;
     $("#marquee").style.display = "none";
@@ -10208,7 +10565,7 @@ document.addEventListener("pointerup", () => {
       const b = e.getBoundingClientRect();
       if (b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(e.dataset.id);
     });
-    if (!hit.size && hullShows()) for (const k in HULL_PARTS) { const id = HULL_ID + "." + k, b = hull.el.querySelector(`[data-part="${k}"]:not(.none) > .hs-box`)?.getBoundingClientRect(); if (b && b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(id); }
+    if (hullShows()) for (const k in HULL_PARTS) { const id = HULL_ID + "." + k, b = hull.el.querySelector(`[data-part="${k}"]:not(.none) > .hs-box`)?.getBoundingClientRect(); if (b && b.right > r.x && b.left < r.x + r.w && b.bottom > r.y && b.top < r.y + r.h) hit.add(id); }
     marquee = null; setSelection(withGroups([...hit]));
   }
 });
@@ -10247,13 +10604,14 @@ document.addEventListener("keydown", e => {
   else if (mod && e.key === "]" && selected.size) { e.preventDefault(); restack(true); }
   else if (mod && e.key === "[" && selected.size) { e.preventDefault(); restack(false); }
   else if (e.key === "F2" && selected.size === 1 && !mod) { e.preventDefault(); showPanel(); renderLayers(); layerRename([...selected][0]); }
-  else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && selectedItems().length) { e.preventDefault(); const hb = hullPicked() && boxOf(selectedItems()[0]), z = overlayScale(), b = hb ? { left: hb.x * z, top: hb.y * z, width: hb.w * z, height: hb.h * z } : runtime[[...selected][0]].root.getBoundingClientRect(); openCtx(b.left + b.width / 2, b.top + b.height / 2); }
+  else if (((e.shiftKey && e.key === "F10") || e.key === "ContextMenu") && selectedItems().length) { e.preventDefault(); const w0 = selectedItems()[0], hb = isHull(w0) && boxOf(w0), z = overlayScale(), b = hb ? { left: hb.x * z, top: hb.y * z, width: hb.w * z, height: hb.h * z } : runtime[w0.id].root.getBoundingClientRect(); openCtx(b.left + b.width / 2, b.top + b.height / 2); }
   else if (e.key === "Escape") {
     // One step back at a time: the Theme window, then the selection, then a focused toolbar or panel control
     // (so the single-key shortcuts work again), and only from the bare canvas, Edit Mode itself.
     if (zoneDraw) endZoneDraw();
     else if (themeWin.open) toggleThemeWin(false);
-    else if (selected.size === 1 && (groupMates([...selected][0]).length > 1 || !selected.has(groupMates([...selected][0])[0]))) setSelection(groupMates([...selected][0]));   // from a member back to its Group (design spec, 2026-12-18)
+    else if (hullPicked() && !selected.has(groupMates(hullPicked())[0])) setSelection(groupMates(hullPicked()));
+    else if ((selected.size === 1 || wholeGroup(selectedWidgets())) && groupAround(selectedWidgets())) setSelection(groupMembers(groupAround(selectedWidgets())).map(w => w.id));   // one step back out, from a member to its Group (design spec, 2026-12-18)
     else if (selected.size) setSelection([]);
     else if (!onCanvas) { if (!e.target.closest("input, select, textarea, [role=dialog]")) e.target.blur(); }
     else if (panelMode === "review" || panelMode === "profiles" || panelMode === "settings" || panelMode === "devices") setSelection([]);   // back to the home panel first
@@ -10365,19 +10723,23 @@ function resetHeat() {
   wake(true); toast("Heatmap reset");
 }
 function deleteSelected() {
-  if (hullPicked()) { profile.settings.hullShield = false; linkSendCondition(); save(); hullPaint(); setSelection([]); return toast("Status Overlays off. Turn them on again in Theme, under In Flight.", 5000); }
-  const gone = selectedWidgets(); if (!gone.length) return;
-  profile.widgets = profile.widgets.filter(w => !selected.has(w.id)); pruneGroups(profile.widgets);
+  const hs = selectedHull(), off = "Status Overlays off. Turn them on again in Theme, under In Flight.";
+  if (hs.length) { profile.settings.hullShield = false; linkSendCondition(); if (!selectedWidgets().length) { save(); hullPaint(); setSelection([]); return toast(off, 5000); } }
+  const gone = selectedWidgets(), order = stackIds(); if (!gone.length) return;
+  profile.widgets = profile.widgets.filter(w => !selected.has(w.id)); pruneGroups(profile.widgets, profile.settings); if (profile.settings.hullBehind) hullFollow(order);
   for (const id of selected) delete runtime[id];
   selected.clear(); save(); rebuildAll(); setSelection([]);
+  if (hs.length) return toast(`Removed ${gone.length === 1 ? "1 widget" : gone.length + " widgets"}. ${off} Ctrl+Z brings it all back.`, 6000);
   toast(gone.length === 1 ? `Removed ${gone[0].label || "the widget"}. Ctrl+Z brings it back.` : `Removed ${gone.length} widgets. Ctrl+Z brings them back.`);
 }
 function duplicateSelected() {
-  if (hullPicked()) return toast("There is one Hull and Shield.");
-  if (!roomForWidgets(selected.size)) return;
+  if (!selectedWidgets().length) return toast("There is one Hull and Shield.");
+  if (!roomForWidgets(selectedWidgets().length)) return;
   const regroup = Object.create(null);   // copies of a group's widgets form a new group of their own
-  const copies = selectedWidgets().map(w => ({ ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE, ...(w.group ? { group: regroup[w.group] ||= uid() } : {}) }));
-  profile.widgets.push(...copies); pruneGroups(profile.widgets); save(); rebuildAll(); setSelection(copies.map(c => c.id));
+  const picked = selectedWidgets(), whole = g => groupMembers(g).every(w => picked.includes(w));   // a copy of part of a group stands outside it
+  const copies = picked.map(w => { const c = { ...JSON.parse(JSON.stringify(w)), id: uid(), x: w.x + CASCADE, y: w.y + CASCADE }; setGroups(c, groupsOf(w).filter(g => whole(g) || g === w.group && !w.inner).map(g => regroup[g] ||= uid())); return c; });
+  for (const g in regroup) if (groupStyle(g)) profile.settings.groupStyles[regroup[g]] = JSON.parse(JSON.stringify(groupStyle(g)));
+  profile.widgets.push(...copies); pruneGroups(profile.widgets, profile.settings); save(); rebuildAll(); setSelection(copies.map(c => c.id));
 }
 
 // Reference screenshot behind the editor, so widgets can be lined up against the game HUD.
@@ -11385,7 +11747,7 @@ const flies = w => !isUnbound(w) && (AXIS_TYPES.has(w.type) || !!w.job);
 // never said) comes along as it is, in the ship's colors, beside the layout.
 function placeShip(pr, look, place) {
   if (place === "new") closeWizard();
-  const src = profile.widgets, fromName = activeLayout().name, was = shipOf(activeLayout()), names = profile.settings.groupNames;
+  const src = profile.widgets, fromName = activeLayout().name, was = shipOf(activeLayout()), names = profile.settings.groupNames, looks = profile.settings.groupStyles;
   const old = placeRoles(src), had = lookRoles(src), used = new Set(LOOK_SPOTS.map(k => old[k]).filter(Boolean));
   // Left behind: an empty spot a bound widget now fills, and, when the old profile keeps it anyway, whatever isn't bound.
   const extras = src.filter(w => !used.has(w) && !(isUnbound(w) && (place === "new" || LOOK_SPOTS.some(k => had[k] === w))));
@@ -11394,7 +11756,7 @@ function placeShip(pr, look, place) {
   // From one ship to the next, what sat beside the old group follows; what the pilot put elsewhere stays where it is.
   const follow = was && used.size ? besideOf(extras, unionBox([...used])) : extras;
   let empty = false;
-  if (place === "new") { const on = profileFor(pr); if (!on) return; empty = on === "empty"; if (names) profile.settings.groupNames = { ...names }; }
+  if (place === "new") { const on = profileFor(pr); if (!on) return; empty = on === "empty"; if (names) profile.settings.groupNames = { ...names }; if (looks) profile.settings.groupStyles = JSON.parse(JSON.stringify(looks)); }
   const e = activeLayout(), tc = shipColors(pr);
   if (tc) {
     Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: tc.theme });   // new widgets in this profile match the ship too
@@ -11408,9 +11770,9 @@ function placeShip(pr, look, place) {
   if (place !== "new" && was && was !== pr && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   old.fit = fill;
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
-  if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
+  if (fresh[0]) profile.settings.groupNames[commonPath(fresh).at(-1)] = shipShort(pr);   // the group is named for the ship it now is
   const drop = new Set(fill ? LOOK_SPOTS.filter(k => !old[k] && now[k]).map(k => now[k]) : []);
-  if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets); rebuildAll(); }
+  if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets, profile.settings); rebuildAll(); }
   const kept = fresh.filter(w => !drop.has(w)), box = kept.length ? unionBox(kept) : spot;
   const move = !kept.length ? extras : extras.filter(w => follow.includes(w) || boxesHit(boxOf(w), box));
   // Keys take the strafe stick's side when there is no strafe stick (W A S D strafe and throttle).
@@ -11729,6 +12091,8 @@ const NEWS = [
   { since: "3.4.0", name: "Hull and Shield Like the Game's HUD", text: "Arcs and Sides have two new looks: Ring, a thin line with open gaps, and Gauge, small ticks between two rails. Yours stay as they are until you pick one under Look, in Theme under In Flight. On a bright sky, a soft dark edge keeps them readable." },
   { since: "3.4.0", name: "Easier Head Tracking", text: "Stay on the Dash now walks you through Beam Eye Tracker, Tobii or OpenTrack, ticks off the steps it can check, and says what to do next. It works in OBS too, through Stay On Target Link. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.4.0", name: "Game Screen", text: "Do you stream or edit on another screen shape than you play on? In Settings, under Field of View, say which one the game is on, so the number you type fits." },
+  { since: "3.4.0", name: "Edit Hull and Shield Like a Widget", text: "Select it in Edit Mode to give it a name, a background, a border and effects, or to put it behind other widgets. Shift+click selects it together with widgets, to move and line them up. Yours looks the same until you change something." },
+  { since: "3.4.0", name: "Backgrounds for Groups", text: "Select a group in Edit Mode and open its Group tab. Group Background puts one background behind all of it, with its own effects and a border in any manufacturer's style. Group opacity fades the whole group. Border Options has a new Corner size, for widgets and groups. Your groups look the same until you change something there." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
@@ -12217,7 +12581,7 @@ function sliderRow(p, label, obj, key, min, max, unit, after, { hint, fmt } = {}
 }
 // Background opacity sits in both Colors and Tilt and Light: when one moves, the other follows.
 function syncOpacity() {
-  const v = selectedWidgets()[0]; if (!v) return;
+  const v = skins(selectedWidgets())[0]; if (!v) return;
   const a = v.bgAlpha ?? profile.settings.panelAlpha;
   for (const r of document.querySelectorAll('#panel input[type=range][aria-label="Background opacity"]')) {
     if (+r.value === a) continue;
@@ -12284,7 +12648,7 @@ function swapKeyWidgets(caps) {
 function setKeyCaps(caps) {
   if (caps) profile.settings.keyCaps = true; else delete profile.settings.keyCaps;
   const plain = setupUntouched(), ship = shipOf(activeLayout()), b0 = profile.widgets.map(w => [w, boxOf(w)]), out = swapKeyWidgets(caps); if (!out) return;
-  pruneGroups(profile.widgets); selected.clear(); dressFormation(profile.widgets); rebuildAll();
+  pruneGroups(profile.widgets, profile.settings); selected.clear(); dressFormation(profile.widgets); rebuildAll();
   if (plain && !ship) placePresetRow({ groups: out.groups });
   else {   // the new ones take the old ones' spot and the rest stays put; a ship layout then sets its own spots
     const old = unionBox([], b0.filter(([w]) => out.gone.includes(w)).map(x => x[1])), all = profile.widgets, made = out.made.map(c => c.w);
@@ -12338,7 +12702,7 @@ function refreshWidgets(ws) {
   for (const [, rt] of list) if (rt.holo) measureHolo(rt);
   for (const [w, rt] of list) attachHolo(w, rt, true);
   for (const [w, rt] of list) drawFrame(w, rt);
-  queueBeams();
+  queueBeams(); if (profile.settings.groupStyles) queueGroups();
   syncHoloList(); wake();
 }
 function refreshWidget(w) {
@@ -12441,7 +12805,7 @@ function positionSection(p, ws) {
   p.append(el("div", { class: "fields" },
     fld("X", posIn("x", ws.length > 1 ? "Group left edge" : "Left edge"), "px"),
     fld("Y", posIn("y", ws.length > 1 ? "Group top edge" : "Top edge"), "px")));
-  sizeRow(p, ws, () => { refreshKeepingCenters(ws); syncSelectionClasses(); });
+  if (ws.every(isHull) || !ws.some(isHull)) sizeRow(p, ws, () => { refreshKeepingCenters(ws); syncSelectionClasses(); });
   return p;
 }
 // Under More: the box's exact size, what fills it, the space round the content, and the screen placement not up front.
@@ -12653,7 +13017,7 @@ function fitToolbar() {
 function showPanel() { if (document.body.classList.contains("panel-hidden")) togglePanel(); }
 // The widget panel's tabs: its option families, one at a time. The choice is kept between selections and sessions,
 // so a restyling pass stays on Style from widget to widget.
-const TAB_KEY = "joi.panelTab", PANEL_TABS = { layout: "Layout", style: "Style", input: "Input" };
+const TAB_KEY = "joi.panelTab", PANEL_TABS = { layout: "Layout", style: "Style", input: "Input", group: "Group" };
 let panelTab = "layout"; try { const t = localStorage.getItem(TAB_KEY); if (Object.hasOwn(PANEL_TABS, t)) panelTab = t; } catch (e) {}
 let tabbed = false;   // inside a tabbed panel the Style and Input eyebrows would only repeat the tab's name
 function setPanelTab(id, focus) {
@@ -12918,7 +13282,7 @@ function hudDoDont() {
 }
 // Edit Colors: the single colors live in the widget panel's Style tab, so open it there for the widgets in scope.
 function editThemeColors() {
-  const ids = themeWin.scope === "sel" && selectedWidgets().length ? [...selected] : profile.widgets.filter(w => w.type !== "label").map(w => w.id);
+  const ids = themeWin.scope === "sel" && selectedWidgets().length ? selectedWidgets().map(w => w.id) : profile.widgets.filter(w => w.type !== "label").map(w => w.id);
   if (!ids.length) return toast("Add a widget first");
   secOpen("theme", false); secState.theme = true; try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch (e) {}
   showPanel();
@@ -13555,7 +13919,11 @@ function themeSwatch(t) {
 function applyThemeTo(t, ws, all) {
   did("didTheme");
   const targets = all ? profile.widgets.filter(w => w.type !== "label") : ws, tc = themeColors(t);
-  for (const w of targets) Object.assign(w, tc);
+  // A group picked whole takes the new colors as its widgets do; the opacity a theme may set goes to what is drawn.
+  const { bgAlpha, ...colors } = tc, on = skins(targets), styled = Object.keys(profile.settings.groupStyles || {}).filter(g => groupMembers(g).every(w => targets.includes(w)));
+  for (const w of targets) Object.assign(w, colors);
+  for (const g of styled) { const look = groupLook(g); delete look.bg; delete look.border; }
+  if (bgAlpha != null) for (const o of on) o.bgAlpha = bgAlpha;
   if (all) Object.assign(profile.settings, { accent: tc.accent, text: tc.text, panel: tc.bg, border: tc.border, theme: t.id, ...(tc.bgAlpha != null ? { panelAlpha: tc.bgAlpha } : {}) });
   save(); rebuildAll(); syncSelectionClasses();
   toast((t.title || t.name) + " colors applied");
@@ -13630,7 +13998,10 @@ function themeDropdown(current, onPick) {
 function colorSection(p, ws) {
   const w0 = ws[0], upd = () => { for (const w of ws) { w.theme = ""; refreshWidget(w); } syncSelectionClasses(); };
   // Edit all selected widgets together through a proxy of the first one.
-  const proxy = new Proxy({}, { get: (_, k) => w0[k], set: (_, k, v) => { for (const w of ws) w[k] = v; return true; } });
+  const proxy = new Proxy({}, { get: (_, k) => (k === "bgAlpha" ? skins(ws)[0] : w0)[k], set: (_, k, v) => {
+    const on = skins(ws); for (const w of k === "bgAlpha" ? on : ws) w[k] = v;
+    if (k === "bg") for (const o of on) if (!o.id) delete o.bg;   // a group's background follows its widgets'
+    return true; } });
   p.append(el("h5", { id: "sec-colors" }, "Colors"));
   p.append(el("div", { class: "cgrid" },
     ccell("Highlight", colorIn(proxy, "accent", upd, "Highlight")),
@@ -13654,8 +14025,9 @@ function colorSection(p, ws) {
       { hint: "A background just behind the stick, square or radar. With Background opacity at 0, a radar reads as a true circle." });
   }
   p.append(el("div", { class: "actions" }, el("button", { onclick: () => {
-    const s = profile.settings; Object.assign(s, { accent: w0.accent, text: w0.text, panel: w0.bg, panelAlpha: w0.bgAlpha, border: w0.border || "", theme: w0.theme || "" });
-    for (const o of profile.widgets) if (o.type !== "label") Object.assign(o, { accent: w0.accent, text: w0.text, bg: w0.bg, bgAlpha: w0.bgAlpha, border: w0.border, theme: w0.theme });
+    const s = profile.settings, all = profile.widgets.filter(o => o.type !== "label"), { bg, bgAlpha, border } = skins([w0], true)[0], on = skins(all, true); Object.assign(s, { accent: w0.accent, text: w0.text, panel: bg, panelAlpha: bgAlpha, border: border || "", theme: w0.theme || "" });
+    for (const o of all) Object.assign(o, { accent: w0.accent, text: w0.text, bg, border, theme: w0.theme });
+    for (const o of on) { if (!o.id) { delete o.bg; delete o.border; } o.bgAlpha = bgAlpha; }
     save(); rebuildAll(); toast("Colors applied to all widgets");
   } }, "Use These Colors for All Widgets")));
 }
@@ -13664,24 +14036,30 @@ function colorSection(p, ws) {
 // its color, opacity and weight included. Style tiles are live previews in the widget's own colors. The plain border
 // (All, 1 px, 60%) is what every widget had before, so an old layout reads as All.
 const FRAME_POSED = new Set(["rail", "slant-bar", "tag", "bar-brackets", "side-bar", "slanted"]);   // styles with a Left / Center / Right
-function borderSection(p, ws) {
-  const w0 = ws[0], f0 = frameOf(w0);
-  const upd = () => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); };
-  const set = (k, v) => { for (const w of ws) { const f = { ...(w.frame || {}), [k]: v }; if (f[k] === FRAME_DEF[k]) delete f[k]; if (Object.keys(f).length) w.frame = f; else delete w.frame; } };
+// ws: widgets, or a group's look (groupLook) with its own redraw.
+function borderSection(p, ws, redraw) {
+  const picked = ws; if (!redraw) ws = skins(ws);
+  const w0 = ws[0], f0 = frameOf(w0), it = redraw ? "group" : "widget";
+  const upd = redraw || (() => { for (const w of picked) refreshWidget(w); syncSelectionClasses(); });
+  const set = (k, v) => { for (const w of k === "join" ? picked : ws) { const f = { ...(w.frame || {}), [k]: v }; if (k === "k") delete f.cs;   // another style brings its own corners
+    if (f[k] === FRAME_DEF[k]) delete f[k]; if (Object.keys(f).length) w.frame = f; else delete w.frame; } };
   const fr = new Proxy({}, { get: (_, k) => k === "wt2" ? Math.round(f0.wt * 2) : k === "glow10" ? Math.round((frameOf(w0).glow || 0) * 10) : k === "back" ? frameOf(w0).back || 0 : k === "grad" ? !!frameOf(w0).grad : frameOf(w0)[k],
     set: (_, k, v) => { if (k === "wt2") set("wt", v / 2); else if (k === "glow10") set("glow", v ? v / 10 : undefined); else if ((k === "back" && !v) || (k === "grad" && !v)) set(k, undefined); else set(k, v); return true; } });
   const named = (FRAME_STYLES.find(s => s[0] === f0.k) || [])[1];
   p = section(p, "Border Options", { key: "border", open: false, fam: "style", icon: "border", summary: named || "" });
-  p.append(el("div", { class: "cgrid" }, ccell("Color", colorIn({ get border() { return w0.border || "#ffffff"; }, set border(v) { for (const w of ws) { w.border = v; w.theme = ""; } } }, "border", upd, "Border color"))));
+  p.append(el("div", { class: "cgrid" }, ccell("Color", colorIn({ get border() { return w0.border || "#ffffff"; }, set border(v) { for (const w of new Set([...ws, ...picked])) { w.border = v; w.theme = ""; } } }, "border", upd, "Border color"))));
   sliderRow(p, "Border opacity", fr, "a", 0, 100, "%", upd);
   sliderRow(p, "Border weight", fr, "wt2", 1, 16, " px", upd, { fmt: v => v / 2 + " px" });
+  // Each style's corners start at the size measured on its maker's ships; back on that number, nothing is saved.
+  const own = (w0.cornerOf || VGF.cornerOf)(f0.k);   // Hull and Shield cuts the hexagon its own way (hullCut)
+  if (own != null) sliderRow(p, "Corner size", { get v() { return frameOf(w0).cs ?? own; }, set v(x) { set("cs", x === own ? undefined : x); } }, "v", 0, 24, " px", upd, { hint: `How far this border's corners are cut or rounded, and the background with them. ${named} starts at ${own} px.` });
   const tiles = (group, title) => {
     p.append(el("h5", {}, title));
     const g = el("div", { class: "frame-tiles", role: "group", "aria-label": title });
     const solid = (w0.bgAlpha ?? profile.settings.panelAlpha) > 0;
     for (const [id, name, grp, hint] of FRAME_STYLES) {
       if (grp !== group) continue;
-      const f = { ...frameOf(w0), k: id, r: w0.radius ?? RADIUS, a: Math.max(frameOf(w0).a, 40), wt: Math.max(1, Math.min(frameOf(w0).wt, 3)) };
+      const f = { ...frameOf(w0), k: id, cs: id === f0.k ? f0.cs : undefined, r: w0.radius ?? RADIUS, a: Math.max(frameOf(w0).a, 40), wt: Math.max(1, Math.min(frameOf(w0).wt, 3)) };
       const prev = frameSvg(f, 56, 32, { c: w0.border || "#ffffff", ink: w0.text || profile.settings.text,
         fill: solid ? hexA(w0.bg || profile.settings.panel, Math.max(0.35, (w0.bgAlpha ?? profile.settings.panelAlpha) / 100)) : "" })
         .replace("<svg ", '<svg style="overflow:visible" ').replace("</svg>", `<circle cx="34" cy="13" r="3" fill="${w0.text || profile.settings.text}"/></svg>`);
@@ -13692,11 +14070,11 @@ function borderSection(p, ws) {
   };
   tiles("sides", "Sides");
   tiles("maker", "Maker Styles");
-  if (FRAME_POSED.has(f0.k)) choiceRow(p, "Position", fr, "pos", [["l", "Left", "The heavy side on the left, for a widget left of center."],
-    ["c", "Center", "Symmetrical, for a widget on the center line."], ["r", "Right", "The heavy side on the right, for a widget right of center."]], upd, { aria: "Border position" });
+  if (FRAME_POSED.has(f0.k)) choiceRow(p, "Position", fr, "pos", [["l", "Left", `The heavy side on the left, for a ${it} left of center.`],
+    ["c", "Center", `Symmetrical, for a ${it} on the center line.`], ["r", "Right", `The heavy side on the right, for a ${it} right of center.`]], upd, { aria: "Border position" });
   toggleRow(p, "Corner Dots", fr, "dots", () => { upd(); renderPanel(); }, "Small squares in the corners, like Drake's own readouts.");
   if (f0.dots) sliderRow(p, "Corner dot size", fr, "ds", 1, 6, " px", upd);
-  choiceRow(p, "Joins", { get v() { return frameOf(w0).join || ""; }, set v(x) { set("join", x || undefined); } }, "v",
+  if (!redraw && ws.every(w => w.id)) choiceRow(p, "Joins", { get v() { return frameOf(w0).join || ""; }, set v(x) { set("join", x || undefined); } }, "v",
     [["", "None", "The border goes round this widget alone."], ["b", "Widget Below", "One plate with the widget under it: the border runs on into it, with a hairline between."],
       ["t", "Widget Above", "One plate with the widget over it. Set the one above to Widget Below."]], upd, { aria: "Border joins" });
   // Every part of a maker style is a setting here, so a ship layout's border can be rebuilt by hand (AdobeWan,
@@ -13705,18 +14083,18 @@ function borderSection(p, ws) {
   p.append(el("h5", {}, "Light"));
   sliderRow(p, "Line glow", fr, "glow10", 0, 40, " px", upd, { fmt: v => v ? v / 10 + " px" : "Off", hint: "A soft glow on the border's lines, not on the fill." });
   toggleRow(p, "Fill Fades Upward", fr, "grad", upd, "The background fades to 40% at the top, like a projected readout.");
-  sliderRow(p, "Dark backing", fr, "back", 0, 100, "%", upd, { fmt: v => v ? v + "%" : "Off", hint: "A dark layer with a soft shadow under the widget, so it reads on a bright dash." });
+  sliderRow(p, "Dark backing", fr, "back", 0, 100, "%", upd, { fmt: v => v ? v + "%" : "Off", hint: `A dark layer with a soft shadow under the ${it}, so it reads on a bright dash.` });
 }
 // Styles with a second color: ARGO's rule under the tag, Grey's phosphor line inside the bezel.
 const FRAME_SECOND = new Map([["tag", "#fe9988"], ["crt", "#2aa932"]]);
 
 // Effects: Drop Shadow and Outer Glow for the text and for the container. Each switch brings its settings, nested
 // under it while it is on. A glow's color follows the Highlight until one is picked.
-function effectsSection(p, ws) {
-  const w0 = ws[0], upd = () => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); };
+function effectsSection(p, ws, redraw) {
+  const box = redraw ? ws : skins(ws), upd = redraw || (() => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); });
   p = section(p, "Effects", { key: "effects", fam: "style", icon: "effects" });
-  const fx = part => new Proxy({}, { get: (_, k) => k === "c" ? fxColor(w0, part) : fxOf(w0, part)[k],
-    set: (_, k, v) => { for (const w of ws) { w.fx = { ...(w.fx || {}) }; w.fx[part] = { ...(w.fx[part] || {}), [k]: v }; } return true; } });
+  const fx = (part, on = part.startsWith("box") ? box : ws) => new Proxy({}, { get: (_, k) => k === "c" ? fxColor(on[0], part) : fxOf(on[0], part)[k],
+    set: (_, k, v) => { for (const w of on) { w.fx = { ...(w.fx || {}) }; w.fx[part] = { ...(w.fx[part] || {}), [k]: v }; } return true; } });
   const effect = (label, part, what) => {
     const o = fx(part), name = what + " " + label.toLowerCase(), nest = el("div", { class: "nest" });
     nest.hidden = !o.on;
@@ -13730,19 +14108,21 @@ function effectsSection(p, ws) {
     }
     p.append(nest);
   };
-  p.append(el("h5", {}, "Text"));
-  effect("Drop Shadow", "textShadow", "Text");
-  effect("Outer Glow", "textGlow", "Text");
-  p.append(el("h5", {}, "Container"));
-  if (ws.some(w => !((w.bgAlpha ?? profile.settings.panelAlpha) > 0))) p.append(el("div", { class: "hint small" }, "Shows once Background opacity is above 0%."));
+  if (!redraw) {
+    p.append(el("h5", {}, "Text"));
+    effect("Drop Shadow", "textShadow", "Text");
+    effect("Outer Glow", "textGlow", "Text");
+    p.append(el("h5", {}, "Container"));
+  }
+  if (box.some(w => !((w.bgAlpha ?? profile.settings.panelAlpha) > 0))) p.append(el("div", { class: "hint small" }, "Shows once Background opacity is above 0%."));
   effect("Drop Shadow", "boxShadow", "Container");
   effect("Outer Glow", "boxGlow", "Container");
   p.append(el("div", { class: "actions" },
-    el("button", { onclick: () => {
-      for (const o of profile.widgets) if (w0.fx) o.fx = JSON.parse(JSON.stringify(w0.fx)); else delete o.fx;
+    redraw ? null : el("button", { onclick: () => {
+      const from = ws[0].fx; for (const o of profile.widgets) if (from) o.fx = JSON.parse(JSON.stringify(from)); else delete o.fx;
       save(); rebuildAll(); toast("Effects applied to all widgets");
     } }, "Use These Effects for All Widgets"),
-    el("button", { class: "subtle", onclick: () => { for (const w of ws) delete w.fx; upd(); save(); renderPanel(); } }, "Reset Effects")));
+    el("button", { class: "subtle", onclick: () => { for (const w of new Set([...ws, ...box])) delete w.fx; upd(); save(); renderPanel(); } }, "Reset Effects")));
 }
 
 // Width and Height of the stick, bar or rudder as it sits on screen, in px or as a percent of its default (the choice
@@ -13880,8 +14260,8 @@ function resetLayoutRow(p, ws) {
 // glow, background, scanlines) in the open, never behind a disclosure. Projector-only controls follow in their own
 // section while Projector is chosen.
 function perspectiveSection(p, ws) {
-  const w0 = ws[0];   // reading the section writes nothing: a widget gets persp / proj only when a control changes them
-  const upd = () => { for (const w of ws) { applyPerspective(runtime[w.id].root, w); const rt = runtime[w.id]; if (rt.rig) layoutHolo(w, rt); } };
+  const w0 = ws[0], on = skins(ws);   // reading the section writes nothing: a widget gets persp / proj only when a control changes them
+  const upd = () => { queueGroups(); for (const w of ws) { applyPerspective(runtime[w.id].root, w); const rt = runtime[w.id]; if (rt.rig) layoutHolo(w, rt); } };
   const updProj = () => { for (const w of ws) refreshWidget(w); syncSelectionClasses(); };
   const proxy = new Proxy({}, { get: (_, k) => perspOf(w0)[k], set: (_, k, v) => { for (const w of ws) { w.persp = perspOf(w); w.persp[k] = v; } return true; } });
   const pproxy = new Proxy({}, { get: (_, k) => projOf(w0)[k], set: (_, k, v) => { for (const w of ws) { w.proj = projOf(w); w.proj[k] = v; } return true; } });
@@ -13901,9 +14281,9 @@ function perspectiveSection(p, ws) {
         style: `transform:perspective(${Math.round(lp.d * 0.3)}px) rotateX(${lp.rx}deg) rotateY(${lp.ry}deg) rotateZ(${lp.rz}deg)` });
       looks.append(el("button", { class: "look-tile", title: l.name + ": " + l.hint, "aria-label": l.name, "aria-pressed": l === current ? "true" : "false",
         onclick: () => {
+          if (l.alpha != null) for (const o of on) o.bgAlpha = l.alpha;   // a hologram look lets the scene show through; the slider stays the user's after
           for (const w of ws) {
             w.persp = lookPersp(l); w.proj = lookProj(l);
-            if (l.alpha != null) w.bgAlpha = l.alpha;   // a hologram look lets the scene show through; the slider stays the user's after
             if (l.holo) w.holo = JSON.parse(JSON.stringify(l.holo)); else delete w.holo;   // a preset without a projector switches it off
             if (w.type === "stick" && l.face) w.face = l.face; else delete w.face;
           }
@@ -13924,7 +14304,7 @@ function perspectiveSection(p, ws) {
   p.append(el("h5", {}, "Light and Background"));
   slider("Glow", pproxy, "glow", 0, 100, "%", updProj, "In the highlight color, so it follows your theme.");
   // The same value as Colors' Background opacity, so the two sliders always agree.
-  const bgp = new Proxy({}, { get: () => w0.bgAlpha ?? profile.settings.panelAlpha, set: (_, k, v) => { for (const w of ws) w.bgAlpha = v; return true; } });
+  const bgp = new Proxy({}, { get: () => on[0].bgAlpha ?? profile.settings.panelAlpha, set: (_, k, v) => { for (const o of on) o.bgAlpha = v; return true; } });
   slider("Background opacity", bgp, "v", 0, 100, "%", () => { updProj(); syncOpacity(); }, "Lower it to let the scene show through.");
   toggleRow(p, "Scanlines", pproxy, "scan", updProj);
   p.append(el("div", { class: "hint small" }, "Snapping and alignment use the widget's flat footprint."));
@@ -14058,10 +14438,10 @@ function pctRow(p, label, ws, get, set, MIN, MAX, upd) {
 const sizeRow = (p, ws, upd) => pctRow(p, "Size", ws, w => w.size || 1, (w, v) => { w.size = v; }, 50, 250, upd);
 
 // The two styling tabs, the same for one widget and several: what pilots change most, then More.
-function layoutTab(p, ws) {
+function layoutTab(p, ws, items = ws) {
   const kinds = new Set(ws.map(w => w.type)), kind = kinds.size === 1 ? ws[0].type : "";
   const more = moreSection(el("div"), "layout", ws.length > 1 ? "Box, rows, layout, text" : kind === "label" ? "Box and spacing" : kind === "stick" ? "Box, grid, text" : "Box, size, text", ws);
-  positionSection(p, ws); arrangeSection(p, more);
+  positionSection(p, items); arrangeSection(p, more);
   boxSection(more, ws); layoutSection(p, more, ws); showSection(p, more, ws); resetLayoutRow(more, ws);
   p.append(more.parentNode); more._sync();
 }
@@ -14070,18 +14450,43 @@ function styleTab(p, ws) {
   const more = moreSection(p, "style", "Effects, border, tilt", ws);
   effectsSection(more, ws); borderSection(more, ws); perspectiveSection(more, ws); projectorSection(more, ws); more._sync();
 }
+// The group's own look (drawGroups), beside Layout and Style, which edit the widgets in it. Border Options and Effects
+// are the widgets' own sections, so there is one way to set a border and every maker's style can go round a group.
+function groupTab(p, g) {
+  plateControls(p, groupLook(g), () => { drawGroups(); queueBeams(); }, { opacity: "Group opacity", on: "Group Background", hint: "One background behind the whole group.", fades: "Fades the background and every widget by the same amount.", flip: () => refreshWidgets(groupMembers(g)),
+    more: () => groupMembers(g).some(w => (w.bgAlpha ?? profile.settings.panelAlpha) > 0) ? "Each widget still has its own background on top. To show only this one, open Style, then Color Theme, and set Background opacity to 0%." : "" });
+}
+// A plate's settings (drawPlate), for a group and for Hull and Shield (hullPlate).
+function plateControls(p, look, upd, say) {
+  sliderRow(p, say.opacity, look, "opacity", 0, 100, "%", upd, { hint: say.fades });
+  toggleRow(p, say.on, look, "on", () => { say.flip?.(); upd(); renderPanel(); }, say.hint);
+  if (!look.on) return;
+  const more = say.more?.(); if (more) p.append(el("div", { class: "hint small" }, more));
+  p.append(el("div", { class: "cgrid" }, ccell(say.color || "Background", colorIn(look, "bg", upd, say.color ? "Background color" : "Group background"))));
+  sliderRow(p, "Background opacity", look, "bgAlpha", 0, 100, "%", upd);
+  sliderRow(p, "Padding", look, "pad", 0, 48, " px", upd);
+  sliderRow(p, "Corner radius", look, "radius", 0, 32, " px", upd);
+  if (say.divider !== "") toggleRow(p, "Divider Line", look, "divider", upd, say.divider || "A thin line between rows, or between columns when the group is one row.");
+  borderSection(p, [look], upd); effectsSection(p, [look], upd);
+}
 
+// The group a selection sits in, and the way out to it.
+function groupRow(ws, extra) {
+  const g = groupAround(ws); if (!g) return null;
+  const n = groupMembers(g).length, name = groupName(g, n);
+  return el("div", { class: "bind-row tight" }, el("span", { class: "hint small" }, /^Group of /.test(name) ? `In a group of ${n}` : `In ${name}`),
+    el("button", { onclick: () => setSelection(groupMembers(g).map(w => w.id)), title: "Select every widget in this group (Esc)" }, "Select Group"), extra || null);
+}
 function renderWidgetPanel(p) {
   const w = selectedWidgets()[0]; if (!w) return;
   const names = { stick: "Stick", throttle: "Throttle", pedals: "Pedals", axis: "Single Axis", button: "Button/Key", label: "Label" };
   const upd = () => { refreshWidget(w); syncSelectionClasses(); };
   const seen = w.match && padFor(w, connectedPads());
-  const mates = groupMates(w.id);
-  const inGroup = mates.length > 1 ? el("div", { class: "bind-row tight" }, el("span", { class: "hint small" }, `In a group of ${mates.length}`),
-    el("button", { onclick: () => setSelection(mates), title: "Select every widget in this group" }, "Select Group"), resetShipBtn([w])) : null;
+  const inGroup = groupRow([w], resetShipBtn([w]));
   const tab = panelHead(p, w.mouse ? "Mouse" : names[w.type] || w.type, "", el("div", {}, el("div", { class: "fields" }, fld("Name", textIn(w, "label", upd), null, true)), bindRow(w, seen), inGroup),
-    w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]);
+    [...(w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]), ...(wholeGroup([w]) ? ["group"] : [])]);   // the last widget of a group with a background
   if (tab === "layout") layoutTab(p, [w]);
+  else if (tab === "group") groupTab(p, wholeGroup([w]));
   else if (tab === "style") styleTab(p, [w]);
   else if (w.key) {
     const d = section(p, "Key", { key: "device", fam: "input", icon: "device", summary: keyLabel(w.key) });
@@ -14176,14 +14581,18 @@ function bindRow(w, seen) {
   return el("div", { class: "bind-row" }, el("span", { class: "hint small" + cls }, text), el("button", { onclick: () => startRemap(w), title }, btn));
 }
 function renderMultiPanel(p) {
-  const ws = selectedWidgets(), whole = wholeGroup(ws), grouped = ws.some(w => w.group);
+  const ws = selectedWidgets(), hs = selectedHull(), items = selectedItems(), whole = !hs.length && wholeGroup(ws), grouped = ws.some(w => w.group);
+  if (!ws.length) {   // Hull and Shield, as two layers
+    panelHead(p, "Hull and Shield", "Move them and line them up together. Select one to change its style.", null, ["layout"]);
+    positionSection(p, hs); return p.append(el("div", { class: "actions" }, el("button", { onclick: hullToggle }, hullPairName())));
+  }
   const groupBtn = el("button", { onclick: groupSelected, title: "Keep these widgets together when you move them (Ctrl+G)", "aria-keyshortcuts": "Control+G" }, "Group");
   const ungroupBtn = el("button", { onclick: ungroupSelected, title: "Let these widgets move on their own again (Ctrl+Shift+G)", "aria-keyshortcuts": "Control+Shift+G" }, "Ungroup");
-  const tab = panelHead(p, whole ? groupName(ws[0].group, ws.length) : ws.length + " widgets selected",
-    whole ? "Drag any of them to move the group. Double-click a widget to edit just that one." : "Changes apply to all selected widgets. Shift+click a widget to add or remove it.",
-    el("div", { class: "actions" }, whole ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), ["layout", "style"]);
-  if (tab === "layout") layoutTab(p, ws); else styleTab(p, ws);
-  panelFoot(p, "Remove " + ws.length, "Remove " + ws.length + " widgets");
+  const tab = panelHead(p, whole ? groupName(whole, ws.length) : items.length + (hs.length ? " layers" : " widgets") + " selected",
+    whole ? "Drag any widget to move the group. Double-click one to edit just that one. Layout and Style change every widget in it; Group changes the group itself." : hs.length ? "They move and line up together. Every other setting here is for the widgets: select Hull and Shield by itself for its own." : "Changes apply to all selected widgets. Shift+click a widget to add or remove it.",
+    el("div", {}, el("div", { class: "actions" }, whole || hs.length ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), whole ? groupRow(ws) : null), whole ? ["layout", "style", "group"] : ["layout", "style"]);
+  if (tab === "layout") layoutTab(p, ws, items); else if (tab === "group") groupTab(p, whole); else styleTab(p, ws);
+  panelFoot(p, "Remove " + items.length, "Remove " + items.length + (hs.length ? " layers" : " widgets"));
 }
 
 // Device check: every controller slot the browser exposes, live, plus which widgets are still waiting.
