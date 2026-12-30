@@ -78,6 +78,22 @@ test.describe("overlay mode", () => {
     expect(g.external).toEqual([]);
   });
 
+  // AdobeWan approved Arcs in the game (3.3.0, 2026-12-29: "all tests complete, release"). Link is simulated.
+  test("Arcs: Hull stands left of the crosshair and Shield right, as far out and level, each with its percent, and both follow the ship", async ({ g, page }) => {
+    let say; await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, ws => {
+      say = (health, shield, work = "") => ws.send(JSON.stringify({ t: "condition", shield, faces: [shield], health, mode: "scm", work }));
+      ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.3.0" })); ws.send(JSON.stringify({ t: "status", s: "connected" }));
+    });
+    const detect = { on: true, agreed: true, mode: "custom", custom: { pilot: "none", nolayout: "keep", foot: "show", crew: "show", menu: "show" } };
+    await g.open({ devices: RIG, profile: { ...PROFILE, settings: { ...PROFILE.settings, hullShield: true, hullPlace: "arcs" } }, edit: false, obs: true, storage: { "joi.shipDetect": JSON.stringify(detect) } });
+    const at = async t => { const b = await page.getByText(t, { exact: true }).boundingBox(); return { x: b.x + b.width / 2 - page.viewportSize().width / 2, y: b.y }; };
+    const hull = page.getByText("84%", { exact: true }), shield = page.getByText("62%", { exact: true });
+    await expect(async () => { say(0.84, 0.62); await expect(hull).toBeVisible({ timeout: 500 }); await expect(shield).toBeVisible({ timeout: 500 }); }).toPass();
+    const a = await at("84%"), b = await at("62%"); expect(a.x).toBeLessThan(-40); expect(Math.abs(a.x + b.x)).toBeLessThan(1.5); expect(Math.abs(a.y - b.y)).toBeLessThan(1);
+    say(0.31, 0); await expect(page.getByText("31%", { exact: true })).toBeVisible(); await expect(hull).toHaveCount(0);
+    say(0.84, 0.62, "mine"); await expect(hull).toBeHidden(); say(0.84, 0.62); await expect(hull).toBeVisible();
+  });
+
   // AdobeWan approved it in the game (2026-12-30: "the mobiglass fix seems to work well"). Link is simulated; what it sees is its own tests' (link/src/mobiglas.rs).
   test("with Hide Behind the mobiGlas on, the overlay hides while the mobiGlas is open and comes back, also when Link closes", async ({ g, page }) => {
     let say, close;
