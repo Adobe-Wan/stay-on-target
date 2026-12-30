@@ -87,7 +87,7 @@ async function reach(app, page, view) {
 // What is open now, outside the side panel's own fold-outs.
 const state = page => page.evaluate(() => ({
   open: [...document.querySelectorAll(".open[id]")].filter(e => !e.closest("#panel")).map(e => e.id === "confirm" ? "confirm: " + e.querySelector("#confirm-title").textContent : e.id).sort(),   // one box asks every question: which one is what counts
-  panel: typeof panelMode === "string" ? panelMode : "", profile: typeof activeLayout === "function" ? activeLayout().id : "", sel: [...selected].sort().join(","),
+  panel: typeof panelMode === "string" ? panelMode : "", profile: typeof activeLayout === "function" ? activeLayout().id : "", sel: [...selected].sort().join(",") + (typeof hullSplit === "function" && hullSplit() ? ", in two layers" : ""),
   zone: document.body.classList.contains("zone-draw"), wiz: typeof wiz !== "undefined" && wiz ? [wiz.kind, wiz.stage, wiz.remap ? "rebinding " + wiz.remap : "", wiz.queue ? "bind all" : ""].filter(Boolean).join(" ") : ""
 }));
 const visibleControls = page => page.evaluate(sel => [...document.querySelectorAll(sel)].map((b, i) => {
