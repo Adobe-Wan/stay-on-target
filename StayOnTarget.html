@@ -360,18 +360,16 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
    "make the design of the bars plus percentages reflect this sizing"): 20 times as long as tall, hairline cuts, a percent as tall as
    its bar, a soft glow, dim red for what is gone, square ends. The ship's own widget border (hullFrame) goes around them, 8 px out.
    The box is as wide on the left as the border and percents are on the right: its middle is the bars' middle, on the crosshair. */
-#hull.at-bar { box-sizing: border-box; width: 248px; height: 36px; padding: 8px 0 8px 44px; }
-#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: 8px; }
-#hull.at-bar .hs-part + .hs-part { margin-top: 4px; }
+#hull.at-bar { box-sizing: border-box; width: 248px; height: var(--hs-tall); padding: 8px 0 8px 44px; }
+#hull.at-bar .hs-part { display: flex; flex-direction: row-reverse; align-items: center; gap: 12px; height: var(--hs-wide); }
+#hull.at-bar .hs-part + .hs-part { margin-top: var(--hs-gap); }
 #hull.at-bar .hs-v { display: block; width: 32px; font-size: var(--hs-xs); line-height: 16px; }
 #hull.at-bar.small .hs-v { font-size: var(--hs-sm); }   /* shrunk for a wide Field of View: a step up, so the numbers stay readable */
-#hull.at-bar .hs-t { flex: 1 1 0; height: 8px; margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
-#hull.at-bar .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
+#hull.at-bar .hs-t { flex: 1 1 0; height: var(--hs-wide); margin: 0; isolation: isolate; background: var(--vg-gauge-halo); box-shadow: none; }
+#hull.at-bar .hs-t::before, #hull.at-ship .hs-part.cut > .hs-t::before { content: ""; position: absolute; inset: 0 1px 0 0; z-index: 1; background: repeating-linear-gradient(90deg, transparent 0 calc(var(--hs-seg) - 1px), var(--vg-surface-ground) calc(var(--hs-seg) - 1px) var(--hs-seg)); }
 #hull.at-bar .hs-t::after { border: 0; z-index: -2; background: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull.at-bar .hs-lit { background-image: linear-gradient(var(--vg-bevel-light), transparent 60%); }
 #hull.at-bar .hs-lit::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: 0 0 var(--vg-glow-sm) var(--hs-alert, var(--hs-glow)); opacity: var(--vg-gauge-mark-alpha); }
-#hull.at-bar .hs-shield { --hs-seg: 32px; }
-#hull.at-bar .hs-hull { --hs-seg: 16px; }
 #hull .hs-frame { position: absolute; left: 36px; top: 0; }
 #hull .hs-frame svg { display: block; overflow: visible; }
 #hull .hs-frame[data-style="slant-bar"] ~ .hs-part, #hull .hs-part.slant { gap: 20px; margin-right: -8px; }   /* its lines lean out toward the percents */
@@ -390,8 +388,6 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-arcs .hs-shield .hs-v.beside { transform: none; }
 #hull .hs-line .hs-sign { fill: var(--hs-base); }   /* no outline either (AdobeWan, 2026-12-29: "also remove the stroke from the health and shield icons") */
 #hull .hs-line path { stroke-width: var(--hs-wide); }
-#hull.at-arcs { --hs-wide: 4px; }
-#hull.at-sides { --hs-wide: 8px; }
 #hull .hs-line .hs-gone { stroke: var(--vg-alert-wall); opacity: var(--vg-gauge-grid-lit-alpha); }
 #hull .hs-line .hs-hit { stroke: var(--vg-alert-wall); transition-property: stroke-dasharray; }
 /* The glow lies over the red, so none of it shows at the lit part's edges. No outline around the bars (AdobeWan, 2026-12-29: "remove the strokes from the outer edges of the arc and side health bars"), only the glow. */
@@ -412,6 +408,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull.at-hud .hs-v { width: 40px; text-align: right; }
 /* Beside the game's ship diagram, on the same slant. */
 #hull.at-ship { width: 104px; }
+#hull.at-ship .hs-part > .hs-t { height: var(--hs-wide); }
 #hull.at-ship .hs-n { letter-spacing: var(--vg-tracking-caps); }
 #hull.at-ship .hs-l { display: flex; flex-direction: column; }
 #hull.at-ship .hs-l .hs-v { font-size: var(--hs-xl); line-height: 28px; }
@@ -2628,7 +2625,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2795,6 +2792,14 @@ function hullSpots(v) {
   }
   return Object.keys(out).length ? out : undefined;
 }
+const HULL_SEGS = [1, 20], HULL_WIDE = [2, 12];   // the least and most segments, and px of bar width
+function hullBarsOk(v) {
+  const out = {}; if (isObj(v)) for (const p of ["arcs", "sides", "bar", "ship"]) for (const k of ["hull", "shield"]) {
+    const o = isObj(v[p]) && isObj(v[p][k]) ? v[p][k] : {}, n = intRange(...HULL_SEGS)(o.n), w = intRange(...HULL_WIDE)(o.w);
+    if (n != null || w != null) (out[p] ||= {})[k] = { ...(n != null && { n }), ...(w != null && { w }) };
+  }
+  return Object.keys(out).length ? out : undefined;
+}
 const SETTINGS_CHECK = {
   scaleMode: v => oneOf(v, ["auto", "manual"]) ?? DEF.scaleMode, scale: v => inRange(v, 0.3, 4) ?? DEF.scale,
   uiScale: v => v === "auto" ? v : oneOf(+v, [1, 1.25, 1.5, 2, 2.5]) ?? DEF.uiScale,
@@ -2815,6 +2820,7 @@ const SETTINGS_CHECK = {
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places, and whether its two parts are separated there; a place without one is at HULL_AT
+  hullBars: v => hullBarsOk(v),   // Segments and Bar Width of each part (hullBar), for each of those places but the numbers; unset: HULL_BARS
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
   hullAsked: optBool,   // the pilot has said where a move counts (hullAsk)
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
@@ -8362,7 +8368,7 @@ function wallRow(setup) {
 // armor, so none is shown. null = the game didn't say, which is never drawn as 0. Changed only when a message says so: no loop.
 const hull = { shield: null, faces: [], health: null, mode: "", work: "", told: false, el: null, built: "", was: {} };
 const HULL_SAMPLE = { shield: 0.62, faces: [0.62], health: 0.84, mode: "scm" };   // in Edit Mode, with no ship to read
-const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, thicker and farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
+const HULL_PLACES = [["arcs", "Arcs", "Two thin arcs around the crosshair: Hull left, Shield right. In NAV only Hull shows."], ["sides", "Sides", "The same arcs, farther out, past the Advanced HUD: Hull left, Shield right. In NAV only Hull shows."],
   ["bar", "Bar", "Two bars just above the dash: Shield in blue, over Hull in green, in the border of your ship's maker."], ["ship", "Diagram", "Beside the game's ship diagram, top left. Ships with four shield faces show each one here."], ["hud", "Crosshair", "Two numbers to the right of the crosshair."]];
 // Top left corners on a 1920 x 1080 screen, measured in AdobeWan's clip; the game scales its HUD with the screen's height.
 // Checked on every ship's cockpit picture to stay off its radar and crosshair (AdobeWan, 2026-12-28: "make sure they do not overlap
@@ -8438,7 +8444,20 @@ const hullScale = () => Math.min(innerWidth / DESIGN_W, innerHeight / DESIGN_H);
 // A spot for the bar is saved by the corner of v3.2.0's smaller box (144 x 24), so one picked there keeps the bars in place.
 const hullLine = p => p === "arcs" || p === "sides";
 // Sides by that of its first box, 24 px narrower on each side and 32 px less at the top and bottom.
-const hullOff = p => p === "bar" ? [52, 6] : p === "sides" ? [24, 32] : [0, 0];
+// Segments and Bar Width of a part (AdobeWan, 2026-12-29: "make the number of segments and bar width configurable"), for each position and every
+// profile. "As default, make the side bars as thin as the arc bars": picking Sides sets that (hullThin). Unset is 8 px there, so a layout that had Sides looks the same.
+const HULL_BARS = { arcs: { w: 4, hull: 10, shield: 5 }, sides: { w: 8, hull: 10, shield: 5 }, bar: { w: 8, hull: 10, shield: 5 }, ship: { w: 4, hull: 1, shield: 1 } };
+const hullBar = (k, p = hullPlace()) => { const d = HULL_BARS[p] || HULL_BARS.arcs, o = ((profile.settings.hullBars || {})[p] || {})[k] || {}; return { n: o.n ?? d[k], w: o.w ?? d.w }; };
+function hullBarPut(ks, to) {   // to: { n } or { w }, or null for the defaults
+  const p = hullPlace(), all = { ...profile.settings.hullBars }, o = { ...all[p] };
+  for (const k of ks) if (to) o[k] = { ...o[k], ...to }; else if (p === "sides") o[k] = { w: HULL_BARS.arcs.w }; else delete o[k];
+  if (Object.keys(o).length) all[p] = o; else delete all[p];
+  if (Object.keys(all).length) profile.settings.hullBars = all; else delete profile.settings.hullBars;
+}
+const hullThin = () => { if (hullPlace() === "sides" && !(profile.settings.hullBars || {}).sides) hullBarPut(["hull", "shield"], null); };
+// The bar's box: 8 px, Shield, a gap, Hull, 8 px. The gap is 4 px, more under thin bars, so the percents stay 12 px apart. Another height keeps its lower edge, above the dash.
+const hullStack = () => { const s = hullBar("shield", "bar").w, h = hullBar("hull", "bar").w, gap = Math.max(4, 12 - (s + h) / 2); return { s, h, gap, tall: 16 + s + gap + h }; };
+const hullOff = p => p === "bar" ? [52, hullStack().tall - HULL_BAR_H + 6] : p === "sides" ? [24, 32] : [0, 0];
 // Hull and Shield is one element for every profile, and a move counts in all of them (hullAt), unless a profile has its own spot (hullOwn): that
 // goes first, and moves of the others never touch it. Layers says which, and whether it was moved (AdobeWan, 2026-12-29: "put the health indicators
 // in the layer UI on an 'All Interfaces' Group", "a user may not remember weeks after the fact that they moved a thing").
@@ -8449,7 +8468,7 @@ function hullSeen(p, at, to) {
   if (p !== "bar") return to;
   const w = innerWidth / hullScale() / 2, h = innerHeight / hullScale() / 2, [l, r, t, b] = [DESIGN_W / 2 - w, DESIGN_W / 2 + w, DESIGN_H / 2 - h, DESIGN_H / 2 + h], k = at.size;
   if (at.x >= l && at.x + 144 * k <= r) to.x = clamp(to.x, l - 36 * k, r - 248 * k);
-  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - 36 * k);
+  if (at.y >= t && at.y + 24 * k <= b) to.y = clamp(to.y, t, b - hullStack().tall * k);
   return to;
 }
 // Separated, Hull and Shield are two layers, each with its own spot and size (AdobeWan, 2026-12-29: "have an option to 'separate hull and shields' into
@@ -8464,7 +8483,7 @@ const hullItems = () => hullIds().map(hullOf), hullPicked = () => [...selected].
 function hullPart(k) {
   const p = hullPlace(), right = k === "shield";
   if (hullLine(p)) { const [w, h] = HULL_BOX[p], b = [0, 0, p === "arcs" ? 52 : 64, h]; if (right) b[0] = w - b[2]; return { b, home: [b[0], 0] }; }
-  if (p === "bar") return { b: [0, right ? 0 : 12, 248, 24], home: [0, right ? -20 : 12] };
+  if (p === "bar") { const { s, h, gap } = hullStack(); return right ? { b: [0, 0, 248, s + 16], home: [0, gap - 24] } : { b: [0, s + gap, 248, h + 16], home: [0, s + gap] }; }
   const e = hull.el && hull.el.querySelector(".hs-" + k), b = e ? [e.offsetLeft, e.offsetTop, e.offsetWidth, e.offsetHeight] : [0, 0, 0, 0]; return { b, home: [b[0], b[1]] };
 }
 function hullPartSpot(k) {
@@ -8483,7 +8502,7 @@ function hullSeparate(on) {
   hullPaint(); queueLayers();
 }
 const hullOwned = () => (profile.settings.hullOwn || {})[hullPlace()], hullShared = () => (profile.settings.hullAt || {})[hullPlace()];
-const hullSpot = () => { const p = hullPlace(), own = hullEntry(), at = own && !own.parts ? own : null, [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y, size }; };
+const hullSpot = () => { const p = hullPlace(), own = hullEntry(), at = own && !own.parts ? own : null, [x, y, size = 1] = hullHome(p, hullShip()), [ox, oy] = hullOff(p); return at ? hullSeen(p, at, { x: at.x - ox * at.size, y: at.y - oy * at.size, size: at.size }) : { x, y: p === "bar" ? y + (HULL_BAR_H - hullStack().tall) * size : y, size }; };
 function hullPut(key, to) { const round = v => Math.round(v * 100) / 100, p = hullPlace(), [ox, oy] = hullOff(p), o = { ...hullSpot(), ...to }; hullKeep(key, p, { x: round(o.x + ox * o.size), y: round(o.y + oy * o.size), size: round(o.size) }); }
 function hullMove(to, k) {
   const was = hullEntry(), asked = profile.settings.hullAsked, key = hullOwned() || !asked ? "hullOwn" : "hullAt";
@@ -8589,15 +8608,15 @@ const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", 
 const HULL_BESIDE = ["ship-aegis-gladius", "ship-co-mustang-alpha", "ship-anvil-paladin"];
 const hullCross = ship => ship && HULL_CROSS[ship.id] || DESIGN_H / 2;
 function hullPath(place, k, beside) {
-  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, n = k === "hull" ? 10 : 5, arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
+  const [w, h] = HULL_BOX[place], side = k === "hull" ? -1 : 1, { n, w: wide } = hullBar(k), arcs = place === "arcs", R = arcs ? 140 : 160, OUT = arcs ? 8 : 344, big = arcs ? 1 : 1.5, A = 36 * Math.PI / 180;
   const at = (v, r = 0) => [side * (OUT + (R + r) * Math.cos((2 * v - 1) * A)), -(R + r) * Math.sin((2 * v - 1) * A)], p = (v, r) => at(v, r).map(c => c.toFixed(3)).join(" ");
   const path = (from, to, r = 0) => `M${p(from, r)}A${R + r} ${R + r} 0 0 ${side < 0 ? 1 : 0} ${p(to, r)}`;
-  const d = path(0, 1), half = arcs ? 2 : 4, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
+  const d = path(0, 1), half = wide / 2, line = (c, by = d) => `<path class="${c}" d="${by}" pathLength="100"/>`;
   const cuts = Array.from({ length: n - 1 }, (_, i) => `M${p((i + 1) / n, -half)}L${p((i + 1) / n, half)}`).join("");
   // The sign's edge is off the fill, so the last 1% still shows.
   const [x, y] = at(arcs ? -0.054 : -0.068), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
   // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
-  const inner = arcs ? -7 : -9, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
+  const inner = -half - 5, by = path(0, 1, inner), wait = k === "shield" ? `<g class="hs-wait">${line("", by)}${line("", by)}</g>` : "";
   const e = el("div", { class: "hs-part hs-line hs-" + k, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${line("hs-gone")}${line("hs-hit up")}${line("hs-glow")}${line("hs-lit")}<path class="hs-cuts" d="${cuts}"/>${line("hs-grab")}${wait}${sign}</svg>` });
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
@@ -8610,10 +8629,15 @@ function hullBuild(place, four, look, beside, apart) {
   const parts = hullLine(place) ? [hullPath(place, "shield", beside), hullPath(place, "hull", beside)] : [part("shield", "Shield"), part("hull", "Hull")];
   hull.el.className = "at-" + place + (apart ? " apart" : ""); hull.el.replaceChildren(...parts); hull.was = {};
   if (!hullLine(place)) hull.el.querySelector(place === "hud" ? ".hs-shield" : ".hs-shield > .hs-t").append(wait());
+  for (const e of parts) if (place !== "hud") {
+    const { n, w } = hullBar(e.dataset.part); e.style.setProperty("--hs-wide", w + "px"); e.classList.toggle("cut", n > 1);
+    if (!hullLine(place)) e.style.setProperty("--hs-seg", (place === "bar" ? 160 : 104) / n + "px");
+  }
+  const { gap, tall } = hullStack(); hull.el.style.setProperty("--hs-gap", gap + "px"); hull.el.style.setProperty("--hs-tall", tall + "px");
   if (apart) for (const e of parts) {
-    if (place === "bar") { e.insertAdjacentHTML("afterbegin", hullFrame(look, 176, 24)); e.classList.toggle("slant", e.firstChild.dataset.style === "slant-bar"); }
+    if (place === "bar") { e.insertAdjacentHTML("afterbegin", hullFrame(look, 176, hullBar(e.dataset.part).w + 16)); e.classList.toggle("slant", e.firstChild.dataset.style === "slant-bar"); }
     e.append(el("div", { class: "hs-box" }));
-  } else if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look));
+  } else if (place === "bar") hull.el.insertAdjacentHTML("afterbegin", hullFrame(look, 176, tall));
 }
 // Separated: each part to its own spot and size, within the pair's transform. e's own corner is f, its box's is b. Beside the ship diagram the pair is slanted, so a step to the side is taken back out.
 function hullSpread() {
@@ -8634,7 +8658,7 @@ function hullPaint() {
   if (!hull.el) hull.el = el("div", { id: "hull", "aria-hidden": "true" });
   // While editing it lies with the widgets, under the handles; in flight it stands apart, so Input Overlays Off keeps it.
   const stage = $("#stage"), home = editing ? stage : stage.parentNode; if (hull.el.parentNode !== home) { if (editing) stage.append(hull.el); else stage.after(hull.el); }
-  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), apart = !!hullSplit(), sig = place + four + beside + apart + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
+  const place = hullPlace(), four = place === "ship" && h.faces.length === 4, look = place === "bar" ? hullLook() : null, seat = place === "arcs" ? hullShip() : null, beside = !!seat && HULL_BESIDE.includes(seat.id), apart = !!hullSplit(), sig = place + four + beside + apart + JSON.stringify((profile.settings.hullBars || {})[place] || 0) + (look ? JSON.stringify([look.ship && (look.ship.id || look.ship.theme), look.hand, profile.settings.panel, profile.settings.panelAlpha]) : ""), e = hull.el;
   if (hull.built !== sig) { hullBuild(place, four, look, beside, apart); hull.built = sig; }
   // The game's own HUD follows the screen, not this layout's size setting. Measured from the center, so a wider screen keeps it by the crosshair.
   const sc = overlayScale();
@@ -8708,6 +8732,13 @@ function renderHullPanel(p) {
   p.append(el("div", { class: "p-head" }, el("h3", {}, it.label), el("div", { class: "hint small" }, "Its colors stay the same on every ship."), row));
   const at = positionSection(p, [it]), scope = { get v() { return hullOwned() ? "one" : "all"; }, set v(x) { hullOnly(x === "one"); } };
   choiceRow(at, "Moves Count In", scope, "v", [["all", "All Profiles", "This spot and size count in every profile that has none of its own."], ["one", "This Profile", "This profile keeps its own spot and size."]], () => { placeResize(); }, { aria: "Where Hull and Shield moves count" });
+  if (hullPlace() !== "hud") {
+    const ks = it.part ? [it.part] : Object.keys(HULL_PARTS), bars = section(p, "Bars", { key: "hullbars", icon: "layout" }), done = () => { hullPaint(); placeResize(); };
+    for (const k of ks) sliderRow(bars, it.part ? "Segments" : HULL_PARTS[k] + " Segments", { get v() { return hullBar(k).n; }, set v(n) { hullBarPut([k], { n }); } }, "v", ...HULL_SEGS, "", done);
+    const same = () => ks.every(k => hullBar(k).w === hullBar(ks[0]).w);
+    sliderRow(bars, "Bar Width", { get v() { return hullBar(ks[0]).w; }, set v(w) { hullBarPut(ks, { w }); } }, "v", ...HULL_WIDE, " px", done, { fmt: v => same() ? v + " px" : "Mixed" });
+    bars.append(el("div", { class: "hint small" }, "For this position, in every profile."), el("div", { class: "actions" }, el("button", { onclick: () => { hullBarPut(ks, null); done(); save(); renderPanel(); } }, "Reset Bars")));
+  }
   p.append(el("div", { class: "actions" }, el("button", { onclick: () => { hullReset(it.part); save(); syncSelectionClasses(); renderPanel(); } }, "Reset Position and Size"),
     el("button", { title: split ? "One layer again, back where the two were together" : "Two layers, each with its own position and size", onclick: () => { hullSeparate(!split); saveStep(); setSelection([hullIds()[0]]); } }, split ? "Combine Hull and Shield" : "Separate Hull and Shield")));
 }
@@ -8716,7 +8747,7 @@ function hullRow(setup) {
   const c = setup ? overlayPic((g, on) => { if (hullPlace() === "bar") { for (const [y, w, k] of [[14, 40, "cyan-200"], [26, 56, "green-400"]]) { g.fillStyle = vgToken("--vg-gauge-edge"); g.fillRect(36, y, 64, 8); if (on) { g.fillStyle = vgToken("--vg-" + k); g.fillRect(36, y, w, 8); } } return; } g.lineWidth = 4; for (const [side, k, v] of [[-1, "green-400", 0.84], [1, "cyan-200", 0.54]]) { const at = u => side > 0 ? 0.7 - 1.4 * u : Math.PI - 0.7 + 1.4 * u, arc = (u, c) => { g.strokeStyle = vgToken(c); g.beginPath(); g.arc(68, 24, 28, at(0), at(u), side > 0); g.stroke(); }; arc(1, "--vg-gauge-edge"); if (on) arc(v, "--vg-" + k); } }) : null;
   const s = profile.settings, hint = el("small", {}), note = el("small", {});
   const on = { get v() { return hullOn() ? "on" : "off"; }, set v(x) { if (x === "on") hullFirst(); s.hullShield = x === "on"; linkSendCondition(); hullPaint(); if (hullPicked() && !hullOn()) setSelection([]); } };
-  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullPaint(); queueLayers(); if (hullPicked()) setSelection(hullIds().includes(hullPicked()) ? [hullPicked()] : [hullIds()[0]]); } };
+  const place = { get v() { return hullPlace(); }, set v(x) { s.hullPlace = x; hullThin(); hullPaint(); queueLayers(); if (hullPicked()) setSelection(hullIds().includes(hullPicked()) ? [hullPicked()] : [hullIds()[0]]); } };
   const where = el("div", { class: "wide" }), paint = () => {
     if (c) c._paint(hullOn());
     hint.textContent = setup ? OVERLAY_HINT.hull : "Your ship's hull and shield, in percent, over the game."
@@ -11319,7 +11350,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // about it. row and key: an overlay's switch and its setting. It shows only while the setting was never set: a pilot who
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 const NEWS = [
-  { since: "3.3.1", name: "Separate Hull and Shield", text: "Give each its own position and size. In Edit Mode, pick Hull and Shield under Layers, then press Separate Hull and Shield on the right." },
+  { since: "3.3.1", name: "Separate Hull and Shield", text: "Give each its own position and size. In Edit Mode, pick Hull and Shield under Layers, then press Separate Hull and Shield on the right. Segments and Bar Width are there too." },
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
   { since: "3.3.0", key: "hullShield", row: () => hullRow(true) },
   { since: "3.3.0", key: "boostGlow", row: () => boostRow(true) },

@@ -390,6 +390,32 @@ test.describe("editing it like a widget", () => {
     expect(bad).toEqual([]);
   });
 
+  // AdobeWan, 2026-12-29: "make the number of segments and bar width configurable. As default, make the side bars as thin as the arc bars are currently."
+  const bars = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => { const p = document.querySelector("#hull .hs-" + k), t = p.querySelector(".hs-t"), line = !t && p.querySelector(".hs-lit"), cs = e => getComputedStyle(e);
+    return [k, { n: line ? (p.querySelector(".hs-cuts").getAttribute("d").match(/M/g) || []).length + 1 : Math.round((t.offsetWidth) / parseFloat(cs(p).getPropertyValue("--hs-seg"))), w: line ? parseFloat(cs(line).strokeWidth) : t.offsetHeight }]; })));
+  const slide = (page, name, v) => page.locator("#panel").getByRole("slider", { name, exact: true }).fill(String(v));
+
+  test("Sides picked now are as thin as Arcs; a layout that had them keeps its 8 px until Sides is picked again", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "sides" }); expect(await bars(page)).toEqual({ hull: { n: 10, w: 8 }, shield: { n: 5, w: 8 } });
+    await page.click("#theme-btn"); await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="sides"]').click(); expect(await bars(page)).toEqual({ hull: { n: 10, w: 4 }, shield: { n: 5, w: 4 } });
+    expect(await page.evaluate(() => normalize(JSON.parse(JSON.stringify(profile))).settings.hullBars)).toEqual({ sides: { hull: { w: 4 }, shield: { w: 4 } } });
+  });
+
+  for (const place of ["arcs", "sides", "bar", "ship"]) test(`Segments and Bar Width on ${place}: one width for the pair, its own for each part once separated, and Reset Bars`, async ({ app, page }) => {
+    await start(app, page, { hullPlace: place }); await page.evaluate(() => { hullThin(); hullPaint(); setSelection(["@hull"]); }); const a = await bars(page), r = await rect(page);
+    await slide(page, "Hull Segments", 4); await slide(page, "Shield Segments", 1); await slide(page, "Bar Width", 6); expect(await bars(page)).toEqual({ hull: { n: 4, w: 6 }, shield: { n: 1, w: 6 } });
+    if (place === "bar") { const q = await rect(page); expect([q.x, q.w, q.y + q.h], "centered as before, its lower edge where it was").toEqual([r.x, r.w, r.y + r.h]); }
+    await press(page, "Separate Hull and Shield"); await slide(page, "Bar Width", 11); expect(await bars(page), "Hull is selected").toEqual({ hull: { n: 4, w: 11 }, shield: { n: 1, w: 6 } });
+    await page.locator('#layers .lrow[data-id="@hull.shield"]').click(); await slide(page, "Segments", 9); expect((await bars(page)).shield).toEqual({ n: 9, w: 6 });
+    await app.flushSave(); const saved = await app.storedProfile(); expect(await page.evaluate(([p, k]) => normalize(p).settings.hullBars[k], [saved, place])).toEqual({ hull: { n: 4, w: 11 }, shield: { n: 9, w: 6 } });
+    await press(page, "Reset Bars"); expect(await bars(page), "only Shield's").toEqual({ hull: { n: 4, w: 11 }, shield: a.shield });
+    expect(await page.evaluate(k => normalize({ ...profile, settings: { ...profile.settings, hullBars: { [k]: { hull: { n: 99, w: "wide" }, shield: "x" }, hud: { hull: { n: 2 } } } } }).settings.hullBars, place), "odd values are held to the limits or dropped").toEqual({ [place]: { hull: { n: 20 } } });
+  });
+
+  test("the numbers by the crosshair have no bars to set", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "hud" }); await page.evaluate(() => setSelection(["@hull"])); await expect(page.locator("#panel").getByRole("button", { name: "Separate Hull and Shield" })).toBeVisible(); await expect(page.locator("#sec-hullbars")).toHaveCount(0);
+  });
+
   test("a corner of Arcs and Sides resizes them around the crosshair", async ({ app, page }) => {
     await start(app, page, { hullPlace: "arcs", smartGuides: false });
     for (const place of ["arcs", "sides"]) {
