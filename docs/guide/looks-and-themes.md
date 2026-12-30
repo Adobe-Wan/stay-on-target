@@ -10,6 +10,7 @@ Press **Theme** in the toolbar, or **T**. The window floats: drag it out of the 
 - **Default** and **Avenger** are the two featured themes. **Ship Manufacturer** has one theme per maker, matched to its screens in the game.
 - **Show Values** turns the percents on every widget on or off. **V** does the same.
 - **Edit Colors** opens the **Style** tab, to change one color at a time.
+- Drag the top of the window to move it. Drag its bottom edge to make it shorter or taller; the rest scrolls. **⤒** puts it back under the toolbar.
 
 <p align="center"><img src="../theme-window.png" width="300" alt="The Theme window: All Widgets and Selected, two featured themes, a grid of ship makers, Show Values and Edit Colors"></p>
 

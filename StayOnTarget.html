@@ -1152,15 +1152,20 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 /* Theme window: floats over the stage while editing, dragged by its head. 18rem wide: 1rem padding and six 2.25rem
    swatches on 0.5rem gaps. */
 #theme-win { position: fixed; z-index: 30; left: 0; top: 0; width: 18rem; display: none; }
-#theme-win.open { display: block; }
-#theme-win .tw-head { display: flex; align-items: center; gap: var(--vg-space-2); height: 2.5rem; padding: 0 var(--vg-space-2); border-bottom: 1px solid var(--vg-line-subtle); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+#theme-win.open { display: flex; flex-direction: column; }
+#theme-win .tw-head { flex: none; display: flex; align-items: center; gap: var(--vg-space-2); height: 2.5rem; padding: 0 var(--vg-space-2); border-bottom: 1px solid var(--vg-line-subtle); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 #theme-win .tw-head.dragging { cursor: grabbing; }
 #theme-win .tw-head h3 { flex: 1; margin: 0; font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
 #theme-win .tw-head button { flex: none; width: var(--vg-size-control-sm); min-height: var(--vg-size-control-sm); padding: 0; border-color: transparent; color: var(--vg-text-2); display: grid; place-items: center; }
 #theme-win .tw-head button:hover { color: var(--vg-text-1); background: var(--vg-surface-ink-2); }
 #theme-win .tw-move { cursor: grab; }
 #theme-win .tw-move i { width: 0.5rem; height: 1rem; background-image: radial-gradient(currentColor 1px, transparent 1px); background-size: 0.25rem 0.25rem; }
-#theme-win .tw-body { max-height: calc(100vh - 3.5rem - 1px); overflow-y: auto; display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
+#theme-win .tw-body { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-color: var(--vg-surface-ink-3) transparent; display: grid; gap: var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4); }
+/* The bottom edge: drag it to make the window shorter. */
+#theme-win .tw-size { flex: none; display: grid; place-items: center; height: var(--vg-space-4); border-top: 1px solid var(--vg-line-subtle); border-radius: 0 0 var(--vg-radius-lg) var(--vg-radius-lg); cursor: ns-resize; touch-action: none; color: var(--vg-text-3); }
+#theme-win .tw-size:hover, #theme-win .tw-size.dragging { color: var(--vg-text-1); background: var(--vg-surface-ink-2); }
+#theme-win .tw-size:focus-visible { outline: 0.125rem solid var(--vg-focus-ring); outline-offset: -0.125rem; }
+#theme-win .tw-size i { width: var(--vg-space-8); height: var(--vg-space-1); border-radius: var(--vg-radius-pill); background: currentColor; }
 #theme-win .tiles, #theme-win .fam { margin: 0; }
 #theme-win .tw-sws { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--vg-space-2); }
 .tw-sw { position: relative; display: flex; align-items: center; height: 2rem; min-height: 0; min-width: 0; padding: 0 0.25rem 0 1.25rem; overflow: hidden; white-space: nowrap; font-size: 0.75rem; line-height: 1rem; color: var(--p); border-radius: var(--vg-radius-xs); border: 1px solid var(--b); background: var(--g); }
@@ -2057,6 +2062,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <div id="theme-win" class="paper" role="region" aria-labelledby="theme-win-title">
     <div class="tw-head"><button type="button" class="tw-move" aria-label="Move the Theme window" title="Drag to move. With the keyboard: arrow keys"><i aria-hidden="true"></i></button><h3 id="theme-win-title">Theme</h3><button type="button" class="tw-dock" aria-label="Put the Theme window back under the toolbar" title="Back under the toolbar">⤒</button><button type="button" class="tw-close" aria-label="Close the Theme window" title="Close (T)">✕</button></div>
     <div class="tw-body"></div>
+    <div class="tw-size" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Height of the Theme window" title="Drag to make the window shorter or taller. With the keyboard: up and down arrows"><i aria-hidden="true"></i></div>
   </div>
   <div id="fab-wrap">
     <div id="fab-menu" role="menu" aria-label="Add to Overlay" inert></div>
@@ -7077,7 +7083,7 @@ function applySettings() {
   drawGrid();
   hullPaint();
   syncMotionRate();
-  fitToolbar(); placeThemeWin();   // the editor's text size may have changed
+  fitToolbar();   // the editor's text size may have changed
 }
 // The grid shows only while editing. Outside it the canvas holds no bitmap at all: at 4K a full-window one is 32 MB.
 function drawGrid() {
@@ -11425,7 +11431,7 @@ $("#welcome").addEventListener("keydown", e => {
 function togglePanel() {
   const hidden = document.body.classList.toggle("panel-hidden");
   $("#panel-btn span").textContent = hidden ? "Show Panel" : "Hide Panel";
-  fitToolbar(); placeThemeWin(); queueFab();
+  fitToolbar(); queueFab();
 }
 $("#toolbar").addEventListener("click", e => {
   const act = e.target.closest("[data-act]")?.dataset.act; if (!act) return;
@@ -12150,7 +12156,7 @@ function fitToolbar() {
   if (rows()) tb.classList.add("compact3");
   // A small window still wraps it: Layers and the zone bar start under the last row, on the 4 px grid.
   if (rows()) document.body.style.setProperty("--tb-below", Math.ceil((tb.getBoundingClientRect().bottom + 4) / 4) * 4 + "px");
-  placeNotes();
+  placeNotes(); placeThemeWin();   // the Theme window starts under the toolbar, however many rows it has
 }
 function showPanel() { if (document.body.classList.contains("panel-hidden")) togglePanel(); }
 // The widget panel's tabs: its option families, one at a time. The choice is kept between selections and sessions,
@@ -12330,17 +12336,31 @@ function pointTo(sel, msg, focus = true) {
 // Colors are what changes most between ships, so they float: a small window over the stage that stays open while
 // you click from widget to widget. It colors every widget or just the selection, and remembers where it was left.
 const THEME_WIN_KEY = "joi.themeWin";
-let themeWin = { open: false, x: null, y: null, scope: "all" };
-try { const t = JSON.parse(localStorage.getItem(THEME_WIN_KEY) || "{}") || {}; themeWin = { open: !!t.open, x: Number.isFinite(t.x) ? t.x : null, y: Number.isFinite(t.y) ? t.y : null, scope: t.scope === "sel" ? "sel" : "all" }; } catch (e) {}
+let themeWin = { open: false, x: null, y: null, h: null, scope: "all" };   // h: the height the pilot dragged it to; null is as tall as its content
+try { const t = JSON.parse(localStorage.getItem(THEME_WIN_KEY) || "{}") || {}; themeWin = { open: !!t.open, x: Number.isFinite(t.x) ? t.x : null, y: Number.isFinite(t.y) ? t.y : null, h: Number.isFinite(t.h) ? t.h : null, scope: t.scope === "sel" ? "sel" : "all" }; } catch (e) {}
 const saveThemeWin = () => { try { localStorage.setItem(THEME_WIN_KEY, JSON.stringify(themeWin)); } catch (e) {} };
 function placeThemeWin() {
   const box = $("#theme-win"); if (!box.classList.contains("open")) return;
-  const m = 8, g = 4, bw = box.offsetWidth, bh = box.offsetHeight;
+  const m = 8, g = 4, top = themeWinTop(), room = Math.floor((innerHeight - m - top) / g) * g;
+  // Never over the toolbar: it starts below it and is at most as tall as what is left. Its content scrolls.
+  box.style.maxHeight = (themeWin.h == null ? room : Math.min(room, Math.max(themeWin.h, themeWinMin()))) + "px";
+  const bw = box.offsetWidth, bh = box.offsetHeight, size = $(".tw-size", box);
+  size.setAttribute("aria-valuemin", Math.min(room, themeWinMin())); size.setAttribute("aria-valuemax", room); size.setAttribute("aria-valuenow", bh);
   let x = themeWin.x, y = themeWin.y;
-  if (x == null || y == null) { x = $("#theme-btn").getBoundingClientRect().left; y = $("#toolbar").getBoundingClientRect().bottom + 12; }   // docked: under the toolbar, below its button
+  if (x == null || y == null) { x = $("#theme-btn").getBoundingClientRect().left; y = top; }   // docked: under the toolbar, below its button
   const fit = room => Math.floor(Math.max(m, room) / g) * g;   // clamped against the screen edge, still on the 4 px grid
   box.style.left = clamp(Math.round(x / g) * g, m, fit(innerWidth - bw - m)) + "px";
-  box.style.top = clamp(Math.round(y / g) * g, m, fit(innerHeight - bh - m)) + "px";
+  box.style.top = clamp(Math.round(y / g) * g, top, Math.max(top, fit(innerHeight - bh - m))) + "px";
+}
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+const themeWinTop = () => Math.ceil(($("#toolbar").getBoundingClientRect().bottom + rem() / 2) / 4) * 4;
+const themeWinMin = () => 12 * rem();   // its head and the first themes
+// The bottom edge moves and the top stays. At its full height again, the window goes back to following its content.
+function sizeThemeWin(h) {
+  const box = $("#theme-win"), body = $(".tw-body", box);
+  themeWin.h = clamp(Math.round(h / 4) * 4, themeWinMin(), Math.max(themeWinMin(), innerHeight - 8 - box.getBoundingClientRect().top));
+  placeThemeWin();
+  if (body.scrollHeight <= body.clientHeight) themeWin.h = null;
 }
 function toggleThemeWin(on = !themeWin.open) {
   queueSnap();
@@ -12426,6 +12446,16 @@ function editThemeColors() {
   head.addEventListener("pointerup", drop); head.addEventListener("pointercancel", drop);
   $(".tw-close", box).addEventListener("click", () => { toggleThemeWin(false); $("#theme-btn").focus(); });
   $(".tw-dock", box).addEventListener("click", () => { themeWin.x = themeWin.y = null; saveThemeWin(); placeThemeWin(); });
+  const size = $(".tw-size", box); let pull = null;
+  size.addEventListener("pointerdown", e => { if (e.button) return; pull = box.getBoundingClientRect().bottom - e.clientY; size.setPointerCapture(e.pointerId); size.classList.add("dragging"); });
+  size.addEventListener("pointermove", e => { if (pull != null) sizeThemeWin(e.clientY + pull - box.getBoundingClientRect().top); });
+  const letGo = () => { if (pull == null) return; pull = null; size.classList.remove("dragging"); saveThemeWin(); };
+  size.addEventListener("pointerup", letGo); size.addEventListener("pointercancel", letGo);
+  size.addEventListener("keydown", e => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault(); e.stopPropagation();
+    sizeThemeWin(box.offsetHeight + (e.key === "ArrowUp" ? -16 : 16)); saveThemeWin();
+  });
   // Keyboard: Escape closes; on the Move handle the arrow keys move the window 16 px a press.
   box.addEventListener("keydown", e => {
     if (e.key === "Escape") { e.stopPropagation(); toggleThemeWin(false); $("#theme-btn").focus(); return; }
@@ -12437,7 +12467,7 @@ function editThemeColors() {
     themeWin.y = r.top + (e.key === "ArrowUp" ? -st : e.key === "ArrowDown" ? st : 0);
     placeThemeWin(); saveThemeWin();
   });
-  window.addEventListener("resize", () => { setFit(); fitToolbar(); placeThemeWin(); closeBgMenu(); if ($("#tour").classList.contains("open")) placeTour(); });
+  window.addEventListener("resize", () => { setFit(); fitToolbar(); closeBgMenu(); if ($("#tour").classList.contains("open")) placeTour(); });
 }
 
 // ---------- Cockpit background menu ----------

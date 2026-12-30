@@ -33,6 +33,10 @@ All from AdobeWan unless marked.
 - Names in a row must never run into a neighbor's. (2026-12-15, from a screenshot where STRAFE, THROTTLE and PITCH / YAW ran together; the rule's wording is Claude's.)
 - **The frame goes around the input too.** Hovering, selecting and the resize handles outline the input area, not the box around the name and values. (2026-12-16: "the bounding boxes in v5 are still around the entire component, not the input itself.") The Keep-Clear warning still outlines the whole widget, because the labels are what would cover an MFD (Claude's choice).
 
+## Theme window
+
+- **The Theme window never covers the toolbar.** It starts below it, and what doesn't fit scrolls. (AdobeWan, 2026-12-29: "the theme window is full height, with no ability to shrink. Make it so it doesn't overlap the tool bar buttons") The bottom edge drags to make it shorter, and the height is remembered (Claude's way to give it the ability to shrink).
+
 ## Layers
 
 - The left panel is as tall as what it lists, not the whole screen; the layer list gets a scroll bar only when the screen is too short for it. (AdobeWan, 2026-12-22)
