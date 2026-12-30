@@ -53,6 +53,10 @@ If you look around with head tracking, your widgets normally move with your view
 
 [Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today unless you also use a webcam. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
 
+## Hide Behind the mobiGlas (Experimental)
+
+Your overlay sits on top of the game, so it also covers your mobiGlas. With **Hide Behind the mobiGlas** on, under **Experimental Features** in **Settings** or on **You're Set**, it hides while the mobiGlas is open. It is off until you turn it on. [How it knows, and what it looks at](ship-detection.md#hide-behind-the-mobiglas-experimental).
+
 ## Update to a new version
 
 **From inside the app.** Turn on **Update Notices**: the switch is on the last screen of setup, in What's New after an update, and in **Settings → Updates**. It starts off, and while it's off In-Game stays offline. With it on, In-Game asks GitHub for the newest version each time it starts.

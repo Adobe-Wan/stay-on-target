@@ -79,7 +79,7 @@ Turn it on under **Experimental Features**, in **Settings** or folded away on **
 - **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
 - **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
 
-Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
+Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental), [Hide Behind the mobiGlas](#hide-behind-the-mobiglas-experimental) and [Stay on the Dash](in-game.md#stay-on-the-dash-experimental), for head tracking.
 
 Good to know:
 
@@ -127,6 +127,17 @@ It needs the newest Stay On Target Link or In-Game to know about hits on a shiel
 
 The times stay in this browser or OBS on your PC.
 
+## Hide Behind the mobiGlas (Experimental)
+
+Turn it on under **Experimental Features**, in **Settings** or on **You're Set**, the last step of setup. The overlay hides while your mobiGlas is open and comes back when it closes, however you close it. The editor always shows.
+
+- **How it knows.** The game doesn't tell other programs when the mobiGlas is open. So when you press what you have set in the game for **mobiGlas**, **Map** or **CommLink App**, on any key, stick or gamepad, Link or In-Game looks at the bottom of the screen Star Citizen is on for the mobiGlas's row of tabs. It looks four times a second, for 8 seconds and while the mobiGlas is open, and never saves or sends a picture. It follows changes to those bindings within a minute.
+- **What it costs.** Looking takes some of your processor and graphics card. The rest of the time it only checks those few bindings. If the game stutters when you open your mobiGlas, turn it off.
+- **Opened any other way,** such as from the inner thought wheel, the mobiGlas isn't noticed and the overlay stays. After you switch back to the game, it looks once by itself.
+- **If it can't tell,** the overlay stays, as if the switch were off. That can happen when something covers most of the tabs, or when Windows doesn't let it see your screen.
+- **In OBS** it needs Ship Detection on and Stay On Target Link running, on the PC the game runs on. In-Game needs neither.
+- It has been tried on pictures from one PC with a 16:9 screen, not yet on ultrawide screens, in HDR or with your head turned.
+
 ## Update needed
 
 If the overlay and Link come from different downloads, the overlay says so for a few seconds when it opens, and the editor shows **Update Needed**. Quit the old Link from its icon by the clock, then use the overlay and Link from your newest folder. In OBS, also press **Refresh cache of current page** in the source's Properties. In OBS the note stays away while you stream or record. The editor shows it at any time.
@@ -141,6 +152,7 @@ Only between the game and the overlay, on your PC:
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
 - with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
 - with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth), whether its hit warning light is on, and whether you are scanning, mining or salvaging
+- with **Hide Behind the mobiGlas** on: whether your mobiGlas is open, and which controller buttons open it. Link looks at the bottom of your game's screen to know, only after you press something that opens it, and never saves or sends the picture
 - the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
 - how far the mouse moves while Star Citizen is in front, if your layout has a Pitch / Yaw widget, and the up and down of your Interact, free look and mouse mode keys. It goes to the same source only. **Show Mouse While You Fly** turns it on or off
 

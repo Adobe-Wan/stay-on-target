@@ -24,18 +24,19 @@ test("a new setup has all five on, in one list on You're Set, each with its own 
 });
 
 // AdobeWan, 2026-12-30: "add experimental features to this screen, maybe as collapsible. They may be unstable", then "Build It Folded".
-for (const [where, query, names] of [["OBS", "?edit", ["Early Warning", "Shield Recharge Countdown"]], ["In-Game", "?ingame&edit", ["Early Warning", "Shield Recharge Countdown", "Stay on the Dash"]]])
+for (const [where, query, names] of [["OBS", "?edit", ["Early Warning", "Shield Recharge Countdown", "Hide Behind the mobiGlas"]], ["In-Game", "?ingame&edit", ["Early Warning", "Shield Recharge Countdown", "Hide Behind the mobiGlas", "Stay on the Dash"]]])
   test(`You're Set in ${where}: Experimental Features is folded and says it may be unstable, its switches start off, and Settings has the same ones`, async ({ app, page }) => {
-    await page.addInitScript(() => { window.ipc = { postMessage() {} }; });
+    await page.addInitScript(() => { window.__said = []; window.ipc = { postMessage: m => window.__said.push(JSON.parse(m)) }; });
     await toSet(app, page, query);
     const box = page.locator("#wizard .exp-row"), head = box.getByRole("button", { name: /Experimental Features/ }), pics = () => page.locator("#wizard .wiz-mid").getAttribute("class"), was = await pics();
     await expect(head).toHaveAttribute("aria-expanded", "false"); await expect(head).toContainText("May Be Unstable"); await expect(box.locator(".trow").first()).toBeHidden();
     await head.click(); await expect(box.locator(".hint")).toContainText("may be unstable");
     await page.evaluate(() => dispatchEvent(new Event("resize"))); expect(await pics(), "opening it takes nothing else away").toBe(was); await expect(box.locator(".trow").first()).toBeVisible();
     expect(await box.locator("input").evaluateAll(l => l.map(e => e.getAttribute("aria-label")))).toEqual(names);
-    const state = () => page.evaluate(() => [wallEarly(), rechargeOn(), dashWanted()]); expect(await state()).toEqual([false, false, false]);
+    const state = () => page.evaluate(() => [wallEarly(), rechargeOn(), mobiglasOn(), dashWanted()]); expect(await state()).toEqual([false, false, false, false]);
     for (const n of names) { await expect(box.getByLabel(n, { exact: true })).not.toBeChecked(); await box.locator(".lab", { hasText: n }).click(); }
-    expect(await state()).toEqual([true, true, where === "In-Game"]);
+    expect(await state()).toEqual([true, true, true, where === "In-Game"]);
+    if (where === "In-Game") expect(await page.evaluate(() => __said.filter(m => m.t === "mobiglas").map(m => m.on)), "the app is asked to look only once it is on").toEqual([true]);
     await page.click("#wiz-body .actions .primary"); await page.evaluate(() => { setEditing(true); setSelection([], "settings"); });
     for (const n of names) await expect(page.locator("#sec-s-experimental").getByLabel(n, { exact: true })).toBeChecked();
   });

@@ -337,7 +337,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 /* Hull and Shield (hullPaint): laid out on a 1920 x 1080 screen and scaled with it; its boxes never change size. --hs-rem
    takes the editor's own text size back out, since this is read beside the game's HUD. */
 #hull { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 0 0; color: var(--vg-text-1); text-shadow: var(--vg-shadow-legible); white-space: nowrap; --hs-sm: calc(var(--vg-text-sm) * var(--hs-rem)); --hs-xl: calc(var(--vg-text-xl) * var(--hs-rem)); --hs-xs: calc(var(--vg-text-xs) * var(--hs-rem)); --hs-md: calc(var(--vg-text-md) * var(--hs-rem)); }
-#hull[hidden], body.link-hidden:not(.editing) #hull { display: none !important; }
+#hull[hidden], body:is(.link-hidden, .behind-mobiglas):not(.editing) #hull, body.behind-mobiglas:not(.editing) :is(#quantum, .speed-wall) { display: none !important; }
 #hull .hs-part.none { visibility: hidden; }
 #hull .hs-n { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-label); letter-spacing: var(--vg-tracking-button); text-transform: var(--vg-case-label); color: var(--hs-base); }
 #hull .hs-v { font: var(--vg-weight-semibold) var(--hs-sm)/16px var(--vg-font-data); color: var(--hs-alert, var(--vg-text-1)); }
@@ -1448,10 +1448,10 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 body:not(.editing) #link-note, #link-note[hidden] { display: none; }
 body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
 #stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
-body.link-hidden:not(.editing) #stage { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
+body:is(.link-hidden, .behind-mobiglas):not(.editing) #stage { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
 body.no-inputs:not(.editing) #stage { visibility: hidden !important; }   /* Input Overlays off: the editor still shows them */
 body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
-@media (prefers-reduced-motion: reduce) { #stage, body.link-hidden:not(.editing) #stage { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #stage, body:is(.link-hidden, .behind-mobiglas):not(.editing) #stage { transition: none; } }
 .link-bind { display: grid; gap: var(--vg-space-1); padding: var(--vg-space-2) 0; border-top: 1px solid var(--vg-line-subtle); }
 .link-bind .lb-l { display: grid; } .link-bind .lb-l small, .link-bind .lb-c { color: var(--vg-text-3); }
 .link-bind .lb-r { display: flex; align-items: center; gap: var(--vg-space-2); } .link-bind .lb-v { flex: 1; } .link-bind .lb-v.none { color: var(--vg-text-3); }
@@ -2646,7 +2646,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2840,6 +2840,7 @@ const SETTINGS_CHECK = {
   hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, so a saved layout shows as it did. Setup in In-Game turns it on
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
   shieldRecharge: optBool,   // Shield Recharge Countdown (rechargeOn): as speedWallEarly
+  behindMobiglas: optBool,   // Hide Behind the mobiGlas (mobiglasOn): as speedWallEarly
   hullShield: optBool,   // Hull and Shield (hullPaint), for every profile; unset reads as off, in saved layouts too. Setup turns it on
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places, and whether its two parts are separated there; a place without one is at HULL_AT
@@ -7114,7 +7115,7 @@ function applySettings() {
   document.documentElement.style.fontSize = (BASE_FONT_PX * uiScale()).toFixed(2) + "px";
   document.body.classList.toggle("short", innerHeight < 28 * BASE_FONT_PX * uiScale());   // large text in a small window
   quantum.geo = null;   // measured again
-  dashAsk(); awayAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
+  dashAsk(); awayAsk(); mobiglasAsk(); stage.style.transform = dash.at + `scale(${overlayScale()})`; stage.style.width = C.w + "px"; stage.style.height = C.h + "px";
   // On the center, not beside it: where a line is drawn two or more pixels thick, half of it goes to each side.
   const px = overlayScale() * (window.devicePixelRatio || 1), half = Math.floor(Math.max(1, Math.round(px)) / 2) / px;
   $("#center-lines .v").style.left = Math.round(C.w / 2 * px) / px - half + "px";
@@ -8960,7 +8961,8 @@ let rafId = 0, tickT = 0, passDue = true, redrawAll = true, hasInputs = false, i
 const obsState = { visible: true, active: true };
 // Hidden by Ship Detection (on foot, in a menu): nothing is drawn at all until it shows again.
 let linkHidden = false;
-const loopPaused = () => document.hidden || (!editing && (!obsState.visible || !obsState.active || linkHidden));
+let mobiglasOpen = false;   // Hide Behind the mobiGlas is on and the mobiGlas is open: the same
+const loopPaused = () => document.hidden || (!editing && (!obsState.visible || !obsState.active || linkHidden || mobiglasOpen));
 const loopNeeded = () => passDue || (hasInputs && padList.length > 0) || mouseBusy() || (editing && !!wiz) || textQueue.length > 0 || perfPending();
 // all: repaint every widget on the next pass, not only those whose input changed.
 function wake(all) {
@@ -9195,7 +9197,7 @@ function frame(now, timed) {
   const dt = lastFrame ? Math.min(0.1, (now - lastFrame) / 1000) : 0; lastFrame = now;
   heatClock += dt;
   const padMoved = pollPads(), moved = mouseTick(dt) || padMoved;
-  if (padMoved) linkPadCheck();   // a bound Ship Detection button, only when a pad changed
+  if (padMoved) { linkPadCheck(); mobiglasPads(); }   // a bound Ship Detection button, or one that opens the mobiGlas, only when a pad changed
   if (editing && wiz) wizardTick(connectedPads());
   heatTick = Math.floor(now / 250);   // heatmap repaints at 4 Hz, which is plenty
   const heatDue = showHeat && heatTick !== heatShown;
@@ -11467,6 +11469,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
+  { since: "3.4.0", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
@@ -14036,6 +14039,9 @@ const EXPERIMENTS = {
   recharge: { name: "Shield Recharge Countdown", get v() { return rechargeOn(); }, set v(on) { profile.settings.shieldRecharge = on; }, after: () => { rechargeRead(); hullPaint(); },
     hint: "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It starts with each ship's usual times from the Star Citizen Wiki, then times yours by itself. Needs Status Overlays on, in Theme.",
     brief: "With Status Overlays on, a thin blue line beside Shield fills after a hit, until your shield starts to recharge." },
+  mobiglas: { name: "Hide Behind the mobiGlas", get v() { return mobiglasOn(); }, set v(on) { profile.settings.behindMobiglas = on; }, after: () => { mobiglasAsk(); renderPanel(); },
+    get hint() { return `The overlay hides while your mobiGlas is open and comes back when it closes. When you press a key or button you have set for mobiGlas, Map or CommLink App, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} looks at the bottom of your game's screen four times a second, for 8 seconds and while the mobiGlas is open. The pictures are never saved or sent.`; },
+    get brief() { return `The overlay hides while your mobiGlas is open. After you press what opens your mobiGlas, Map or CommLink App, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} looks at the bottom of your game's screen. The pictures are never saved or sent. Looking uses some of your processor and graphics card: if the game stutters, turn this off.`; } },
   dash: { name: "Stay on the Dash", app: true, get v() { return dashWanted(); }, set v(on) { profile.settings.stayOnDash = on; dash.on = true; }, after: () => { dashAsk(); renderPanel(); },
     hint: "With Beam Eye Tracker or OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from your tracker, and your Star Citizen key or button for head tracking on and off, on this PC only.",
     brief: "For head tracking: your widgets keep their place on the dash while you look around. In\u2011Game reads which way your head points from Beam Eye Tracker or OpenTrack, and your Star Citizen key or button for head tracking, on this PC only." }
@@ -14044,7 +14050,7 @@ const EXPERIMENTS_SAY = "New ideas to try early. They may be unstable, and may c
 const experimentSwitch = (sec, x, setup) => toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
 function experimentalRow() {
   const box = el("div", { class: "exp-row" }), sec = section(box, "Experimental Features", { key: "set-experimental", open: false, summary: "May Be Unstable" });
-  sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY + (linkOn() ? "" : " Early Warning and Shield Recharge Countdown need Ship Detection, in Settings.")));
+  sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY + (linkOn() ? "" : IN_GAME ? " Early Warning and Shield Recharge Countdown need Ship Detection, in Settings." : " They need Ship Detection, in Settings.")));
   for (const x of Object.values(EXPERIMENTS)) if (IN_GAME || !x.app) experimentSwitch(sec, x, true);
   return box;
 }
@@ -14054,6 +14060,9 @@ function renderExperimental(p) {
   experimentSwitch(sec, EXPERIMENTS.early); experimentSwitch(sec, EXPERIMENTS.recharge);
   const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";   // the wiki's numbers say so
   if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.${hit && !rechargeTimed(cls, false) && !rechargeTimed(cls, true) ? " From the Star Citizen Wiki, until yours is timed." : ""}`));
+  experimentSwitch(sec, EXPERIMENTS.mobiglas);
+  sec.append(el("div", { class: "hint small", id: "mobiglas-use" }, "Looking uses some of your processor and graphics card. The rest of the time it uses almost none. If the game stutters when you open your mobiGlas, turn this off. If you open it another way, the overlay stays."));
+  if (mobiglasOn()) sec.append(el("div", { class: "hint small", id: "mobiglas-status", role: "status" }, mobiglasStatus()));
   if (!IN_GAME) return;   // only the app can read the tracker
   experimentSwitch(sec, EXPERIMENTS.dash);
   if (!dashWanted()) return;
@@ -14193,7 +14202,7 @@ function inGameSay(m) { if (IN_GAME) try { window.ipc.postMessage(JSON.stringify
 // changes (Show Anyway may be one). Shown again, or in the editor, it sends them all at once and goes on as before.
 let inGameQuietSent = false;
 function inGameQuiet() {
-  const on = linkHidden && !editing;
+  const on = (linkHidden || mobiglasOpen) && !editing;
   if (on !== inGameQuietSent) { inGameQuietSent = on; inGameSay({ t: "quiet", on }); }
 }
 // Hide Outside Star Citizen (AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus"). The app
@@ -14343,6 +14352,7 @@ if (IN_GAME) window.sotInGame = {
   report: inGameReport,
   head: dashHead,
   look: dashLook,
+  mobiglas: mobiglasHeard, mobiglasPads: mobiglasButtons,
   update: updateHeard,
   keys(list) {
     let ch = false;
@@ -14531,9 +14541,9 @@ function linkConnect() {
   let ws;
   try { ws = new WebSocket(linkAddress("")); } catch (e) { linkRetry(); return; }
   link.ws = ws;
-  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); };
+  ws.onopen = () => { link.retry = 0; link.watchSent = null; link.mouseSent = link.quantumSent = link.motionSent = link.conditionSent = false; ws.send(JSON.stringify({ t: "hello", v: LINK_PROTO, app: "Stay On Target", build: JOI_BUILD })); linkSendKeys(); linkSendWatch(); linkSendMouse(); linkSendQuantum(); linkSendMotion(); linkSendCondition(); mobiglas.link = true; mobiglasAsk(); };
   ws.onmessage = ev => { if (link.ws === ws) linkMessage(ev.data); };
-  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
+  ws.onclose = () => { if (link.ws !== ws) return; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); if (IN_GAME) linkSendKeys(); linkSeat(null, true); if (linkOn()) { setLinkStatus("looking"); linkRetry(); } };
   ws.onerror = () => {};   // onclose follows
 }
 // Back off while the helper isn't running: 1 s, 2 s, 4 s ... 30 s. Nothing else runs meanwhile.
@@ -14545,7 +14555,7 @@ function linkRetry() {
 }
 function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
-  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); if (IN_GAME) linkSendKeys();
+  const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
   link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
@@ -14606,6 +14616,45 @@ function linkSendCondition() {
   link.conditionSent = on; if (!on) hullLost();
   ws.send(JSON.stringify({ t: "condition", on }));
 }
+// Hide Behind the mobiGlas (AdobeWan, 2026-12-30: "Build a test version"): the game doesn't say when the mobiGlas is open, so
+// In-Game or Link looks for its row of tabs at the bottom of the game's screen, only while this is on (link/src/mobiglas.rs).
+// It looks only after something that opens the mobiGlas was pressed, and while it is open (AdobeWan, 2026-12-30: "I don't think
+// we want to commit 5% of a core to that"): it reads those keys, and this page the buttons on controllers (mobiglasPads).
+// What it says is where things stand, never a change, so nothing here can get out of step.
+const mobiglas = { link: false, sent: false, pads: [], down: new Set(), s: "" };   // link: Link has been greeted, so it can be asked. s: "" (no answer yet), "looking", "open", "closed" or "blind"
+const mobiglasOn = () => profile.settings.behindMobiglas === true;
+function mobiglasAsk() {
+  const on = mobiglasOn(); if (on === mobiglas.sent || !(IN_GAME || mobiglas.link)) return;
+  mobiglas.sent = on; if (!on) mobiglasHeard("");
+  if (IN_GAME) inGameSay({ t: "mobiglas", on }); else link.ws.send(JSON.stringify({ t: "mobiglas", on }));
+}
+function mobiglasButtons(list) { mobiglas.pads = normalizeHeadKeys(list) || []; mobiglas.down = new Set(mobiglas.pads.keys()); }   // one held now isn't a press
+// Once a press. A key that must be held with a button isn't checked: looking once too often costs little.
+function mobiglasPads() {
+  if (!mobiglas.sent) return;
+  mobiglas.pads.forEach((o, i) => {
+    const pad = dashPad(o), on = pushedOne(o.b, pad) && o.w.every(s => !PUSH_DEV.test(s) || pushedOne(s, pad));
+    if (!on) mobiglas.down.delete(i);
+    else if (!mobiglas.down.has(i)) { mobiglas.down.add(i); if (IN_GAME) inGameSay({ t: "mobiglas", wake: true }); else link.ws.send(JSON.stringify({ t: "mobiglas", wake: true })); }
+  });
+}
+function mobiglasLost() { if (!IN_GAME) { mobiglas.link = mobiglas.sent = false; mobiglasHeard(""); } }   // the app reads it without Ship Detection
+function mobiglasHeard(s) {
+  if (!["", "looking", "open", "closed", "blind"].includes(s) || (s && !mobiglas.sent)) return;
+  if (!(IN_GAME && s === "looking" && mobiglas.s === "blind")) mobiglas.s = s;   // the editor stops the app's looking: what was wrong still is
+  const st = $("#mobiglas-status"), hide = s === "open"; if (st) st.textContent = mobiglasStatus();
+  if (hide === mobiglasOpen) return;
+  mobiglasOpen = hide; document.body.classList.toggle("behind-mobiglas", hide);
+  if (!hide) wake(true);
+  inGameQuiet();
+}
+function mobiglasStatus() {
+  if (mobiglas.s === "blind") return "Windows doesn't let Stay On Target see your game's screen, so the overlay stays.";
+  if (IN_GAME) return "Ready while you fly. The editor always shows.";
+  if (!linkOn()) return "Needs Ship Detection on, above, and Stay On Target Link running.";
+  if (!LINK_STATUS.has(link.status)) return link.status === "version" ? "Needs the newest Stay On Target Link." : "Open StayOnTarget-Link.exe, beside StayOnTarget.html in your folder.";
+  return mobiglas.s ? "Ready while Star Citizen is in front. The editor always shows." : "Needs the newest Stay On Target Link.";
+}
 const LINK_STATUS = new Set(["waiting", "passphrase", "connected", "changed", "locked"]);
 function linkMessage(text) {
   if (typeof text !== "string" || text.length > 4096) return;
@@ -14627,6 +14676,7 @@ function linkMessage(text) {
   else if (m.t === "quantum" && link.quantumSent) quantumMessage(m);
   else if (m.t === "motion" && link.motionSent) wallMessage(m);
   else if (m.t === "condition" && link.conditionSent) hullMessage(m);
+  else if (m.t === "mobiglas" && !IN_GAME && mobiglas.sent) { if (m.pads) mobiglasButtons(m.pads); else mobiglasHeard(m.s); }
   else if (m.t === "mm" && link.mouseSent) gameMouse(m.x, m.y);
 }
 const seatText = (v, n = 80) => typeof v === "string" ? [...v].filter(c => c >= " ").join("").slice(0, n) : "";
@@ -14792,7 +14842,7 @@ function syncLinkUi() {
     note.hidden = !note.textContent;
     document.body.classList.toggle("link-hidden-edit", !!why);
   }
-  const st = $("#link-status"); if (st) st.textContent = linkStatusLine();
+  const st = $("#link-status"), ms = $("#mobiglas-status"); if (st) st.textContent = linkStatusLine(); if (ms) ms.textContent = mobiglasStatus();
   if ($("#ships").classList.contains("open")) syncShipsAuto();
   syncFollow();
 }
@@ -14865,6 +14915,7 @@ const LINK_READS = [
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
   ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
   ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],
+  ["Hide Behind the mobiGlas on", "What you have set to open the mobiGlas, Map or CommLink App, and after you press one, the bottom of your game's screen. Never saved or sent"],
   ["Keys", "Only the keys your key widgets show, while you fly"],
   ["Pitch / Yaw", "How far the mouse moves in the game, and the keys that change what it does"]
 ];
@@ -15098,7 +15149,7 @@ const HEAD_KEYS = [{ b: "NumpadDivide", w: [], x: [] }];   // the game's own, un
 function normalizeHeadKeys(raw) {
   if (!Array.isArray(raw)) return null;
   const one = s => typeof s === "string" && (KEY_CODE_RE.test(s) || /^(?:b\d{1,2}|h[urdl])$/.test(s)), hat = s => /^h[urdl]$/.test(s) ? "h" + GAME_HAT + s[1] : s;
-  return raw.slice(0, 8).filter(o => isObj(o) && one(o.b) && [o.w, o.x].every(l => Array.isArray(l) && l.length <= 8 && l.every(one)) && (o.d === undefined || o.d === "gp" || (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100)))
+  return raw.slice(0, 16).filter(o => isObj(o) && one(o.b) && [o.w, o.x].every(l => Array.isArray(l) && l.length <= 8 && l.every(one)) && (o.d === undefined || o.d === "gp" || (/^[0-9a-f]{4}:[0-9a-f]{4}$/.test(o.d) && Number.isInteger(o.i) && o.i > 0 && o.i < 100)))
     .map(o => ({ b: hat(o.b), w: o.w.map(hat), x: o.x.map(hat), ...(o.d ? { d: o.d, i: o.i || 0 } : {}) }));
 }
 const headKeys = () => gb.head || HEAD_KEYS;
