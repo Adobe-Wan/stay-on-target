@@ -40,6 +40,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 ## Good to know
 
+- **Only over the game.** With **Hide Outside Star Citizen** on, the overlay hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows. It is on in a new setup, and off in a layout you already had. Change it in **Settings → Outside the Game**. Turn it off if you fly another game: the overlay would never show there.
 - **Mouse movement** shows only while Star Citizen is in front. [Match it to your mouse mode](keys-and-mouse.md#mouse-movement).
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
 - **Recordings and streams.** The overlay is its own window over the game. Tools that record only the game, such as a Game Capture in OBS, NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md), or [a Display Capture](head-tracking.md#show-it-on-stream) if you want Stay on the Dash on stream.
@@ -50,7 +51,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead. It follows your head with a Beam Eye Tracker, or with another tracker through [OpenTrack](https://github.com/opentrack/opentrack), and it is off until you turn it on in **Settings → Experimental Features**.
 
-[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
+[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today unless you also use a webcam. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
 
 ## Update to a new version
 
@@ -63,7 +64,7 @@ If you look around with head tracking, your widgets normally move with your view
 
 **Without it.** In your Stay On Target In-Game folder, double-click **Check for Updates**. It says which version you have and which is newest, lists what's new, and changes nothing until you type **Y**. Then it downloads the same version of Stay On Target you have, checks it against the checksum GitHub lists, and replaces the files. In-Game closes and opens again by itself if it was running. Either way, the files it replaced are in `docs\Previous Version`: to go back, quit In-Game and copy them over your folder.
 
-Your layouts are kept in `%LOCALAPPDATA%\StayOnTarget\InGame`, not in the folder. The first time you open the editor after an update, **What's New** shows what your version didn't have. **Keep My Layout** leaves everything as it is. **Reset My Layout** puts a ship layout's widgets back in their standard places: your bindings stay, and a copy of the layout you had stays in **Profiles**. A layout that isn't from Ship Layouts has **Start Over** instead: a new setup, and the layout you had stays in **Profiles**.
+Your layouts are kept in `%LOCALAPPDATA%\StayOnTarget\InGame`, not in the folder. The first time you open the editor after an update, **What's New** shows what your version didn't have. **Keep My Layout** leaves everything as it is. **Reset My Layout** puts a ship layout's widgets back in their standard places: your bindings stay, and a copy of the layout you had stays in **Profiles**. A layout that isn't from Ship Layouts has **Start Over** instead: a new setup, and the layout you had stays in **Profiles**. **Reset Everything** asks first, then removes every profile, binding and setting and opens setup. It can't be undone.
 
 **No Check for Updates in your folder**, or Windows blocks it? It came after 3.2. Update by hand: right-click the tray icon → **Quit**, replace the folder's files with the ones from the [newest zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest), and start the app again.
 

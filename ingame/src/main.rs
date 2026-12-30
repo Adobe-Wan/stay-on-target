@@ -5,6 +5,7 @@
 //! - Ctrl+Alt+E (or the tray's Edit Layout) makes the window take the mouse and keyboard and opens the editor over the
 //!   live game. Leaving the editor gives the game its focus back.
 //! - Ctrl+Alt+H (or the tray) hides the overlay. Hidden means the window is gone, so Windows stops composing it.
+//!   With Hide Outside Star Citizen on, the same happens by itself while another program is in front.
 //! - Keycap widgets: the window never has focus while you fly, so it reads just the keys the page's widgets show.
 //! - Ship detection: Stay On Target Link's telemetry reader runs inside this app unless Link is already running.
 #![cfg_attr(windows, windows_subsystem = "windows")]
@@ -25,7 +26,7 @@ mod app {
     use std::ptr::{null, null_mut};
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::{Arc, Mutex};
-    use std::time::Duration;
+    use std::time::{Duration, Instant};
 
     use stay_on_target_ingame::*;
     use stay_on_target_link::{bindings, front, mouse, page_key, passphrase, server, view, Hub, Status, GAME_ADDR, PORT};
@@ -58,9 +59,14 @@ mod app {
     const BROWSER_ARGS: &str = "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection,CalculateNativeWinOcclusion \
         --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows";
 
+    /// Ctrl+Alt+E can reach the page as a plain E, which closes the editor there, just before the hotkey is seen here. A hotkey
+    /// this soon after is that same press, and must not open the editor again.
+    const SAME_PRESS: Duration = Duration::from_millis(400);
+
     enum Ev {
         Page(FromPage),
-        Hotkey(Action),
+        /// A hotkey, and when it was seen: giving the game its focus back can hold this thread up for a moment.
+        Hotkey(Action, Instant),
         Keys(Vec<(String, bool)>),
         Menu(MenuId),
         Link(Status),
@@ -68,6 +74,8 @@ mod app {
         Pads(String),
         /// The game's window came to the front, or left it.
         Front(bool),
+        /// Hide Outside Star Citizen: the pilot left the game, or is back.
+        Away(bool),
         /// How far the mouse moved in the game since the last one.
         Mouse(i32, i32),
         /// A script with the pilot's head angles, or that no tracker is running.
@@ -133,18 +141,32 @@ mod app {
         }
     }
 
+    /// Hide Outside Star Citizen, for the thread that looks which window is in front.
+    #[derive(Default)]
+    struct Follow {
+        /// The page wants it: the switch is on and no note is showing that the pilot should read.
+        on: AtomicBool,
+        /// The editor is open. This app is in front then, and the overlay stays.
+        editing: AtomicBool,
+    }
+
     /// Reads the two hotkeys always, and the page's keys only while the game is the window in front, the overlay shows and
     /// the editor is closed. A few cheap
     /// key-state reads, 30 times a second (60 while keycap widgets are watched).
-    fn start_keys(proxy: EventLoopProxy<Ev>, watch: Arc<Mutex<KeyWatch>>, active: Arc<AtomicBool>) {
+    fn start_keys(proxy: EventLoopProxy<Ev>, watch: Arc<Mutex<KeyWatch>>, active: Arc<AtomicBool>, follow: Arc<Follow>) {
         std::thread::Builder::new()
             .name("keys".into())
             .spawn(move || {
                 let mut chords = Chords::default();
                 let mut was_front = false;
+                let (mut away, t0) = (Away::default(), Instant::now());
                 loop {
                     for a in chords.poll(key_down) {
-                        let _ = proxy.send_event(Ev::Hotkey(a));
+                        let _ = proxy.send_event(Ev::Hotkey(a, Instant::now()));
+                    }
+                    let here = !follow.on.load(Ordering::Relaxed) || follow.editing.load(Ordering::Relaxed) || front::game_in_front();
+                    if let Some(on) = away.poll(here, t0.elapsed()) {
+                        let _ = proxy.send_event(Ev::Away(on));
                     }
                     let watching = active.load(Ordering::Relaxed) && !watch.lock().unwrap().is_empty();
                     if !watching {
@@ -365,7 +387,15 @@ mod app {
         monitors: Vec<MonitorHandle>,
         monitor: usize,
         editing: bool,
+        /// When the page last closed the editor itself.
+        page_closed: Option<Instant>,
+        /// The pilot hid it: Ctrl+Alt+H or the tray.
         hidden: bool,
+        /// Hidden until Star Citizen is in front again.
+        away: bool,
+        /// The window is gone, for either reason.
+        gone: bool,
+        follow: Arc<Follow>,
         prev_front: isize,
         watch: Arc<Mutex<KeyWatch>>,
         active: Arc<AtomicBool>,
@@ -400,7 +430,7 @@ mod app {
         }
 
         fn sync_active(&self) {
-            let on = !self.editing && !self.hidden;
+            let on = !self.editing && !self.gone;
             self.active.store(on, Ordering::Relaxed);
             self.mouse.want(mouse::PAGE, on && self.page_mouse);
         }
@@ -425,7 +455,7 @@ mod app {
             if let Some(was) = self.look.take() {
                 was.store(false, Ordering::Relaxed);
             }
-            if let (Some(mark), false, false) = (mark, self.editing, self.hidden) {
+            if let (Some(mark), false, false) = (mark, self.editing, self.gone) {
                 let run = Arc::new(AtomicBool::new(true));
                 let proxy = self.proxy.clone();
                 let monitor = unsafe { MonitorFromWindow(self.hwnd(), MONITOR_DEFAULTTONEAREST) } as isize;
@@ -449,10 +479,13 @@ mod app {
             if self.editing == on {
                 return;
             }
-            if on && self.hidden {
+            if on {
                 self.set_hidden(false);
+                self.set_away(false);
             }
             self.editing = on;
+            self.page_closed = (from_page && !on).then(Instant::now);
+            self.follow.editing.store(on, Ordering::Relaxed);
             self.look(None);
             self.sync_active();
             self.release_keys();
@@ -479,7 +512,7 @@ mod app {
             self.items.edit.set_text(if on { "Done Editing\tCtrl+Alt+E" } else { "Edit Layout\tCtrl+Alt+E" });
         }
 
-        /// Hidden means the window itself is hidden, not just see-through, and the page stops drawing.
+        /// Ctrl+Alt+H, or the tray.
         fn set_hidden(&mut self, on: bool) {
             if self.hidden == on {
                 return;
@@ -488,11 +521,31 @@ mod app {
                 self.set_edit(false, false);
             }
             self.hidden = on;
+            self.show_or_hide();
+            self.items.hide.set_text(if on { "Show Overlay\tCtrl+Alt+H" } else { "Hide Overlay\tCtrl+Alt+H" });
+        }
+
+        fn set_away(&mut self, on: bool) {
+            self.away = on;
+            self.show_or_hide();
+        }
+
+        /// Hidden means the window itself is hidden, not just see-through, and the page stops drawing.
+        fn show_or_hide(&mut self) {
+            let on = self.hidden || self.away;
+            if self.gone == on {
+                return;
+            }
+            self.gone = on;
             self.look(None);
             self.sync_active();
             self.visible.store(!on, Ordering::Relaxed);
             if !on {
                 self.pads.resend.store(true, Ordering::Relaxed);
+                // A tracker that closed while hidden was said to nobody. One that still runs is heard again at once.
+                if self.head.is_some() {
+                    self.eval(&head::script(None, false));
+                }
             }
             unsafe {
                 if on {
@@ -504,7 +557,6 @@ mod app {
                     let _ = self.webview.set_visible(true);
                 }
             }
-            self.items.hide.set_text(if on { "Show Overlay\tCtrl+Alt+H" } else { "Hide Overlay\tCtrl+Alt+H" });
         }
 
         fn cover(&self) {
@@ -597,7 +649,7 @@ mod app {
                 }
                 Ev::Page(FromPage::Head(on)) => self.read_head(on),
                 Ev::Head(js) => {
-                    if self.head.is_some() && !self.hidden {
+                    if self.head.is_some() && !self.gone {
                         self.eval(&js);
                     }
                 }
@@ -610,6 +662,7 @@ mod app {
                 Ev::Page(FromPage::Ready) => {
                     self.read_head(false);   // a page that just loaded asks again
                     self.look(None);
+                    self.follow.on.store(false, Ordering::Relaxed);
                     self.pads.quiet.store(false, Ordering::Relaxed);
                     self.pads.resend.store(true, Ordering::Relaxed);
                     if std::mem::take(&mut self.updated) {
@@ -618,15 +671,27 @@ mod app {
                         self.eval("window.sotInGame&&sotInGame.edit(true)");
                     }
                 }
-                Ev::Hotkey(Action::Edit) => self.set_edit(!self.editing, false),
-                Ev::Hotkey(Action::Hide) => self.set_hidden(!self.hidden),
+                Ev::Hotkey(Action::Edit, at) => {
+                    if !self.page_closed.take().is_some_and(|t| at.saturating_duration_since(t) < SAME_PRESS) {
+                        self.set_edit(!self.editing, false);
+                    }
+                }
+                // Nothing would be seen to change while the pilot is in another program, so there it does nothing.
+                Ev::Hotkey(Action::Hide, _) => {
+                    if !self.away {
+                        self.set_hidden(!self.hidden);
+                    }
+                }
+                Ev::Page(FromPage::Away(on)) => self.follow.on.store(on, Ordering::Relaxed),
+                // One that was sent just before the editor opened is late.
+                Ev::Away(on) => self.set_away(on && !self.editing),
                 Ev::Keys(k) => {
-                    if !self.editing && !self.hidden {
+                    if !self.editing && !self.gone {
                         self.eval(&keys_script(&k));
                     }
                 }
                 Ev::Front(on) => {
-                    if !self.editing && !self.hidden {
+                    if !self.editing && !self.gone {
                         self.eval(&front_script(on));
                     }
                 }
@@ -635,7 +700,7 @@ mod app {
                     self.sync_active();
                 }
                 Ev::Mouse(x, y) => {
-                    if self.page_mouse && !self.editing && !self.hidden {
+                    if self.page_mouse && !self.editing && !self.gone {
                         self.eval(&format!("window.sotInGame&&sotInGame.mouse&&sotInGame.mouse({x},{y})"));
                     }
                 }
@@ -662,7 +727,7 @@ mod app {
                 }
                 Ev::Link(s) => self.tooltip(Some(s)),
                 Ev::Pads(js) => {
-                    if !self.hidden {
+                    if !self.gone {
                         self.eval(&js);
                     }
                 }
@@ -811,7 +876,8 @@ mod app {
 
         let watch = Arc::new(Mutex::new(KeyWatch::default()));
         let active = Arc::new(AtomicBool::new(true));
-        start_keys(proxy.clone(), watch.clone(), active.clone());
+        let follow = Arc::new(Follow::default());
+        start_keys(proxy.clone(), watch.clone(), active.clone(), follow.clone());
         let mut hub = start_link(proxy.clone(), page_key.clone());
         // The version before may need a moment to let go of the port.
         for _ in 0..if updated { 10 } else { 0 } {
@@ -830,7 +896,7 @@ mod app {
         mouse::start(feed.clone());
         start_mouse(proxy.clone(), &feed);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, hidden: false, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, page_closed: None, hidden: false, away: false, gone: false, follow, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {

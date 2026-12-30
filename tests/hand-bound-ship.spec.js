@@ -252,6 +252,22 @@ test.describe("jobs on pedals and on two devices", () => {
     expect(await page.evaluate(() => setupUntouched())).toBe(true);
   });
 
+  // Their percent hangs below their bar, and on 38 ships at 1080p the bottom of the screen cut it (known limit of 3.3.0). valueIn and
+  // bgFit are what setup by hand gives them.
+  test("pedals with toe brakes, set up by hand: their percent is wholly on the screen, on every ship, look and Field of View", async ({ app, page }) => {
+    await open(app, [strafe(), flight(), roll(), throttle(), feet("yaw", { ...toes, valueIn: true, showValues: true, bgFit: "input", showTitle: false, showAxisLabels: false, dims: { rw: 172, rh: 12, cd: 40 } })]);
+    const got = await page.evaluate(() => {
+      closeWelcome(); const cut = [], ws = JSON.stringify(profile.widgets); let seen = 0, hung = 0;
+      const look1 = at => { const e = runtime.pe.root, v = [...e.querySelectorAll(".val")].map(x => x.getBoundingClientRect()).filter(q => q.height); seen += v.length > 0; hung += v.some(q => q.bottom > e.getBoundingClientRect().bottom + 1); for (const q of v) if (q.bottom > innerHeight) cut.push(`${at}: ${Math.round(q.bottom - innerHeight)} px`); };
+      for (const look of LOOK_IDS) for (const pr of SHIP_TEMPLATES) {
+        profile.widgets = JSON.parse(ws); Object.assign(activeLayout(), { preset: null, look: null }); delete profile.settings.viewFov; rebuildAll(); placeShip(pr, look, "mine"); look1(`${pr.name} ${look}`);
+        if (look === "panel") { profile.settings.viewFov = fovStored(85); viewChanged(); look1(`${pr.name} ${look} FOV 85`); }
+      }
+      return { cut, seen, hung, n: SHIP_TEMPLATES.length };
+    });
+    expect(got.cut).toEqual([]); expect([got.seen, got.hung], "the percent shows, below the bar, every time").toEqual([got.n * 4, got.n * 4]);
+  });
+
   test("on every ship and look the bars stay in the stick's frame, with their values, and the row stays as wide", { tag: "@full" }, async ({ app, page }) => {
     test.setTimeout(120_000);
     await app.open({ profile: save([], { settings: { scaleMode: "manual", scale: 1 } }), query: "?edit" });

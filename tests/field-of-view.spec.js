@@ -62,6 +62,18 @@ test("a layout saved with the older, lower row moves as one too, and no widget o
   expect(got).toHaveLength(19); for (const g of got) expect([g.moved, g.left], g.name).toEqual([0, 0]);
 });
 
+// Minimalist centered Roll and Throttle on four ships in 3.3.1. A layout placed before that keeps them, and none counts as moved.
+test("a Minimalist layout from before Roll and Throttle were centered stays put, and moves as one with the Field of View", async ({ app, page }) => {
+  await app.open(); await page.evaluate(() => { setEditing(true); closeWelcome(); });
+  const got = await page.evaluate(() => SHIP_TEMPLATES.filter(t => t.look.mid).map(t => {
+    delete profile.settings.viewFov; activeLayout().preset = t.id; activeLayout().look = "minimal"; buildShipLook({ ...t, look: { ...t.look, mid: 0 } }, "minimal");
+    const spots = () => profile.widgets.map(w => [w.x, w.y]), old = spots(); rebuildAll(); const still = JSON.stringify(spots()) === JSON.stringify(old), moved = movedLookWidgets(t, "minimal").length;
+    profile.settings.viewFov = fovStored(116); viewChanged(); const roles = lookRoles(profile.widgets), at = lookRoles(shipLookWidgets({ ...t, look: { ...t.look, mid: 0 } }, "minimal"));
+    return [t.name, still, moved, LOOK_SPOTS.filter(k => atSpot(roles[k], at[k])).length];
+  }));
+  expect(got).toEqual(["Drake Clipper", "Drake Cutter", "Kruger P-72 Archimedes", "Mirai Razor"].map(n => [n, true, 0, 4]));
+});
+
 test("every ship at every view: on the screen, nothing overlaps, the bars stay off the widgets and above the score tally", async ({ app, page }) => {
   await app.open();
   expect(await page.evaluate(() => {

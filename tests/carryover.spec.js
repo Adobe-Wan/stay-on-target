@@ -12,7 +12,7 @@ test("after an update: What's New opens once, its switches work, and Keep My Lay
   await app.open({ profile: layout(), query: "?edit", storage: from("1.14.0") });
   await expect(page.locator("#news")).toBeVisible();
   await expect(page.locator("#news-ver")).toContainText("You had 1.14.0.");
-  expect(await news(page)).toEqual({ switches: ["Speed Wall Indicators", "Status Overlays", "Boost Glow", "Quantum Travel"], rest: ["Hull and Shield Around Your Crosshair", "Hull and Shield in Layers", "Field of View", "Match In-Game Saturation", "Let Telemetry Pick My Ship", "Experimental Features", "Check for Updates", "Keys Only in the Game", "Mouse"] });
+  expect(await news(page)).toEqual({ switches: ["Speed Wall Indicators", "Status Overlays", "Boost Glow", "Quantum Travel"], rest: ["Separate Hull and Shield", "Hull and Shield Around Your Crosshair", "Hull and Shield in Layers", "Field of View", "Match In-Game Saturation", "Let Telemetry Pick My Ship", "Experimental Features", "Check for Updates", "Keys Only in the Game", "Mouse"] });
   for (const g of ["Speed Wall Indicators", "Status Overlays", "Boost Glow"]) await expect(page.locator(`#news [aria-label="${g}"] [data-v=off]`)).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#news [data-news=reset]")).toHaveCount(0);   // no ship layout, so no standard one to go back to
   await expect(page.locator("#news [data-news=over]")).toHaveText("Start Over");
@@ -33,7 +33,7 @@ test("after an update: What's New opens once, its switches work, and Keep My Lay
 test("it lists only what the pilot's version didn't have, and no switch they already used", async ({ app, page }) => {
   await app.open({ profile: layout({ speedWall: true, boostGlow: false }), query: "?edit", storage: from("3.2.0") });
   await expect(page.locator("#news-ver")).toContainText(await page.evaluate(() => "build " + JOI_BUILD));
-  expect(await news(page)).toEqual({ switches: ["Status Overlays"], rest: ["Hull and Shield Around Your Crosshair", "Hull and Shield in Layers", "Field of View", "Match In-Game Saturation", "Let Telemetry Pick My Ship", "Experimental Features", "Check for Updates"] });
+  expect(await news(page)).toEqual({ switches: ["Status Overlays"], rest: ["Separate Hull and Shield", "Hull and Shield Around Your Crosshair", "Hull and Shield in Layers", "Field of View", "Match In-Game Saturation", "Let Telemetry Pick My Ship", "Experimental Features", "Check for Updates"] });
   await page.keyboard.press("Escape");
   await expect(page.locator("#news")).toBeHidden();
   await page.evaluate(() => { profile.settings.hullShield = false; openNews("99.0.0"); });
@@ -117,6 +117,37 @@ test("Reset My Layout puts the ship layout back, keeps the bindings and extra wi
   await page.evaluate(() => switchLayout(profile.layouts.list[1].id));
   expect(await spots()).toEqual(moved);
 });
+
+// AdobeWan, 2026-12-30: "there should be a third button when you login, reset my layout, reset everything, keep my layout".
+for (const [name, ship] of [["a ship layout", true], ["a layout of your own", false]])
+  test(`Reset Everything with ${name}: Cancel comes back to What's New, yes removes it all and opens setup`, async ({ app, page }) => {
+    await app.open({ profile: layout(), query: "?edit", storage: { "joi.seenBuild": "" } });
+    await page.evaluate(ship => {
+      closeNews(); if (ship) { addPreset("ship-aegis-gladius"); closeWizard(); }
+      while (profile.layouts.list.length < LAYOUTS_MAX) profile.layouts.list.push({ id: uid(), name: "P" + profile.layouts.list.length, settings: {}, widgets: [] });
+      Object.assign(linkCfg, { on: true }); saveLink(); saveStep(); localStorage.setItem("joi.seenBuild", "000000");
+    }, ship);
+    await app.flushSave();
+    await app.reload("?edit");
+    await expect(page.locator("#news .btns button")).toHaveText([ship ? "Reset My Layout" : "Start Over", "Reset Everything", "Keep My Layout"]);
+    const before = await app.profile();
+    await page.click("#news [data-news=all]");   // works with every profile slot used
+    await expect(page.locator("#confirm-title")).toHaveText("Reset Everything?");
+    await page.click("#confirm [data-confirm=no]");   // a real click: the question is over What's New, not under it
+    await expect(page.locator("#news")).toBeVisible();
+    await expect(page.locator("#news [data-news=all]")).toBeFocused();
+    expect(await app.profile()).toEqual(before);
+    await page.click("#news [data-news=all]");
+    await page.click("#confirm [data-confirm=yes]");
+    await expect(page.locator("#news")).toBeHidden();
+    await expect(page.locator("#welcome")).toBeVisible();
+    expect(await page.evaluate(() => [profile.widgets.length, profile.layouts.list.length, linkCfg.on])).toEqual([0, 1, false]);
+    await app.flushSave();
+    await app.reload("?edit");
+    await page.waitForTimeout(200);
+    await expect(page.locator("#news")).toBeHidden();   // nothing comes back, and it isn't asked again
+    expect(await page.evaluate(() => [profile.widgets.length, profile.layouts.list.length])).toEqual([0, 1]);
+  });
 
 test("a first run says nothing, and with every profile slot used Reset My Layout says why it can't", async ({ app, page }) => {
   await app.open({ query: "?edit", storage: { "joi.seenBuild": "" } });

@@ -22,6 +22,10 @@ All from AdobeWan unless marked.
 
 - **The Drake Golem's row sits at the bottom center**, under the window's lower frame, not on the dash to the left. (AdobeWan, 2026-12-29, on the Golem OX: "placed off to the left, seems like they could be centered and affixed to the bottom"; the spot is from their screenshot.) A saved layout keeps its place until Reset to Ship Layout.
 
+- **In Minimalist, Roll and Throttle stand midway between the sticks**, both gaps equal. On the Drake Clipper, Drake Cutter, P-72 and Razor they leave the spot the other two looks use (`mid` in the ship's look). The RAFT, Defender, Vulture, 600i and Mantis keep theirs far left, off the window. (AdobeWan, 2026-12-29: "Build all of it", on the 3.3.1 plan.) A saved layout keeps its place until Reset to Ship Layout.
+
+- **Pedals beside a ship's row keep their whole percent on the screen**, 4 px clear of its edge. (Same yes.) Pedals in a saved layout stay where they are, and Reset to Ship Layout doesn't move them.
+
 ## AdobeWan's sample layouts
 
 - They are made for Star Citizen with **Advanced HUD off**, and must say so when picked. (2026-12-15: "minimalist is advised that Advanced HUD be turned off. there should be a warning when it is selected, otherwise it will overlap in game elements")

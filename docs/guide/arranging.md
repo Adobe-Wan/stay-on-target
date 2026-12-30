@@ -14,14 +14,14 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 - **Place** centers one widget, or moves it to the bottom of the screen. Its align icons are under **More → Box and Spacing**.
 - **Right-click** for quick options.
 
-**Layers**, on the left, lists every widget with the front one on top. Drag a row to change the order, or double-click it to rename. Its dot is green when bound, amber when not bound yet, and red when its device isn't connected.
+**Layers**, on the left, lists every widget with the front one on top. A group lists what is in it; the small arrow folds it. Drag a row to change the order, or double-click it to rename. Its dot is green when bound, amber when not bound yet, and red when its device isn't connected.
 
 Click any slider's number to type a value. Grid size, snapping and the center lines are in **Settings → Editing**.
 
 <!-- obs-only -->
 ## Capture your cockpit
 
-In the OBS version, **Capture Cockpit** (or **C**) puts a picture of your game behind the editor. Viewers never see it. In-Game doesn't need it: you edit over the live game.
+In the OBS version, **Capture Cockpit** (or **C**) puts a picture of your game behind the editor. It shows only in Edit Mode. If you edit while you're live, viewers see the editor and this picture. In-Game doesn't need it: you edit over the live game.
 
 The first time, choose how:
 

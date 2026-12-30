@@ -44,3 +44,21 @@ test("In-Game: the note at launch says it", async ({ app, page }) => {
   await says(page, ""); await app.open({ profile: LAYOUT, storage, query: "?ingame" });
   await expect(page.locator("#ingame-hint")).toContainText("open Stay On Target In-Game again");
 });
+
+// Viewers see what the editor shows: OBS's Interact window and the stream are one page. Edit Mode says so while OBS is live.
+test("in OBS: Edit Mode says that viewers can see the editor while OBS is live, and only then", async ({ app, page }) => {
+  await obs(page, QUIET); await page.addInitScript(() => { window.obsstudio.getStatus = cb => setTimeout(() => cb(window.now || { streaming: false, recording: false }), 0); });
+  await app.open({ profile: LAYOUT, query: "?edit" }); const note = page.locator("#link-note"), LIVE = "You're live: viewers can see the editor.";
+  const goes = (what, on) => page.evaluate(([what, on]) => { window.now = { streaming: false, recording: false, virtualcam: false, [what.toLowerCase()]: on }; window.dispatchEvent(new CustomEvent("obs" + what + (on ? "Started" : "Stopped"))); }, [what, on]);
+  await app.frames(10); await expect(note).toBeHidden();
+  for (const what of ["Streaming", "Recording", "Virtualcam"]) { await goes(what, true); await expect(note).toHaveText(LIVE); await goes(what, false); await expect(note).toBeHidden(); }
+  await goes("Streaming", true); await page.evaluate(() => setEditing(false)); await expect(note, "never on the overlay").toBeHidden();
+  await page.evaluate(() => setEditing(true)); await expect(note).toBeVisible();
+  const at = await page.evaluate(() => { const n = document.querySelector("#link-note").getBoundingClientRect(), t = document.querySelector("#toolbar").getBoundingClientRect(); return [n.top - t.bottom >= 4, document.elementFromPoint(n.left + n.width / 2, n.top + n.height / 2).id !== "link-note"]; });
+  expect(at, "clear of the toolbar, and clicks go through it").toEqual([true, true]);
+});
+
+for (const [name, query] of [["a normal browser", "?edit"], ["In-Game", "?ingame&edit"]]) test(`${name}: nothing about viewers`, async ({ app, page }) => {
+  if (name === "In-Game") { await page.addInitScript(() => { window.ipc = { postMessage() {} }; }); await obs(page, { ...QUIET, streaming: true }); }
+  await app.open({ profile: LAYOUT, query }); await app.frames(10); await expect(page.locator("#link-note")).toBeHidden();
+});
