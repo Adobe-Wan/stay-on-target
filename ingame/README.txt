@@ -76,6 +76,9 @@ What it reads
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head
   points, from Beam Eye Tracker or OpenTrack on this PC, and your key or button for head tracking on and off in the game.
+  To say what is missing, also which of four tracker programs is open (Beam, Tobii Game Hub, OpenTrack or TrackIR), and four
+  head tracking settings from the game's options file (attributes.xml): whether it is on, its Source, and whether the seat's
+  roll and position offset are on. If your overlay in OBS has Stay on the Dash on, it gets the same. Never sent off this PC.
 - Screen, with Hide Behind the mobiGlas on (Settings > Experimental Features, it starts off): the bottom of the screen Star
   Citizen is on, to see if your mobiGlas is open. Only after you press what you have set in the game for mobiGlas, Map or
   CommLink App (read from actionmaps.xml), four times a second, for 8 seconds and while it is open. Never saved or sent.

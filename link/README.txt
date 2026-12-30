@@ -2,12 +2,13 @@ Stay On Target Link
 ===================
 
 An optional helper for the OBS version of Stay On Target. It is not an overlay: on its own it shows nothing. It is a small
-tray app that gives the overlay in OBS five things it can't get by itself:
+tray app that gives the overlay in OBS six things it can't get by itself:
 - Which Star Citizen ship and seat you're in, so it can switch to your layout for that ship and hide while you're on foot.
 - Your flight bindings, if you press Use My Star Citizen Bindings.
 - The keys your widgets show, so they light up while the game has focus.
 - The mouse, if your layout has a Pitch / Yaw widget.
 - Whether your mobiGlas is open, if you turn on Hide Behind the mobiGlas (experimental).
+- Which way your head points, if you turn on Stay on the Dash (experimental, for head tracking).
 
 It comes inside the Stay On Target for OBS downloads: StayOnTarget-Link.exe, beside StayOnTarget.html. Nothing runs until
 you open it, and the overlay works without it: if you don't want it, leave it alone or delete it.
@@ -46,6 +47,11 @@ What it shares
   of the screen Star Citizen is on for the mobiGlas's row of tabs: four times a second, for 8 seconds and while it is open.
   The pictures are never saved or sent. Those bindings come from actionmaps.xml, and only the ones on a controller are
   passed on, because the overlay listens to those.
+- Which way your head points, only with Stay on the Dash on in Stay On Target (it starts off): the angles Beam Eye Tracker or
+  OpenTrack leaves for games on this PC. So the overlay can say what is missing, also which of four tracker programs is
+  open (Beam, Tobii Game Hub, OpenTrack or TrackIR), and four head tracking settings from the game's options file
+  (attributes.xml): whether it is on, its Source, and whether the seat's roll and position offset are on. And the key or
+  button that turns head tracking on or off in the game. Never saved or sent off this PC.
 - How far the mouse moves, only if your layout has a Pitch / Yaw widget, only while Star Citizen is in front, and only to the
   same OBS source, with the up and down of your keys for Interact, free look and mouse mode. Never where the pointer
   is, and never a log. Turn it on or off in Settings > Ship Detection > Show Mouse While You Fly.
