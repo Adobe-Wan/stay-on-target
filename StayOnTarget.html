@@ -2439,12 +2439,13 @@ const MFG_GLOW = Object.fromEntries(VGM.ids.map(id => [id, { hot: VGM.data[id].l
 const MAKER_ACCENT = [["default", "--vg-accent-default"], ["hover", "--vg-accent-hover"], ["strong", "--vg-accent-strong"], ["text", "--vg-text-accent"], ["soft", "--vg-accent-soft"], ["line", "--vg-line-accent"]];
 // How strongly each part of a widget shows, from the --vg-gauge-*, --vg-bevel-*, --vg-heat-* and --vg-light-* tokens. Read
 // once: they are the same for every maker and mode, and the draw loop asks for them every frame.
+const DARK_WIDE = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--vg-mark-edge-width"));   // px of dark edge around a mark on live video
 const GAUGE = (() => {
   const css = getComputedStyle(document.documentElement), t = n => css.getPropertyValue("--vg-" + n).trim(), rgba = n => t(n).match(/[\d.]+/g).map(Number);
   const a = {}, bevel = {};
   for (const k of ["track", "grid", "grid-lit", "rim", "rim-lit", "mark", "tick", "tick-lit", "edge-mark", "ring", "ring-lit", "arc", "frame"]) a[k.replace(/-(.)/g, (_, c) => c.toUpperCase())] = parseFloat(t("gauge-" + k + "-alpha"));
   for (const k of ["sheen", "light", "light-low", "shade", "edge", "lip", "lip-side", "cast"]) bevel[k.replace(/-(.)/g, (_, c) => c.toUpperCase())] = rgba("bevel-" + k);
-  return { ...a, bevel, halo: t("gauge-halo"), dark: t("mark-edge"), darkSoft: t("mark-edge-soft"), darkWide: parseFloat(t("mark-edge-width")), text: t("shadow-text"), heat: [rgba("heat-mid"), rgba("heat-high")], onAccent: t("text-on-accent"), white: t("white"),
+  return { ...a, bevel, halo: t("gauge-halo"), dark: t("mark-edge"), darkSoft: t("mark-edge-soft"), text: t("shadow-text"), heat: [rgba("heat-mid"), rgba("heat-high")], onAccent: t("text-on-accent"), white: t("white"),
     light: t("light-neutral"), fringeWarm: t("light-fringe-warm"), fringeCool: t("light-fringe-cool"), hardware: t("light-hardware") };
 })();
 // One bevel color at a depth of 0 to 1; digits: how finely its alpha is written.
@@ -7213,7 +7214,7 @@ function stickFace(w, rt, c) {
     const t = Math.max(4, Math.round(S / 10)), h = R;
     const marks = new Path2D(`M0 ${h}H${t}M${S} ${h}H${S - t}M${h} 0V${t}M${h} ${S}V${S - t}`), cross = new Path2D(`M${h - 3} ${h}H${h + 3}M${h} ${h - 3}V${h + 3}`);
     {   // a canvas of its own under this one and larger: the marks touch the gate's edge, and an edge cut off there looks like a mistake
-      const b = rt.dark, e = GAUGE.darkWide; b._g.save(); b._g.translate(DARK_OUT, DARK_OUT); b._g.filter = `blur(${0.3 * e * dp}px)`; b._g.lineCap = "round";
+      const b = rt.dark, e = DARK_WIDE; b._g.save(); b._g.translate(DARK_OUT, DARK_OUT); b._g.filter = `blur(${0.3 * e * dp}px)`; b._g.lineCap = "round";
       b._g.strokeStyle = GAUGE.dark; b._g.lineWidth = 1.5 + 2 * e; b._g.stroke(marks); b._g.strokeStyle = GAUGE.darkSoft; b._g.lineWidth = 1 + e; b._g.stroke(cross); b._g.restore();
     }
     g.save(); g.strokeStyle = hexA(ink, GAUGE.edgeMark); g.lineWidth = 1.5; g.stroke(marks); g.strokeStyle = hexA(ink, GAUGE.mark); g.lineWidth = 1; g.stroke(cross); g.restore();
@@ -7259,7 +7260,7 @@ function stickFace(w, rt, c) {
 }
 // The dark edge behind the Minimalist dot and its line to the center. The dot's is a picture, made once: a live blur is one of the dearest things a canvas can draw.
 function dotEdge(g, c, R, x, y, r) {
-  const e = GAUGE.darkWide, half = Math.ceil(r + 3 * e), dp = c.width / c._w;
+  const e = DARK_WIDE, half = Math.ceil(r + 3 * e), dp = c.width / c._w;
   if (!c._edge || c._edge._r !== r) { const b = c._edge = makeCanvas(2 * half, 2 * half); b._r = r; b._g.filter = `blur(${0.3 * e * dp}px)`; b._g.fillStyle = GAUGE.dark; b._g.beginPath(); b._g.arc(half, half, r + e, 0, Math.PI * 2); b._g.fill(); }
   g.strokeStyle = GAUGE.darkSoft; g.lineWidth = 1 + e; g.beginPath(); g.moveTo(R, R); g.lineTo(x, y); g.stroke();
   g.drawImage(c._edge, x - half, y - half, 2 * half, 2 * half);
