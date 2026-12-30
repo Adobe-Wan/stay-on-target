@@ -26,6 +26,13 @@ All from AdobeWan unless marked.
 
 - A widget saved before Border Options has the plain border (All) it always had.
 
+## Groups
+
+- **A group can have a look of its own:** background, opacity, padding, corner radius, a border in any Border Options style, a divider line, a drop shadow and an outer glow. They are on the **Group** tab, shown while a whole group is selected, beside Layout and Style, which edit the widgets in it. (AdobeWan, 2026-12-30: "add the ability to give properties to layer groups, including background color, opacity, border styles, border radius, etc.")
+- **It starts off.** Group Background is a switch per group, and a group nobody styled draws nothing, in saved layouts and new ones. A ship's own group, which moves everything together, has no background: "No background behind EVERYTHING." (AdobeWan, 2026-12-30)
+- **The manufacturer look must be buildable with the editor's own tools** (AdobeWan, 2026-12-30), so a group and a widget share one Border Options and one Effects section and draw through the same code. A color the pilot hasn't picked follows the group's first widget (Claude's choice).
+- Group opacity fades the background and the widgets by the same amount. (2026-12-30, the plan AdobeWan approved.) Where a widget with its own background overlaps the group's, both show, unlike Figma, which flattens a group first (Claude's choice: widgets stay separate elements).
+
 ## Lining things up
 
 - **Snapping and alignment go by the input area** (the stick's grid, the bar, the dial), not the box around the name and values. (2026-12-15: "make the snapping apply to the input areas instead of the box surrounding the labels, etc. People will want to line up grids")
