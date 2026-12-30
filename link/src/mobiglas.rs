@@ -3,13 +3,18 @@
 //! doesn't say, and Windows shows no pointer for it, so this looks for the row of tabs along the mobiGlas's bottom edge.
 //!
 //! - Only while an overlay with the switch on asks ([`Feed::want`]), and only while Star Citizen is the window in front.
-//! - Four times a second, one small gray picture of a strip along the bottom of the game's screen. It is compared with the
-//!   tabs and forgotten: what leaves this module is open, closed, or that the screen can't be looked at. Nothing is saved.
-//! - Every look starts from the picture, never from what was true before, so a wrong answer lasts half a second.
+//! - Only after something that can open the mobiGlas was pressed ([`crate::bindings::opens_in`]), for [`LOOK_FOR`], and then
+//!   for as long as the mobiGlas is open (AdobeWan, 2026-12-30: "I don't think we want to commit 5% of a core to that").
+//!   The rest of the time the screen isn't copied at all: this reads those few keys, and the overlay its own controllers.
+//! - Then four times a second, one small gray picture of a strip along the bottom of the game's screen. It is compared with
+//!   the tabs and forgotten: what leaves this module is open, closed, or that the screen can't be looked at. Nothing is saved.
+//! - A press never says open or closed, it only starts the looking. Every look starts from the picture, never from what was
+//!   true before, so a wrong answer lasts half a second.
 
 use std::collections::HashSet;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tokio::sync::watch;
@@ -36,11 +41,23 @@ pub struct Feed {
     wants: Mutex<HashSet<u64>>,
     changed: Condvar,
     pub seen: watch::Sender<Seen>,
+    /// The buttons that open the mobiGlas on controllers, for the overlay to listen to: only it reads those.
+    pub pads: watch::Sender<Value>,
+    keys: Mutex<Vec<Key>>,
+    /// The overlay heard one of [`Feed::pads`].
+    woken: AtomicBool,
+}
+
+/// A key or mouse button that opens the mobiGlas, what is held with it, and whether it was down the last time.
+struct Key {
+    vk: u16,
+    with: Vec<u16>,
+    down: bool,
 }
 
 impl Feed {
     pub fn new() -> Arc<Feed> {
-        Arc::new(Feed { wants: Mutex::new(HashSet::new()), changed: Condvar::new(), seen: watch::channel(Seen::Looking).0 })
+        Arc::new(Feed { wants: Mutex::new(HashSet::new()), changed: Condvar::new(), seen: watch::channel(Seen::Looking).0, pads: watch::channel(json!([])).0, keys: Mutex::default(), woken: AtomicBool::new(false) })
     }
     /// Starts or stops looking for one overlay. The In-Game page is [`crate::mouse::PAGE`].
     pub fn want(&self, who: u64, on: bool) {
@@ -57,6 +74,36 @@ impl Feed {
         while w.is_empty() {
             w = self.changed.wait(w).unwrap();
         }
+    }
+    /// An overlay heard a controller's button that opens the mobiGlas.
+    pub fn wake(&self) {
+        self.woken.store(true, Ordering::Relaxed);
+    }
+    /// What the overlay listens to on controllers.
+    pub fn pads_message(&self) -> Value {
+        json!({ "t": "mobiglas", "pads": *self.pads.borrow() })
+    }
+    /// Takes what opens the mobiGlas, from [`crate::bindings::opens_in`]: keys are for this module, the rest for the overlay.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn opened_by(&self, all: Value) {
+        let (pads, keys): (Vec<Value>, Vec<Value>) = all.as_array().cloned().unwrap_or_default().into_iter().partition(|v| v.get("d").is_some());
+        let vk = |v: &Value| crate::keys::display_vk_of(v.as_str()?);
+        *self.keys.lock().unwrap() = keys.iter().filter_map(|k| {
+            Some(Key { vk: vk(&k["b"])?, with: k["w"].as_array()?.iter().map(vk).collect::<Option<_>>()?, down: true })   // one that is down now isn't a press
+        }).collect();
+        let pads = Value::from(pads);
+        self.pads.send_if_modified(|old| *old != pads && { *old = pads; true });
+    }
+    /// Whether one of them was pressed since the last time.
+    #[cfg_attr(not(windows), allow(dead_code))]
+    fn pressed(&self, down: impl Fn(u16) -> bool) -> bool {
+        let mut any = self.woken.swap(false, Ordering::Relaxed);
+        for k in self.keys.lock().unwrap().iter_mut() {
+            let now = down(k.vk) && k.with.iter().all(|w| down(*w));
+            any |= now && !k.down;
+            k.down = now;
+        }
+        any
     }
     fn say(&self, s: Seen) {
         self.seen.send_if_modified(|old| std::mem::replace(old, s) != s);
@@ -80,6 +127,31 @@ impl Settle {
             self.open &= self.misses < 2;
         }
         if self.open { Seen::Open } else { Seen::Closed }
+    }
+}
+
+/// How long the screen is looked at after a press, for a mobiGlas that is slow to open, and after it closed.
+pub const LOOK_FOR: Duration = Duration::from_secs(8);
+
+/// Whether to look at the screen: for a while after a press, and while the mobiGlas is open.
+#[derive(Default)]
+pub struct Awake {
+    until: Option<Instant>,
+    open: bool,
+}
+
+impl Awake {
+    pub fn wake(&mut self, now: Instant) {
+        self.until = Some(now + LOOK_FOR);
+    }
+    pub fn saw(&mut self, s: Seen, now: Instant) {
+        if self.open && s != Seen::Open {
+            self.wake(now);   // if that was wrong, the next looks find it again
+        }
+        self.open = s == Seen::Open;
+    }
+    pub fn looking(&self, now: Instant) -> bool {
+        self.open || self.until.is_some_and(|t| now < t)
     }
 }
 
@@ -323,17 +395,21 @@ pub fn start(feed: Arc<Feed>) {
 #[cfg(windows)]
 mod win {
     use super::*;
-    use std::time::Duration;
     use windows::core::{Interface, Result};
     use windows::Win32::Foundation::{E_FAIL, HMODULE};
     use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_UNKNOWN;
     use windows::Win32::Graphics::Direct3D11::*;
     use windows::Win32::Graphics::Dxgi::Common::*;
     use windows::Win32::Graphics::Dxgi::*;
+    use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     use windows_sys::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsWindow};
 
     const EVERY: Duration = Duration::from_millis(250);
+    /// How often the few keys that open the mobiGlas are read, as Link's hotkeys are.
+    const KEYS: Duration = crate::keys::POLL;
+    /// How often to see whether the game's controls file changed.
+    const FILE: Duration = Duration::from_secs(10);
     /// Windows refuses for a moment while a screen changes its mode. This many in a row, a second apart, and the pilot is told.
     const REFUSALS: u32 = 3;
     const AGAIN: Duration = Duration::from_millis(750);
@@ -429,28 +505,55 @@ mod win {
         }
     }
 
+    fn down(vk: u16) -> bool {
+        unsafe { GetAsyncKeyState(vk as i32) as u16 & 0x8000 != 0 }
+    }
+
     pub fn run(feed: &Feed) {
         let mut bar = Bar::default();
         loop {
             feed.wait_wanted();
-            // The screen goes before the right to it. `game`: the window last seen in front.
-            let (mut screen, mut on, mut game): (Option<(Screen, MutexGuard<'static, ()>)>, isize, isize) = (None, 0, 0);
-            let (mut settle, mut refused) = (Settle::default(), 0);
+            let mut file = crate::bindings::Watcher::of_the_game();
+            let mut read_at = Instant::now();
+            // The screen goes before the right to it. `game`: the window last seen in front, 0 while another one is.
+            let (mut screen, mut on, mut game, mut front): (Option<(Screen, MutexGuard<'static, ()>)>, isize, isize, bool) = (None, 0, 0, false);
+            let (mut settle, mut awake, mut look_at, mut refused) = (Settle::default(), Awake::default(), Instant::now(), 0);
             while feed.wanted() {
-                std::thread::sleep(EVERY);
+                std::thread::sleep(KEYS);
+                let now = Instant::now();
                 if LENT.load(Ordering::SeqCst) > 0 {
                     screen = None;
                     continue;
                 }
                 if !crate::front::game_in_front() {
                     // The mobiGlas may still be open behind another window: the answer stands until the game is back or gone.
-                    screen = None;
+                    (screen, front) = (None, false);
                     if game != 0 && unsafe { IsWindow(game as _) } == 0 {
-                        (game, settle) = (0, Settle::default());
+                        (game, settle, awake) = (0, Settle::default(), Awake::default());
                         feed.say(Seen::Looking);
                     }
                     continue;
                 }
+                if now >= read_at {
+                    read_at = now + FILE;
+                    if let Some(opens) = file.opens() {
+                        feed.opened_by(opens);
+                    }
+                }
+                // Coming to the game counts as a press: it may have been left with the mobiGlas open.
+                let pressed = feed.pressed(down);
+                if !front || pressed {
+                    front = true;
+                    awake.wake(now);
+                }
+                if !awake.looking(now) {
+                    screen = None;   // the screen isn't copied at all until the next press
+                    continue;
+                }
+                if now < look_at {
+                    continue;
+                }
+                look_at = now + EVERY;
                 game = unsafe { GetForegroundWindow() } as isize;
                 let monitor = unsafe { MonitorFromWindow(game as _, MONITOR_DEFAULTTONEAREST) } as isize;
                 if monitor != on {
@@ -466,7 +569,9 @@ mod win {
                     Some(Ok(strip)) => {
                         refused = 0;
                         if let Some(strip) = strip {
-                            feed.say(settle.step(bar.marks_in(&strip)));
+                            let seen = settle.step(bar.marks_in(&strip));
+                            awake.saw(seen, now);
+                            feed.say(seen);
                         }
                     }
                     _ => {   // it changed its mode, or Windows took it back or never gave it
@@ -474,15 +579,31 @@ mod win {
                         refused += 1;
                         if refused >= REFUSALS {
                             settle = Settle::default();
+                            awake.saw(Seen::Blind, now);
                             feed.say(Seen::Blind);
                         }
-                        std::thread::sleep(AGAIN);
+                        look_at = now + AGAIN;
                     }
                 }
             }
             drop(screen);
             feed.say(Seen::Looking);
         }
+    }
+
+    /// Most of the time this is all the module does, 25 times a second. CI's log says what it takes.
+    #[test]
+    fn waiting_for_a_press_costs_next_to_nothing() {
+        use std::io::Write;
+        let feed = Feed::new();
+        feed.opened_by(crate::bindings::opens_in(""));
+        let t = Instant::now();
+        for _ in 0..1000 {
+            std::hint::black_box((crate::front::game_in_front(), feed.pressed(down)));
+        }
+        let each = t.elapsed() / 1000;
+        let _ = writeln!(std::io::stderr(), "mobiglas.rs waiting: {each:?} a pass");
+        assert!(each < Duration::from_millis(1));
     }
 
     /// Runs the real thing where there is a screen. A machine without one (some CI runners) can only show that it says no.
@@ -492,7 +613,7 @@ mod win {
         use windows_sys::Win32::Graphics::Gdi::MONITOR_DEFAULTTOPRIMARY;
         let right = hold();
         let r = Screen::open(unsafe { MonitorFromWindow(std::ptr::null_mut(), MONITOR_DEFAULTTOPRIMARY) } as isize).and_then(|s| {
-            let (mut bar, mut n) = (Bar::default(), 0);
+            let (mut bar, mut n, t) = (Bar::default(), 0, Instant::now());
             for _ in 0..30 {
                 if let Some(g) = s.look()? {
                     assert_eq!(g.v.len(), W * (H - TOP));
@@ -500,7 +621,7 @@ mod win {
                     n += 1;
                 }
             }
-            Ok(format!("{} x {}, {n} pictures", s.w, s.h))
+            Ok(format!("{} x {}, {n} pictures in {:?}", s.w, s.h, t.elapsed()))
         });
         drop(right);
         let _ = writeln!(std::io::stderr(), "mobiglas.rs on this screen: {r:?}");   // past cargo's capture: it says which of the two ran
@@ -560,6 +681,40 @@ mod tests {
         let said: Vec<Seen> = [0, 4, 5, 0, 4, 0, 0, 0].into_iter().map(|n| s.step(n)).collect();
         use Seen::*;
         assert_eq!(said, [Closed, Closed, Open, Open, Open, Open, Closed, Closed]);
+    }
+    #[test]
+    fn a_press_starts_the_looking_and_a_closed_mobiglas_ends_it() {
+        let (t, s) = (Instant::now(), Duration::from_secs);
+        let mut a = Awake::default();
+        assert!(!a.looking(t), "nothing pressed: the screen isn't looked at");
+        a.wake(t);
+        a.saw(Seen::Closed, t + s(1));
+        assert!(a.looking(t + s(7)) && !a.looking(t + s(8)), "nothing opened");
+        a.wake(t + s(20));
+        a.saw(Seen::Open, t + s(21));
+        assert!(a.looking(t + s(900)), "as long as it is open");
+        a.saw(Seen::Closed, t + s(901));
+        assert!(a.looking(t + s(905)) && !a.looking(t + s(909)));
+        a.saw(Seen::Open, t + s(905));
+        a.saw(Seen::Blind, t + s(906));
+        assert!(!a.looking(t + s(914)), "a screen Windows took away isn't asked for forever");
+    }
+    #[test]
+    fn any_of_its_keys_counts_once_a_press_and_a_controllers_button_comes_from_the_overlay() {
+        let f = Feed::new();
+        let key = |b: &str, w: &[&str]| json!({ "b": b, "w": w, "x": [] });
+        let stick = json!({ "b": "b4", "w": [], "x": [], "d": "3344:c840", "i": 2 });
+        f.opened_by(json!([key("F1", &[]), key("KeyM", &["AltLeft"]), stick]));
+        assert_eq!(f.pads_message(), json!({ "t": "mobiglas", "pads": [stick] }));
+        let press = |down: &[u16]| f.pressed(|vk| down.contains(&vk));
+        assert!(!press(&[0x70]), "F1 was down before: not a press");
+        assert!(!press(&[]));
+        assert!(press(&[0x70]));
+        assert!(!press(&[0x70]), "held");
+        assert!(!press(&[b'M' as u16]), "M without Left Alt");
+        assert!(press(&[b'M' as u16, 0xA4]));
+        f.wake();
+        assert!(press(&[]) && !press(&[]));
     }
     #[test]
     fn a_lent_screen_comes_back() {

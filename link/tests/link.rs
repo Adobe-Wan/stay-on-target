@@ -201,7 +201,9 @@ async fn the_mobiglas_is_looked_for_only_for_the_overlay_that_asked() {
     let mut told = Vec::new();
     while told.len() < 3 {
         let m = next(&mut asked).await;
-        if m["t"] == "mobiglas" {
+        if m["t"] == "mobiglas" && m.get("s").is_none() {
+            assert_eq!(m["pads"], serde_json::json!([]));
+        } else if m["t"] == "mobiglas" {
             assert!(hub.mobiglas.wanted());
             told.push(m["s"].as_str().unwrap().to_owned());
             hub.mobiglas.seen.send_replace(if told.len() == 1 { Seen::Open } else { Seen::Closed });

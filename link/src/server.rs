@@ -160,6 +160,7 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
     let mut condition = hub.condition.subscribe();
     let mut meter = false;   // whether this overlay asked for shield and hull
     let mut mobiglas = hub.mobiglas.seen.subscribe();
+    let mut pads = hub.mobiglas.pads.subscribe();
     let mut behind = false;   // whether this overlay asked if the mobiGlas is open
     let mut mine: Vec<String> = Vec::new();   // the keys this overlay watches; others' changes aren't sent to it
     let send = |v: Value| Message::Text(v.to_string().into());
@@ -194,7 +195,14 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                         behind = on;
                         hub.mobiglas.want(id, on);
                         let s = *mobiglas.borrow_and_update();
-                        if on { tx.send(send(s.message())).await.map_err(|_| ())?; }   // the answer tells the overlay this Link can
+                        pads.borrow_and_update();
+                        if on {
+                            tx.send(send(s.message())).await.map_err(|_| ())?;   // the answer tells the overlay this Link can
+                            tx.send(send(hub.mobiglas.pads_message())).await.map_err(|_| ())?;
+                        }
+                    }
+                    if behind && serde_json::from_str::<Value>(&t).is_ok_and(|v| v["t"] == "mobiglas" && v["wake"] == true) {
+                        hub.mobiglas.wake();
                     }
                     if let Some(on) = feed_ask(&t, "condition") {
                         meter = on;
@@ -230,6 +238,11 @@ async fn talk(hub: &Hub, ws: tokio_tungstenite::WebSocketStream<TcpStream>, id: 
                 r.map_err(|_| ())?;
                 let c = condition.borrow_and_update().clone();
                 if meter { tx.send(send(c.message())).await.map_err(|_| ())?; }
+            }
+            r = pads.changed() => {
+                r.map_err(|_| ())?;
+                pads.borrow_and_update();
+                if behind { tx.send(send(hub.mobiglas.pads_message())).await.map_err(|_| ())?; }
             }
             r = mobiglas.changed() => {
                 r.map_err(|_| ())?;

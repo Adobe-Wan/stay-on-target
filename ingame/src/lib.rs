@@ -99,6 +99,8 @@ pub enum FromPage {
     Away(bool),
     /// Whether Hide Behind the mobiGlas is on: the screen is looked at only then, while you fly.
     MobiGlas(bool),
+    /// The page heard a controller's button that opens the mobiGlas.
+    MobiGlasWake,
     /// Whether Stay on the Dash is on: OpenTrack's head angles are read only then.
     Head(bool),
     /// The pilot pressed Set Timing for Me: look at the screen's movement, with the page's mark there. None: stop.
@@ -125,6 +127,7 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "mouse" => Some(FromPage::Mouse(v.get("on")?.as_bool()?)),
         "away" => Some(FromPage::Away(v.get("on")?.as_bool()?)),
+        "mobiglas" if v.get("wake").is_some_and(|w| w == true) => Some(FromPage::MobiGlasWake),
         "mobiglas" => Some(FromPage::MobiGlas(v.get("on")?.as_bool()?)),
         "head" => Some(FromPage::Head(v.get("on")?.as_bool()?)),
         "look" => Some(FromPage::Look(if v.get("on")?.as_bool()? { Some(look::mark(v.get("mark"))?) } else { None })),
@@ -280,6 +283,7 @@ mod tests {
         assert_eq!(parse_page(r#"{"t":"away","on":true}"#), Some(FromPage::Away(true)));
         assert_eq!(parse_page(r#"{"t":"away"}"#), None);
         assert_eq!(parse_page(r#"{"t":"mobiglas","on":true}"#), Some(FromPage::MobiGlas(true)));
+        assert_eq!(parse_page(r#"{"t":"mobiglas","wake":true}"#), Some(FromPage::MobiGlasWake));
         assert_eq!(parse_page(r#"{"t":"mobiglas"}"#), None);
         assert_eq!(parse_page(r#"{"t":"head","on":true}"#), Some(FromPage::Head(true)));
         assert_eq!(parse_page(r#"{"t":"look","on":true,"mark":[0.5,0.25,0.125,0.125]}"#), Some(FromPage::Look(Some([0.5, 0.25, 0.125, 0.125]))));

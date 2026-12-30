@@ -80,6 +80,8 @@ mod app {
         Mouse(i32, i32),
         /// The mobiGlas opened or closed, or the screen can't be looked at.
         MobiGlas(mobiglas::Seen),
+        /// Which buttons open it changed.
+        MobiGlasPads,
         /// A script with the pilot's head angles, or that no tracker is running.
         Head(String),
         /// A script with how the screen moved, while Set Timing for Me runs.
@@ -213,13 +215,17 @@ mod app {
 
     /// Hands the mobiGlas opening and closing to the window's thread. Asleep in between.
     fn start_mobiglas(proxy: EventLoopProxy<Ev>, feed: &mobiglas::Feed) {
-        let mut seen = feed.seen.subscribe();
+        let (mut seen, mut pads) = (feed.seen.subscribe(), feed.pads.subscribe());
         let _ = std::thread::Builder::new().name("mobiglas-page".into()).spawn(move || {
             let Ok(rt) = tokio::runtime::Builder::new_current_thread().build() else { return };
             rt.block_on(async {
-                while seen.changed().await.is_ok() {
-                    let s = *seen.borrow_and_update();
-                    let _ = proxy.send_event(Ev::MobiGlas(s));
+                loop {
+                    let e = tokio::select! {
+                        r = seen.changed() => r.map(|()| Ev::MobiGlas(*seen.borrow_and_update())),
+                        r = pads.changed() => r.map(|()| { pads.borrow_and_update(); Ev::MobiGlasPads }),
+                    };
+                    let Ok(e) = e else { return };
+                    let _ = proxy.send_event(e);
                 }
             });
         });
@@ -462,6 +468,12 @@ mod app {
             }
         }
 
+        fn tell_mobiglas_pads(&self) {
+            if self.page_mobiglas {
+                self.eval(&format!("window.sotInGame&&sotInGame.mobiglasPads&&sotInGame.mobiglasPads({})", self.mobiglas.pads_message()["pads"]));
+            }
+        }
+
         /// Reads OpenTrack's angles from now on, or stops. Off: no thread, no work at all.
         fn read_head(&mut self, on: bool) {
             if let Some(was) = self.head.take() {
@@ -680,7 +692,10 @@ mod app {
                     self.sync_active();
                     let s = *self.mobiglas.seen.borrow();
                     self.tell_mobiglas(s);
+                    self.tell_mobiglas_pads();
                 }
+                Ev::Page(FromPage::MobiGlasWake) => self.mobiglas.wake(),
+                Ev::MobiGlasPads => self.tell_mobiglas_pads(),
                 Ev::MobiGlas(s) => self.tell_mobiglas(s),
                 Ev::Page(FromPage::Head(on)) => self.read_head(on),
                 Ev::Head(js) => {
