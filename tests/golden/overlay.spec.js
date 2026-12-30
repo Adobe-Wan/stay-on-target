@@ -77,4 +77,22 @@ test.describe("overlay mode", () => {
     await g.frames(30);
     expect(g.external).toEqual([]);
   });
+
+  // AdobeWan approved it in the game (2026-12-30: "the mobiglass fix seems to work well"). Link is simulated; what it sees is its own tests' (link/src/mobiglas.rs).
+  test("with Hide Behind the mobiGlas on, the overlay hides while the mobiGlas is open and comes back, also when Link closes", async ({ g, page }) => {
+    let say, close;
+    await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, ws => {
+      say = s => ws.send(JSON.stringify({ t: "mobiglas", s })); close = () => ws.close();
+      ws.send(JSON.stringify({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.4.0" })); ws.send(JSON.stringify({ t: "status", s: "connected" }));
+      ws.onMessage(m => { if (JSON.parse(m).t === "mobiglas") say("closed"); });
+    });
+    const detect = { on: true, agreed: true, mode: "custom", custom: { pilot: "none", nolayout: "keep", foot: "show", crew: "show", menu: "show" } };
+    await g.open({ devices: RIG, profile: { ...PROFILE, settings: { ...PROFILE.settings, behindMobiglas: true } }, edit: false, obs: true, storage: { "joi.shipDetect": JSON.stringify(detect) } });
+    const widgets = page.locator("#stage");
+    await expect(widgets).toBeVisible();
+    await expect(async () => { say("open"); await expect(widgets).toBeHidden({ timeout: 500 }); }).toPass();
+    say("closed"); await expect(widgets).toBeVisible();
+    say("open"); await expect(widgets).toBeHidden();
+    close(); await expect(widgets).toBeVisible();
+  });
 });
