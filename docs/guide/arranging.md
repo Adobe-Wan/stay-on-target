@@ -60,7 +60,8 @@ A ship layout brings that cockpit's zones along, hidden. **Show Keep-Clear Zones
 Ship layouts are made for a Star Citizen Field of View (FOV) of 100. With another one, the cockpit looks larger or smaller, so the layout has to move. In **Settings › Field of View**:
 
 - **Follow Star Citizen** reads the number from the game and follows changes. It is on if you set up with **Use My Star Citizen Bindings**. It needs Stay On Target Link or In-Game.
-- **Field of View** sets it by hand: the same number as in Star Citizen's options. Setting it turns **Follow Star Citizen** off.
+- **Field of View** sets it by hand: the same number as in Star Citizen's options. Setting it turns **Follow Star Citizen** off. The box is empty until it is set, and layouts stay at 100.
+- **Game Screen** is the shape of the screen you play on. It starts as the shape of the screen Stay On Target is on. Change it if you edit or stream on another shape, for example with an upright OBS source.
 - **Cockpit Height** moves the layout up or down. Use it when the dash still sits higher or lower than the layout expects, for example with head tracking.
 
 Ship layouts, their keep-clear zones and the Status Overlays bars move. Above 100 the bars also get smaller, to stay off the game's own readouts. Widgets keep their size, and ones you moved yourself stay where they are.

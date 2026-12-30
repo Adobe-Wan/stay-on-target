@@ -453,6 +453,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #wizard .fit-2 .set-pic { display: none; }
 #wizard .fit-3 .boost-row { grid-template-columns: 1fr max-content; gap: var(--vg-space-1) var(--vg-space-4); margin-top: var(--vg-space-1); }
 #wizard .fit-3 .boost-row > canvas { display: none; }
+#wizard.fit-wide .dialog { width: min(48rem, calc(100vw - 2rem)); } #wizard .fit-4 .set-view { column-gap: var(--vg-space-3); } #wizard .fit-4 .set-view .view-set input[type=range] { flex: 1 1 var(--vg-space-12); } #wizard .fit-4 .view-set .tiles { grid-auto-columns: 2.5rem; } #wizard .fit-4 .set-view :is(.scr, #wiz-tune) { margin-top: 0; } #wizard .fit-4 .view-ask { order: 1; }   /* the Field of View, Game Screen and Fine-Tune Position in one row */
 #wizard .fit-4 .set-shows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--vg-space-6); }
 #wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
 #wizard .fit-4 :is(.boost-row, .away-row) small, #wizard .fit-4 .set-shows > b { display: none; }
@@ -1544,18 +1545,21 @@ kbd { font: var(--vg-weight-medium) 0.85em / 1 var(--vg-font-data); padding: 0.1
 #ships .ways[hidden] { display: none; }
 /* Field of View: a number and a slider for the same thing, as one group. */
 .view-set .t { display: flex; align-items: center; gap: var(--vg-space-3); }
-.view-set label { color: var(--vg-text-1); }
+.view-set :is(label, .scr > span) { color: var(--vg-text-1); }
+.view-set .view-ask { margin: var(--vg-space-1) 0 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+#panel .view-ask { display: none; }   /* the line under it says so there */
+.view-set .scr { margin-top: var(--vg-space-3); } .view-set .tiles { margin: 0; grid-auto-columns: 3rem; }
 .view-set input[type=number] { width: 5rem; text-align: right; font-family: var(--vg-font-data); }
 .view-set input[type=range] { display: block; width: 100%; margin: var(--vg-space-2) 0 0; }
 .view-set .ends { display: flex; justify-content: space-between; color: var(--vg-text-2); font: var(--vg-text-xs) / var(--vg-leading-xs) var(--vg-font-data); }
 /* On You're Set: one line, with the way to see it on the whole screen at its end. */
-.set-view { display: flex; align-items: center; gap: var(--vg-space-4); margin-top: var(--vg-space-3); }
-.set-view .view-set { display: flex; flex: 1; align-items: center; gap: var(--vg-space-4); min-width: 0; } .set-view .t { flex: none; } .set-view .ends { display: none; }
-.set-view .view-set input[type=range] { flex: 1; min-width: 0; margin: 0; } .set-view button { flex: none; }
+.set-view { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--vg-space-4); margin-top: var(--vg-space-3); }
+.set-view .view-set { display: contents; } .set-view .t { flex: none; } .set-view .view-ask { flex: 0 0 100%; } .set-view .ends { display: none; }
+.set-view .view-set input[type=range] { flex: 1 0 40%; min-width: 0; margin: 0; } #wiz-tune { flex: none; margin: var(--vg-space-3) 0 0 auto; }
 .view-set .src { color: var(--vg-text-accent); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 /* Fine-Tune Position: setup steps aside to the top, so the layout and the cockpit behind it are in full view. */
 #wizard.tune { align-items: flex-start; padding-top: var(--vg-space-4); background: none; }
-#wizard.tune .tunes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: var(--vg-space-6); } #wizard.tune .ends { display: none; } #wizard.tune .srow { margin-bottom: 0; } #wizard.tune .srow .top { min-height: var(--vg-size-control); margin-bottom: var(--vg-space-2); } #wizard.tune .srow .top > span:first-child { color: var(--vg-text-1); }
+#wizard.tune .tunes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: var(--vg-space-6); } #wizard.tune .ends { display: none; } #wizard.tune .srow { margin-bottom: 0; } #wizard.tune .srow .top { min-height: var(--vg-size-control); margin-bottom: var(--vg-space-2); } #wizard.tune .srow .top > span:first-child { color: var(--vg-text-1); }
 #ships .ways.reading { grid-template-columns: minmax(0, 1fr); }
 #ships .way { position: relative; padding: var(--vg-space-4) var(--vg-space-4) var(--vg-space-4) var(--vg-space-12); border: 1px solid var(--vg-line-control); color: var(--vg-text-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); cursor: pointer; }
 #ships-auto { margin: 0 0 var(--vg-space-4); }   /* the same card in the Ship Layouts window: the way back to telemetry */
@@ -2668,7 +2672,7 @@ function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DE
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullAsked", "viewFov", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullAsked", "viewFov", "viewShape", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2874,6 +2878,7 @@ const SETTINGS_CHECK = {
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
   hullAsked: optBool,   // the pilot has said where a move counts (hullAsk)
   viewFov: v => numRange(20, 150)(v),   // Field of View (viewNow), top to bottom in degrees as the game saves it, for every profile; unset reads as the cockpit pictures' own, so a saved layout stays put
+  viewShape: v => numRange(1.2, 6)(v),   // Game Screen: how wide the game's screen is for its height; unset is this one's (viewAspect)
   viewUp: v => numRange(-VIEW_UP_MAX, VIEW_UP_MAX)(v) || undefined,   // Cockpit Height, in px of a 1080 px screen, up is positive
   showValues: optBool,   // Show Values (Theme window, setup): the last choice, given to new widgets; unset reads as on
   zones: zoneList, gridCols: intRange(0, 6), layoutW: numRange(1, 20000), layoutH: numRange(1, 20000),
@@ -3182,6 +3187,8 @@ function takeSaved(raw, text) {
     if (B.list.length && canon(T.shared[k]) !== canon(B.shared[k])) theirSet[k] = T.shared[k];
     shared[k] = pick3(M.shared[k], M0.shared[k], T.shared[k]); if (canon(shared[k]) !== canon(T.shared[k])) write = true; if (canon(shared[k]) !== canon(M.shared[k])) looks = true; }
   const look = pick3(M.look, M0.look, T.look); if (look !== T.look) write = true;
+  // What is on screen stays as this page moved it, so it also keeps the view it was moved for (fit) and what setup's own layout is by now (made). The save keeps its own.
+  const here = live && active === M.active ? at(M, active) : {};
   const cur = list.find(e => e.id === active), bare = e => { const o = { ...e }; if (e === cur) { delete o.settings; delete o.widgets; } return o; };
   const out = { ver: PROFILE_VER, savedAt: Math.max(M.savedAt, T.savedAt), settings: { ...cur.settings, ...shared }, widgets: cur.widgets, layouts: { active, list: list.map(bare), ...(look ? { look } : {}) } };
   const json = JSON.stringify(out), changed = foreign.size + names.size + Object.keys(swap).length + Object.keys(theirSet).length > 0;
@@ -3191,7 +3198,7 @@ function takeSaved(raw, text) {
   lib.list = mem.layouts.list.map(e => { const o = was.get(e.id); if (!o) return e; for (const k in o) delete o[k]; return Object.assign(o, e); });
   lib.active = active; if (look) lib.look = look; else delete lib.look;
   profile.savedAt = out.savedAt; firstRun = false;
-  if (live) Object.assign(profile.settings, shared);
+  if (live) { Object.assign(profile.settings, shared); const e = activeLayout(); for (const k of ["fit", "made"]) if (here[k]) e[k] = here[k]; else delete e[k]; }
   else { profile.settings = mem.settings; profile.widgets = mem.widgets; layoutFor = null; }
   if (!live || looks) rebuildAll(); else if (editing && changed && !typing()) renderPanel();
   syncSelectionClasses();
@@ -3199,11 +3206,11 @@ function takeSaved(raw, text) {
   if (changed && !editing) resetHistory();
   else {
     const news = { foreign, names, shared: theirSet };
-    if (changed) { rebaseHistory(hist, news); if (setupStart) { const h = JSON.parse(setupStart.hist); rebaseHistory(h, news); setupStart.hist = JSON.stringify(h); setupStart.json = rebased(setupStart.json, news) || snapOfSaved(text); } }
+    if (changed) rebaseSteps(news, text);
     hist.last = snapOf(); syncUndoButtons();
   }
   if (kept.length) { keptNote += (keptNote && " ") + kept.map(([n, c]) => `\u201c${n}\u201d was also changed in another Stay On Target window or OBS source. That version is kept as \u201c${c}\u201d in Profiles.`).join(" "); setTimeout(tellKept, 0); }
-  remember({ raw, base: text, revs, apart: active !== T.active, ...(write ? { mem: text } : {}) });   // still to write: against the stored one, this page's part is unsaved
+  remember({ raw, base: text, revs, apart: active !== T.active, ...(write ? { mem: live && cur === at(T, active) ? shownIn(JSON.parse(text)) : text } : {}) });   // still to write: against the stored one, this page's part is unsaved. Where this screen's shape or view puts a profile nobody changed here isn't
   return write ? out : null;
 }
 const snapOfSaved = text => { const { settings, widgets, layouts } = normalize(parseSaved(text)); return JSON.stringify({ settings, widgets, layouts }); };   // Back to Start, when what was there is deleted: what there is now
@@ -3223,6 +3230,11 @@ function rebased(text, news) {
   return JSON.stringify(s);
 }
 function rebaseHistory(h, news) { for (const k of ["undo", "redo"]) h[k] = h[k].map(t => rebased(t, news)).filter((t, i, a) => t && t !== a[i - 1]); }
+// The steps Undo and Redo have, and what Back to Start in setup goes back to.
+function rebaseSteps(news, text) {
+  rebaseHistory(hist, news); if (!setupStart) return;
+  const h = JSON.parse(setupStart.hist); rebaseHistory(h, news); setupStart.hist = JSON.stringify(h); setupStart.json = rebased(setupStart.json, news) || snapOfSaved(text);
+}
 // Takes over a newer save: at once on stream, in an open editor between two gestures, and with no window or question open.
 let held = false, touched = false, waitT = 0;
 addEventListener("pointerdown", () => { held = touched = true; }, true);
@@ -3246,6 +3258,32 @@ addEventListener("storage", e => { if (e.key === STORE_KEY) takeNewer(); });
 for (const t of ["focus", "pageshow"]) addEventListener(t, takeNewer);
 addEventListener("load", () => setTimeout(takeNewer, 1000));   // or been handed storage from a moment before, as it opened (seen in headless Chromium)
 document.addEventListener("visibilitychange", takeNewer);
+// ---------- one set of choices, several pages ----------
+// Ship Detection's choices and Star Citizen Bindings' have a place of their own in storage, and are this PC's: a choice made
+// in one source holds in all of them. A save writes only what this page changed since it last looked, so a source that
+// missed a choice never puts the old one back.
+//   get: this page's choices (changed in place, because the panel's rows hold on to them). took(was): what to do about news.
+function sharedChoices(key, normal, get, took) {
+  const read = () => { try { return localStorage.getItem(key); } catch (e) { return undefined; } }, clone = v => JSON.parse(JSON.stringify(v));   // undefined: storage is blocked
+  const parsed = raw => { try { return normal(JSON.parse(raw || "null")); } catch (e) { return normal(null); } };
+  let seen = read(), base = clone(get());
+  function look() {
+    const raw = read(); if (raw === undefined || raw === seen) return;
+    seen = raw; const theirs = parsed(raw), mine = get(), was = clone(mine);
+    for (const k in theirs) if (canon(mine[k]) === canon(base[k]) && canon(mine[k]) !== canon(theirs[k])) mine[k] = theirs[k];
+    base = clone(theirs); if (canon(was) !== canon(mine)) took(was);
+  }
+  function write() {
+    look(); const raw = JSON.stringify(get());
+    try { localStorage.setItem(key, raw); seen = raw; base = clone(get()); } catch (e) {}
+  }
+  addEventListener("storage", e => { if (e.key === key || e.key === null) look(); });
+  for (const t of ["focus", "pageshow"]) addEventListener(t, look);   // a hidden source may have missed it, as in takeNewer
+  document.addEventListener("visibilitychange", look);
+  return { look, write, reset: () => { seen = null; base = clone(get()); } };
+}
+// The panel's rows for them, unless the pilot is in the middle of something there.
+function choicesShow() { if (editing && !editorBusy() && panelMode === "settings") renderPanel(); }
 // ---------- undo / redo ----------
 // Every save() compares the layout and settings with the last recorded state. Saves that come in a quick burst
 // (a drag, a slider, a held arrow key) collapse into one step, so Undo takes back the whole gesture. The profile list is
@@ -3254,6 +3292,37 @@ const HISTORY_MAX = 100, HISTORY_MERGE_MS = 400;
 const hist = { undo: [], redo: [], last: null, at: 0 };
 // A step also says which screen shape its spots are for, so going back to it fits the screen as it is now (adaptLayout).
 const snapOf = () => { if (layoutFor === profile) stampLayout(); return JSON.stringify({ settings: profile.settings, widgets: profile.widgets, layouts: profile.layouts }); };
+// Around a move that isn't the pilot's (another screen shape, or the cockpit seen at another Field of View): it is no undo
+// step of its own, and no unsaved work. Every OBS source makes that move by itself, each for its own shape, so counted as the
+// pilot's it would look like the same profile changed in two places (takeSaved) and leave a copy at every new Field of View.
+function notThePilots() {
+  const e = activeLayout(), kept = hist.last != null && hist.last === snapOf();
+  const sig = (x, at) => { const n = normalize({ ver: PROFILE_VER, settings: at.settings, widgets: at.widgets, layouts: { active: x.id, list: [{ id: x.id, name: x.name, preset: x.preset, look: x.look }] } }); return entrySig({ ...n.layouts.list[0], settings: n.settings, widgets: n.widgets }); };
+  const mine = sig(e, profile), clean = [];   // every save remembered with this profile as it is now: another page may have built on an older one (takeSaved)
+  for (const s of states) {
+    const mem = JSON.parse(s.mem), at = placeIn(mem, e.id);
+    if (at && sig(at.o, at.root) === mine) clean.push({ s, mem });
+  }
+  return () => {
+    if (kept) hist.last = snapOf();
+    for (const { s, mem } of clean) s.mem = shownIn(mem);   // not where the pilot has changed this profile too: that is still to be saved
+  };
+}
+// Where a whole save, as an object, has this profile: its entry, and what holds its widgets and settings.
+function placeIn(mem, id) {
+  const o = mem.layouts && Array.isArray(mem.layouts.list) && mem.layouts.list.find(x => x.id === id), root = o && mem.layouts.active === id ? mem : o;
+  return root && root.widgets ? { o, root } : null;
+}
+// That save, as text, with the profile on screen where this page has it now. A control the game changed, and the settings all
+// profiles share, stay as the save had them: those are still to be saved.
+function shownIn(mem) {
+  const e = activeLayout(), at = placeIn(mem, e.id); if (!at) return JSON.stringify(mem);
+  const { o, root } = at, had = new Map(root.widgets.map(w => [w.id, w]));
+  root.widgets = profile.widgets.map(w => { const c = { ...w }, h = had.get(w.id); if (w.game && h) for (const k of GAME_FIELDS) if (h[k] === undefined) delete c[k]; else c[k] = h[k]; return c; });
+  root.settings = { ...profile.settings, ...Object.fromEntries(SHARED_SETTINGS.map(k => [k, (root.settings || {})[k]])) };
+  if (e.fit) o.fit = e.fit; else delete o.fit;
+  return JSON.stringify(mem);
+}
 function resetHistory() { hist.undo.length = hist.redo.length = 0; hist.last = snapOf(); hist.at = 0; syncUndoButtons(); }
 function recordHistory() {
   const cur = snapOf();
@@ -4103,8 +4172,17 @@ const PART_SPOTS = ["lr", "updown", "yaw", "pitch"], isPart = w => w.type === "a
 // dash 35 to 50 px higher than AdobeWan does at the same 105.
 const FOV_PICTURED = 100, FOV_FLOOR = 60, FOV_SLIDER = [54.54, 83.98];   // the slider's ends, top to bottom: the game's 85 and 116 at 16:9
 const halfTan = deg => Math.tan(deg * Math.PI / 360), degOf = t => Math.atan(t) * 360 / Math.PI;
-// The game shows its number from side to side, on the pilot's own screen, and saves it from top to bottom.
-const viewAspect = () => { const a = screen.width / screen.height; return a >= 1.2 && a < 6 ? a : DESIGN_W / DESIGN_H; };
+// The game shows its number from side to side, on the pilot's own screen, and saves it from top to bottom. The game's screen
+// isn't always this one: an OBS source can be upright, or the editor on another monitor. So the pilot can say which it is.
+const ownAspect = () => { const a = screen.width / screen.height; return a >= 1.2 && a < 6 ? Math.round(a * 1e4) / 1e4 : DESIGN_W / DESIGN_H; };
+const viewAspect = () => profile.settings.viewShape || ownAspect();
+const GAME_SCREENS = [["16:9", 16 / 9], ["21:9", 43 / 18], ["32:9", 32 / 9]], sameShape = (a, b) => Math.abs(a / b - 1) < 0.04;   // 21:9 is sold as 2.37 to 2.4
+// The choices for Game Screen, this screen's exact shape among them, whatever it is (a 16:10 laptop).
+function gameScreens() {
+  const own = ownAspect(), all = GAME_SCREENS.map(([n, a]) => [n, sameShape(a, own) ? own : a]);
+  for (const a of [own, viewAspect()]) if (!all.some(o => sameShape(o[1], a))) all.push([sameShape(a, 1.6) ? "16:10" : `${a.toFixed(2)}:1`, a]);
+  return all.sort((a, b) => a[1] - b[1]);
+}
 const fovShown = v => Math.round(degOf(halfTan(v) * viewAspect())), fovStored = h => Math.round(degOf(halfTan(h) / viewAspect()) * 100) / 100;
 const FOV_REF = degOf(halfTan(FOV_PICTURED) * DESIGN_H / DESIGN_W);
 // { s, up }: how much larger the cockpit looks than in the pictures, and how much higher. Null: as in the pictures.
@@ -4166,7 +4244,7 @@ function placedAs(pr, look, have, v = viewNow()) {
 // with the widgets beside it; what the pilot moved stays (rebuildAll asks, so a profile opened later catches up too).
 function refitShip() {
   const e = activeLayout(), pr = shipOf(e), now = viewNow(); if (!pr || canon(e.fit || null) === canon(now)) return;
-  const was = e.fit || null, look = LOOK_IDS.includes(e.look) ? e.look : "panel", have = lookHave(), plain = setupUntouched();
+  const settle = notThePilots(), was = e.fit || null, look = LOOK_IDS.includes(e.look) ? e.look : "panel", have = lookHave(), plain = setupUntouched();
   const as = placedAs(pr, look, have, was), from = lookRoles(shipLookWidgets(as, look, have, was)), to = lookRoles(shipLookWidgets(as, look, have, now));
   if (now) e.fit = now; else delete e.fit;
   const ks = LOOK_SPOTS.filter(k => to[k] && atSpot(have[k], from[k]));
@@ -4180,6 +4258,7 @@ function refitShip() {
   }
   if (pr.zones && canon(zonesOf()) === canon(zoneList(shipZones(pr, was)) || [])) { const z = zoneList(shipZones(pr, now)); if (z) profile.settings.zones = z; else delete profile.settings.zones; renderZones(); }
   if (plain) stampSetup();
+  settle();
 }
 // The widgets of a ship look where this pilot sees its cockpit (v: the view; null: as pictured).
 const shipLookWidgets = (pr, look, have = {}, v = viewNow()) => fitLook(shipLookBase(pr, look, have), v);
@@ -5170,19 +5249,44 @@ function tuneDone() { wiz.kind = "set"; renderWiz(); setTimeout(() => $("#wiz-tu
 function viewPic() { const old = $("#wizard .set-pic"), pr = shipOf(activeLayout()); if (old && pr) { old.replaceWith(setPic(pr)); setFit(); } }
 // The one control for the Field of View, in setup and in Settings: a number to type and a slider, always the same value.
 // Setting it by hand is the pilot's word, so the game's own number stops being followed.
+// Nobody has said it yet: the box is empty and asks, and the layout stays as in the pictures, at 100 (AdobeWan, 2026-12-29: "If
+// they take the alternate route, we will ask them for the FOV slider during the wizard."; 2026-12-30: Ask, With Game Screen).
 function viewFields(id, after) {
-  const s = profile.settings, shown = () => fovShown(s.viewFov ?? FOV_REF), [lo, hi] = FOV_SLIDER.map(fovShown);
-  const num = el("input", { type: "number", id, min: 60, max: 150, step: 1 }), range = el("input", { type: "range", min: lo, max: hi, step: 1, "aria-label": "Field of View" });
-  const src = el("span", { class: "src" }), paint = () => { num.value = range.value = shown(); say(); }, say = () => { src.textContent = viewFollows() ? "From Star Citizen" : ""; };
-  const set = h => { if (h !== shown() || s.viewFov == null) viewSet(fovStored(h)); if (gameCfg.view) { viewFollow(false); } after && after(); };
+  const s = () => profile.settings, unset = () => s().viewFov == null, shown = () => fovShown(s().viewFov ?? FOV_REF), ends = () => FOV_SLIDER.map(fovShown);
+  const num = el("input", { type: "number", id, min: 60, max: 150, step: 1, "aria-describedby": id + "-ask" }), range = el("input", { type: "range", step: 1, "aria-label": "Field of View" });
+  const src = el("span", { class: "src" }), lo = el("span"), hi = el("span"), ask = el("p", { class: "view-ask", id: id + "-ask" }, "Enter the Field of View from Star Citizen's options, so your widgets line up with your cockpit.");
+  const say = () => { src.textContent = viewFollows() ? "From Star Citizen" : ""; ask.hidden = !unset(); };
+  const paint = () => {
+    [range.min, range.max] = ends(); [lo.textContent, hi.textContent] = ends(); range.value = shown(); num.value = unset() ? "" : shown();
+    say();
+  };
+  // The number is the pilot's for the screen it was typed for, so that is kept with it: another source may have another shape.
+  const set = h => { if (h !== shown() || unset()) { s().viewShape = viewAspect(); viewSet(fovStored(h)); } if (gameCfg.view) viewFollow(false); after && after(); };
   num.addEventListener("change", () => { const v = Math.round(+num.value); if (num.value !== "" && Number.isFinite(v)) set(clamp(v, 60, 150)); paint(); });
   num.addEventListener("keydown", e => { if (e.key !== "Escape") e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); num.dispatchEvent(new Event("change")); } });
   range.addEventListener("input", () => { set(+range.value); num.value = range.value; say(); });
+  // Another screen: a number the pilot typed stays that number, and one from the game is the same view, shown for that screen.
+  const screens = gameScreens(), pick = { get v() { return screens.find(o => sameShape(o[1], viewAspect()))[1]; }, set v(a) {
+    const h = shown(), typed = !unset() && !gameCfg.view; s().viewShape = a;
+    if (typed) viewSet(fovStored(h)); else save();
+  } };
   paint();
-  return el("div", { class: "view-set" }, el("div", { class: "t" }, el("label", { for: id }, "Field of View"), num, src), range, el("div", { class: "ends", "aria-hidden": "true" }, el("span", {}, String(lo)), el("span", {}, String(hi))));
+  return el("div", { class: "view-set" }, el("div", { class: "t" }, el("label", { for: id }, "Field of View"), num, src), range, el("div", { class: "ends", "aria-hidden": "true" }, lo, hi), ask,
+    el("div", { class: "t scr" }, el("span", {}, "Game Screen"), tilesIn(pick, "v", screens.map(([n, a]) => [a, n]), () => { paint(); after && after(); }, "Game Screen")));
 }
 // The view changed: ship layouts, their zones and picture, and the Hull and Shield bars follow, without building anything anew.
 function viewSet(fov) { profile.settings.viewFov = fov; viewChanged(); save(); }
+// The game's own number is no step of the pilot's: Undo takes back what they did before it, and never this.
+function viewFromGame(fov) {
+  const kept = hist.last === snapOf(), news = { foreign: new Map(), names: new Map(), shared: { viewFov: fov } }, isNew = fov !== profile.settings.viewFov;
+  if (isNew) {
+    profile.settings.viewFov = fov; viewChanged();
+    if (!firstRun || profile.savedAt || profile.widgets.length) { profile.savedAt = Date.now(); persist(); }   // a source still on its first welcome has no profile to save: the setup made in the other one comes here
+  }
+  rebaseSteps(news);
+  hist.last = kept ? snapOf() : hist.last && rebased(hist.last, news); syncUndoButtons();
+  return isNew;
+}
 function viewChanged() { refitShip(); applyReference(); hullPaint(); syncSelectionClasses(); drawBeams(); updateOffscreenNote(); queueCrisp(); wake(true); }
 // The one place setup puts a ship's layout in place, for a picked ship and for one telemetry found. Instrument Panel to
 // start with; Display Style changes it in the editor.
@@ -7109,7 +7213,7 @@ function adaptLayout() {
   if (!(C.w > 0 && C.h > 0 && isFinite(C.w) && isFinite(C.h))) return;   // window not laid out yet
   const from = layoutBase, dW = C.w - from.w, dH = C.h - from.h;
   if (Math.abs(dW) < 2 && Math.abs(dH) < 2) return;
-  const before = snapOf(), kept = hist.last != null && hist.last === before, saved = !saveTimer && states.length && states[0].mem === before;
+  const settle = notThePilots();
   layoutBase = { w: C.w, h: C.h };
   const ws = profile.widgets, bs = ws.map(boxOf);
   // Group widgets whose boxes touch or sit within GROUP_GAP of each other (union-find).
@@ -7130,8 +7234,7 @@ function adaptLayout() {
       positionWidget(ws[i]);
     }
   }
-  if (kept) hist.last = snapOf();   // the screen moved them, not the pilot: the next step starts from here
-  if (saved) states[0].mem = snapOf();   // and nothing of the pilot's is unsaved
+  settle();
 }
 function stampLayout() {
   if (!layoutBase) return;
@@ -7655,8 +7758,8 @@ function setFit() {
   const mid = wiz && wiz.kind === "set" && $("#wizard .wiz-mid"); if (!mid) return;
   const pic = mid.querySelector(".set-pic"), shape = () => { if (pic) pic.querySelector("svg").setAttribute("viewBox", pic.dataset[mid.classList.contains("fit-1") ? "strip" : "full"]); };
   const exp = mid.querySelector(".exp-row .sec-b"), shut = !exp || exp.hidden; if (exp) exp.hidden = true;   // measured folded: opening it scrolls, and takes nothing away
-  mid.classList.remove("fit-1", "fit-2", "fit-3", "fit-4"); shape();
-  for (const c of ["fit-1", "fit-2", "fit-3", "fit-4"]) if (mid.scrollHeight > mid.clientHeight + 1) { mid.classList.add(c); shape(); }
+  mid.classList.remove("fit-1", "fit-2", "fit-3", "fit-4"); $("#wizard").classList.remove("fit-wide"); shape();
+  for (const c of ["fit-1", "fit-2", "fit-3", "fit-4"]) if (mid.scrollHeight > mid.clientHeight + 1) { mid.classList.add(c); $("#wizard").classList.toggle("fit-wide", c === "fit-4"); shape(); }
   if (exp) exp.hidden = shut;
 }
 function overlayList() {
@@ -11625,6 +11728,7 @@ const NEWS = [
   { since: "3.4.0", name: "Lighter Drawing", text: "One switch for a PC that struggles beside the game. It is off until you turn it on in Settings, under Performance." },
   { since: "3.4.0", name: "Hull and Shield Like the Game's HUD", text: "Arcs and Sides have two new looks: Ring, a thin line with open gaps, and Gauge, small ticks between two rails. Yours stay as they are until you pick one under Look, in Theme under In Flight. On a bright sky, a soft dark edge keeps them readable." },
   { since: "3.4.0", name: "Easier Head Tracking", text: "Stay on the Dash now walks you through Beam Eye Tracker, Tobii or OpenTrack, ticks off the steps it can check, and says what to do next. It works in OBS too, through Stay On Target Link. It is off until you turn it on in Settings, under Experimental Features." },
+  { since: "3.4.0", name: "Game Screen", text: "Do you stream or edit on another screen shape than you play on? In Settings, under Field of View, say which one the game is on, so the number you type fits." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
@@ -11781,7 +11885,7 @@ async function resetAll() {
   recharge.known = null;
   if (live) stopLive(false);
   Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow();
-  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); gameDisconnect(); viewDisconnect();
+  linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); linkStore.reset(); gameStore.reset(); gameDisconnect(); viewDisconnect();
   obsCfg = { port: 4455, source: "", password: "" }; obsSessionPw = ""; capWay = "";
   profile = newProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
   refImage = null; autoSample = true; pickSampleForScreen();
@@ -14185,8 +14289,8 @@ function renderView(p) {
   toggleRow(sec, "Follow Star Citizen", { get v() { return gameCfg.view; }, set v(on) { viewFollow(on); } }, "v", () => renderPanel(),
     `${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads one number, your Field of View, from the game's options file on this PC (attributes.xml), and follows changes. Nothing leaves your PC, and the game's files are never changed.`);
   if (gameCfg.view) sec.append(el("div", { class: "hint small", id: "view-status", role: "status" }, viewStatusText()));
-  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"), t = sec.querySelector(".trow input"); if (o) { o.remove(); if (t) t.checked = false; } }),   // in place: a rebuilt panel would drop the slider mid-drag
-     el("div", { class: "hint small" }, "The number in Star Citizen's options. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
+  sec.append(viewFields("set-fov", () => { const o = p.querySelector("#view-status"); if (gameCfg.view) { if (o) o.textContent = viewStatusText(); return; } const t = sec.querySelector(".trow input"); if (o) { o.remove(); if (t) t.checked = false; } }),   // in place: a rebuilt panel would drop the slider mid-drag
+     el("div", { class: "hint small" }, "Field of View is the number in Star Citizen's options, and Game Screen the shape of the screen you play on. Ship layouts, their keep-clear zones and the Status Overlays bars move to line up with your cockpit. Widgets keep their size, and ones you moved yourself stay where they are."));
   viewUpRow(sec, "For when the dash still sits higher or lower than the layout expects, with head tracking for example. Raise it until the layout meets the dash. 0 is the usual seat.");
 }
 function viewUpRow(p, hint) {
@@ -14615,7 +14719,17 @@ function normalizeLinkBind(b) {
 }
 let linkCfg = linkDefaults();
 try { linkCfg = normalizeLink(JSON.parse(localStorage.getItem(LINK_KEY) || "null")); } catch (e) {}
-function saveLink() { try { localStorage.setItem(LINK_KEY, JSON.stringify(linkCfg)); } catch (e) {} }
+const linkStore = sharedChoices(LINK_KEY, normalizeLink, () => linkCfg, was => {
+  if (linkCfg.on !== was.on) { if (linkOn()) { link.retry = 0; linkConnect(); } else linkDisconnect(); }
+  else if (linkOn()) {
+    if (!linkCfg.keys && was.keys) linkReleaseKeys();
+    if (canon(linkCfg.binds) !== canon(was.binds)) linkSendKeys();
+    linkSendMouse(); linkSendWatch(); if (linkCfg.mouse !== was.mouse) mouseCenter();
+    if (linkCfg.mode !== was.mode || canon(linkCfg.custom) !== canon(was.custom)) linkReplay();
+  }
+  syncLinkUi(); choicesShow();
+});
+const saveLink = () => linkStore.write();
 
 // The situation a seat message describes. Pure, so it is tested without a game.
 //   seat: { state: "seated" | "foot" | "eva" | "menu", role: "pilot" | "gunner" | "crew" | "", cls, name, maker, vtype }
@@ -15550,7 +15664,15 @@ function gamePick(from, show = "") {
 }
 let gameCfg = normalizeGameCfg(null);
 try { gameCfg = normalizeGameCfg(JSON.parse(localStorage.getItem(GAME_BINDS_KEY) || "null")); } catch (e) {}
-function saveGameCfg() { try { localStorage.setItem(GAME_BINDS_KEY, JSON.stringify(gameCfg)); } catch (e) {} }
+const gameStore = sharedChoices(GAME_BINDS_KEY, normalizeGameCfg, () => gameCfg, was => {
+  if (was.on && !gameCfg.on && gameCfg.agreed && (gb.want || gameAsking())) gameCfg.on = true;   // a setup under way here still needs them
+  if (gameCfg.on !== was.on) { if (gameCfg.on) { gb.retry = 0; gameStatus("looking"); gameConnect(); } else gameDisconnect(); }
+  if (gameCfg.view !== was.view) viewTurn();
+  if (gameCfg.sat !== was.sat || canon(gameCfg.sats) !== canon(was.sats)) rebuildAll();
+  if (gameCfg.offered && !was.offered) $("#binds-offer").classList.remove("open");
+  choicesShow();
+});
+const saveGameCfg = () => gameStore.write();
 // want: the pilot pressed Use My Star Citizen Bindings and setup goes on by itself as soon as they arrive.
 // show: the answer to What Do You Want to Show? while setup runs; after it, each widget keeps its own (gameShow).
 // jobs: what flies each job, or null. from: everything that could, for Rebind.
@@ -15681,16 +15803,15 @@ function viewMessage(text) {
     gv.retry = 0; viewStatus("reading");
   } else if (m.t === "view" && gv.status !== "old") {
     const fov = m.s === "ok" && typeof m.fov === "number" && m.fov >= 20 && m.fov <= 150 ? Math.round(m.fov * 100) / 100 : null;
-    const news = fov && fov !== profile.settings.viewFov;
-    if (news && shipPreview) endShipPreview();   // a layout being tried is never saved, so it isn't what the new number goes on
-    if (news) viewSet(fov);
+    if (fov && fov !== profile.settings.viewFov && shipPreview) endShipPreview();   // a layout being tried is never saved, so it isn't what the new number goes on
+    const news = !!fov && viewFromGame(fov);
     const was = gv.status; viewStatus(fov ? "ok" : "missing"); if (news && was === gv.status) viewShow();
   }
 }
 function viewFollow(on) {
-  if (gameCfg.view === on) return; gameCfg.view = on; saveGameCfg(); gv.setup = false;
-  if (on) { gv.retry = 0; viewConnect(); } else viewDisconnect();
+  if (gameCfg.view === on) return; gameCfg.view = on; saveGameCfg(); gv.setup = false; viewTurn();
 }
+function viewTurn() { if (gameCfg.view) { gv.retry = 0; viewConnect(); } else viewDisconnect(); }
 function viewDisconnect() { clearTimeout(gv.retryT); const ws = gv.ws; gv.ws = null; if (ws) { try { ws.close(); } catch (e) {} } viewStatus("off"); }
 // The button's own words said what is read (GAME_READS). Sets up as soon as the bindings are here.
 function useGameBinds() {
