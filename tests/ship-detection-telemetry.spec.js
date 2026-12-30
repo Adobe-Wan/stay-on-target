@@ -227,6 +227,25 @@ test.describe("ship detection from telemetry", () => {
     await expect.poll(() => hidden(page), { timeout: 4000 }).toBe(true);
   });
 
+  test("Auto hides in the pause menu, Quantum Travel and the speed wall too; back in the same ship, a profile picked by hand stays", async ({ app, page }) => {
+    const link = await helper(page);
+    await app.open({ profile: hosas(), devices: [h.DEV.virpil()], storage: ON });
+    link.send(GLADIUS);
+    await expect.poll(() => layouts(page).then(l => l.preset), { timeout: 4000 }).toBe("ship-aegis-gladius");
+    await page.evaluate(() => { stashActive(); openLayout(profile.layouts.list.find(e => !e.preset).id); document.querySelector("#stage").after(el("canvas", { class: "speed-wall" }), el("canvas", { id: "quantum" })); });
+    const shown = () => page.evaluate(() => [".speed-wall", "#quantum"].map(s => { return getComputedStyle(document.querySelector(s)).display !== "none"; }));
+    expect(await shown()).toEqual([true, true]);
+    link.send({ t: "seat", state: "menu", role: "", cls: "", name: "", maker: "", vtype: "" });
+    await expect.poll(() => hidden(page), { timeout: 4000 }).toBe(true);
+    await expect(page.locator("#stage")).toBeHidden();
+    expect(await shown()).toEqual([false, false]);
+    link.send(GLADIUS);
+    await expect.poll(() => hidden(page), { timeout: 4000 }).toBe(false);
+    expect((await layouts(page)).preset, "their own pick").toBe("");
+    link.send(AVENGER);
+    await expect.poll(() => layouts(page).then(l => l.preset), { timeout: 4000 }).toBe("ship-aegis-avenger-titan");
+  });
+
   test("gunner seats hide in Auto; Custom can keep showing them", async ({ app, page }) => {
     const link = await helper(page);
     await app.open({ profile: hosas(), devices: [h.DEV.virpil()], storage: ON });

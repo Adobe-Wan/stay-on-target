@@ -441,6 +441,18 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
 #wizard .fit-4 :is(.boost-row, .away-row) small, #wizard .fit-4 .set-shows > b { display: none; }
 #wizard .fit-4 .away-row { margin-top: var(--vg-space-1); align-content: center; }   /* the sixth place in the two columns */
+/* Experimental Features on You're Set (experimentalRow): the panel's fold, with rows like the two switches above it. */
+#wizard .exp-row { margin-top: var(--vg-space-3); }
+#wizard .exp-row .sec-t, #wizard .exp-row .sec-t:hover { background: transparent; border-color: transparent; font-size: var(--vg-text-sm); }
+#wizard .exp-row .hint { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
+#wizard .fit-3 .exp-row { margin-top: var(--vg-space-1); }
+/* The smallest window: a lower fold, and the line under the heading in small type. In OBS the fold takes the sixth place in the two columns, and the whole width once open. */
+#wizard .fit-4 .lead { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); max-width: none; }
+#wizard .fit-4 .exp-row .sec-t { min-height: var(--vg-size-control-sm); padding: 0; }
+#wizard .fit-4 .exp-row .sec { margin: 0; }
+#wizard .fit-4 .set-shows .exp-row { display: contents; } #wizard .fit-4 .set-shows .exp-row .sec { margin-top: var(--vg-space-1); }
+#wizard .fit-4 .set-shows .exp-row .sec-t[aria-expanded=false] .sum { display: none; } #wizard .fit-4 .set-shows .exp-row .sec-t[aria-expanded=false] .chev { margin-left: auto; }
+#wizard .fit-4 .set-shows .exp-row .sec.open { grid-column: 1 / -1; }
 #wizard .fit-3 .set-next { margin-top: var(--vg-space-2); padding: var(--vg-space-2) var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #wizard .fit-3 .warn-box { margin-top: var(--vg-space-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .vrow { display: flex; align-items: center; gap: 8px; }
@@ -1221,9 +1233,9 @@ body:not(.editing) #drag-hint, body:not(.editing) #marquee { display: none !impo
 :is(#news, #update) .foot p { margin: 0 0 var(--vg-space-4); }
 :is(#news, #update) .foot .btns { display: flex; justify-content: flex-end; gap: var(--vg-space-2); flex-wrap: wrap; }
 /* The switch under setup's and What's New's overlays reads like their rows. */
-:is(#wizard, #news) :is(.updates-row, .away-row) { margin-top: var(--vg-space-3); }
-:is(#wizard, #news) :is(.updates-row, .away-row) .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
-:is(#wizard, #news) :is(.updates-row, .away-row) .lab small { font-weight: var(--vg-weight-regular); }
+:is(#wizard, #news) :is(.updates-row, .away-row), #wizard .exp-row .trow { margin-top: var(--vg-space-3); }
+:is(#wizard, #news) :is(.updates-row, .away-row, .exp-row) .lab { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); font-weight: var(--vg-weight-semibold); }
+:is(#wizard, #news) :is(.updates-row, .away-row, .exp-row) .lab small { font-weight: var(--vg-weight-regular); }
 #update .live { height: var(--vg-size-meter-h); margin: 0 0 var(--vg-space-4); background: var(--vg-surface-ink-2); border-radius: var(--vg-radius-xs); overflow: hidden; }
 #update .live i { display: block; height: 100%; width: 0; background: var(--vg-accent-default); }
 #update .live[hidden] { display: none; }
@@ -1436,6 +1448,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 body:not(.editing) #link-note, #link-note[hidden] { display: none; }
 body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
 #stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
+body.link-menu:not(.editing) :is(#quantum, .speed-wall) { display: none !important; }   /* the game's menu: nothing of the overlay's over it */
 body:is(.link-hidden, .behind-mobiglas):not(.editing) #stage { opacity: 0; visibility: hidden; transition: opacity 200ms linear, visibility 0s linear 200ms; }
 body.no-inputs:not(.editing) #stage { visibility: hidden !important; }   /* Input Overlays off: the editor still shows them */
 body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
@@ -7583,13 +7596,15 @@ const overlayRows = setup => [inputsRow(setup), hullRow(setup), wallRow(setup), 
 function setFit() {
   const mid = wiz && wiz.kind === "set" && $("#wizard .wiz-mid"); if (!mid) return;
   const pic = mid.querySelector(".set-pic"), shape = () => { if (pic) pic.querySelector("svg").setAttribute("viewBox", pic.dataset[mid.classList.contains("fit-1") ? "strip" : "full"]); };
+  const exp = mid.querySelector(".exp-row .sec-b"), shut = !exp || exp.hidden; if (exp) exp.hidden = true;   // measured folded: opening it scrolls, and takes nothing away
   mid.classList.remove("fit-1", "fit-2", "fit-3", "fit-4"); shape();
   for (const c of ["fit-1", "fit-2", "fit-3", "fit-4"]) if (mid.scrollHeight > mid.clientHeight + 1) { mid.classList.add(c); shape(); }
+  if (exp) exp.hidden = shut;
 }
 function overlayList() {
   return el("div", { class: "set-shows", role: "group", "aria-labelledby": "set-shows-title" }, el("b", { id: "set-shows-title" }, "Show Over Your Game"),
     linkOn() ? null : el("small", {}, `All but Input Overlays ${IN_GAME ? "and Hide Outside Star Citizen " : ""}need Ship Detection, in Settings.`), ...overlayRows(true),
-    IN_GAME ? awayRow(el("div", { class: "away-row" }), "The overlay hides while you use another program. Turn this off if you fly another game.") : null);
+    IN_GAME ? awayRow(el("div", { class: "away-row" }), "The overlay hides while you use another program. Turn this off if you fly another game.") : experimentalRow());
 }
 // A small still picture for a switch: lit when on.
 function overlayPic(draw) {
@@ -11384,7 +11399,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "3.3.1";
+const JOI_VERSION = "3.3.2";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build. link/build.rs computes the same id: change both together.
@@ -11508,8 +11523,8 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
-  { since: "3.4.0", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.4.0", name: "Gamepad Triggers", text: "Throttle, Roll and Strafe can use both triggers, one for each way, and show how far each is pulled. Press Rebind on the widget and pull them." },
+  { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
   { since: "3.3.0", key: "speedWall", row: () => wallRow(true) },
@@ -13058,7 +13073,7 @@ function renderWiz() {
     if (pr) b.append(setPic(pr));
     b.append(viewLine(pr));
     b.append(overlayList());
-    if (IN_GAME) b.append(updatesRow());
+    if (IN_GAME) b.append(updatesRow(), experimentalRow());   // in OBS the list ends with it
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
@@ -14053,9 +14068,6 @@ function fillDevices(body) {
   body.replaceChildren(frag);
 }
 
-// Experimental Features (AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have
-// to opt in for?"): every feature still being tried has its one switch here, off for everyone, new setups too. One that has
-// proven itself moves to where it belongs and keeps its setting's key.
 // Settings \u203a Field of View
 function renderView(p) {
   const s = profile.settings, sec = section(p, "Field of View", { key: "s-view", open: false, summary: s.viewFov ? String(fovShown(s.viewFov)) : "Not Set" });
@@ -14070,22 +14082,44 @@ function viewUpRow(p, hint) {
   const s = profile.settings, up = { get v() { return s.viewUp || 0; }, set v(x) { if (x) s.viewUp = x; else delete s.viewUp; } };
   const r = sliderRow(p, "Cockpit Height", up, "v", -VIEW_UP_MAX, VIEW_UP_MAX, " px", viewChanged, { hint }); r.step = 4; r.value = up.v;
 }
+// Experimental Features (AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have
+// to opt in for?"): every feature still being tried has its switch here, off for everyone, new setups too, and the same switch
+// folded away on You're Set (AdobeWan, 2026-12-30: "add experimental features to this screen, maybe as collapsible. They may be
+// unstable"). One that has proven itself moves to where it belongs and keeps its setting's key.
+// brief: You're Set's shorter words. app: only In-Game has it.
+const EXPERIMENTS = {
+  early: { name: "Early Warning", get v() { return wallEarly(); }, set v(on) { profile.settings.speedWallEarly = on; }, after: () => renderThemeWin(),
+    hint: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.",
+    brief: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far." },
+  recharge: { name: "Shield Recharge Countdown", get v() { return rechargeOn(); }, set v(on) { profile.settings.shieldRecharge = on; }, after: () => { rechargeRead(); hullPaint(); },
+    hint: "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It starts with each ship's usual times from the Star Citizen Wiki, then times yours by itself. Needs Status Overlays on, in Theme.",
+    brief: "With Status Overlays on, a thin blue line beside Shield fills after a hit, until your shield starts to recharge." },
+  mobiglas: { name: "Hide Behind the mobiGlas", get v() { return mobiglasOn(); }, set v(on) { profile.settings.behindMobiglas = on; }, after: () => { mobiglasAsk(); renderPanel(); },
+    get hint() { return `The overlay hides while your mobiGlas is open and comes back when it closes. When you press a key or button you have set for mobiGlas, Map or CommLink App, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} looks at the bottom of your game's screen four times a second, for 8 seconds and while the mobiGlas is open. The pictures are never saved or sent.`; },
+    get brief() { return `The overlay hides while your mobiGlas is open. After you press what opens your mobiGlas, Map or CommLink App, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} looks at the bottom of your game's screen. The pictures are never saved or sent. Looking uses some of your processor and graphics card: if the game stutters, turn this off.`; } },
+  dash: { name: "Stay on the Dash", app: true, get v() { return dashWanted(); }, set v(on) { profile.settings.stayOnDash = on; dash.on = true; }, after: () => { dashAsk(); renderPanel(); },
+    hint: "With Beam Eye Tracker or OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from your tracker, and your Star Citizen key or button for head tracking on and off, on this PC only.",
+    brief: "For head tracking: your widgets keep their place on the dash while you look around. In\u2011Game reads which way your head points from Beam Eye Tracker or OpenTrack, and your Star Citizen key or button for head tracking, on this PC only." }
+};
+const EXPERIMENTS_SAY = "New ideas to try early. They may be unstable, and may change or go away. All are off until you turn them on.";
+const experimentSwitch = (sec, x, setup) => toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
+function experimentalRow() {
+  const box = el("div", { class: "exp-row" }), sec = section(box, "Experimental Features", { key: "set-experimental", open: false, summary: "May Be Unstable" });
+  sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY + (linkOn() ? "" : IN_GAME ? " Early Warning and Shield Recharge Countdown need Ship Detection, in Settings." : " They need Ship Detection, in Settings.")));
+  for (const x of Object.values(EXPERIMENTS)) if (IN_GAME || !x.app) experimentSwitch(sec, x, true);
+  return box;
+}
 function renderExperimental(p) {
   const s = profile.settings, sec = section(p, "Experimental Features", { key: "s-experimental" });
-  sec.append(el("div", { class: "hint small" }, "New ideas to try early. They are off until you turn them on, and may change or go away."));
-  toggleRow(sec, "Early Warning", { get v() { return wallEarly(); }, set v(on) { s.speedWallEarly = on; } }, "v", () => renderThemeWin(),
-    "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.");
-  toggleRow(sec, "Shield Recharge Countdown", { get v() { return rechargeOn(); }, set v(on) { s.shieldRecharge = on; } }, "v", () => { rechargeRead(); hullPaint(); },
-    "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It starts with each ship's usual times from the Star Citizen Wiki, then times yours by itself. Needs Status Overlays on, in Theme.");
+  sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY));
+  experimentSwitch(sec, EXPERIMENTS.early); experimentSwitch(sec, EXPERIMENTS.recharge);
   const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";   // the wiki's numbers say so
   if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.${hit && !rechargeTimed(cls, false) && !rechargeTimed(cls, true) ? " From the Star Citizen Wiki, until yours is timed." : ""}`));
-  toggleRow(sec, "Hide Behind the mobiGlas", { get v() { return mobiglasOn(); }, set v(on) { s.behindMobiglas = on; } }, "v", () => { mobiglasAsk(); renderPanel(); },
-    `The overlay hides while your mobiGlas is open and comes back when it closes. When you press a key or button you have set for mobiGlas, Map or CommLink App, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} looks at the bottom of your game's screen four times a second, for 8 seconds and while the mobiGlas is open. The pictures are never saved or sent.`);
+  experimentSwitch(sec, EXPERIMENTS.mobiglas);
   sec.append(el("div", { class: "hint small", id: "mobiglas-use" }, "Looking uses some of your processor and graphics card. The rest of the time it uses almost none. If the game stutters when you open your mobiGlas, turn this off. If you open it another way, the overlay stays."));
   if (mobiglasOn()) sec.append(el("div", { class: "hint small", id: "mobiglas-status", role: "status" }, mobiglasStatus()));
   if (!IN_GAME) return;   // only the app can read the tracker
-  toggleRow(sec, "Stay on the Dash", { get v() { return dashWanted(); }, set v(on) { s.stayOnDash = on; dash.on = true; } }, "v", () => { dashAsk(); renderPanel(); },
-    "With Beam Eye Tracker or OpenTrack, your widgets keep their place on the dash while you look around, instead of moving with your view. Edit Mode stands still. Stay On Target In-Game reads which way your head points from your tracker, and your Star Citizen key or button for head tracking on and off, on this PC only.");
+  experimentSwitch(sec, EXPERIMENTS.dash);
   if (!dashWanted()) return;
   sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
   sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", undefined, { hint: "How long the widgets wait for the game's view. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it." });
@@ -14530,7 +14564,7 @@ function shipForSeat(seat) {
 }
 
 // ---- runtime ----
-const link = { ws: null, status: "off", seat: null, decided: null, hidden: false, forceShow: false, paused: false, offer: null,
+const link = { ws: null, status: "off", seat: null, decided: null, flown: null, hidden: false, forceShow: false, paused: false, offer: null,
   settleT: 0, retryT: 0, retry: 0, helper: "", page: "", padPressed: {}, padT: 0, held: new Set(), watchSent: null, mouseSent: false, mouseOk: false, quantumSent: false, motionSent: false, conditionSent: false };   // mouseOk: this Link answered that it reads the mouse
 let linkQuiet = false;   // a switch on stream makes no toast (AdobeWan, 2026-12-19: no switch note on stream)
 const linkOn = () => linkCfg.on && linkCfg.agreed;
@@ -14578,7 +14612,7 @@ function linkDisconnect() {
   clearTimeout(link.retryT); clearTimeout(link.settleT); clearTimeout(link.padT);
   const ws = link.ws; link.ws = null; link.helper = link.page = ""; link.mouseOk = false; linkReleaseKeys(); setBoost(false); quantumLost(); wallLost(); hullLost(); mobiglasLost(); if (IN_GAME) linkSendKeys();
   if (ws) { try { if (ws.readyState === 1) ws.send(JSON.stringify({ t: "stop" })); ws.close(); } catch (e) {} }
-  link.seat = link.decided = link.offer = null; link.forceShow = link.paused = false;
+  link.seat = link.decided = link.offer = link.flown = null; link.forceShow = link.paused = false;
   linkSetHidden(false); setLinkStatus("off");
 }
 function linkSendKeys() {
@@ -14717,20 +14751,23 @@ function linkSeat(seat, gone) {
   const same = JSON.stringify(seat) === JSON.stringify(link.seat);
   if (same && !gone) return;
   mouseSeat(seat);
+  const back = !!seat && !!link.seat && link.seat.state === "menu" && !!seat.cls && seat.cls === link.flown;
   link.seat = seat; clearTimeout(link.settleT); hullPaint();   // another ship may have another spot for Hull and Shield
   if (!seat) {   // no game: only setup's stand-in stays hidden
-    link.decided = null; if (gone) linkSetHidden(linkClosed());
+    link.decided = link.flown = null; if (gone) linkSetHidden(linkClosed());
     const h = $("#ingame-hint"); if (IN_GAME && !editing && h && !h.hidden && linkClosed()) inGameHint();   // the hint at launch came before Link's answer
     syncLinkUi(); return;
   }
   if (link.paused) { syncLinkUi(); return; }
   const d = linkDecide(seat, linkCfg); if (!d) return;
+  if (back && d.layout === "switch") d.layout = "keep";   // back from the pause menu in the same ship: a profile the pilot picked by hand stays
   if (d.situation === "pilot" || d.situation === "nolayout" || d.situation === "ground") link.forceShow = false;   // taking a seat ends Show Anyway
   link.settleT = setTimeout(() => linkApply(d), d.visible ? LINK_SETTLE_SHOW : LINK_SETTLE_HIDE);
   syncLinkUi();
 }
 function linkApply(d) {
   link.decided = d;
+  if (d.situation !== "menu") link.flown = link.seat ? link.seat.cls : "";
   if (d.layout === "switch" && d.ship) {
     if (editing) { linkQueueOffer(d); if (link.offer) link.offer.auto = true; }   // never change the layout under the pilot's hands: in the editor it is an offer, and linkOnEdit switches after it
     else linkSwitch(d.ship);
@@ -14781,6 +14818,7 @@ function linkSetHidden(on) {
   if (hide === link.hidden) { syncLinkUi(); return; }
   link.hidden = linkHidden = hide;
   document.body.classList.toggle("link-hidden", hide);
+  document.body.classList.toggle("link-menu", hide && !!link.decided && link.decided.situation === "menu");
   if (hide) linkWatchPads(); else { clearTimeout(link.padT); wake(true); }
   inGameQuiet();
   syncLinkUi();
@@ -14933,6 +14971,7 @@ const LINK_NEEDS = IN_GAME ? "Needs Game Telemetry set to Yes in the game's opti
   : "Requires Stay On Target Link, included in your folder: open StayOnTarget-Link.exe, beside StayOnTarget.html. Needs Game Telemetry set to Yes in the game's options.";
 const LINK_READS = [
   ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
+  ["Pause menu", "Your Esc key and whether the mouse pointer shows, only while Star Citizen is in front"],
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
   ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
   ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],

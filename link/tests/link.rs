@@ -392,6 +392,29 @@ async fn whichever_app_hosts_the_port_obs_gets_its_keycaps_and_hotkeys() {
     }
 }
 
+// The live game never says that its pause menu is open (AdobeWan's recording, 2026-12-30: menu_open stayed false), so the
+// overlay stayed on top of it. Esc and Windows' pointer say it instead.
+#[tokio::test]
+async fn the_pause_menu_is_a_menu_even_when_the_telemetry_says_nothing() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    static ESC: AtomicBool = AtomicBool::new(false);
+    static POINTER: AtomicBool = AtomicBool::new(false);
+    let game = MockServer::builder().frames(vec![on_foot(); 400]).interval(Duration::from_millis(20)).passphrase("mock").start().await;
+    let (hub, port) = start(&game, "mock").await;
+    tokio::spawn(stay_on_target_link::pause::watch(hub.clone(), |vk| vk == 0x1B && ESC.load(Ordering::Relaxed), || POINTER.load(Ordering::Relaxed), || true));
+    let (mut ws, _) = tokio_tungstenite::connect_async(format!("ws://127.0.0.1:{port}")).await.unwrap();
+    let mut told = Vec::new();
+    while told.len() < 3 {
+        let m = next(&mut ws).await;
+        if m["t"] != "seat" { continue; }
+        told.push(m["state"].as_str().unwrap().to_owned());
+        tokio::time::sleep(Duration::from_millis(150)).await;   // Esc is seen up before it goes down
+        ESC.store(told.len() == 1, Ordering::Relaxed);
+        POINTER.store(told.len() == 1, Ordering::Relaxed);
+    }
+    assert_eq!(told, ["foot", "menu", "foot"]);
+}
+
 // Only while Star Citizen is in front (AdobeWan, 2026-12-28): a key held when another window comes forward is let go, and
 // nothing typed there is read.
 #[tokio::test]
