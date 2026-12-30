@@ -93,8 +93,11 @@ test("Ship Detection turned off in one source goes off in the other, and an unre
   // A page that missed the news: its own save changes only what was changed there.
   await b.evaluate(() => { window.__deaf = true; });
   await page.evaluate(() => { linkCfg.keys = false; saveLink(); });
+  // Chromium passes localStorage between two pages a moment later, so each side waits until the other's save is there to read.
+  const saved = p => p.evaluate(() => { const c = JSON.parse(localStorage.getItem("joi.shipDetect")); return [c.keys, c.mouse]; });
+  await expect.poll(() => saved(b)).toEqual([false, false]);
   expect(await b.evaluate(() => linkCfg.keys)).toBe(true); await b.evaluate(() => { linkCfg.mouse = true; saveLink(); });
-  expect(await page.evaluate(() => { const c = JSON.parse(localStorage.getItem("joi.shipDetect")); return [c.keys, c.mouse]; })).toEqual([false, true]);
+  await expect.poll(() => saved(page)).toEqual([false, true]);
 });
 
 // Found in review of this change, each reproduced before its fix.
