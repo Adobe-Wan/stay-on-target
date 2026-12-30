@@ -111,7 +111,8 @@ try {
   $exe = New-Game; $form.Activate(); Start-App
   See "Switch on, just started, the first note is up" $true
   [Win]::Keys($chord); Wait 2500; See "Editor open, no game" $true
-  [Win]::Keys($chord); Wait 2000; See "Editor closed, no game" $false
+  [Win]::Keys($chord); Wait 2000; See "Editor closed the first time, no game, the note that says why it hides is up" $true
+  Wait 12000; See "That note is over, no game" $false
   Check "Hidden, no game" $true
   Start-Game; See "The game in front" $true
   Stop-Game; Wait 1500; See "The game closed, another program in front" $false

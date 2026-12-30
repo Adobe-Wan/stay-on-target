@@ -436,7 +436,8 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #wizard .fit-3 .boost-row > canvas { display: none; }
 #wizard .fit-4 .set-shows { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--vg-space-6); }
 #wizard .fit-4 .set-shows > small { grid-column: 1 / -1; }
-#wizard .fit-4 .boost-row small, #wizard .fit-4 .set-shows > b { display: none; }
+#wizard .fit-4 :is(.boost-row, .away-row) small, #wizard .fit-4 .set-shows > b { display: none; }
+#wizard .fit-4 .away-row { margin-top: var(--vg-space-1); align-content: center; }   /* the sixth place in the two columns */
 #wizard .fit-3 .set-next { margin-top: var(--vg-space-2); padding: var(--vg-space-2) var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 #wizard .fit-3 .warn-box { margin-top: var(--vg-space-2); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .vrow { display: flex; align-items: center; gap: 8px; }
@@ -7519,7 +7520,8 @@ function setFit() {
 }
 function overlayList() {
   return el("div", { class: "set-shows", role: "group", "aria-labelledby": "set-shows-title" }, el("b", { id: "set-shows-title" }, "Show Over Your Game"),
-    linkOn() ? null : el("small", {}, "All but Input Overlays need Ship Detection, in Settings."), ...overlayRows(true));
+    linkOn() ? null : el("small", {}, `All but Input Overlays ${IN_GAME ? "and Hide Outside Star Citizen " : ""}need Ship Detection, in Settings.`), ...overlayRows(true),
+    IN_GAME ? awayRow(el("div", { class: "away-row" }), "The overlay hides while you use another program. Turn this off if you fly another game.") : null);
 }
 // A small still picture for a switch: lit when on.
 function overlayPic(draw) {
@@ -12770,7 +12772,7 @@ function renderWiz() {
     if (pr) b.append(setPic(pr));
     b.append(viewLine(pr));
     b.append(overlayList());
-    if (IN_GAME) b.append(awayRow(el("div", { class: "away-row" }), "The overlay hides while you use another program. Turn this off if you fly another game."), updatesRow());
+    if (IN_GAME) b.append(updatesRow());
     if (left) b.append(el("p", { class: "warn-box", id: "wiz-left" }, `Not set up yet: ${left}. In the editor, Bind Inputs goes on from there.`));
     if (notLive) b.append(el("p", { class: "warn-box", id: "wiz-keys-live" }, notLive));
     b.append(el("div", { class: "set-next", id: "wiz-next", html: IN_GAME ? "<b>Next</b><span>Press Start Flying: the game gets its mouse back. To change something later, press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>E</kbd>.</span>"
