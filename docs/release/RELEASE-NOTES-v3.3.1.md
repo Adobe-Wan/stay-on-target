@@ -28,6 +28,7 @@ Most people need **one** file. Windows 10 or 11.
 
 - **Hull bar in two greens.** One pilot saw part of the bar at half its width. We think their graphics card drew the lines at the wrong width, so the bars are now drawn another way. We couldn't reproduce it, so [tell us](https://github.com/Adobe-Wan/stay-on-target/issues) if you still see it.
 - **Set Timing for Me** (experimental) should follow an eye tracker's big, fast turns, and says what was missing when it can't tell. Not tried with a real Beam Eye Tracker yet.
+- **Shield Recharge Countdown** (experimental) now waits for hits that land while your shield is down, has a line from a ship's first fight, and ignores going to NAV and back. It needs the new Link or In-Game. Not tried in flight yet.
 - **Pedals** placed beside a ship's row keep their whole percent on the screen.
 - **Sides on the Mirai Fury** sit above the dash's upright readouts.
 - **Minimalist** has even gaps on the Drake Clipper, Drake Cutter, P-72 and Razor.
