@@ -88,9 +88,11 @@ test("Duplicate copies the look, Ungroup removes it, Undo brings it back, a new 
   expect(await page.evaluate(() => Object.keys(profile.settings.groupStyles))).toEqual(["g1"]);
   await page.evaluate(() => undo());
   expect(await page.locator(".gplate").count()).toBe(2);
-  await page.evaluate(() => { setSelection(["thr"]); deleteSelected(); });   // one left is no group
+  await page.evaluate(() => { setSelection(["thr"]); deleteSelected(); });   // one left keeps the background it stands on
+  expect(await page.evaluate(() => Object.hasOwn(profile.settings.groupStyles, "g1"))).toBe(true);
+  await page.evaluate(() => { setSelection(["roll"]); deleteSelected(); });
   expect(await page.evaluate(() => Object.hasOwn(profile.settings.groupStyles, "g1"))).toBe(false);
-  await page.evaluate(() => undo());
+  await page.evaluate(() => { undo(); undo(); });
   await page.evaluate(() => addBlankLayout());
   expect(await page.evaluate(() => [profile.settings.groupStyles, document.querySelectorAll(".gplate").length])).toEqual([undefined, 0]);
 });
@@ -117,7 +119,7 @@ test("Previous Step in Bind Inputs brings a group's look back with the widget it
   await open(app, styled());
   const r = await page.evaluate(() => {
     startBinding(); startDeviceWizard(); wiz = { kind: "device", type: "axis", remap: "thr", axes: {}, inv: {}, step: 0, stage: "steps" }; bindQueue = ["thr"];
-    bindMark(); profile.widgets = profile.widgets.filter(w => w.id !== "thr"); pruneGroups(profile.widgets, profile.settings);
+    bindMark(); profile.widgets = profile.widgets.filter(w => !["roll", "thr"].includes(w.id)); pruneGroups(profile.widgets, profile.settings);
     const gone = profile.settings.groupStyles; bindGoBack();
     return [gone, profile.settings.groupStyles];
   });

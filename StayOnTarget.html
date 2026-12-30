@@ -2911,7 +2911,8 @@ function keepV2Sizes(w) {
 }
 // A group is the widgets that share a group id. Groups nest (AdobeWan, 2026-12-30: "Group for moving components ... Nested
 // group/container: roll + Throttle"): w.group is the outermost and w.inner lists the ones inside it. A group needs two:
-// an id left on a single widget (its others removed, or a file that names it once) is dropped.
+// an id left on a single widget (its others removed, or a file that names it once) is dropped, unless the group has a
+// background, which the widget left in it stands on.
 const GROUPS_DEEP = 8;   // far past any real overlay
 const groupsOf = w => w.group ? w.inner ? [w.group, ...w.inner] : [w.group] : [];
 function setGroups(w, path) { if (path.length) w.group = path[0]; else delete w.group; if (path.length > 1) w.inner = path.slice(1); else delete w.inner; }
@@ -2925,7 +2926,7 @@ function pruneGroups(ws, settings) {
     const path = []; for (const g of groupsOf(w)) { const at = path.join(" "); if (!up.has(g)) up.set(g, at); if (up.get(g) === at) path.push(g); else break; }
     setGroups(w, path); for (const g of path) n.set(g, (n.get(g) || 0) + 1);
   }
-  for (const w of ws) if (w.group) setGroups(w, groupsOf(w).filter(g => n.get(g) >= 2));
+  for (const w of ws) if (w.group) setGroups(w, groupsOf(w).filter(g => n.get(g) >= 2 || settings.groupStyles && Object.hasOwn(settings.groupStyles, g) && settings.groupStyles[g].on));
   pruneGroupStyles(settings, ws);
 }
 // A group that is gone takes its background and border along.
@@ -4371,6 +4372,11 @@ function relightShipLook(e, pr, look) {
     put(w, a, b, "bgAlpha", true); put(w, a, b, "persp"); if (mine[k]) w.holo = { ...mine[k], on: look === "proj" }; else put(w, a, b, "holo");
     if (w.frame && a.frame && b.frame) { put(w.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(w.frame, a.frame, b.frame, f); }
   }
+  const st = rowJoined(was) && rowJoined(now) && groupStyle(rowGroup(have));   // the row's own background and border, the same way
+  if (st) {
+    const a = rowStyle(was.roll), b = rowStyle(now.roll); put(st, a, b, "bgAlpha", true);
+    st.frame ||= {}; put(st.frame, a.frame, b.frame, "a", true); for (const f of ["grad", "glow", "back"]) put(st.frame, a.frame, b.frame, f);
+  }
   e.look = look;
   refreshWidgets(ks.map(k => have[k]));
   // The rays start at the ship's emitter. A widget the pilot moved carries its light with it, as when it is dragged.
@@ -4421,20 +4427,22 @@ function shipRolesIn(ws) {
 // quiet: bars that just took a stick's place go to its spot, and keep the pilot's colors.
 function resetToShipLayout(ws, quiet = false) {
   const r = shipRolesIn(ws); if (!r) return false;
-  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have));
+  const tpl = lookRoles(shipLookWidgets(r.pr, r.look, r.have)), row = rowJoined(tpl) && rowGroup(r.have);
+  if (row && !quiet && r.ks.includes("roll") && r.ks.includes("thr")) profile.settings.groupStyles[row] = rowStyle(tpl.roll);
   for (const k of r.ks) {
     const w = r.have[k], t = JSON.parse(JSON.stringify(tpl[k])), box = t._b, aim = t._aim; delete t._b; delete t._aim;
     const was = JSON.parse(JSON.stringify(w)), keep = { id: w.id, group: w.group, ...(w.inner ? { inner: w.inner } : {}) };
     for (const f of Object.keys(w)) delete w[f];
     Object.assign(w, newWidgetBase(), t, keep); copyBinding(was, w);
     if (quiet) for (const f of LOOK_KEEPS) if (f !== "label" && was[f] !== undefined) w[f] = was[f];
+    if (row && (k === "roll" || k === "thr")) bareRow(w);
     refreshWidget(w);
     const p = lookSpot(w, box); w.x = p.x; w.y = p.y; positionWidget(w);
     if (aim) aimBaseAt(w, cockpitX(aim.x / DESIGN_W), cockpitY(aim.y / DESIGN_H));
   }
   if (quiet) return true;
   const g = wholeGroup(ws);
-  if (g && groupStyle(g)) { delete profile.settings.groupStyles[g]; pruneGroupStyles(profile.settings, profile.widgets); drawGroups(); }   // a ship layout gives its group none
+  if (g && g !== row && groupStyle(g)) { delete profile.settings.groupStyles[g]; pruneGroupStyles(profile.settings, profile.widgets); drawGroups(); }   // a ship layout gives its group none
   saveStep(); renderPanel(); syncSelectionClasses();
   toast(`${r.ks.length > 1 ? r.ks.length + " widgets" : r.have[r.ks[0]].label || "The widget"} back to the ${shipLabel(r.pr)} ${LOOK_NAMES[r.look]} layout.`);
   return true;
@@ -4447,6 +4455,16 @@ const resetShipBtn = ws => shipRolesIn(ws) ? el("button", { onclick: () => reset
 const shipShort = pr => shipLabel(pr).replace(/^(Aegis|Anvil|AopoA|ARGO|Banu|C\.O\.|Crusader|Drake|Esperia|Gatac|Grey's|Kruger|MISC|Mirai|Origin|RSI)\s+/, "");
 // was (a Display Style switch): the old look's template by job. A name, color or label switch the pilot changed from it
 // carries over, and a widget the pilot removed stays removed.
+// Roll over Throttle is one plate in the look's template (two joined borders, plate() in shipLookBase). On screen it is a
+// group of its own inside the ship's, whose background and border a pilot can edit or build by hand (AdobeWan, 2026-12-30:
+// "Nested group/container: roll + Throttle, styled for a shared background plus border"). The two widgets have none.
+const ROW_NAME = "Roll and Throttle";
+const rowJoined = t => !!(t && t.roll && t.thr && t.roll.frame && t.roll.frame.join === "b" && t.thr.frame && t.thr.frame.join === "t");
+function rowStyle(roll) { const frame = JSON.parse(JSON.stringify(roll.frame)); delete frame.join; return { on: true, bgAlpha: roll.bgAlpha, pad: 0, radius: roll.radius ?? RADIUS, divider: true, frame }; }
+function bareRow(w) { delete w.frame; w.bgAlpha = 0; }
+const commonPath = ws => ws.length ? groupsOf(ws[0]).filter(g => ws.every(w => inGroup(w, g))) : [];
+// The group Roll and Throttle share without the ship's sticks, found by job (lookRoles); "" in a layout from before it.
+function rowGroup(f) { const l = [f.roll, f.thr].filter(Boolean), g = commonPath(l).at(-1), rest = LOOK_SPOTS.map(k => f[k]).filter(w => w && !l.includes(w)); return g && l.length && groupStyle(g) && !rest.some(w => inGroup(w, g)) ? g : ""; }
 const LOOK_KEEPS = ["label", "accent", "text", "bg", "theme", "showTitle", "showValues", "showAxisLabels"];
 function buildShipLook(pr, look, extras = [], old = {}, was = null) {
   const all = shipLookWidgets(pr, look, old), jobs = lookRoles(all), ws = was ? all.filter(w => LOOK_SPOTS.some(k => jobs[k] === w && old[k])) : all, boxes = ws.map(w => w._b), aims = ws.map(w => w._aim || null);
@@ -4462,9 +4480,17 @@ function buildShipLook(pr, look, extras = [], old = {}, was = null) {
     }
   }
   // A Look switch keeps the group (design spec, 2026-12-18): the new widgets join the old ones' group.
-  const g = LOOK_SPOTS.map(k => old[k] && old[k].group).find(Boolean) || uid(); for (const w of fresh) w.group = g;
-  const keep = new Set(extras.map(w => w.group).filter(Boolean)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
+  const olds = LOOK_SPOTS.map(k => old[k]).filter(w => w && w.group), oldRow = rowGroup(old); let path = commonPath(olds); if (path.at(-1) === oldRow) path = path.slice(0, -1); if (!path.length) path = [olds[0] ? olds[0].group : uid()];
+  const g = path.at(-1); for (const w of fresh) setGroups(w, path);
+  const keep = new Set(extras.flatMap(groupsOf).concat(path)), names = Object.fromEntries(Object.entries(profile.settings.groupNames || {}).filter(([k]) => keep.has(k)));
   names[g] = (profile.settings.groupNames || {})[g] || shipShort(pr);
+  if (rowJoined(now)) {
+    const row = oldRow || uid(), had = groupStyle(oldRow) || {}, st = rowStyle(now.roll);
+    if (was) for (const f of ["bg", "opacity"]) if (had[f] !== undefined) st[f] = had[f];   // what a widget keeps (LOOK_KEEPS)
+    names[row] = (profile.settings.groupNames || {})[oldRow] || ROW_NAME;
+    (profile.settings.groupStyles ||= {})[row] = st;
+    for (const w of [now.roll, now.thr]) { bareRow(w); setGroups(w, [...path, row]); }
+  }
   profile.settings.groupNames = names;
   profile.widgets = [...fresh, ...extras]; pruneGroupStyles(profile.settings, profile.widgets);   // the ship's group keeps its look, as it keeps its name
   const e = activeLayout(), v = viewNow(); if (v) e.fit = v; else delete e.fit;
@@ -6301,6 +6327,7 @@ const GROUP_PAD = 8;
 const inGroup = (w, g) => w.group === g || !!w.inner && w.inner.includes(g), groupMembers = g => profile.widgets.filter(w => inGroup(w, g));
 const groupStyle = g => { const all = profile.settings.groupStyles; return g && all && Object.hasOwn(all, g) ? all[g] : null; };
 const fadeOf = path => path.reduce((a, g) => a * (groupStyle(g)?.opacity ?? 100) / 100, 1), groupFade = w => fadeOf(groupsOf(w));   // a group inside a faded one fades with it
+const onPlate = w => !!(w.frame && w.frame.join) || !!groupStyle(groupsOf(w).at(-1))?.on;   // shares one background with its neighbor: a group's, or two joined borders (Joins)
 const groupPath = g => { const p = groupsOf(groupMembers(g)[0] || {}); return p.slice(0, p.indexOf(g) + 1); };   // the groups it sits in, and itself last
 // A group's style read and written like a widget. What the pilot hasn't set follows the group's first widget, so a
 // theme or a new ship's colors reach the plate too.
@@ -6364,26 +6391,36 @@ function drawGroups() {
   // round an inner one's edge, padding and all, and its Divider Lines go between what it holds, not through it.
   const styled = Object.keys(profile.settings.groupStyles || {}).filter(g => groupStyle(g).on).map(g => ({ g, path: groupPath(g) })).filter(o => o.path.length).sort((a, b) => b.path.length - a.path.length), done = new Map();
   for (const { g, path } of styled) {
-    const look = groupLook(g), ws = groupMembers(g).filter(w => runtime[w.id]?.root?.isConnected); if (ws.length < 2) continue;
+    const look = groupLook(g), ws = groupMembers(g).filter(w => runtime[w.id]?.root?.isConnected); if (!ws.length) continue;
     const units = new Map(); for (const w of ws) { const p = groupsOf(w), k = p[path.length] || w; if (!units.has(k)) units.set(k, []); units.get(k).push(w); }
     const boxes = [...units].map(([k, l]) => done.get(k) || joinBoxes(l.flatMap(w => { const p = groupsOf(w).slice(path.length).find(x => done.has(x)); return p ? [done.get(p)] : [boxOf(w)]; }))); if (!boxes.some(b => b.w)) continue;
     const box = plateBox(look, boxes, ws.filter(w => runtime[w.id].canvas).map(canvasBox));
     done.set(g, box); todo.unshift({ g, path, look, ws, boxes, box });
   }
   for (const w of profile.widgets) { const rt = runtime[w.id]; for (const e of rt ? [rt.root, rt.rig] : []) if (e) { fadeAs(e, groupFade(w)); if (e === rt.rig) e.classList.remove("on-plate"); } }
-  const rows = new Map();   // the backgrounds that go behind the same widget, outer ones first
+  const drawn = new Map();   // outer groups first
   for (const { g, path, look, ws, boxes, box } of todo) {
-    const back = runtime[ws[0].id], front = back.rig?.isConnected ? back.rig : back.root, node = plates.get(g) || el("div", { class: "gplate", "data-group": g, "aria-hidden": "true" }); plates.delete(g);
-    if (!rows.has(front)) rows.set(front, []); rows.get(front).push(node);
+    const node = plates.get(g) || el("div", { class: "gplate", "data-group": g, "aria-hidden": "true" }); plates.delete(g);
+    drawn.set(g, { path, ws, node });
     drawPlate(node, look, box, boxes); fadeAs(node, fadeOf(path));
     for (const w of ws) {
-      const rt = runtime[w.id], q = rt.rig && rt.holoBaseBox; seen.add(rt.root);
+      const rt = runtime[w.id], q = rt.rig && !holoOf(w).base.hidden && rt.holoBaseBox; seen.add(rt.root);
       if (q) { const x = w.x + q.x + q.w / 2, y = w.y + q.y + q.h / 2; rt.rig.classList.toggle("on-plate", x > box.x && x < box.x + box.w && y > box.y && y < box.y + box.h); }
     }
   }
   for (const e of plates.values()) e.remove();
-  // Just behind the group's back widget. Left alone where they are right: a drag holds on to the one it began on.
-  for (const [front, nodes] of rows) { let next = front; for (const n of nodes.slice().reverse()) { if (n.nextElementSibling !== next) stage.insertBefore(n, next); next = n; } }
+  // What a background holds stands together right in front of it, where the group's front widget is, as in Figma: a widget
+  // that isn't in the group is behind all of it or in front of all of it. Nodes already in place aren't touched: a drag
+  // holds on to the one it began on.
+  const nodesOf = (ws, depth) => {   // back to front
+    const units = new Map(); for (const w of ws) { const g = groupsOf(w).slice(depth).find(x => drawn.has(x)), k = g || w; units.delete(k); units.set(k, g); }
+    return [...units].flatMap(([k, g]) => { if (g) { const d = drawn.get(g); return [d.node, ...nodesOf(d.ws, d.path.length)]; } const { rig, root } = runtime[k.id]; return rig?.isConnected ? [rig, root] : [root]; });
+  };
+  for (const { path, ws, node } of drawn.values()) {
+    if (path.slice(0, -1).some(g => drawn.has(g))) continue;   // placed with the background round it
+    const nodes = [node, ...nodesOf(ws, path.length)]; let next = nodes.pop();
+    for (const n of nodes.reverse()) { if (n.nextElementSibling !== next) stage.insertBefore(n, next); next = n; }
+  }
   if (!groupRO) return;
   for (const e of [...groupSeen]) if (!seen.has(e)) { groupRO.unobserve(e); groupSeen.delete(e); }
   for (const e of seen) if (!groupSeen.has(e)) { groupRO.observe(e, { box: "border-box" }); groupSeen.add(e); }
@@ -6645,7 +6682,7 @@ function buildWidget(w, grow) {
   if (title && w.fonts && w.fonts.title && w.fonts.title.s <= 10) title.style.marginBottom = "4px";
   if (title && w.titlePos && w.type !== "stick") root.classList.add("tp-" + w.titlePos);
   else if (w.titlePos === "above" && isPart(w)) root.classList.add("tp-above");   // a stick's job on a bar of its own (PART_SPOTS): its value inside the frame
-  else if (w.titlePos && w.frame && w.frame.join) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
+  else if (w.titlePos && onPlate(w)) root.classList.add("tp-flush");   // a small Row's plate with its names off: the arc still fills its column
   // A small name on a plate row too short for its 12 px line and 4 px gap over a gauge that tall: its line is its own
   // height, 2 px over the gauge (0 where the row and its 1 px edges leave no more), so the row keeps its size.
   const snugName = gauge => { const s = w.fonts && w.fonts.title && w.fonts.title.s;
@@ -6696,7 +6733,7 @@ function buildWidget(w, grow) {
     const ro = showVals && w.valueIn ? null : readout(span("v"));
     snugName(D.cd * k / 2 + 4);
     // A plate's top row without a name, the arc 5 px from its edge: 2 px lower, so no maker's border has to grow round it.
-    if (!title && w.titlePos === "above" && w.frame && w.frame.join === "b" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
+    if (!title && w.titlePos === "above" && onPlate(w) && (w.frame || {}).join !== "t" && w.boxH - (D.cd * k / 2 + 4) === 10) d.style.marginTop = "4px";
     const row = beside(d);
     root.append(...(row ? [row, ro] : [w.titlePos ? title : null, d, ro]).filter(Boolean));
   } else if (isBar(w) && isDial(w)) {
@@ -9471,7 +9508,7 @@ const selectedItems = () => hullPicked() ? [hullOf(hullPicked())] : selectedWidg
 // enters a group), so it can still be moved and styled on its own.
 const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? groupMembers(w.group).map(o => o.id) : [id]; };
 // What a click can pick at a widget, from its outermost group in to the widget itself, each as a list of ids.
-const pickLevels = id => { const w = !isHullId(id) && profile.widgets.find(o => o.id === id); return w ? [...groupsOf(w).map(g => groupMembers(g).map(o => o.id)), [id]] : [groupMates(id)]; };
+const pickLevels = id => { const w = !isHullId(id) && profile.widgets.find(o => o.id === id); return w ? [...groupsOf(w).map(g => groupMembers(g).map(o => o.id)).filter(l => l.length > 1), [id]] : [groupMates(id)]; };
 const isPicked = ids => ids.length === selected.size && ids.every(i => selected.has(i));
 const withGroups = ids => [...new Set(ids.flatMap(groupMates))];
 // The first three times a Group is picked on the canvas, say how to get inside it and back out.
@@ -9483,7 +9520,7 @@ function groupHint(what = "a widget") {
   toast(`Double-click ${what} to edit it on its own. Esc steps back out.`, 6000);
 }
 // The group that ws is exactly, or "". Two can hold the same widgets, once others left the outer one: the inner is meant.
-const wholeGroup = ws => ws.length > 1 && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length === ws.length) || "";
+const wholeGroup = ws => ws.length && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length === ws.length) || "";
 // The group round a selection, one step out; "" when nothing holds more than what is picked.
 const groupAround = ws => ws.length && groupsOf(ws[0]).reverse().find(g => ws.every(w => inGroup(w, g)) && groupMembers(g).length > ws.length) || "";
 const groupName = (g, n) => ((profile.settings.groupNames || {})[g]) || `Group of ${n}`;
@@ -11312,7 +11349,7 @@ function placeShip(pr, look, place) {
   if (place !== "new" && was && was !== pr && (e.name === was.name || e.name === shipLabel(was))) e.name = uniqueLayoutName(shipLabel(pr));   // a profile named for the old ship takes the new one's name
   old.fit = fill;
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
-  if (fresh[0]) profile.settings.groupNames[fresh[0].group] = shipShort(pr);   // the group is named for the ship it now is
+  if (fresh[0]) profile.settings.groupNames[commonPath(fresh).at(-1)] = shipShort(pr);   // the group is named for the ship it now is
   const drop = new Set(fill ? LOOK_SPOTS.filter(k => !old[k] && now[k]).map(k => now[k]) : []);
   if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets, profile.settings); rebuildAll(); }
   const kept = fresh.filter(w => !drop.has(w)), box = kept.length ? unionBox(kept) : spot;
@@ -13968,7 +14005,7 @@ function styleTab(p, ws) {
 function groupTab(p, g) {
   const look = groupLook(g), upd = () => { drawGroups(); queueBeams(); };
   sliderRow(p, "Group opacity", look, "opacity", 0, 100, "%", upd, { hint: "Fades the background and every widget by the same amount." });
-  toggleRow(p, "Group Background", look, "on", () => { upd(); renderPanel(); }, "One background behind the whole group.");
+  toggleRow(p, "Group Background", look, "on", () => { refreshWidgets(groupMembers(g)); upd(); renderPanel(); }, "One background behind the whole group.");
   if (!look.on) return;
   if (groupMembers(g).some(w => (w.bgAlpha ?? profile.settings.panelAlpha) > 0)) p.append(el("div", { class: "hint small" }, "Each widget still has its own background on top. To show only this one, open Style, then Color Theme, and set Background opacity to 0%."));
   p.append(el("div", { class: "cgrid" }, ccell("Background", colorIn(look, "bg", upd, "Group background"))));
@@ -13993,8 +14030,9 @@ function renderWidgetPanel(p) {
   const seen = w.match && padFor(w, connectedPads());
   const inGroup = groupRow([w], resetShipBtn([w]));
   const tab = panelHead(p, w.mouse ? "Mouse" : names[w.type] || w.type, "", el("div", {}, el("div", { class: "fields" }, fld("Name", textIn(w, "label", upd), null, true)), bindRow(w, seen), inGroup),
-    w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]);
+    [...(w.type === "label" ? ["layout", "style"] : ["layout", "style", "input"]), ...(wholeGroup([w]) ? ["group"] : [])]);   // the last widget of a group with a background
   if (tab === "layout") layoutTab(p, [w]);
+  else if (tab === "group") groupTab(p, wholeGroup([w]));
   else if (tab === "style") styleTab(p, [w]);
   else if (w.key) {
     const d = section(p, "Key", { key: "device", fam: "input", icon: "device", summary: keyLabel(w.key) });
