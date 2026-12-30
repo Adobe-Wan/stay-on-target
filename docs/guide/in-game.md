@@ -50,7 +50,7 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 
 If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead. It follows your head with a Beam Eye Tracker, or with another tracker through [OpenTrack](https://github.com/opentrack/opentrack), and it is off until you turn it on in **Settings → Experimental Features**.
 
-[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
+[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today unless you also use a webcam. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
 
 ## Update to a new version
 

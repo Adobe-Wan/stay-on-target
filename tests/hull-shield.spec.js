@@ -595,10 +595,10 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     near(d.hull.t, -194, "100 px up"); near(d.hull.l, -d.shield.r, "still mirrored");
   });
 
-  // The top of the dash's own readouts or screens under Sides' lower ends, measured on the cockpit pictures at a Field of View of 100. The Mirai Fury isn't
-  // here: its readouts stand upright on both sides of the crosshair, where Sides are.
+  // The top of the dash's own readouts or screens under Sides' lower ends, measured on the cockpit pictures at a Field of View of 100. The Mirai
+  // Fury's stand upright on both sides of the crosshair, so its Sides go above them.
   const DASH_TOP = { "aegis-reclaimer": 533, "aegis-vanguard-harbinger": 631, "anvil-paladin": 718, "aopoa-khartu-al": 577, "aopoa-san-tok-yai": 651, "co-mustang-alpha": 648, "crusader-c1-spirit": 665, "drake-ironclad": 662,
-    "misc-freelancer": 621, "misc-hull-c": 592, "origin-325a": 658, "origin-400i": 621, "origin-85x": 532, "origin-890-jump": 569, "rsi-aurora-mk-i-mr": 625, "rsi-aurora-mk-ii": 676, "rsi-constellation-mk-iv-taurus": 668, "rsi-perseus": 675 };
+    "mirai-fury": 440, "misc-freelancer": 621, "misc-hull-c": 592, "origin-325a": 658, "origin-400i": 621, "origin-85x": 532, "origin-890-jump": 569, "rsi-aurora-mk-i-mr": 625, "rsi-aurora-mk-ii": 676, "rsi-constellation-mk-iv-taurus": 668, "rsi-perseus": 675 };
   test("Sides end above the dash's own readouts, and stay beside the Advanced HUD when a ship puts them higher", async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "sides" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
     const got = await page.evaluate(() => SHIP_TEMPLATES.map(t => { activeLayout().preset = t.id; hullPaint(); const r = [...document.querySelectorAll("#hull .hs-shield :is(.hs-gone, .hs-sign, .hs-v)")].map(e => e.getBoundingClientRect()); return [t.id.slice(5), Math.min(...r.map(b => b.left)) - 960, Math.max(...r.map(b => b.bottom)) - 2]; }));

@@ -1426,7 +1426,7 @@ body:not(.layers-closed) #ships.side .dialog { margin-left: calc(16rem + var(--v
 .link-chip[hidden] { display: none; }
 .link-chip.warn { border-color: var(--vg-amber-300); color: var(--vg-amber-300); }
 #link-note { position: fixed; left: 50%; top: 80px; transform: translateX(-50%); z-index: 30; padding: var(--vg-space-2) var(--vg-space-4); color: var(--vg-amber-300);
-  font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
+  font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); pointer-events: none; }   /* it can stay all stream long: clicks reach what is under it */
 body:not(.editing) #link-note, #link-note[hidden] { display: none; }
 body.editing.link-hidden-edit #stage { outline: 2px dashed var(--vg-amber-300); outline-offset: -2px; }
 #stage { transition: opacity 200ms linear, visibility 0s linear 0s; }
@@ -1989,7 +1989,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
 <div id="obs-dlg" role="dialog" aria-modal="true" aria-labelledby="obs-title" aria-describedby="obs-body">
   <div class="dialog paper">
     <h2 id="obs-title">Capture Your Cockpit</h2>
-    <p id="obs-body">Puts a picture of your game behind the editor, so you can place widgets around its radar and MFDs. Viewers never see it. Choose how Stay On Target gets the picture; it remembers your choice.</p>
+    <p id="obs-body">Puts a picture of your game behind the editor, so you can place widgets around its radar and MFDs. It shows only in Edit Mode. If you edit while you're live, viewers see the editor and this picture. Choose how Stay On Target gets the picture; it remembers your choice.</p>
     <div class="cap-ways" role="radiogroup" aria-label="How to capture">
       <label class="cap-way" id="cap-way-window"><input type="radio" name="cap-way" value="window"><span><b>Pick the Game Window</b><span>Your browser asks which window to share. Pick Star Citizen (or any game). Stay On Target takes one picture and stops sharing.</span></span></label>
       <label class="cap-way" id="cap-way-obs"><input type="radio" name="cap-way" value="obs"><span><b>From OBS</b><span id="cap-obs-state">Asks OBS for a picture of your game's capture source. Uses OBS's WebSocket server.</span></span></label>
@@ -3864,6 +3864,9 @@ function shipLookBoxes(pr, look) {
   else if (look === "minimal") Object.assign(b, rowBoxes(cx, B));
   else Object.assign(b, stackBoxes(cx, B));
   if (L.sbs) { b.roll = [cx - 74, L.sbs, 70, 55]; b.thr = [cx + 15, L.sbs, 70, 55]; delete b.join; }   // Corsair: Roll and Throttle side by side under its speed gauges (AdobeWan, 2026-12-16)
+  // mid (Clipper, Cutter, P-72, Razor): Minimalist centers Roll and Throttle between its sticks, on plates mid px wide. Their
+  // own spot is beside that line for the dash's sake, and the two gaps came out uneven. Other ships' far-off rows are meant.
+  if (look === "minimal" && L.mid) { const at = k => b[k][0] + b[k][2] / 2, by = cx - (at("roll") + at("thr")) / 2; for (const k of ["roll", "thr"]) b[k] = [at(k) + by - L.mid / 2, b[k][1], L.mid, b[k][3]]; }
   if (look === "minimal") { const S = MIN_STICK; b.strafe = [cx - MIN_SPREAD - S / 2, cy - S / 2, S, S]; b.flight = [cx + MIN_SPREAD - S / 2, cy - S / 2, S, S]; }
   return b;
 }
@@ -4101,9 +4104,10 @@ function shipZones(pr, v = viewNow()) {
 const atSpot = (w, t) => { if (!w || !t || !t._b) return false; const p = lookSpot(w, t._b); return Math.abs(w.x - p.x) <= 4 && Math.abs(w.y - p.y) <= 4; };
 // 19 ships' rows went from 64 to 80 px on 2026-12-29 (row.was; wasAt: where the row was then, if it moved too), and a saved layout keeps the row it was placed with. Measured against
 // the new row, three of its four widgets would count as moved by the pilot, and a new Field of View would leave them behind.
+// The same for Minimalist on the four ships with mid, saved before 3.3.1 centered Roll and Throttle.
 function placedAs(pr, look, have, v = viewNow()) {
-  const row = pr.look && pr.look.row; if (!row || !row.was) return pr;
-  const old = { ...pr, look: { ...pr.look, row: { ...row, ...row.wasAt, S: row.was, size: row.was } } };
+  const L = pr.look || {}, row = L.row, mid = look === "minimal" && L.mid; if (!mid && !(row && row.was)) return pr;
+  const old = { ...pr, look: { ...L, mid: 0, ...(row && row.was && { row: { ...row, ...row.wasAt, S: row.was, size: row.was } }) } };
   const fits = p => { const t = lookRoles(shipLookWidgets(p, look, have, v)); return LOOK_SPOTS.filter(k => atSpot(have[k], t[k])).length; };
   return fits(old) > fits(pr) ? old : pr;
 }
@@ -4120,7 +4124,7 @@ function refitShip() {
     const ws = ks.map(k => have[k]), own = Object.values(have), U = unionBox(ws), beside = besideOf(profile.widgets.filter(w => !own.includes(w)), U);
     for (const k of ks) { const p = lookSpot(have[k], to[k]._b); have[k].x = p.x; have[k].y = p.y; positionWidget(have[k]); }
     const V = unionBox(ws), C = canvasSize(), at = beside.length ? unionBox(beside) : null;
-    if (at) moveWidgets(beside, clamp(Math.round(V.x - U.x), -at.x, Math.max(-at.x, C.w - at.x - at.w)), clamp(Math.round(V.y - U.y), -at.y, Math.max(-at.y, C.h - at.y - at.h)));
+    if (at) moveWidgets(beside, clamp(Math.round(V.x - U.x), -at.x, Math.max(-at.x, C.w - at.x - at.w)), clamp(Math.round(V.y - U.y), -at.y, Math.max(-at.y, C.h - at.y - at.h - hangOf(beside))));
     for (const k of ks) { const a = to[k]._aim; if (a && !mine[k]) aimBaseAt(have[k], cockpitX(a.x / DESIGN_W), cockpitY(a.y / DESIGN_H)); }
   }
   if (pr.zones && canon(zonesOf()) === canon(zoneList(shipZones(pr, was)) || [])) { const z = zoneList(shipZones(pr, now)); if (z) profile.settings.zones = z; else delete profile.settings.zones; renderZones(); }
@@ -4511,10 +4515,10 @@ const SHIP_LOOKS = [
   { id: "ship-crusader-intrepid", name: "Crusader Intrepid", theme: "crusader", look: {sh: 0.48, row: {y: 872, S: 48, ev: [960, 770]}} },
   { id: "ship-crusader-mercury-star-runner", name: "Crusader Mercury Star Runner", theme: "crusader", look: {sh: 0.46, row: {y: 1024, S: 48}} },
   { id: "ship-drake-buccaneer", name: "Drake Buccaneer", theme: "drake", look: {B: 796, sh: 0.62, fa: 0.24, gs: 1.7, row: {y: 728, S: 56, size: 56}, lit: 0} },   // between the game's speed and afterburner boxes, as tall as they are, level with them and about 12 px from each (AdobeWan, 2026-12-23: "scale them so they are more in line with the two UI elements on either side of them. Want it to look like a single system"). Measured in flight, where the dash sits about 72 px higher than in our cockpit picture (boxes at y 728 there, 800 in the picture); at y 772, fitted to the picture, it was "still way too low" (AdobeWan, 2026-12-26)
-  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
+  { id: "ship-drake-clipper", name: "Drake Clipper", theme: "drake", look: {mid: 72, sh: 0.23, fa: 0.24, row: {y: 782, S: 48, size: 48, cx: 952, sticks: {lx: 796, y: 806}}, drow: 1, lit: {y: 772}} },   // on the console top where AdobeWan pinned them (2026-12-21): sticks either side, Roll and THR between, the Buccaneer's size
   { id: "ship-drake-corsair", name: "Drake Corsair", theme: "drake", look: {sh: 0.39, fa: 0.28, row: {y: 716, S: 48, size: 48}, lit: 0} },   // the small Drake row on the hood, its bottom on the hood's line over the monitor (AdobeWan, 2026-12-21: "the corsair looks way too big and distracting"; was its own split layout flanking the readouts)
   { id: "ship-drake-cutlass-black", name: "Drake Cutlass Black", theme: "drake", look: {B: 808, sh: 0.49, fa: 0.16, row: {y: 716, S: 48, size: 48, cx: 958}, lit: 0} },   // lower, on the divider between the hood and the radar monitor (AdobeWan, 2026-12-21: "move the buccaneers overlay lower, more in-line with the divider between the hood and the radar monitor. Same with the cutlass")
-  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
+  { id: "ship-drake-cutter", name: "Drake Cutter", theme: "drake", look: {mid: 72, sh: 0.37, fa: 0.24, row: {y: 676, S: 44, size: 44, cx: 900}, drow: 1, lit: {y: 720}} },   // just above the dash, as wide as the button panel under it (AdobeWan, 2026-12-21: "Make the group of three the same width as this little panel"), lit from its top edge
   { id: "ship-drake-golem", name: "Drake Golem", theme: "drake", look: {sh: 0.22, fa: 0.24, row: {y: 976, S: 80, was: 64, wasAt: {y: 992, cx: 400}}, drow: 1, lit: "below"} },   // the bottom center, under the window's lower frame, where AdobeWan put it in flight (2026-12-29: "placed off to the left, seems like they could be centered and affixed to the bottom")
   { id: "ship-drake-ironclad", name: "Drake Ironclad", theme: "drake", look: {sh: 0.5, fa: 0.24, row: {y: 676, S: 64}, drow: 1, lit: {y: 744}} },   // lit from the top of the console between its two green lamps
   { id: "ship-drake-ironclad-command-module", name: "Drake Ironclad Command Module", theme: "drake", look: {sh: 0.53, fa: 0.24, row: {y: 664, S: 48, size: 48}, drow: 1, lit: {y: 716}} },   // Drake: just above the dash, smaller, like its own HUD that "projects up ever so slightly" (AdobeWan, 2026-12-21)
@@ -4530,10 +4534,10 @@ const SHIP_LOOKS = [
   { id: "ship-greys-basher", name: "Grey's Basher", theme: "greys", look: {sh: 0.62, row: {y: 1024, S: 48}} },
   { id: "ship-greys-shiv", name: "Grey's Shiv", theme: "greys", look: {sh: 0.28, glass: 0.9, back: 84, row: {y: 676, S: 72, size: 72, W: 104, cx: 960, names: false}, lit: 0} },   // housed in the console over the radar screen (AdobeWan placed it there, 2026-12-23: "Like those existing elements were purpose-built to house this"): the sticks on its two round gauges, the plate as wide as the strip between them, the glass darker so they don't show through. Measured in flight, where the dash sits about 84 px higher than in our cockpit screenshot
   { id: "ship-kruger-l-22-alpha-wolf", name: "Kruger L-22 Alpha Wolf", theme: "kruger", look: {cy: 448, S: 80, sh: 0.33, gs: 1.7, pj: {y: 904}, em: {k: "real", at: [958, 888]}} },
-  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
+  { id: "ship-kruger-p-72-archimedes", name: "Kruger P-72 Archimedes", theme: "kruger", look: {mid: 64, sh: 0.42, row: {y: 668, S: 40, size: 40, cx: 956}, lit: 0} },   // between the 0 m/s and AB 100% readouts, level with them (AdobeWan, 2026-12-21: "Shrink them and make them fit between the 0 m/s and afterburner widgets.")
   { id: "ship-mirai-fury", name: "Mirai Fury", theme: "mirai", look: {sh: 0.26, row: {y: 992, S: 80, was: 64}, lit: "below"} },   // no dash in view: the bottom edge, the part of the window farthest from where the pilot aims (AdobeWan, 2026-12-21)
   { id: "ship-mirai-guardian", name: "Mirai Guardian", theme: "mirai", look: {B: 1036, sh: 0.21, row: {y: 992, S: 80, was: 64}, lit: "below"} },   // on the dash at the bottom edge, off the window (AdobeWan, 2026-12-21: "avoid having the widgets obscuring any of the 'window'")
-  { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
+  { id: "ship-mirai-razor", name: "Mirai Razor", theme: "mirai", look: {mid: 96, sh: 0.42, cols: {lx: 776, rx: 1134, sy: 952, S: 56, pairs: 1}} },
   { id: "ship-misc-freelancer", name: "MISC Freelancer", theme: "misc", look: {sh: 0.6, row: {y: 976, S: 64, ev: [952, 960]}} },   // from the console lip under the radar, not inside it (AdobeWan, 2026-12-17)
   { id: "ship-misc-hull-a", name: "MISC Hull A", theme: "misc", look: {sh: 0.49, row: {y: 980, S: 56}} },
   { id: "ship-misc-hull-b", name: "MISC Hull B", theme: "misc", look: {sh: 0.39, row: {y: 956, S: 56}, lit: {y: 834}} },   // under the dash's lit yellow strip and lit from it (AdobeWan, 2026-12-21: "emit from the lit up yellow assets on the dash"). The strip is at 834 on its picture, where the radar's own rays meet it; 868 was the dark dash 34 px under it (2026-12-29)
@@ -8410,7 +8414,7 @@ const HULL_CROSS = { "ship-esperia-talon": 427, "ship-kruger-l-22-alpha-wolf": 4
 // Where the dash's own readouts, screens or radar would be under Sides' lower ends, in the ships' cockpit pictures: both go up, just clear of them.
 const HULL_SIDES_UP = {
   "ship-aegis-reclaimer": 148, "ship-aegis-vanguard-harbinger": 48, "ship-anvil-paladin": 36, "ship-aopoa-khartu-al": 104, "ship-aopoa-san-tok-yai": 28, "ship-co-mustang-alpha": 32,
-  "ship-crusader-c1-spirit": 12, "ship-crusader-c2-hercules": 132, "ship-drake-ironclad": 16, "ship-drake-pitbull": 132, "ship-misc-freelancer": 56, "ship-misc-hull-c": 84,
+  "ship-crusader-c1-spirit": 12, "ship-crusader-c2-hercules": 132, "ship-drake-ironclad": 16, "ship-drake-pitbull": 132, "ship-mirai-fury": 240, "ship-misc-freelancer": 56, "ship-misc-hull-c": 84,
   "ship-origin-325a": 20, "ship-origin-400i": 56, "ship-origin-85x": 148, "ship-origin-890-jump": 112, "ship-rsi-aurora-mk-i-mr": 52, "ship-rsi-constellation-mk-iv-taurus": 12
 };
 const HULL_BOX = { arcs: [304, 240], sides: [1024, 272] };
@@ -9957,7 +9961,7 @@ function setEditing(on) {
   editing = on;
   document.body.classList.toggle("editing", on); if (!inputsOn()) wake(true);   // they weren't drawn while hidden
   $("#edit-switch").checked = on;
-  if (on) dashTimeEnd();
+  if (on) { dashTimeEnd(); askObsLive(); }
   if (!on) { clearStage(); closeWelcome(); closeHelp(); closeFab(); if (wiz) closeWizard(); if (live) stopLive(false); showPreviewChip(); resetTabStart(); gameCancel(); }
   else { setTimeout(checkCarryover, 0); offerGameBinds(); if (document.readyState === "complete") tellSetAside(); }   // before that, the load event tells
   // First time out of the editor with a layout and no profile.js next to the page: say once how to keep it. On stream
@@ -11067,6 +11071,11 @@ function besideOf(ws, U) {
   for (let i; (i = left.findIndex(w => { const b = boxOf(w), g = { x: b.x - gap, y: b.y - gap, w: b.w + 2 * gap, h: b.h + 2 * gap }; return near.some(n => boxesHit(g, n)); })) >= 0;) { const w = left.splice(i, 1)[0]; out.push(w); near.push(boxOf(w)); }
   return out;
 }
+// How far these widgets' readouts hang below their box (the pedals' percent does), in canvas px plus 4 px of air; 0 when none does.
+function hangOf(ws) {
+  const low = Math.max(...ws.map(w => { const e = runtime[w.id] && runtime[w.id].root; return e ? Math.max(0, ...[...e.querySelectorAll(".val")].map(v => v.getBoundingClientRect()).filter(q => q.height).map(q => (q.bottom - e.getBoundingClientRect().top) / overlayScale())) + w.y : 0; }));
+  const B = unionBox(ws); return low > B.y + B.h ? low - B.y - B.h + 4 : 0;
+}
 // Moves widgets beside a box as one block. Clusters that sat together (the W A S D keys, the mouse buttons) keep their
 // shape and close up into one row, bottoms level, 16 px apart. The block goes on the side asked ("left", "right" or
 // "center" on the box), else the other side, else above it; on the 4 px grid and on the screen.
@@ -11086,7 +11095,7 @@ function placeBeside(ws, U, side = "right") {
     x = side === "left" ? right : left;
     if (x < m || x + B.w > C.w - m) { x = U.x + (U.w - B.w) / 2; y = U.y - gap - B.h; }
   }
-  x = clamp(Math.round(x / 4) * 4, 0, Math.max(0, C.w - B.w)); y = clamp(Math.round(y / 4) * 4, 0, Math.max(0, C.h - B.h));
+  x = clamp(Math.round(x / 4) * 4, 0, Math.max(0, C.w - B.w)); y = clamp(Math.round(y / 4) * 4, 0, Math.max(0, Math.floor((C.h - B.h - hangOf(ws)) / 4) * 4));
   moveWidgets(ws, x - B.x, y - B.y);
 }
 // Let Telemetry Pick My Ship, over the ships (AdobeWan, 2026-12-29: "'use ship telemetry' should still be an option, in case
@@ -12696,7 +12705,7 @@ function openBgMenu() {
   if (refImage) item("No Background", clearReference);
   m.append(el("hr", { role: "separator" }));
   item(zonesOf().length ? "Edit Keep-Clear Zones" : "Draw Keep-Clear Zones", startZoneDraw, { title: "Box in your MFDs, radar and HUD. Stay On Target warns you when a widget covers one." });
-  if (zonesOf().length) m.append(el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(zonesShown), title: "Show the boxes and the warnings while you edit. Viewers never see them.", onclick: () => { closeBgMenu(); showZones(!zonesShown); } }, "Show Keep-Clear Zones"));
+  if (zonesOf().length) m.append(el("button", { type: "button", role: "menuitemcheckbox", "aria-checked": String(zonesShown), title: "Show the boxes and the warnings in Edit Mode. If you edit while you're live, viewers see them too.", onclick: () => { closeBgMenu(); showZones(!zonesShown); } }, "Show Keep-Clear Zones"));
   m.classList.add("open"); btn.setAttribute("aria-expanded", "true");
   const r = btn.getBoundingClientRect();
   m.style.top = r.bottom + 8 + "px"; m.style.left = clamp(r.right - m.offsetWidth, 8, Math.max(8, innerWidth - m.offsetWidth - 8)) + "px";
@@ -14137,6 +14146,15 @@ function updateHint() {
   if (!window.obsstudio) return say();
   try { window.obsstudio.getStatus(s => { if (s && !(s.streaming || s.recording || s.replaybuffer || s.virtualcam)) say(); }); } catch (e) { /* an OBS that can't say: kept for Edit Mode */ }
 }
+// OBS's Interact window and the stream show one page, so viewers see the editor while it is open. Edit Mode says so while OBS
+// streams, records or feeds a virtual camera (the note under the toolbar, syncLinkUi). Asked again whenever that changes.
+let obsLive = false;
+function askObsLive() {
+  if (IN_GAME || !window.obsstudio) return;
+  const say = on => { if (on !== obsLive) { obsLive = on; syncLinkUi(); } };
+  try { window.obsstudio.getStatus(s => say(!!s && !!(s.streaming || s.recording || s.virtualcam))); } catch (e) { /* an OBS that can't say */ }
+}
+for (const e of ["Streaming", "Recording", "Virtualcam"]) for (const did of ["Started", "Stopped"]) window.addEventListener("obs" + e + did, askObsLive);
 function updateHide() { if (IN_GAME) return; clearTimeout(inGameHintT); const h = $("#ingame-hint"); h.classList.remove("show"); h.hidden = true; }
 for (const e of ["obsStreamingStarting", "obsRecordingStarting", "obsStreamingStarted", "obsRecordingStarted", "obsReplaybufferStarting", "obsVirtualcamStarted"]) window.addEventListener(e, updateHide);
 function inGameHintEdited() {
@@ -14595,14 +14613,15 @@ function keyName(code) {
 }
 // The Edit Mode chip says what the link sees (status only, never a control); the note says when the overlay would be
 // hidden on stream right now. Edit Mode itself never hides.
+const LIVE_NOTE = "You're live: viewers can see the editor.";
 function syncLinkUi() {
   const chip = $("#link-chip"), note = $("#link-note");
   if (chip) { const t = linkChipText(); chip.hidden = !t; chip.textContent = t; chip.classList.toggle("warn", linkOn() && (link.status !== "connected" || !!updateNeeded())); }
   if (note) {
     const why = link.hidden && link.decided ? { foot: "you're on foot", menu: "the game is in a menu", crew: "you're in a gunner or crew seat", ground: "you're in a ground vehicle" }[link.decided.situation] : link.hidden && linkClosed() ? "Star Citizen isn't open, or its Game Telemetry is off" : "";
     const key = linkCfg.binds.show ? ` ${bindText(linkCfg.binds.show)} (Show Anyway) shows it.` : "";
-    note.textContent = why ? `Hidden on stream: ${why}.${key}` : "";
-    note.hidden = !why;
+    note.textContent = [obsLive && LIVE_NOTE, why && `Hidden on stream: ${why}.${key}`].filter(Boolean).join(" ");
+    note.hidden = !note.textContent;
     document.body.classList.toggle("link-hidden-edit", !!why);
   }
   const st = $("#link-status"); if (st) st.textContent = linkStatusLine();

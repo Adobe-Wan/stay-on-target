@@ -84,7 +84,7 @@ Press **Done** and close the Interact window. Your overlay is live. **Edit My La
 
 ## Change something later
 
-Right-click the source, choose **Interact** and press **E**. Drag widgets anywhere, or click one to change it in the side panel. The cockpit picture behind the editor and the orange **!** marks never show on stream.
+Right-click the source, choose **Interact** and press **E**. Drag widgets anywhere, or click one to change it in the side panel. The cockpit picture behind the editor and the orange **!** marks show only in Edit Mode. If you edit while you're live, viewers see the editor and all of it, and Edit Mode says so under its toolbar. So edit before you go live.
 
 <p align="center"><img src="../setup/setup-7-editor.jpg" width="720" alt="The editor with the Aegis Gladius layout: Display Style and Layers on the left, the cockpit behind the widgets, and the Make It Yours list on the right"></p>
 
