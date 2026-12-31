@@ -109,6 +109,14 @@ try {
   if (-not $layout.settings) { $layout.settings = @{} }; $layout.settings.hideAway = $true
   "window.JOI_PROFILE = " + ($layout | ConvertTo-Json -Depth 50) + ";" | Set-Content $profileJs
   $exe = New-Game; $form.Activate(); Start-App
+  # A start with the switch already on, and nobody opens the editor (a pilot whose overlay never hid after a restart, 2026-12-31).
+  Start-Game; See "Switch on, just started, the game in front" $true
+  Stop-Game; $form.Activate(); Wait 1500; See "The first time out of the game, seconds after the start" $false
+  Wait 14000; See "Out of the game, the first note over, the editor never opened" $false
+  Start-Game; See "Back in the game" $true
+  Stop-Game; $form.Activate(); Wait 1500; See "Out of the game again" $false
+  $app.Kill(); $app.WaitForExit(); Wait 2000; Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
+  $form.Activate(); Start-App
   See "Switch on, just started, the first note is up" $true
   [Win]::Keys($chord); Wait 2500; See "Editor open, no game" $true
   [Win]::Keys($chord); Wait 2000; See "Editor closed the first time, no game, the note that says why it hides is up" $true

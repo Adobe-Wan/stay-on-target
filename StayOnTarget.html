@@ -15602,11 +15602,12 @@ function linkSwitch(ship) {
   const e = linkProfileFor(ship);
   if (e && e.id === profile.layouts.active) return true;
   if (!e && !roomForLayout()) return false;
-  linkQuiet = true;
+  const bare = !profile.widgets.length; linkQuiet = true;
   document.body.classList.add("link-swap");   // a short fade, never a note on stream
   try {
     if (e) { closeWizard(); stashActive(); openLayout(e.id); saveStep(); if (editing) renderPanel(); }
-    else { placeShip(ship, nextLook(), "new"); if (!editing) { autoMade.add(activeLayout().id); if (IN_GAME && !$("#ingame-hint").hidden) inGameHint(); } }   // the note for an empty layout has no end, and holds Hide Outside Star Citizen
+    else { placeShip(ship, nextLook(), "new"); if (!editing) autoMade.add(activeLayout().id); }
+    if (IN_GAME && bare && !editing && !$("#ingame-hint").hidden) inGameHint();   // the note for an empty layout has no end, and holds Hide Outside Star Citizen
   } finally { linkQuiet = false; }
   setTimeout(() => document.body.classList.remove("link-swap"), 40);
   hideShipOffer();

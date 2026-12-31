@@ -388,7 +388,8 @@ for (const [way, go] of [
   ["Import a Profile", () => { closeWelcome(); importProfileText(window.__file, "old.json"); }],
   ["a ship picked first", () => { closeWelcome(); placeShip(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"), nextLook(), "new"); }],
   ["widgets added one by one", () => { closeWelcome(); addWasd(); }],
-  ["Ship Detection, out of the editor", () => { closeWelcome(); setEditing(false); linkSwitch(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius")); }]
+  ["Ship Detection, out of the editor", () => { closeWelcome(); setEditing(false); linkSwitch(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius")); }],
+  ["Ship Detection, from an empty profile to the ship's own", () => { closeWelcome(); const s = ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"); placeShip(s, nextLook(), "new"); addBlankLayout(); setEditing(false); linkSwitch(s); }]
 ]) test(`after Reset All, Hide Outside Star Citizen is on: ${way}`, async ({ app, page }) => {
   await fakeIpc(page);
   await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 12000 ? 600 : ms, ...a); });   // the note's 12 seconds, shorter
