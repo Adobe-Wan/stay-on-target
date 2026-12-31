@@ -6,9 +6,9 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 
 ## Move and align
 
-- **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** or **Shift** to move freely.
+- **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** to move freely, **Shift** to keep to a straight line, or **Alt** to drag a copy and leave the original.
 - **Arrow keys** nudge 1 px, **Shift+Arrow** 10 px.
-- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**. A group has **Auto Layout** instead of Gap.
+- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and a whole group moves as one object: by itself it lines up with the screen, next to others with them. There are also **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**. A group has **Auto Layout** instead of Gap.
 - **Group** with **Ctrl+G**, and they move together. Each click on a member goes one group deeper, down to that one widget; Esc steps back out.
 - **Style a group:** select it and open the **Group** tab. **Group Background** puts one background behind all of it, with its own color, padding, corners, divider line, border and effects. Widgets keep their own on top; to hide those, set **Background opacity** to 0% in **Style → Color Theme**. **Group opacity** fades the whole group. A group can hold other groups: a ship layout has Roll and Throttle in one with a background, inside the ship's.
 - **Space a group:** in the **Group** tab, turn on **Auto Layout**. The group stays side by side or stacked, with one **Gap**. Its widgets make room when you resize, remove or reorder one, and the middle of the group stays where it is. Drag a widget past its neighbor, or use the arrow keys, to change the order. A group inside it counts as one part. It is off until you turn it on, and moves widgets only while you edit.

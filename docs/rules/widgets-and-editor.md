@@ -56,6 +56,13 @@ All from AdobeWan unless marked.
 - Names in a row must never run into a neighbor's. (2026-12-15, from a screenshot where STRAFE, THROTTLE and PITCH / YAW ran together; the rule's wording is Claude's.)
 - **The frame goes around the input too.** Hovering, selecting and the resize handles outline the input area, not the box around the name and values. (2026-12-16: "the bounding boxes in v5 are still around the entire component, not the input itself.") The Keep-Clear warning still outlines the whole widget, because the labels are what would cover an MFD (Claude's choice).
 
+- **The keys a designer's hands know** (AdobeWan, 2026-12-31: "5 fixes: yes", on the proposals of the editor pressure test).
+  - Undo, redo, Delete and Esc work while a switch or a slider has focus. A slider keeps its arrow keys, and a field that is typed in keeps every key.
+  - **Align moves a group that is picked whole as one object**: by itself against the screen, its own background included; next to other things, against them.
+  - While dragging, **Alt** moves a copy and leaves the original, **Shift** keeps to one axis, and **Ctrl** alone turns snapping off (Shift did too, before).
+  - **Esc never leaves Edit Mode.** It steps back until nothing is selected. E, the Edit Mode switch and, In-Game, Ctrl+Alt+E leave.
+  - Claude's choices: Alt can also be pressed after the drag began; a copy of part of a group stands outside it, as with Ctrl+D; to line up a group's own widgets with each other, ungroup them, pick fewer of them in Layers, or use Auto Layout.
+
 ## Theme window
 
 - **The Theme window never covers the toolbar.** It starts below it, and what doesn't fit scrolls. (AdobeWan, 2026-12-29: "the theme window is full height, with no ability to shrink. Make it so it doesn't overlap the tool bar buttons") The bottom edge drags to make it shorter, and the height is remembered (Claude's way to give it the ability to shrink).

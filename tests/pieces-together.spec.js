@@ -71,3 +71,14 @@ test("a new widget stays off a group's background, and arrow keys move Hull and 
   const y = () => page.evaluate(() => hullSpot().y); await page.evaluate(() => { document.activeElement.blur(); setSelection(["a", "@hull"]); }); const was = await y();
   await page.keyboard.press("ArrowDown"); expect(await y()).toBeGreaterThan(was);
 });
+
+test("Alt+drag with Hull and Shield picked too copies the widget and leaves Hull and Shield where it was; Align takes both", async ({ app, page }) => {
+  await open(app, [bar("a", 400, 300), bar("b", 1300, 700)], { hullShield: true });
+  await page.evaluate(() => { hull.health = 0.8; hull.shield = 0.6; hullPaint(); setSelection(["a", "@hull"]); });
+  const spot = () => page.evaluate(() => { const o = hullSpot(); return [o.x, o.y]; }), was = await spot();
+  const r = await page.evaluate(() => { const b = runtime.a.root.getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; });
+  await page.mouse.move(...r); await page.mouse.down(); await page.keyboard.down("Alt"); await page.mouse.move(r[0] + 60, r[1] + 90, { steps: 5 }); await page.mouse.up(); await page.keyboard.up("Alt");
+  expect(await page.evaluate(() => [profile.widgets.length, profile.widgets.find(w => w.id === "a").x, profile.widgets.find(w => w.id === "a").y])).toEqual([3, 400, 300]); expect(await spot()).toEqual(was);
+  await page.evaluate(() => { setSelection(["b", "@hull"]); align("vcenter"); });
+  const mids = await page.evaluate(() => [profile.widgets.find(w => w.id === "b"), hullItem].map(w => { const b = inputBox(w); return b.y + b.h / 2; })); expect(Math.abs(mids[0] - mids[1])).toBeLessThanOrEqual(1);
+});
