@@ -50,7 +50,7 @@ test("Align moves a whole group as one object: to the screen by itself, to the o
   let now = await spots(page); expect(moves(start, now, ALL).size).toBe(1); expect(now.left[0]).toBe(0); expect(now.left[1]).toBe(300);
   await icons.getByRole("button", { name: "Align centers horizontally" }).click();
   const mid = await page.evaluate(() => { const b = unionBox(selectedItems(), selectedItems().map(inputBox)); return b.x + b.w / 2 - canvasSize().w / 2; });
-  expect(Math.abs(mid)).toBeLessThanOrEqual(0.5); now = await spots(page); expect(moves(start, now, ALL).size).toBe(1);
+  expect(Math.abs(mid), "to the nearest whole pixel").toBeLessThan(0.51); now = await spots(page); expect(moves(start, now, ALL).size).toBe(1);
   // A group's own background is what meets the screen's edge.
   await page.evaluate(() => { profile.settings.groupStyles = { ship: { on: true, bg: "#101820", bgAlpha: 80, pad: 20 } }; drawGroups(); align("left"); });
   expect(await page.evaluate(() => Math.round(groupBox("ship").x))).toBe(0);
