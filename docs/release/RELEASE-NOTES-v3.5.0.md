@@ -31,7 +31,6 @@ It needs Ship Detection, and the Stay On Target Link or In-Game app from this ve
 
 - **Speed Wall reads one more thing from the game:** whether you fly coupled or decoupled. Like the rest, it stays on your PC.
 - **The Quantum tunnel takes less work to draw.** It looks the same.
-- **Link and In-Game no longer touch your clipboard or saved Windows credentials.** **Paste Passphrase** is gone from the tray menu, because they read the passphrase from the game. If Ship Detection says **Check Telemetry**, set **Game Telemetry** to **Yes** in the game's options, or regenerate the passphrase there. Did you paste one before? You can delete it: open **Credential Manager** in Windows, choose **Windows Credentials**, and remove **StayOnTargetLink/TelemetryPassphrase**.
 - **Newer building blocks inside Link and In-Game.** You shouldn't notice a difference.
 
 ## Updating
