@@ -56,7 +56,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 - [Troubleshooting](docs/guide/troubleshooting.md)
 - [Privacy](docs/guide/privacy.md)
 
-**Stay On Target Link** (`StayOnTarget-Link.exe`, in the OBS download) is the small helper behind the automatic way. It reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
+**Stay On Target Link is optional.** `StayOnTarget-Link.exe`, in the OBS download, is the helper behind the automatic way: it reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
 
 ### Positioning
 

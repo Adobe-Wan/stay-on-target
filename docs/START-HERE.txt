@@ -1,21 +1,13 @@
 STAY ON TARGET FOR OBS: START HERE
 
 1. Unzipped? Keep this folder somewhere permanent, such as Documents.
-2. Drag StayOnTarget.html onto OBS, and drop it on the big picture in the middle.
-   (Windows may show the file as StayOnTarget, with your browser's icon.)
+2. Drag StayOnTarget.html onto OBS, and drop it on the big picture in the middle. (Windows may show it as StayOnTarget.)
 3. In OBS, under Sources, click StayOnTarget.html. Press Interact, below the picture, and make the new window bigger.
 4. Choose how to set up, then follow the screens:
+   - AUTOMATIC, the first choice: your layout changes by itself to fit the ship you fly. In Star Citizen, open Options, then
+     Comms, FOIP, VR & Head Tracking, and set Game Telemetry to Yes. Double-click StayOnTarget-Link.exe, in this folder.
+     (Windows warns you? It isn't signed yet: More info, Run anyway.) In the Interact window, press Use My Star Citizen Bindings.
+   - BY HAND: you design and manage the overlay. Press Set Up by Hand, and at Pick Your Ship, Pick a Ship Myself.
 
-   AUTOMATIC (first choice): set it up once, and the layout changes by itself to fit the ship you fly.
-   - In Star Citizen: Options, Comms, FOIP, VR & Head Tracking, set Game Telemetry to Yes.
-   - Double-click StayOnTarget-Link.exe, in this folder. Windows may warn you: choose More info, then Run anyway.
-     It isn't signed, but its code is public: https://github.com/Adobe-Wan/stay-on-target/tree/main/link
-   - In the Interact window, press Use My Star Citizen Bindings. At Pick Your Ship, press Next.
-     Star Citizen closed? Press Next once more: your layout sets itself up when you take a pilot seat.
-
-   BY HAND: design and manage the overlay yourself. No other app needed.
-   - Press Set Up by Hand. At Pick Your Ship, press Pick a Ship Myself.
-
-Dragging does nothing? In OBS, under Sources, press + and choose Browser. Tick Local file, choose
-StayOnTarget.html, and set Width and Height to 1920 and 1080 (or your OBS canvas size).
-Guide with pictures: Guide.html in the docs folder. A newer version: double-click Check for Updates, here.
+Dragging does nothing? In OBS, under Sources, press + and choose Browser. Tick Local file, choose StayOnTarget.html, and set
+Width and Height to 1920 and 1080 (or your OBS canvas size). Guide with pictures: Guide.html in docs. Update: Check for Updates.

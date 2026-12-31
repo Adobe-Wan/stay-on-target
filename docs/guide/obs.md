@@ -107,7 +107,7 @@ Your widgets move into place around your ship's screens. Choose who picks the sh
 2. The switches choose what shows over your game. You can leave them as they are.
 3. Press **Done** and close the Interact window.
 
-Your overlay is now in the scene, and viewers see it when you stream or record. Move your stick and watch the picture in OBS. Don't see it? [Troubleshooting](troubleshooting.md#my-overlay-doesnt-show-in-obs).
+Your overlay is now in the scene, and viewers see it when you stream or record. Move your stick and watch the picture in OBS. **Automatic?** The overlay can hide until you sit in a pilot seat in the game. Don't see it? [Troubleshooting](troubleshooting.md#my-overlay-doesnt-show-in-obs).
 
 ## Change something later
 
