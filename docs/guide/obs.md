@@ -2,7 +2,7 @@
 
 # Set up in OBS
 
-For showing your inputs to viewers. Unzip, drag one file onto OBS, and follow four short screens.
+For showing your inputs to viewers. Unzip, choose automatic or by hand, drag one file onto OBS, and follow four short screens.
 
 **You need:** Windows 10 or 11, OBS Studio 28 or later, and what you fly with: joysticks, a throttle, pedals, a gamepad, or keyboard and mouse. Keys and mouse need [one more step to show while you fly](keys-and-mouse.md#keys-while-you-fly-in-obs).
 
@@ -14,6 +14,22 @@ For showing your inputs to viewers. Unzip, drag one file onto OBS, and follow fo
 | [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-Full.zip) (about 20 MB) | You also want cockpit pictures of the ships, to arrange layouts without the game running. Get it instead of Lite |
 
 Right-click the zip and choose **Extract All…**. Put the folder somewhere permanent, such as `Documents\Stay On Target`, and keep its files together. OBS reads the overlay from there every time.
+
+## Automatic or by hand?
+
+| | Automatic (first choice) | By hand |
+|---|---|---|
+| **Choose it if** | You want to set it up once and forget it | You want to design and manage your overlay yourself |
+| **Your layout** | Changes by itself to fit the ship you sit in | Stays as you made it, until you change it |
+| **It needs** | A small helper app, Stay On Target Link, and one game setting | No other app |
+
+**For automatic, do this first:**
+
+1. In Star Citizen, open **Options → Comms, FOIP, VR & Head Tracking** and set **Game Telemetry** to **Yes**. If you see *Local Services Access* there, choose **Local Only**.
+2. In the Stay On Target folder, double-click `StayOnTarget-Link.exe`. If Windows warns you, choose **More info → Run anyway**.
+3. When it asks, press **Start With Windows**, so you never have to open it again. It has no window, only an icon by the clock.
+
+You can change your mind later, either way.
 
 ## Add it to OBS
 
@@ -50,10 +66,8 @@ These open in the **Interact** window.
 
 <p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, Set Up Your Overlay: Use My Star Citizen Bindings and Set Up by Hand side by side, with Import a Profile, Explore on My Own and Add Devices One by One below"></p>
 
-Both ways end in the same place. Not sure? Take **Set Up by Hand**.
-
-- **Set Up by Hand** needs no other app. Choose **Space Sim**, pick everything you fly with, and press **Set Up These Inputs**.
-- **Use My Star Citizen Bindings** has fewer steps, but needs a small helper app running: double-click `StayOnTarget-Link.exe`, in the same folder as the overlay. If Windows warns you, choose **More info → Run anyway**. When it asks, press **Start With Windows** and you won't have to open it again. [What it reads](bindings.md#bindings-from-star-citizen).
+- **Automatic:** press **Use My Star Citizen Bindings**. Your controls come from the game, with Link running. [What it reads](bindings.md#bindings-from-star-citizen).
+- **By hand:** press **Set Up by Hand**. Choose **Space Sim**, pick everything you fly with, and press **Set Up These Inputs**.
 
 The links at the bottom are for later: **Import a Profile** loads a layout you saved, **Explore on My Own** opens the empty editor, and **Add Devices One by One** builds a layout one widget at a time.
 
@@ -79,8 +93,8 @@ Your widgets move into place around your ship's screens. Choose who picks the sh
 
 <p align="center"><img src="../setup/setup-5-ships.jpg" width="720" alt="Which Ship Do You Fly? Let Telemetry Pick My Ship, already picked, beside Pick a Ship Myself, with Arrange My Own, Back and Next"></p>
 
-- **Pick a Ship Myself** is the simplest. Choose a maker and a ship, then press **Place Layout**. You can switch to telemetry any time.
-- **Let Telemetry Pick My Ship** does more: the layout changes by itself when you change ships, and you also get your hull and shield, Speed Wall, Quantum Travel and Boost Glow. Telemetry is live flight data that Star Citizen shares with programs on your PC. It needs two things: `StayOnTarget-Link.exe` running, and [one setting in the game](ship-detection.md#turn-it-on). It is already picked, so press the other card if you don't want it.
+- **Automatic: Let Telemetry Pick My Ship.** It is already picked, so press **Next**. The layout changes by itself when you change ships, and you also get your hull and shield, Speed Wall, Quantum Travel and Boost Glow. Telemetry is live flight data that Star Citizen shares with programs on your PC. It needs Link running and [the game setting](#automatic-or-by-hand).
+- **By hand: Pick a Ship Myself.** Choose a maker and a ship, then press **Place Layout**.
 - **Arrange My Own** puts the widgets at the bottom middle of the screen, for you to place.
 
 ### 4. You're Set

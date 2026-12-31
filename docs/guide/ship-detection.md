@@ -2,7 +2,7 @@
 
 # Ship Detection and Link
 
-With Ship Detection on, your layout changes by itself when you change ships, and the overlay hides on foot, in menus and in gunner or crew seats. It is optional. It uses Star Citizen's own Game Telemetry: live flight data the game shares with programs on your PC.
+With Ship Detection on, your layout changes by itself when you change ships, and the overlay hides on foot, in menus and in gunner or crew seats. It is the first choice if you want to set up once and forget it. It uses Star Citizen's own Game Telemetry: live flight data the game shares with programs on your PC.
 
 **Don't want this?** Pick your ship yourself in **Ship Layouts** (S). Sticks and pedals work without any of it.
 

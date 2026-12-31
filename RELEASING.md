@@ -30,7 +30,7 @@ AdobeWan asked for this at every release (2026-12-31): the setup guides, instruc
 1. **Follow the steps, don't just read them.** Use a fresh profile and do exactly what the README, `docs/START-HERE.txt`, `ingame/README.txt`, `docs/guide/obs.md` and `docs/guide/in-game.md` say. Every button and setting they name must be on the screen, with that name.
 2. **Read the changed pages as a newcomer,** with the `design:ux-copy` skill if you have it:
    - One action per step, in the order it is done. Start with the click, not the reason.
-   - The simplest way comes first, and the text says which one to take when unsure.
+   - Automatic comes first: with Link, or In-Game, the layout changes by itself to fit the ship. Setting up by hand comes second, for pilots who want to design and manage their overlay (AdobeWan, 2026-12-31).
    - The first use of a technical word says what it means: source, canvas, binding, telemetry, tray, checksum.
    - After a step, say what the pilot should see. Say what to do when they don't.
    - "Live" means on air to a streamer. Don't use it for "working".

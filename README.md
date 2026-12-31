@@ -23,23 +23,21 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 1. **Unzip.** Right-click [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip), choose **Extract All…**, and keep the folder somewhere permanent, such as Documents.
 2. **Drag `StayOnTarget.html` onto OBS.** Drop it on the big picture in the middle.
 3. **Open it.** Under **Sources**, click **StayOnTarget.html**, then press **Interact** below the picture. Make the new window bigger.
-4. **Follow the four screens:**
-   - **Start:** press **Set Up by Hand**. It needs no other app.
-   - **Check Your Controls:** move each one until it says **Working**.
-   - **Pick Your Ship:** press **Pick a Ship Myself**, choose yours, then **Place Layout**.
-   - **You're Set:** press **Done** and close the window.
+4. **Choose how:**
+   - **Automatic (first choice).** The layout changes to fit the ship you fly. Turn on [one game setting](docs/guide/ship-detection.md#turn-it-on), open `StayOnTarget-Link.exe` from the same folder, then press **Use My Star Citizen Bindings**.
+   - **By hand.** You design and manage the overlay. Press **Set Up by Hand**.
+5. **Follow the screens.** Move each control until it says **Working**. At **Pick Your Ship**, press **Next** for automatic, or **Pick a Ship Myself**. Then **Done**.
 
-[The same steps with pictures, and the automatic way](docs/guide/obs.md) · [Dragging doesn't work?](docs/guide/obs.md#add-it-by-hand)
+[The same steps with pictures](docs/guide/obs.md) · [Dragging doesn't work?](docs/guide/obs.md#add-it-by-hand)
 
 ## Install Stay On Target In-Game
 
 1. **Set the game to Borderless:** in Star Citizen, **Graphics → Window Mode → Borderless**.
 2. **Unzip** [StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip) the same way, and run `StayOnTarget-InGame.exe`.
-3. **Follow the four screens** over your game:
-   - **Start:** press **Use My Star Citizen Bindings**, or **Set Up by Hand**.
-   - **Check Your Controls:** move each one until it says **Working**.
-   - **Pick Your Ship:** press **Next** to follow the ship you sit in ([one game setting](docs/guide/ship-detection.md#turn-it-on)), or **Pick a Ship Myself**.
-   - **You're Set:** press **Start Flying**.
+3. **Choose how,** over your game:
+   - **Automatic (first choice).** Turn on [one game setting](docs/guide/ship-detection.md#turn-it-on), then press **Use My Star Citizen Bindings**.
+   - **By hand.** Press **Set Up by Hand**.
+4. **Follow the screens** as in OBS, step 5. The last button is **Start Flying**.
 
 **Ctrl+Alt+E** opens the editor again. **Ctrl+Alt+H** hides the overlay.
 
@@ -58,7 +56,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 - [Troubleshooting](docs/guide/troubleshooting.md)
 - [Privacy](docs/guide/privacy.md)
 
-**Stay On Target Link is optional.** `StayOnTarget-Link.exe`, in the OBS download, reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
+**Stay On Target Link** (`StayOnTarget-Link.exe`, in the OBS download) is the small helper behind the automatic way. It reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
 
 ### Positioning
 

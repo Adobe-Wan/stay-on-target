@@ -1,0 +1,45 @@
+# The guides check at every release (RELEASING.md), on Windows: follows the OBS setup guide in the real OBS with the public
+# download, both ways, and keeps a picture of every step. Look at them in the run's artifacts.
+# Start it by hand from the Actions tab. On a pull request it runs only when the check itself changed.
+name: Guide Check on Windows
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: ["tests/tools/check-guide-on-windows.py", ".github/workflows/guide-check-windows.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: guide-check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  follow:
+    name: follow the guide, ${{ matrix.way }}
+    runs-on: windows-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { way: [automatic, hand] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
+        with:
+          persist-credentials: false
+      - name: OBS 32.2.0 (checked by SHA-256) and the public download
+        shell: pwsh
+        run: |
+          curl.exe -sSLf --retry 5 -o obs.zip https://github.com/obsproject/obs-studio/releases/download/32.2.0/OBS-Studio-32.2.0-Windows-x64.zip
+          if ((Get-FileHash obs.zip -Algorithm SHA256).Hash -ne "793C8866796F94B907646C63AC73B9D0DF7E98DCDAB5B6BFD5BAEBF153E1ED92") { throw "obs.zip checksum mismatch" }
+          curl.exe -sSLf --retry 5 -o pilot.zip https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip
+          Expand-Archive obs.zip C:\obs; Expand-Archive pilot.zip "C:\Stay On Target"
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          pip install pywinauto==0.6.9 pillow websocket-client
+      - name: Follow the guide
+        shell: pwsh
+        run: |
+          $dir = Split-Path (Get-ChildItem "C:\Stay On Target" -Recurse -Filter StayOnTarget.html | Select-Object -First 1)
+          python tests/tools/check-guide-on-windows.py $dir C:\obs pictures ${{ matrix.way }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+        if: always()
+        with:
+          name: guide-${{ matrix.way }}
+          path: pictures
+          retention-days: 14
