@@ -33,14 +33,16 @@ The **▾** beside the button has sample cockpits, **Load My Own Screenshot**, *
 
 ### From OBS
 
-1. In OBS, open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server**.
-2. Press **Show Connect Info** and copy **Server Password**. Press **Apply**.
+This lets Stay On Target ask OBS for a picture, through a part of OBS called its WebSocket server. Set it up once:
+
+1. In OBS's top menu, open **Tools → WebSocket Server Settings** and tick **Enable WebSocket server** (1).
+2. Press **Show Connect Info** (2) and press **Copy** beside **Server Password**. Close that small window and press **Apply** (3). Don't show the password on stream: anyone with it can control OBS.
 3. In Stay On Target, press **Capture Cockpit** and choose **From OBS**. Paste the password, check the **Port** (4455 unless you changed it) and press **Connect**.
 4. Pick the source that shows your game, start the capture and switch to the game. It takes the picture after 5 seconds.
 
-<p align="center"><img src="../setup/obs-websocket-settings.png" width="560" alt="WebSocket Server Settings: Enable WebSocket server ticked, Server Port 4455, Enable Authentication ticked, Show Connect Info and Apply highlighted"></p>
+<p align="center"><img src="../setup/obs-websocket-settings.png" width="560" alt="WebSocket Server Settings in OBS: Enable WebSocket server ticked, marked 1; Show Connect Info, marked 2; Apply, marked 3"></p>
 
-(A diagram, not a screenshot of OBS.) The dialog in Stay On Target lists the same steps:
+The dialog in Stay On Target lists the same steps:
 
 <p align="center"><img src="../setup/capture-from-obs.png" width="400" alt="Capture Your Cockpit with From OBS chosen and OBS not answering: the five steps, Port 4455, Cancel and Try Again"></p>
 
