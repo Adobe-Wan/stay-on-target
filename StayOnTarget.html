@@ -9543,7 +9543,7 @@ function rechargeRead() {
   if (!r.ready) r.ready = v === 1 || v > r.level;
   else if (v < r.level) { r.from = now; r.down = v === 0; }
   else if (v > r.level && r.from) {
-    if (rechargeHit() && !r.lit && v - r.level < RECHARGE.JUMP) { const s = (now - r.from) / 1000, hit = (now - rechargeLast()) / 1000; rechargeLearn(cls, r.down, r.down ? Math.min(s, hit * RECHARGE.RATIO) : hit); }
+    if (rechargeHit() && !r.lit && v - r.level < RECHARGE.JUMP) { if (rechargeLast() === r.from) rechargeLearn(cls, r.down, (now - r.from) / 1000); }   // a later light may not have restarted the wait, so then the start of it isn't known
     r.from = 0;
   }
   r.level = v;
