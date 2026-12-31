@@ -417,8 +417,8 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #hull .hs-gauge .hs-gone, #hull .hs-gauge .hs-rail { fill: var(--hs-base); opacity: var(--vg-gauge-ring-lit-alpha); }
 #hull .hs-gauge .hs-ends { fill: var(--hs-base); opacity: var(--vg-gauge-frame-alpha); }
 #hull .hs-ring .hs-v, #hull .hs-gauge .hs-v { font-family: var(--vg-font-label); letter-spacing: var(--vg-tracking-wide); font-variant-numeric: tabular-nums; }
-/* The dark edge (vg-mark-edge): on a bright sky the green was as light as the sky, 1 to 1 (AdobeWan, 2026-12-30: "Agreed", in saved layouts too). Blurred, and too dark to be seen in space, so it isn't the outline removed on 2026-12-29. */
-#hull .hs-edge { fill: var(--vg-mark-edge); filter: blur(calc(0.15 * var(--vg-mark-edge-width))); }
+/* The dark edge (vg-mark-edge): on a bright sky the green was as light as the sky, 1 to 1 (AdobeWan, 2026-12-30: "Agreed", in saved layouts too). Too dark to be seen in space, so it isn't the outline removed on 2026-12-29. Not blurred: next to the game's own hard lines a soft edge reads as fuzzy (AdobeWan, 2026-12-31). */
+#hull .hs-edge { fill: var(--vg-mark-edge); }
 #hull .hs-edge .hs-soft { fill: var(--vg-mark-edge-soft); }
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
 /* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
