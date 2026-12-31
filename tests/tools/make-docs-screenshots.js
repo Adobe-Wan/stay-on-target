@@ -8,9 +8,8 @@
 // Pictures go to docs/ and docs/setup/. The browser is 1920 × 1080, the size the layouts are designed on, so the
 // toolbar shows its full labels. Widgets are bound to simulated devices, so they read "VPC Alpha Prime R" and similar ids.
 //
-// Not made here: docs/setup/obs-browser-source.png and docs/setup/obs-websocket-settings.png are diagrams of
-// OBS's own windows, which a browser can't show, and so is docs/setup/drag-onto-obs.svg. Replace them with real OBS
-// screenshots by hand.
+// Not made here: docs/setup/obs-*.png and .jpg are screenshots of OBS itself (make-obs-screenshots.sh), and
+// docs/setup/drag-onto-obs.svg is a drawing.
 const fs = require("fs"), path = require("path");
 const { pathToFileURL } = require("url");
 const { chromium } = require("@playwright/test");

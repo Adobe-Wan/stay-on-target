@@ -103,7 +103,7 @@ function makeGuide(kind) {
             else if (!lines[i].trim() && (lines[i + 1] || "").startsWith(" ")) item.push("");
             else break;
           }
-          while (!(lines[i] || "x").trim() && mark.test(lines[i + 1] || "")) i++;
+          while (i < lines.length && !lines[i].trim() && mark.test(lines[i + 1] || "")) i++;   // a blank line between two steps: still one list
           items.push(`<li>${blocks(p, item).replace(/^<p>([^]*?)<\/p>/, "$1")}</li>`);
         }
         out.push(`<${tag}>${items.join("")}</${tag}>`);

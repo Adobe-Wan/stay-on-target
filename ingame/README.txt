@@ -6,7 +6,8 @@ START HERE
 2. Unzip this whole folder somewhere it can stay and run StayOnTarget-InGame.exe.
    Windows warns about an unknown publisher? It isn't code-signed yet: More info > Run anyway.
 3. Follow the four screens over your game: Start, Check Your Controls, Pick Your Ship, You're Set.
-   Fly Star Citizen? Press Use My Star Citizen Bindings on the first one and skip the questions.
+   Automatic (first choice): set the game's Game Telemetry option to Yes, press Use My Star Citizen Bindings, and the
+   layout changes by itself to fit the ship you fly. To design it yourself, press Set Up by Hand.
 4. Press Start Flying. CTRL+ALT+E opens the editor again. Until you press it, your mouse and keyboard go to the game.
 
 About

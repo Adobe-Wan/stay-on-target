@@ -2,24 +2,28 @@
 
 # Ship Detection and Link
 
-With Ship Detection on, your layout changes with your ship. The overlay hides on foot, in menus and in gunner or crew seats. It is optional and off until you turn it on. It uses Star Citizen's own Game Telemetry, on your PC.
+With Ship Detection on, your layout changes by itself when you change ships, and the overlay hides on foot, in menus and in gunner or crew seats. It is the first choice if you want to set up once and forget it. It uses Star Citizen's own Game Telemetry: live flight data the game shares with programs on your PC.
+
+**Don't want this?** Pick your ship yourself in **Ship Layouts** (S). Sticks and pedals work without any of it.
 
 ## What is Stay On Target Link?
 
-A small tray app, `StayOnTarget-Link.exe`, beside the overlay in the OBS downloads. It is not an overlay, and nothing runs until you start it. It gives the overlay in OBS three things:
+A small helper app for the OBS version: `StayOnTarget-Link.exe`, in the same folder as the overlay. A page in OBS can't read the game, so Link does it and passes on three things:
 
 - your ship and seat, for Ship Detection
 - your [Star Citizen bindings](bindings.md#bindings-from-star-citizen)
 - [keys that light up while you fly](keys-and-mouse.md#keys-while-you-fly-in-obs)
 
-Sticks and pedals work without it. **In-Game has it built in.**
+Link has no window, only an icon by the clock. Nothing runs until you start it. **In-Game has it built in,** so skip step 2 below.
 
 ## Turn it on
 
-1. **In Star Citizen:** **Options → Comms, FOIP, VR & Head Tracking → Game Telemetry: Yes**. If you see *Local Services Access* there, choose **Local Only**.
-2. **In OBS only:** open `StayOnTarget-Link.exe`. The first time, it asks whether to start with Windows: press **Start With Windows** and it is always ready. It has no window, just a tray icon by the clock. Right-click it to change that.
-3. **In Stay On Target:** on setup's Pick Your Ship screen, **Let Telemetry Pick My Ship** is already picked: press **Next**. Later, use the same card in **Ship Layouts** (S), or **Settings → Star Citizen → Ship Detection → Pick Layouts: With Telemetry**.
-4. **Take a pilot seat.** The layout loads.
+1. **In Star Citizen,** open **Options → Comms, FOIP, VR & Head Tracking** and set **Game Telemetry** to **Yes**. If you see *Local Services Access* there, choose **Local Only**.
+2. **In OBS only:** double-click `StayOnTarget-Link.exe`. If Windows warns you, choose **More info → Run anyway**. When it asks, press **Start With Windows**, so it is always ready.
+3. **In Stay On Target,** open the editor and press **Ship Layouts** (S). Press **Let Telemetry Pick My Ship**. During setup, the same card is on the Pick Your Ship screen, already picked: press **Next**.
+4. **Sit in a pilot seat** in the game. The layout for that ship loads.
+
+**To check it,** open **Settings → Ship Detection** in the editor. It says **Connected to Star Citizen**, or what is still missing.
 
 <p align="center"><img src="../settings-ship-detection.png" width="300" alt="Settings with Ship Detection open under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
 

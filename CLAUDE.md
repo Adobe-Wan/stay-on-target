@@ -20,7 +20,7 @@ Three downloads ship: Full, Lite and In-Game. Lite and In-Game have no cockpit s
 
 [docs/PRODUCT-RULES.md](docs/PRODUCT-RULES.md) holds the rules for every change and lists one file per topic in `docs/rules/`, each decision with its date and AdobeWan's words. Before you change a feature, read that page and the feature's topic file, then search `docs/rules/` for the feature's name, because some rules touch two topics. Before you change binding, first run or saved profiles, read both `setup-and-bindings.md` and `link-data-and-updates.md`; for templates, `ship-layouts.md` too. A rule AdobeWan set is fixed. When one changes, update it in the same pull request as the code.
 
-Also: [docs/TESTING.md](docs/TESTING.md) for the test gates, [RELEASING.md](RELEASING.md) for a release, and the `logic-audit` skill before a release or after a change to setup, ship layouts, profiles or Ship Detection.
+Also: [docs/TESTING.md](docs/TESTING.md) for the test gates, [RELEASING.md](RELEASING.md) for a release (it has a guides check to do every time), and the `logic-audit` skill before a release or after a change to setup, ship layouts, profiles or Ship Detection.
 
 ## Needs AdobeWan's yes first
 

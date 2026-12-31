@@ -2,7 +2,7 @@
 
 # Bindings
 
-A binding tells a widget which control to follow. Take yours from Star Citizen, or show each control once.
+A binding tells a widget (one part of your overlay, such as a stick or a bar) which control to follow. Take your bindings from Star Citizen, or show each control once.
 
 Stay On Target never guesses what a device does. It asks for the six ways a ship moves: **pitch**, **yaw**, **roll**, **strafe left / right**, **strafe up / down** and **throttle** (forward / back). Any device can do any of them.
 
@@ -10,7 +10,7 @@ Stay On Target never guesses what a device does. It asks for the six ways a ship
 
 Optional, and off until you press the button.
 
-1. **In OBS,** open `StayOnTarget-Link.exe`, beside `StayOnTarget.html` in your folder. **In-Game** has it built in.
+1. **In OBS,** first double-click `StayOnTarget-Link.exe`, in the same folder as `StayOnTarget.html`. **In-Game** has it built in.
 2. Press **Use My Star Citizen Bindings** on the Start screen. Already have a layout? The button is in a bar at the top of the editor. After **Not Now**, find it under **Profiles → + New From Template**. Your other profiles stay as they are.
 3. If the game has both a controller and the mouse set up for flying, **What Do You Want to Show?** asks which one your viewers see. **Other / Custom** goes through your controls one at a time instead.
 4. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong. If a controller's name doesn't say what it is (vJoy, for example), pick **Pedals**, **Throttle** or **Joystick** beside **This Is**. It only changes the name and picture in setup.
