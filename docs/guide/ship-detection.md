@@ -140,8 +140,14 @@ These are new ideas to try early. They may be unstable, and may change or go awa
 
 Warns you before you reach the [Speed Wall](#speed-wall), so you can stay off it. **EASE OFF** shows from orange on. Turn on Speed Wall Indicators too.
 
-- **Without boost,** a ship pushes at full strength until its top speed, then stops dead. The glow starts about a second before that. It needs the ship's top speed, which only the Gladius has so far.
-- **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
+It works in the ships Speedwall Lab has measured in flight: the **Gladius**, **F7A Hornet Mk II**, **M80** and **Arrow**. In any other ship you get the usual Speed Wall warning.
+
+- **Without boost,** a ship pushes at full strength until its top speed, then stops dead. The glow starts about a second before that, and EASE OFF shows about half a second before. Forward you get there so fast that it starts with EASE OFF.
+- **At that top speed,** WALL shows once, then the edge stays quiet, so you can cruise there. It warns again after you slow down by a tenth.
+- **With boost,** EASE OFF shows when your ship gives half of the push you are asking for, and WALL at a quarter. **Ease Off Below**, under the switch, changes the half to 40% or 60%. **Red Below** counts for the other ships.
+- **Part pushes count too,** while you fly decoupled. Coupled, only a push of 85% or more does.
+
+It has limits. Boosting backward and sideways at once, the wall comes too fast for a warning. Turning while you push can also set it off when there is no wall.
 
 Running away at full speed? Ignore it.
 
@@ -178,7 +184,7 @@ Only between the game and the overlay, on your PC:
 - the ship's name, maker and type, your seat, and whether the ship is landed or boosting
 - whether you are in a menu. For the pause menu, Link checks your Esc key and whether the mouse pointer shows, only while Star Citizen is in front, and passes on neither
 - with **Quantum Travel** on: how far you have calibrated, the time to arrival and the kind of place ahead. Link never passes on the place's name
-- with **Speed Wall** on: your speed, Gs and master mode, while you fly in space
+- with **Speed Wall** on: your speed, Gs, master mode and whether you fly coupled, while you fly in space
 - with **Status Overlays** on: your ship's hull, its shield, each shield face, its master mode (SCM, NAV or stealth), whether its hit warning light is on, and whether you are scanning, mining or salvaging
 - with **Hide Behind the mobiGlas** on: whether your mobiGlas is open, and which controller buttons open it. Link looks at the bottom of your game's screen to know, only after you press something that opens it, and never saves or sends the picture
 - the up and down of the keys your widgets show, while Star Citizen is in front. Link sends these only to an OBS Browser source with **Local file** ticked. **Show Keys While You Fly** turns them off
