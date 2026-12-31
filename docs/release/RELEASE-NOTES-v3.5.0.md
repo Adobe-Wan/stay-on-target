@@ -10,7 +10,7 @@ Most people need **one** file, on Windows 10 or 11.
 | **See my inputs on my own screen** | **[StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v3.5.0/StayOnTarget-InGame.zip)**, which draws over the game. No OBS needed |
 | Show viewers, and arrange layouts **without the game running** | [StayOnTarget-Full.zip](https://github.com/Adobe-Wan/stay-on-target/releases/download/v3.5.0/StayOnTarget-Full.zip): the OBS version with cockpit pictures. Get it **instead of** the first one |
 
-**New here?** Follow the steps for [OBS](https://github.com/Adobe-Wan/stay-on-target#set-up-in-obs) or [In-Game](https://github.com/Adobe-Wan/stay-on-target#install-stay-on-target-in-game). If Windows warns about an app, choose **More info → Run anyway**: the apps aren't code-signed yet, so Windows doesn't know who made them.
+**New here?** Follow the steps for [OBS](https://github.com/Adobe-Wan/stay-on-target#set-up-in-obs) or [In-Game](https://github.com/Adobe-Wan/stay-on-target#install-stay-on-target-in-game). If Windows says it **protected your PC** from an app it doesn't recognize, choose **More info → Run anyway**: the apps aren't code-signed yet, so Windows doesn't know who made them. A message that names a **virus or threat** is different: see [Known issues](#known-issues).
 
 **Already have it?** See [Updating](#updating) below.
 
@@ -70,7 +70,7 @@ Try to break it, then tell us what happened. AdobeWan tested this version, and o
 
 **Downloading**
 
-- Microsoft Edge may stop the In-Game download with **Virus detected**. One pilot saw this with 3.4.0. We think it is a false alarm and have asked Microsoft to check that file. Their answer is still open. Please don't turn off your antivirus. Wait for an update, or use the OBS version, and tell us the name Windows shows. You can also [check that a download is really ours](https://github.com/Adobe-Wan/stay-on-target/blob/main/SECURITY.md#verifying-a-download).
+- **Windows may say it found a virus in the In-Game download.** Microsoft Defender did so on one pilot's PC with version 3.4.0. AdobeWan sent that file to Microsoft for review on December 31, 2026, and Microsoft's final answer is still open. If you see this warning, leave the file blocked, keep your antivirus on, and tell us the name Windows shows. The [source code](https://github.com/Adobe-Wan/stay-on-target) is public, and you can [check that a download was built from it](https://github.com/Adobe-Wan/stay-on-target/blob/main/SECURITY.md#verifying-a-download).
 
 **In OBS and on stream**
 
