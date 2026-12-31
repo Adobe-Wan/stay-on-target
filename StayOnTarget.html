@@ -420,6 +420,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 /* The dark edge (vg-mark-edge): on a bright sky the green was as light as the sky, 1 to 1 (AdobeWan, 2026-12-30: "Agreed", in saved layouts too). Too dark to be seen in space, so it isn't the outline removed on 2026-12-29. Not blurred: next to the game's own hard lines a soft edge reads as fuzzy (AdobeWan, 2026-12-31). */
 #hull .hs-edge { fill: var(--vg-mark-edge); }
 #hull .hs-edge .hs-soft { fill: var(--vg-mark-edge-soft); }
+#hull .hs-cast { fill: var(--vg-mark-edge-soft); }   /* the drop shadow */
 #hull .hs-line .hs-grab { stroke: transparent; stroke-width: 16px; }
 /* The recharge countdown (rechargePaint): a thin line beside Shield, on a dim track, while the shield waits to recharge. Blue, because Shield is nearly white. */
 #hull .hs-wait:not(.on) { display: none; }
@@ -2876,11 +2877,12 @@ function hullSpots(v) {
   }
   return Object.keys(out).length ? out : undefined;
 }
-const HULL_SEGS = [1, 20], HULL_WIDE = [2, 12];   // the least and most segments, and px of bar width
+const HULL_SEGS = [1, 20], HULL_WIDE = [2, 12], HULL_DARK = [0, 4];   // the least and most segments, px of bar width, and px of stroke width and drop shadow, in halves
+const halfRange = (lo, hi) => v => { const n = inRange(v, lo, hi); return n === undefined ? undefined : Math.round(n * 2) / 2; };
 function hullBarsOk(v) {
   const out = {}; if (isObj(v)) for (const p of ["arcs", "sides", "bar", "ship"]) for (const k of ["hull", "shield"]) {
-    const o = isObj(v[p]) && isObj(v[p][k]) ? v[p][k] : {}, n = intRange(...HULL_SEGS)(o.n), w = intRange(...HULL_WIDE)(o.w);
-    if (n != null || w != null) (out[p] ||= {})[k] = { ...(n != null && { n }), ...(w != null && { w }) };
+    const o = isObj(v[p]) && isObj(v[p][k]) ? v[p][k] : {}, n = intRange(...HULL_SEGS)(o.n), w = intRange(...HULL_WIDE)(o.w), [e, s] = [o.e, o.s].map(v => p === "arcs" || p === "sides" ? halfRange(...HULL_DARK)(v) : undefined);
+    if ([n, w, e, s].some(v => v != null)) (out[p] ||= {})[k] = { ...(n != null && { n }), ...(w != null && { w }), ...(e != null && { e }), ...(s != null && { s }) };
   }
   return Object.keys(out).length ? out : undefined;
 }
@@ -2913,7 +2915,7 @@ const SETTINGS_CHECK = {
   hullPlace: v => oneOf(v, ["auto", "arcs", "sides", "bar", "ship", "hud"]),   // where it is (HULL_PLACES); unset: hullPlace()
   hullLine: v => oneOf(v, ["ring", "band", "gauge"]),   // how Arcs and Sides are drawn (hullStyle); unset reads as band, in saved layouts. A new setup has ring
   hullAt: v => hullSpots(v),   // where the pilot moved it, and its size, for each of those places, and whether its two parts are separated there; a place without one is at HULL_AT
-  hullBars: v => hullBarsOk(v),   // Segments and Bar Width of each part (hullBar), for each of those places but the numbers; unset: HULL_BARS
+  hullBars: v => hullBarsOk(v),   // Segments, Bar Width, Stroke Width and Drop Shadow of each part (hullBar), for each of those places but the numbers; unset: HULL_BARS
   hullOwn: v => hullSpots(v),   // the same for this profile alone, before hullAt; not a shared setting
   hullPlates: v => hullPlatesOk(v), hullOwnPlates: v => hullPlatesOk(v, true),   // its style (hullPlate), for every profile, and for this profile alone; the second is not a shared setting
   hullNames: v => { const o = {}; if (isObj(v)) for (const k of ["pair", "hull", "shield"]) if (typeof v[k] === "string" && v[k].trim()) o[k] = v[k].trim().slice(0, 40); return Object.keys(o).length ? o : undefined; },   // names the pilot gave it (hullName)
@@ -8750,8 +8752,8 @@ const HULL_BARS = { arcs: { w: 4, hull: 10, shield: 5 }, sides: { w: 8, hull: 10
 const HULL_LINES = [["ring", "Ring", "A thin line with open gaps, like the game's own NAV ring. What is lost is a dim line."], ["band", "Band", "A solid band. What is lost is dark red."], ["gauge", "Gauge", "Small ticks between two rails, like the game's speed gauge. What is lost is dim ticks."]];
 const HULL_LINE_W = { ring: 3, gauge: 4 };   // px of bar width; the band's is its position's
 const hullStyle = (p = hullPlace()) => hullLine(p) && profile.settings.hullLine || "band";
-const hullBar = (k, p = hullPlace()) => { const d = HULL_BARS[p] || HULL_BARS.arcs, o = ((profile.settings.hullBars || {})[p] || {})[k] || {}; return { n: o.n ?? d[k], w: o.w ?? HULL_LINE_W[hullStyle(p)] ?? d.w }; };
-function hullBarPut(ks, to) {   // to: { n } or { w }, or null for the defaults
+const hullBar = (k, p = hullPlace()) => { const d = HULL_BARS[p] || HULL_BARS.arcs, o = ((profile.settings.hullBars || {})[p] || {})[k] || {}; return { n: o.n ?? d[k], w: o.w ?? HULL_LINE_W[hullStyle(p)] ?? d.w, ...(hullLine(p) && { e: o.e ?? hullEdge(), s: o.s ?? 0 }) }; };
+function hullBarPut(ks, to) {   // to: { n }, { w }, { e } or { s }, or null for the defaults
   const p = hullPlace(), all = { ...profile.settings.hullBars }, o = { ...all[p] };
   for (const k of ks) if (to) o[k] = { ...o[k], ...to }; else if (p === "sides" && hullStyle() === "band") o[k] = { w: HULL_BARS.arcs.w }; else delete o[k];
   if (Object.keys(o).length) all[p] = o; else delete all[p];
@@ -9017,6 +9019,8 @@ function hullFrame(look, BW = 176, BH = 36) {
 // The dark edge is half of vg-mark-edge-width around the gauges and their signs alike (AdobeWan, 2026-12-31: "Make the gauges match the stroke weight of the icons"),
 // and never under 1.5 px of the screen: at 1080p a thinner one leaves green on a bright sky under 3 to 1.
 const HULL_EDGE = parseFloat(vgToken("--vg-mark-edge-width")) / 2, hullEdge = () => Math.round(Math.max(HULL_EDGE, 1.5 / (hullScale() * hullSpot().size * devicePixelRatio)) * 100) / 100;
+// That is the default. Each part's Stroke Width and Drop Shadow are the pilot's (AdobeWan, 2026-12-31: "make stroke width and drop shadow configurable on the elements"), used as set, however
+// thin. The shadow is hard and falls down and to the right on both arcs, as on the game's own lines.
 // Both signs fill the same 14 x 14 px.
 const HULL_SIGN = { hull: "M-2.5 -7h5v4.5h4.5v5h-4.5v4.5h-5v-4.5h-4.5v-5h4.5z", shield: "M0 -7l7 2.5v4c0 4 -2.8 6.1 -7 7.5c-4.2 -1.4 -7 -3.5 -7 -7.5v-4z" };
 // The dark edge around each, e px wide. Filled, not a stroke: AdobeWan's graphics card draws a stroke at half its width, so the signs' edge was half the gauges'.
@@ -9032,22 +9036,22 @@ function hullPath(place, k, beside) {
   // From one point of the line to another as a filled band, h px to each side of it. Empty when there is nothing to show.
   const band = (from, to, h = half, r = 0) => to > from ? `M${p(from, r + h)}${arc(from, to, r + h)}L${p(to, r - h)}${arc(to, from, r - h)}Z` : "";
   const line = (c, by = band(under, 1)) => `<path class="${c}" d="${by}"/>`, stroke = c => `<path class="${c}" d="M${p(0)}${arc(0, 1, 0)}" pathLength="100"/>`;
-  const px = 0.5 / (2 * A * R), style = hullStyle(place), clip = `hs-clip-${k}`, dark = hullEdge();   // px: half a pixel of the line
+  const px = 0.5 / (2 * A * R), style = hullStyle(place), clip = `hs-clip-${k}`, { e: dark, s: drop } = hullBar(k);   // px: half a pixel of the line. dark: the stroke around everything. drop: how far the shadow falls
   // Under the sign the line goes on to near its middle, so the sign covers its end. Values still start at 0, off the sign, and an empty line stops there too.
   const away = arcs ? 8 : 12.2, under = -2 * (away - 3.4 * big) * px, foot = v => v > 0 ? under : 0;
-  // What differs between the looks. lit and gone: the shapes at a value. shade: the dark edge behind them, its strong part and its soft one. holes: all the segments, which the last hit is
+  // What differs between the looks. lit and gone: the shapes at a value. shade: the dark edge behind them, its strong part and its soft one. cast: what throws the drop shadow when there is no edge. sheer: what can be seen through then. holes: all the segments, which the last hit is
   // clipped to, so it never shows red in a gap. tip: how far the hit goes at a value. still: what never changes, over the rest.
   const look = {
     band() {
       const cuts = Array.from({ length: n - 1 }, (_, i) => band((i + 1) / n - px, (i + 1) / n + px)).join("");   // 1 px each
-      return { lit: v => band(foot(v), v), still: `<path class="hs-cuts" d="${cuts}"/>`, shade: () => [band(under, 1 + 2 * dark * px, half + dark), ""] };
+      return { lit: v => band(foot(v), v), still: `<path class="hs-cuts" d="${cuts}"/>`, shade: () => [band(under, 1 + 2 * dark * px, half + dark), ""], cast: () => [band(under, 1), ""], sheer: v => band(v || under, 1) };
     },
     // Its gaps are 3 px and open. A gap closer than a third of a segment to the end of the fill is left out, so no crumb of a segment stands alone there.
     ring() {
       const gap = 3 * px, stops = v => Array.from({ length: n - 1 }, (_, i) => (i + 1) / n).filter(t => t < v - 1 / n / 3 || v >= 1);
       const lit = v => { let d = "", from = foot(v); for (const t of stops(v)) { d += band(from, t - gap); from = t + gap; } return d + band(from, v); };
       const rest = (v, b = 0) => band(v || under, 1, half / 2 + b) + band(1 - 2 * b * px, 1 + 2 * (1 + b) * px, half + 1.5 + b);
-      return { lit, gone: rest, holes: lit(1), shade: v => [v > 0 ? band(under, v + 2 * dark * px, half + dark) : "", rest(v, dark * 0.85)] };
+      return { lit, gone: rest, holes: lit(1), shade: v => [v > 0 ? band(under, v + 2 * dark * px, half + dark) : "", rest(v, dark * 0.85)], cast: v => [lit(v), rest(v)], sheer: rest };
     },
     // Its rails go on under the sign, and close around a corner at the far end. The ticks are 1.6 px, five to a segment, and fewer where they would run together.
     gauge() {
@@ -9059,18 +9063,22 @@ function hullPath(place, k, beside) {
       const around = (h, c) => { const o = 2 * dark * px, i = 2 * c * px - o; return `M${p(under, h)}${arc(under, 1 - i, h)}Q${p(1 + o, h)} ${p(1 + o, h - c)}L${p(1 + o, c - h)}Q${p(1 + o, -h)} ${p(1 - i, -h)}${arc(1 - i, under, -h)}Z`; };
       const rails = band(under, 1 - 6 * px, 0.5, rail) + band(under, 1 - 6 * px, 0.5, -rail), marks = Array.from({ length: n - 1 }, (_, i) => band((i + 1) / n - px, (i + 1) / n + px, 1, rail + 1.5)).join("");
       return { lit: v => ticks(0, on(v)), gone: v => ticks(on(v), all), holes: ticks(0, all), tip: v => v <= 0 ? 0 : mid(on(v) - 1) + 2 * px,
-        still: `<path class="hs-rail" d="${rails}${marks}"/><path class="hs-ends" d="${end()}"/>`, shade: () => [around(rail + 0.5 + dark, 2 + dark), ""] };
+        still: `<path class="hs-rail" d="${rails}${marks}"/><path class="hs-ends" d="${end()}"/>`, shade: () => [around(rail + 0.5 + dark, 2 + dark), ""], cast: v => [ticks(0, on(v)) + rails + marks + end(), ticks(on(v), all)], sheer: v => rails + marks + end() + ticks(on(v), all) };
     },
   }[style]();
   // The sign is off the fill, so the last 1% still shows, and its own edge lies over the line.
   const [x, y] = at(-2 * away * px), sign = `<path class="hs-sign" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN[k]}"/>`;
   // Inside the arc, because the altimeter is right outside it. Its ends are on the arc's own.
   const inner = -half - (style === "gauge" ? 8 : 5), wait = k === "shield" ? `<g class="hs-wait">${line("", band(0, 1, 1, inner))}${line("", "")}</g>` : "";
-  const [strong, soft] = look.shade(1), edge = `<g class="hs-edge">${line("hs-soft", soft)}${line("hs-dark", strong)}</g>`;
-  const round = `<g class="hs-edge"><path class="hs-round" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})" d="${HULL_SIGN_EDGE[k](dark / big)}"/></g>`;
+  // Nothing that can be seen through has the shadow under it, or half of it would be darker.
+  const shade = v => dark ? look.shade(v) : ["", ""], thrown = v => (dark ? look.shade(v) : look.cast(v)).join(""), sheer = v => dark ? thrown(v) : look.sheer(v), at0 = `translate(${x.toFixed(2)} ${y.toFixed(2)}) scale(${big})`;
+  const [strong, soft] = shade(1), ring = dark ? HULL_SIGN_EDGE[k](dark / big) : HULL_SIGN[k], off = `transform="translate(${drop} ${drop})"`;
+  const fall = !drop ? "" : `<mask id="hs-bare-${k}" maskUnits="userSpaceOnUse" x="${-w}" y="${-h}" width="${2 * w}" height="${2 * h}"><rect x="${-w}" y="${-h}" width="${2 * w}" height="${2 * h}" fill="white"/><path class="hs-bare" fill="black" d="${sheer(1)}"/></mask><g mask="url(#hs-bare-${k})"><path class="hs-cast" ${off} d="${thrown(1)}"/></g>`;
+  const edge = `${fall}<g class="hs-edge">${line("hs-soft", soft)}${line("hs-dark", strong)}</g>`;
+  const round = `${drop ? `<g ${off}><path class="hs-cast" transform="${at0}" d="${ring}"/></g>` : ""}${dark ? `<g class="hs-edge"><path class="hs-round" transform="${at0}" d="${ring}"/></g>` : ""}`;
   const e = el("div", { class: `hs-part hs-line hs-${k} hs-${style}`, "data-part": k, html: `<svg viewBox="${-w / 2} ${-h / 2} ${w} ${h}">${look.holes ? `<clipPath id="${clip}"><path d="${look.holes}"/></clipPath>` : ""}${edge}${line("hs-gone", look.gone ? look.gone(0) : undefined)}<g${look.holes ? ` clip-path="url(#${clip})"` : ""}>${stroke("hs-hit up")}</g>${line("hs-glow")}${line("hs-lit")}${look.still || ""}${stroke("hs-grab")}${wait}${round}${sign}</svg>` });
   const [glowing, lit, gone, sm, dk, hit] = ["glow", "lit", "gone", "soft", "dark", "hit"].map(c => e.querySelector(".hs-" + c)), put = (el, d) => { if (el.getAttribute("d") !== d) el.setAttribute("d", d); };
-  e.fill = v => { const d = look.lit(v), [a, b] = look.shade(v); put(glowing, d); put(lit, d); if (look.gone) put(gone, look.gone(v)); put(dk, a); put(sm, b); hit.style.strokeDasharray = (look.tip ? look.tip(v) : v) * 100 + " 200"; };
+  e.fill = v => { const d = look.lit(v), [a, b] = shade(v); put(glowing, d); put(lit, d); if (look.gone) put(gone, look.gone(v)); put(dk, a); put(sm, b); if (drop) { put(e.querySelector(".hs-cast"), thrown(v)); put(e.querySelector(".hs-bare"), sheer(v)); } hit.style.strokeDasharray = (look.tip ? look.tip(v) : v) * 100 + " 200"; };
   e.wait = v => band(0, v, 1, inner);
   e.querySelector(".hs-hit").dataset.hs = k; e.append(el("span", { class: "hs-v" + (beside ? " beside" : ""), style: `left:${(w / 2 + x + (beside ? side * 12 : 0)).toFixed(2)}px;top:${(h / 2 + y + (beside ? -8 : arcs ? 11 : 15)).toFixed(2)}px` })); return e;
 }
@@ -9217,9 +9225,10 @@ function rechargePaint() {
 function hullLookRow() {
   const s = profile.settings, row = el("div", {}); if (!hullLine(hullPlace())) return null;
   const line = { get v() { return hullStyle(); }, set v(x) {
-    s.hullLine = x; if (x !== "band" && JSON.stringify((s.hullBars || {}).sides) === '{"hull":{"w":4},"shield":{"w":4}}') hullBarPut(["hull", "shield"], null);   // the thin band's own width (hullThin), not the pilot's
+    s.hullLine = x; const o = (s.hullBars || {}).sides || {}; if (x !== "band" && ["hull", "shield"].every(k => o[k] && o[k].w === 4 && o[k].n == null)) s.hullBars = hullBarsOk({ ...s.hullBars, sides: { hull: { ...o.hull, w: undefined }, shield: { ...o.shield, w: undefined } } });   // the thin band's own width (hullThin), not the pilot's
     hullThin(); hullPaint(); } };
-  choiceRow(row, "Look", line, "v", HULL_LINES.map(([id, name, what]) => [id, name, what + " For both, in every profile."]), () => { placeResize(); renderPanel(); }, { aria: "Hull and Shield Look" }); return row;
+  choiceRow(row, "Look", line, "v", HULL_LINES.map(([id, name, what]) => [id, name, what + " For both, in every profile."]), () => { placeResize(); renderPanel(); }, { aria: "Hull and Shield Look" });
+  return row;
 }
 function renderHullPanel(p) {
   const it = hullOf(hullPicked()), split = !!hullSplit();
@@ -9238,6 +9247,10 @@ function renderHullPanel(p) {
     for (const k of ks) sliderRow(bars, it.part ? "Segments" : HULL_PARTS[k] + " Segments", { get v() { return hullBar(k).n; }, set v(n) { hullBarPut([k], { n }); } }, "v", ...HULL_SEGS, "", done);
     const same = () => ks.every(k => hullBar(k).w === hullBar(ks[0]).w);
     sliderRow(bars, "Bar Width", { get v() { return hullBar(ks[0]).w; }, set v(w) { hullBarPut(ks, { w }); } }, "v", ...HULL_WIDE, " px", done, { fmt: v => same() ? v + " px" : "Mixed" });
+    if (hullLine(hullPlace())) for (const [i, name, hint] of [["e", "Stroke Width", "The dark line around the gauge and its icon. Thinner than it starts at, or 0, can fade on a bright sky."], ["s", "Drop Shadow", "How far a shadow falls, down and to the right, as on the game's own lines. 0 is none."]]) {
+      const one = () => ks.every(k => hullBar(k)[i] === hullBar(ks[0])[i]);
+      sliderRow(bars, name, { get v() { return Math.round(hullBar(ks[0])[i] * 2); }, set v(x) { hullBarPut(ks, { [i]: x / 2 }); } }, "v", HULL_DARK[0] * 2, HULL_DARK[1] * 2, " px", done, { hint, fmt: v => one() ? v / 2 + " px" : "Mixed" });
+    }
     bars.append(el("div", { class: "hint small" }, "For this position, in every profile."), el("div", { class: "actions" }, el("button", { onclick: () => { hullBarPut(ks, null); done(); save(); renderPanel(); } }, "Reset Bars")));
   }
   p.append(el("div", { class: "actions" }, it.part && !hullParts() ? null : el("button", { onclick: hullResetPicked }, "Reset Position and Size"),
@@ -11911,7 +11924,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
-  { since: "3.4.0", name: "Hull and Shield Like the Game's HUD", text: "Arcs and Sides have two new looks: Ring, a thin line with open gaps, and Gauge, small ticks between two rails. Yours stay as they are until you select them in Edit Mode and pick one under Look. On a bright sky, a soft dark edge keeps them readable." },
+  { since: "3.4.0", name: "Hull and Shield Like the Game's HUD", text: "Arcs and Sides have two new looks: Ring, a thin line with open gaps, and Gauge, small ticks between two rails. Yours stay as they are until you select them in Edit Mode and pick one under Look. A thin dark edge keeps them readable on a bright sky, and you can set its Stroke Width and a Drop Shadow, like the game's own lines have." },
   { since: "3.4.0", name: "Edit Hull and Shield Like a Widget", text: "Select it in Edit Mode to give it a name, a background, a border and effects, or to put it behind other widgets. Shift+click selects it together with widgets, to move and line them up. Yours looks the same until you change something." },
   { since: "3.4.0", name: "Backgrounds for Groups", text: "Select a group in Edit Mode and open its Group tab. Group Background puts one background behind all of it, with its own effects and a border in any manufacturer's style. Group opacity fades the whole group. Border Options has a new Corner size, for widgets and groups. Your groups look the same until you change something there." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
