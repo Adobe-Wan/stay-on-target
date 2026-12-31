@@ -41,6 +41,7 @@ All from AdobeWan unless marked.
   - It moves widgets **only in Edit Mode**, on an edit. Loading, flying and Ship Detection never do.
   - It replaces **Arrange** for a group; Arrange stays for loose widgets. Align, Place and X / Y are off wherever Auto Layout decides the spot.
   - A Display Style switch keeps the ship's own spots, and Auto Layout goes on from them. Reset to Ship Layout turns it off. (Claude's choice)
+  - When the Field of View or the ship's fit changes, a ship's group on Auto Layout moves **in one piece**. Moved by hand off the ship's spot, it stays there, whole.
   - Left out: wrapping, stretching a widget to fill space, and different gaps in one group.
 - **Style on a whole ship reaches the background Roll and Throttle share**, because those two have none of their own. Picked by themselves, Style gives each its own. A background tilts when all its widgets have the same tilt (Claude's choices).
 

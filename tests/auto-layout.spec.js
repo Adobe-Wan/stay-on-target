@@ -104,3 +104,21 @@ test("a ship's group: turning it on moves nothing much, and a Display Style swit
   await page.evaluate(() => setShipLook("proj", { force: true, keep: true })); expect(await spots()).toEqual(plain.proj);
   expect(await page.evaluate(() => Object.values(profile.settings.groupStyles).some(s => s.auto))).toBe(true);
 });
+
+test("a Field of View change moves the ship's group in one piece, resized or short of a widget too, and back", async ({ app, page }) => {
+  await app.open({ profile: { ver: 3, savedAt: 1, settings: {}, widgets: [] }, devices: [h.DEV.virpil()], query: "?edit", storage: { "joi.game": "space" } });
+  await page.evaluate(() => { closeWelcome(); addPreset("ship-aegis-gladius"); closeWizard(); });
+  const spots = () => page.evaluate(() => profile.widgets.map(w => [w.x, w.y])), view = v => page.evaluate(v => { if (v) profile.settings.viewFov = v; else delete profile.settings.viewFov; viewChanged(); }, v);
+  const plain = await spots(); await view(83.976); const far = await spots(); await view();
+  const d = [0, 1].map(i => far[0][i] - plain[0][i]); expect(Math.abs(d[1])).toBeGreaterThan(20);
+  const both = async () => {   // every widget by the same step, about as far as without Auto Layout, and back
+    const a = await spots(); await view(83.976); const b = await spots(), by = b.map((p, i) => [p[0] - a[i][0], p[1] - a[i][1]]);
+    for (const x of by) { expect(x).toEqual(by[0]); for (const i of [0, 1]) expect(Math.abs(x[i] - d[i])).toBeLessThanOrEqual(4); }
+    await view(); expect(await spots()).toEqual(a);
+  };
+  await page.evaluate(() => { panelTab = "group"; setSelection(profile.widgets.map(w => w.id)); }); await flip(page); await slide(page, "Gap", 24); await both();
+  await page.evaluate(() => { const w = profile.widgets.find(w => w.type === "stick"); w.size = 1.4; refreshKeepingCenters([w]); save(); }); await both();
+  await page.evaluate(() => { setSelection([profile.widgets.find(w => w.type === "stick").id]); deleteSelected(); }); await both();
+  await page.evaluate(() => { moveWidgets(profile.widgets, 200, 0); save(); });   // moved by hand: the pilot's place stays
+  const mine = await spots(); await view(83.976); expect(await spots()).toEqual(mine);
+});
