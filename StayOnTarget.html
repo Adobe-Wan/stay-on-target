@@ -2993,6 +2993,8 @@ function setGroups(w, path) { path = [...new Set(path)]; if (path.length) w.grou
 const WIDGETS_MAX = 300, DRAW_BUDGET = 4096 * 4096, HOLO_MAX = 48, DRAWN_TYPES = new Set(["stick", "throttle", "axis", "pedals"]);   // per profile: far past any real overlay
 // The same limit while editing, so a layout never grows past what a reload would keep.
 function roomForWidgets(n) { if (profile.widgets.length + n <= WIDGETS_MAX) return true; toast(`A profile holds up to ${WIDGETS_MAX} widgets.`); return false; }
+// Takes widgets away or swaps them: groups left with one go, and Hull and Shield keeps its place in the order.
+function keepWidgets(ws) { const order = profile.settings.hullBehind && stackIds(); profile.widgets = ws; pruneGroups(ws, profile.settings); if (order) hullFollow(order); }
 function pruneGroups(ws, settings) {
   const n = new Map(), up = new Map();   // Maps: a group id is text from a file
   for (const w of ws) {
@@ -5146,7 +5148,7 @@ function trimToPedals(w) {
   const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap(), was = boxOf(w), names = SPLIT_NAMES[w.axisNames];
   const word = GAME_JOBS[keys[k]].toLowerCase(), gone = w.type !== "stick", known = lacks(w), name = spokenName(w), other = k === "x" ? "y" : "x";
   if (gone) {
-    profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets, profile.settings); delete runtime[w.id];
+    keepWidgets(profile.widgets.filter(o => o !== w)); delete runtime[w.id];
     bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
   } else if (known) {
     oneBar(w); bindQueue = bindQueue.filter(id => id !== w.id); bindTotal = Math.max(1, bindTotal - 1);
@@ -5186,7 +5188,7 @@ function dropBinding() {
   bindMark();
   const half = w && lacks(w), gone = half ? lackName(w) : "", kept = half ? hasName(w) : "";
   if (half) { const was = boxOf(w); oneBar(w); rebuildAll(); if (!resetToShipLayout([w], true)) regrowInPlace(w, was, boxOf(w)); if (plain) stampSetup(); save(); }   // only the job that was asked goes; the one from the game stays
-  else if (w) { profile.widgets = profile.widgets.filter(o => o !== w); pruneGroups(profile.widgets, profile.settings); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
+  else if (w) { keepWidgets(profile.widgets.filter(o => o !== w)); delete runtime[id]; if (plain) stampSetup(); save(); rebuildAll(); }
   bindQueue.shift(); bindTotal = Math.max(0, bindTotal - 1);
   const said = half ? `${gone} isn't shown. ${kept} stays, on a bar of its own. Ctrl+Z undoes it.` : w ? `Removed ${spokenName(w)}. Ctrl+Z brings it back.` : "";
   if (!nextBinding(rest)) { layoutFork = keepFork(closeWizard); queueDone(said); return; }
@@ -5566,7 +5568,7 @@ function wizSetJob(k) {
     && isUnbound(o) && bindQueue.includes(o.id) && jobOf(o, o.type === "axis" ? "a" : "t") === j);
   if (twin) {
     const plain = setupUntouched(), auto = presetAuto && presetAuto.layout === activeLayout().id && presetAuto.snap === presetSnap();
-    profile.widgets = profile.widgets.filter(o => o !== twin); pruneGroups(profile.widgets, profile.settings); delete runtime[twin.id]; save(); rebuildAll();
+    keepWidgets(profile.widgets.filter(o => o !== twin)); delete runtime[twin.id]; save(); rebuildAll();
     if (auto && formationRoles(profile.widgets)) placePresetRow(presetAuto.pr);   // the formation closes the gap it left
     if (plain) stampSetup();
     save();
@@ -5963,7 +5965,7 @@ function usePedalMerge() {
   const said = `Your pedals show ${word}, so the separate ${barName} widget was removed. Ctrl+Z brings it back.`;
   const gone = m.bar.id;
   bindMark();
-  profile.widgets = profile.widgets.filter(o => o.id !== gone); pruneGroups(profile.widgets, profile.settings); delete runtime[gone];
+  keepWidgets(profile.widgets.filter(o => o.id !== gone)); delete runtime[gone];
   if (m.binding === "pedals") {   // the pedals being bound carry on, with the bar's job
     wiz.job = m.job; bindQueue = bindQueue.filter(id => id !== gone); bindTotal = Math.max(1, bindTotal - 1);
     save(); rebuildAll(); toast(said, 5000); return useFound();
@@ -6273,7 +6275,8 @@ function addAndPlace(w) {
 // right, or left, or above, where the screen has room. What they land on next counts as one block with the first.
 // True when they moved.
 function clearSpot(ws) {
-  const boxes = profile.widgets.filter(o => !ws.includes(o)).concat(hullOn() ? hullItem : []).map(boxOf), block = new Set();
+  const plate = o => groupsOf(o).find(g => groupStyle(g)?.on), old = profile.widgets.filter(o => !ws.includes(o));   // a group's background counts, padding and all
+  const boxes = [...old.filter(o => !plate(o)).concat(hullOn() ? hullItem : []).map(boxOf), ...[...new Set(old.map(plate).filter(Boolean))].map(groupBox)], block = new Set();
   const near = (a, b, g) => boxesHit({ x: a.x - g, y: a.y - g, w: a.w + 2 * g, h: a.h + 2 * g }, b);
   for (let n = 0; n <= boxes.length; n++) {
     const hit = boxes.filter(b => !block.has(b) && ws.some(w => boxesHit(boxOf(w), b)));
@@ -6646,6 +6649,8 @@ function drawGroups() {
     }
   }
   for (const e of plates.values()) e.remove();
+  // What a background that is gone held together goes back to its own place in the order.
+  if (plates.size) { let next = null; for (const w of [...profile.widgets].reverse()) for (const e of [runtime[w.id]?.root, runtime[w.id]?.rig]) if (e?.parentNode === stage) { if (next && e.nextElementSibling !== next) stage.insertBefore(e, next); next = e; } }
   // What a background holds stands together right in front of it, where the group's front widget is, as in Figma: a widget
   // that isn't in the group is behind all of it or in front of all of it. Nodes already in place aren't touched: a drag
   // holds on to the one it began on.
@@ -6665,10 +6670,11 @@ function drawGroups() {
 }
 // A widget's gauge on the canvas, as laid out: unlike inputBox, a tilt doesn't change it.
 function canvasBox(w) {
-  const { root, canvas: c } = runtime[w.id]; let x = w.x + root.clientLeft, y = w.y + root.clientTop;
-  for (let e = c; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
-  return { x, y, w: c.offsetWidth, h: c.offsetHeight };
+  const { root, canvas: c } = runtime[w.id], at = canvasIn(runtime[w.id]);
+  return { x: w.x + root.clientLeft + at.x, y: w.y + root.clientTop + at.y, w: c.offsetWidth, h: c.offsetHeight };
 }
+// Where the gauge is inside its widget, whatever wraps it (a dark edge, Inside values).
+function canvasIn({ root, canvas }) { let x = 0, y = 0; for (let e = canvas; e && e !== root; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; } return { x, y }; }
 // ---------- Groups: Auto Layout ----------
 // AdobeWan, 2026-12-30: "Reference figma for how groups/autolayout can be used for positioning or styling". A group with
 // it on keeps its parts (widgets, or the groups in it) in a row or a column, one gap apart. Positions stay what is saved:
@@ -7234,7 +7240,7 @@ const projectPt = (m, x, y) => { const q = m.transformPoint(new DOMPoint(x, y, 0
 // any rig goes in (each inserted rig would force the next read to lay out again).
 function measureHolo(rt) {
   rt.W = rt.root.offsetWidth; rt.H = rt.root.offsetHeight;
-  rt.canvasAt = rt.canvas ? { x: rt.canvas.offsetLeft, y: rt.canvas.offsetTop } : null;
+  rt.canvasAt = rt.canvas ? canvasIn(rt) : null;
 }
 // Runs after the root is in the DOM (offsetWidth is 0 before that): measures the widget once (unless the caller
 // just did, see measureHolo), then builds the rig and lays it out. Every rebuild (size, look, theme) comes back
@@ -7543,6 +7549,8 @@ function adaptLayout() {
   const parent = ws.map((_, i) => i), find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
   const near = (a, b) => a.x - GROUP_GAP < b.x + b.w && b.x - GROUP_GAP < a.x + a.w && a.y - GROUP_GAP < b.y + b.h && b.y - GROUP_GAP < a.y + a.h;
   for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) if (near(bs[i], bs[j])) parent[find(i)] = find(j);
+  // A group with a background or Auto Layout is one piece, however far apart its widgets are.
+  for (const [g, st] of Object.entries(s.groupStyles || {})) if (st.on || st.auto) { const l = ws.flatMap((w, i) => inGroup(w, g) ? [i] : []); for (const i of l) parent[find(i)] = find(l[0]); }
   const groups = {};
   ws.forEach((w, i) => (groups[find(i)] ||= []).push(i));
   const shift = (c, size, d) => c < size / 3 ? 0 : c > size * 2 / 3 ? d : d / 2;
@@ -9122,9 +9130,12 @@ const hullAhead = () => { const id = profile.settings.hullBehind; return id ? pr
 function stackIds() { const ids = profile.widgets.map(w => w.id), a = hullAhead(); ids.splice(a ? ids.indexOf(a.id) : ids.length, 0, HULL_ID); return ids; }
 // From such an order: the next widget in front of it that is still there. A group keeps its widgets together, so it goes behind all of it.
 function hullFollow(order) {
-  const id = order.slice(order.indexOf(HULL_ID) + 1).find(i => profile.widgets.some(w => w.id === i)), w = profile.widgets.find(o => o.id === id);
+  // One with a background is drawn where its front widget is (drawGroups), so that is the one that counts.
+  const plate = w => !!w.group && !!groupStyle(w.group)?.on, by = new Map(profile.widgets.map(w => [w.id, w]));
+  const id = order.slice(order.indexOf(HULL_ID) + 1).find(i => by.has(i) && (!plate(by.get(i)) || groupMembers(by.get(i).group).at(-1).id === i)), w = by.get(id);
   if (!w) return void delete profile.settings.hullBehind;
-  hullTake(); profile.settings.hullBehind = w.group ? groupMembers(w.group)[0].id : id;
+  hullTake(); let i = profile.widgets.indexOf(w); if (plate(w)) while (i && inGroup(profile.widgets[i - 1], w.group)) i--;
+  profile.settings.hullBehind = w.group && !plate(w) ? groupMembers(w.group)[0].id : profile.widgets[i].id;
 }
 // In the editor it lies among the widgets, in flight only when it is behind one: otherwise it stands apart, so Input Overlays Off keeps it.
 const hullIn = () => editing || !!hullAhead() && inputsOn();
@@ -9384,7 +9395,9 @@ function hullPaint() {
   e.classList.toggle("small", place === "bar" && (viewNow()?.s ?? 1) < 0.9 && hullSpot().size < 0.9);
   e.classList.toggle("selected", selected.has(HULL_ID));
   e.hidden = false; if (fresh && place === "hud" && profile.settings.hullNames) { const ns = [...e.querySelectorAll(".hs-n")]; for (const n of ns) n.style.width = "auto"; const w = Math.max(56, ...ns.map(n => n.offsetWidth + 8)); for (const n of ns) n.style.width = w + "px"; }
-  if (fresh || editing) hullPlatesDraw(); if (apart || editing) hullSpread(); rechargePaint();
+  // A background follows the profile's colors and where its parts are, in flight too: another ship's profile, or a theme changed in another source.
+  const s = profile.settings, plated = Object.keys(hullPlates()).length ? JSON.stringify([s.panel, s.panelAlpha, s.border, s.text, s.accent, hullPlates(), hullEntry()]) : "";
+  if (fresh || editing || hull.plated !== plated) { hull.plated = plated; hullPlatesDraw(); } if (apart || editing) hullSpread(); rechargePaint();
 }
 // Shield Recharge Countdown (AdobeWan, 2026-12-29: "for all shields, implement the design you proposed that tracks the countdown to regen"). The game
 // doesn't say how long a shield waits before it recharges, so this times it, on two timers (AdobeWan, 2026-12-30: "it gets confused between a shield tap and
@@ -10713,7 +10726,7 @@ document.addEventListener("keydown", e => {
     const step = e.shiftKey ? 10 : 1;
     const dx = e.key === "ArrowLeft" ? -step : e.key === "ArrowRight" ? step : 0;
     const dy = e.key === "ArrowUp" ? -step : e.key === "ArrowDown" ? step : 0;
-    if (!hullPicked() && autoStep(selectedWidgets(), dx, dy)) return;
+    if (!selectedHull().length && autoStep(selectedWidgets(), dx, dy)) return;
     moveWidgets(selectedItems(), dx, dy); save(); renderPanel();
   }
 });
@@ -10812,8 +10825,8 @@ function resetHeat() {
 function deleteSelected() {
   const hs = selectedHull(), off = "Status Overlays off. Turn them on again in Theme, under In Flight.";
   if (hs.length) { profile.settings.hullShield = false; linkSendCondition(); if (!selectedWidgets().length) { save(); hullPaint(); setSelection([]); return toast(off, 5000); } }
-  const gone = selectedWidgets(), order = stackIds(); if (!gone.length) return;
-  profile.widgets = profile.widgets.filter(w => !selected.has(w.id)); pruneGroups(profile.widgets, profile.settings); if (profile.settings.hullBehind) hullFollow(order);
+  const gone = selectedWidgets(); if (!gone.length) return;
+  keepWidgets(profile.widgets.filter(w => !selected.has(w.id)));
   for (const id of selected) delete runtime[id];
   selected.clear(); save(); rebuildAll(); setSelection([]);
   if (hs.length) return toast(`Removed ${gone.length === 1 ? "1 widget" : gone.length + " widgets"}. ${off} Ctrl+Z brings it all back.`, 6000);
@@ -11859,7 +11872,7 @@ function placeShip(pr, look, place) {
   const fresh = buildShipLook(pr, look, extras, old), spot = unionBox(fresh), now = lookRoles(fresh);
   if (fresh[0]) profile.settings.groupNames[commonPath(fresh).at(-1)] = shipShort(pr);   // the group is named for the ship it now is
   const drop = new Set(fill ? LOOK_SPOTS.filter(k => !old[k] && now[k]).map(k => now[k]) : []);
-  if (drop.size) { profile.widgets = profile.widgets.filter(w => !drop.has(w)); pruneGroups(profile.widgets, profile.settings); rebuildAll(); }
+  if (drop.size) { keepWidgets(profile.widgets.filter(w => !drop.has(w))); rebuildAll(); }
   const kept = fresh.filter(w => !drop.has(w)), box = kept.length ? unionBox(kept) : spot;
   const move = !kept.length ? extras : extras.filter(w => follow.includes(w) || boxesHit(boxOf(w), box));
   // Keys take the strafe stick's side when there is no strafe stick (W A S D strafe and throttle).
@@ -12729,8 +12742,12 @@ function swapKeyWidgets(caps) {
     gone = ["lr", "updown", "fwd", "roll"].flatMap(j => pair(j) || []);
     made = [mk("strafe", { x: keys("lr"), y: keys("updown") }, "lr", "updown"), ...["fwd", "roll"].filter(pair).map(j => mk(j, { a: keys(j) }, j))];
   }
-  const rest = ws.filter(w => !gone.includes(w));
-  profile.widgets = [...made.map(c => c.w), ...rest];
+  const rest = ws.filter(w => !gone.includes(w)), fresh = made.map(c => c.w), order = profile.settings.hullBehind && stackIds();
+  // They stay in a group that has a look or Auto Layout of its own. Auto Layout takes the keycaps as one part, not as a row of keys.
+  const path = commonPath(gone), deep = path.findLastIndex(g => groupStyle(g)), own = path.slice(0, deep + 1); if (caps && own.some(autoOf)) own.push(uid());
+  if (deep >= 0) for (const w of fresh) setGroups(w, own);
+  profile.widgets = [...fresh, ...rest];
+  if (order) { const front = order.slice(order.indexOf(HULL_ID)); hullFollow(gone.every(w => front.includes(w.id)) ? [HULL_ID, ...profile.widgets.map(w => w.id)] : order); }
   return { made, gone, groups: [...(caps ? [made] : made.map(c => [c])), ...rest.map(w => [{ w }])] };
 }
 function setKeyCaps(caps) {
@@ -13003,7 +13020,7 @@ function placeValueRows(ws, live, upd) {
   const layout = { get v() { return live[0].valueIn ? "inside" : live[0].valueLayout === "axes" ? "axes" : "below"; },
     set v(x) { for (const w of live) { if (x === "inside") { w.valueIn = true; continue; } delete w.valueIn; if (x === "axes") w.valueLayout = x; else delete w.valueLayout; } } };
   const side = { get v() { return live[0].valueSide === "left" ? "left" : "right"; }, set v(x) { for (const w of live) { if (x === "left") w.valueSide = x; else delete w.valueSide; } } };
-  const gateAt = w => { const c = runtime[w.id] && runtime[w.id].canvas; return c && c.isConnected ? [w.x + c.offsetLeft + c.offsetWidth / 2, w.y + c.offsetTop + c.offsetHeight / 2] : null; };
+  const gateAt = w => { const c = runtime[w.id] && runtime[w.id].canvas; if (!c || !c.isConnected) return null; const b = canvasBox(w); return [b.x + b.w / 2, b.y + b.h / 2]; };
   const keepGates = () => {
     const was = live.map(gateAt);
     upd();
@@ -14548,7 +14565,9 @@ function styleTab(p, ws) {
 // are the widgets' own sections, so there is one way to set a border and every maker's style can go round a group.
 function groupTab(p, g) {
   const look = groupLook(g);
-  plateControls(p, look, () => { drawGroups(); queueBeams(); }, { between: () => autoControls(p, g, look), opacity: "Group opacity", on: "Group Background", hint: "One background behind the whole group.", fades: "Fades the background and every widget by the same amount.", flip: () => refreshWidgets(groupMembers(g)),
+  // Without a background, a group of one is no group any more, as after a reload.
+  const alone = () => { if (look.on || groupMembers(g).length > 1) return; pruneGroups(profile.widgets, profile.settings); setTimeout(renderPanel); };
+  plateControls(p, look, () => { alone(); drawGroups(); queueBeams(); }, { between: () => autoControls(p, g, look), opacity: "Group opacity", on: "Group Background", hint: "One background behind the whole group.", fades: "Fades the background and every widget by the same amount.", flip: () => refreshWidgets(groupMembers(g)),
     more: () => groupMembers(g).some(w => (w.bgAlpha ?? profile.settings.panelAlpha) > 0) ? "Each widget still has its own background on top. To show only this one, open Style, then Color Theme, and set Background opacity to 0%." : "" });
 }
 // Auto Layout, in the Group tab: between the opacity and the background.
@@ -15701,7 +15720,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, with Stay on the Dash on, which way your head points, which head tracker program is open, your key or button for head tracking and four head tracking settings, with Hide Behind the mobiGlas on, whether your mobiGlas is open, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -15710,6 +15729,7 @@ async function linkSetSource(x) {
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
       body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+        + "With Stay on the Dash on, it also passes which way your head points, which head tracker program is open, your key or button for head tracking and four head tracking settings, and with Hide Behind the mobiGlas on, whether your mobiGlas is open. Both start off. "
         + "Nothing leaves your PC, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
         + "Stay On Target is an unofficial fan project, not endorsed by Roberts Space Industries or Cloud Imperium." });

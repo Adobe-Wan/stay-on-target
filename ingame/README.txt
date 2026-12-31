@@ -65,7 +65,8 @@ What it reads
 - Sticks, throttles and pedals: through Windows (Raw Input and XInput), as any game does. Nothing is injected into Star Citizen, no driver
   or hook is installed, and the game's memory is never read.
 - Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
-  (actionmaps.xml) and your Field of View (attributes.xml). They are read, never changed.
+  (actionmaps.xml), your Field of View and, with Stay on the Dash on, four head tracking settings (attributes.xml).
+  They are read, never changed.
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
