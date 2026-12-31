@@ -103,7 +103,7 @@ Your widgets move into place around your ship's screens. Choose who picks the sh
 
 <p align="center"><img src="../setup/setup-4-youre-set.jpg" width="600" alt="You're Set: your Field of View, a switch for each overlay, Experimental Features, what to do next in OBS, and Take the Tour, Edit My Layout and Done"></p>
 
-1. If you know the Field of View you use in Star Citizen, set **Field of View** to the same number.
+1. Type the **Field of View** you use in Star Citizen, so the widgets line up with your cockpit. It is a number in the game's options. Don't know it? Leave it empty. **Game Screen** is the shape of the screen you play on. It is already picked, so change it only if you play on another screen.
 2. The switches choose what shows over your game. You can leave them as they are.
 3. Press **Done** and close the Interact window.
 
