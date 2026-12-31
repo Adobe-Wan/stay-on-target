@@ -217,7 +217,7 @@ test.describe("zones: findings from the user walkthroughs", () => {
     expect(await app.toast()).not.toMatch(/zone/);
     await expect(page.locator("#zone-bar")).toBeHidden();
   });
-  test("Esc on the Review panel goes back to the home panel before it leaves Edit Mode", async ({ app, page }) => {
+  test("Esc on the Review panel goes back to the home panel, and one more stays in Edit Mode", async ({ app, page }) => {
     await open(app);
     await page.click("#heat-btn");
     await page.evaluate(() => document.activeElement.blur());
@@ -225,7 +225,7 @@ test.describe("zones: findings from the user walkthroughs", () => {
     await expect(page.locator("body")).toHaveClass(/editing/);
     expect(await page.evaluate(() => panelMode)).toBe("home");
     await page.keyboard.press("Escape");
-    await expect(page.locator("body")).not.toHaveClass(/editing/);
+    await expect(page.locator("body")).toHaveClass(/editing/);   // E and the switch leave it (AdobeWan, 2026-12-31)
   });
   test("a profile at its 300 widgets says so instead of growing past what a reload keeps", async ({ app, page }) => {
     const widgets = Array.from({ length: 300 }, (_, i) => ({ id: "l" + i, type: "label", label: "L", x: (i % 30) * 40, y: Math.floor(i / 30) * 40 }));

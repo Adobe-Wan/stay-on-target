@@ -7,7 +7,7 @@
 //   - WASD + Mouse shows what each key does in Star Citizen and lets every key be rebound;
 //   - Capture Cockpit's From OBS says where the port and password are;
 //   - Keep-Clear Zones can be reshaped and moved;
-//   - Ctrl or Shift held during a drag lets go of snapping, and the editor says arrows nudge;
+//   - Ctrl held during a drag lets go of snapping, and the editor says arrows nudge;
 //   - the Minimalist template's sticks are level with the crosshair and the same distance from it, gate to crosshair;
 //   - with a mixed selection, Grid applies to every stick in it.
 const { test, expect } = require("./fixtures/app");
@@ -224,7 +224,7 @@ test.describe("editor", () => {
     await shot(page, "09-zones");
   });
 
-  test("Ctrl or Shift held while dragging lets go of snapping; the hint says so and names the arrow keys", async ({ app, page }) => {
+  test("Ctrl held while dragging lets go of snapping; the hint says so and names the arrow keys", async ({ app, page }) => {
     await app.open({ profile: base([stick({ x: 400, y: 300 })], { gridSnap: true, smartGuides: true }), query: "?edit" });
     const b = await page.locator(".widget").first().boundingBox(), sx = b.x + 20, sy = b.y + 8;
     const C = await page.evaluate(() => canvasSize()), k = await page.evaluate(() => overlayScale());
@@ -233,11 +233,11 @@ test.describe("editor", () => {
     const dx = (C.w / 2 - box.w / 2 - 3 - box.x) * k;
     await page.mouse.move(sx, sy); await page.mouse.down(); await page.mouse.move(sx + dx / 2, sy); await page.mouse.move(sx + dx, sy);
     await expect(page.locator("#drag-hint")).toBeVisible();
-    await expect(page.locator("#drag-hint")).toContainText("Hold Ctrl or Shift to move freely");
+    await expect(page.locator("#drag-hint")).toContainText("Shift keeps to a straight line, Alt drags a copy, Ctrl turns snapping off");
     await expect(page.locator("#drag-hint")).toContainText("Arrow keys nudge 1 px, Shift + Arrow 10 px");
     const snapped = await page.evaluate(() => profile.widgets[0].x);
     expect(Math.abs(snapped + box.w / 2 - C.w / 2), "snapped to the screen center").toBeLessThanOrEqual(0.5);
-    for (const key of ["Control", "Shift"]) {
+    for (const key of ["Control"]) {   // Shift keeps to one axis since 2026-12-31: editor-habits.spec.js
       await page.keyboard.down(key); await page.mouse.move(sx + dx + 1, sy); await page.mouse.move(sx + dx, sy);
       await expect(page.locator("#drag-hint")).toHaveClass(/free/);
       expect(Math.abs(await page.evaluate(() => profile.widgets[0].x) - (snapped - 3)), key + " unsnaps").toBeLessThanOrEqual(1);

@@ -85,9 +85,9 @@ test("a group in the group counts with its background, and nothing moves outside
 test("Auto Layout stands in for Arrange on a group, and what it decides can't be set elsewhere", async ({ app, page }) => {
   await open(app, row()); await pick(page, ["a", "b", "c"], "layout");
   await expect(page.locator("#sec-arrange")).toHaveCount(0); await expect(page.locator("#sec-rows")).toHaveCount(1);
-  await expect(page.locator('#panel [aria-label="Align to each other"] button:enabled')).toHaveCount(6);
+  await expect(page.locator('#panel [aria-label="Align to screen"] button:enabled')).toHaveCount(6);   // a whole group is one object
   await pick(page, ["a", "b", "c"]); await flip(page); await pick(page, ["a", "b", "c"], "layout");
-  await expect(page.locator("#sec-rows")).toHaveCount(0); await expect(page.locator('#panel [aria-label="Align to each other"] button:enabled')).toHaveCount(0);
+  await expect(page.locator("#sec-rows")).toHaveCount(0); await expect(page.locator('#panel [aria-label="Align to screen"] button:enabled')).toHaveCount(6);
   await expect(page.locator('#panel [data-pos="x"]')).toBeEnabled();
   await pick(page, ["a"], "layout"); await expect(page.locator('#panel [data-pos="x"]')).toBeDisabled();
   await expect(page.locator("#panel")).toContainText("Auto Layout on Group of 3 sets the position");
