@@ -8,3 +8,8 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  # The two Windows apps. Cargo.lock pins what goes into the downloads, so a fixed library arrives only when it is updated.
+  - package-ecosystem: cargo
+    directories: [/link, /ingame]
+    schedule:
+      interval: monthly
