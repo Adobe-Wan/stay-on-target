@@ -1500,16 +1500,16 @@ body.link-swap:not(.editing) #stage { opacity: 0; transition: none; }
 .link-bind { display: grid; gap: var(--vg-space-1); padding: var(--vg-space-2) 0; border-top: 1px solid var(--vg-line-subtle); }
 .link-bind .lb-l { display: grid; } .link-bind .lb-l small, .link-bind .lb-c { color: var(--vg-text-3); }
 .link-bind .lb-r { display: flex; align-items: center; gap: var(--vg-space-2); } .link-bind .lb-v { flex: 1; } .link-bind .lb-v.none { color: var(--vg-text-3); }
-#ship-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4);
+#ship-offer { position: fixed; left: 50%; top: 8rem; transform: translateX(-50%); z-index: 30; display: none; align-items: center; gap: var(--vg-space-3); padding: var(--vg-space-2) var(--vg-space-4);
   color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 body.editing #ship-offer.open { display: flex; }
 /* The same bar, for a pilot who already has a layout and so never sees the welcome. A ship's offer goes first. */
 #ship-offer, #binds-offer { font-family: var(--vg-font-ui); }
-#binds-offer { position: fixed; left: 50%; top: 128px; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-3) var(--vg-space-6);
-  width: min(520px, calc(100vw - 32px)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
+#binds-offer { position: fixed; left: 50%; top: 8rem; transform: translateX(-50%); z-index: 30; display: none; flex-wrap: wrap; align-items: center; gap: var(--vg-space-2) var(--vg-space-3); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-3) var(--vg-space-6);
+  width: min(32.5rem, calc(100vw - 2rem)); box-sizing: border-box; color: var(--vg-text-1); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); color-scheme: dark; }
 #binds-offer .tagline { position: absolute; top: var(--vg-space-3); right: var(--vg-space-4); margin: 0; }   /* beside the title: the bar covers as little of the stage as it can */
 #binds-offer h3 { padding-right: 5rem; }   /* never under Easiest, in a narrow window */
-#binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 40px; flex: none; white-space: nowrap; }
+#binds-offer > div { flex: 1 1 100%; } #binds-offer button { min-height: 2.5rem; flex: none; white-space: nowrap; }
 #binds-offer p { font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 body.editing #binds-offer.open { display: flex; }
 [aria-modal=true].open ~ #binds-offer.open, #ship-offer.open ~ #binds-offer.open { display: none; }   /* one thing at a time: it shows once the window closes */

@@ -46,6 +46,7 @@ Most people need **one** file, on Windows 10 or 11.
 - **In-Game could stay on top of your other programs after a restart,** even with **Hide Outside Star Citizen** on. It now hides after every start. It is also on again after **Reset All**.
 - **New widgets landed on top of your gauges.** They now go beside them.
 - **Undo** left the wrong cockpit picture behind after you changed ships.
+- **On a 4K screen,** the card that offers your Star Citizen bindings cut off its own button.
 - **Two Stay On Target sources in OBS** could make an extra copy of your profile when your Field of View changed.
 - **Shield Recharge Countdown** (experimental) could learn too short a wait when you were hit again.
 
