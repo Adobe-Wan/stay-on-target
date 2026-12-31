@@ -1046,6 +1046,19 @@ test.describe("Shield Recharge Countdown", () => {
     await fight(page, old(FIRST), []); expect(await fight(page, old(SECOND), [102.4, 104])).toEqual([100, null]); expect(await page.evaluate(() => rechargeWait("AEGS_Gladius", true))).toBe(13.5);
   });
 
+  // Two waits of a shield that was down, with the timing of a recorded Arrow match (2026-12-31) and made-up shield and hull numbers. Tap 6.3 s, down 11.7 s.
+  test("a HIT light that doesn't restart the wait never saves a wrong time, and a hit that does still moves the line", async ({ app, page }) => {
+    await start(app, page); const known = () => page.evaluate(() => { localStorage.setItem("joi.shieldRecharge", '{"ANVL_Arrow":{"hit":[6.3],"down":[11.7]}}'); recharge.known = null; }), saved = { ANVL_Arrow: { hit: [6.3], down: [11.7] } };
+    // No hull lost, the light on and off, and the recharge 11.7 s after the shield went down: in a gap of the light, then while it is lit.
+    const flashes = [[0, 1], [1, 0.4, lit], [2, 0.4], [4, 0, lit], [4.6, 0], [5.6, 0, lit], [9.6, 0], [10.7, 0, lit], [13.5, 0], [14, 0, lit]];
+    for (const back of [[[15, 0], [15.7, 0.01]], [[15.7, 0.01, lit]]]) { await known(); await fight(page, [...flashes, ...back], [], "ANVL_Arrow"); expect(await times(page)).toEqual(saved); }
+    // The same for a shield that isn't down.
+    await known(); await fight(page, [[0, 1], [1, 0.4, lit], [2, 0.4], [3.5, 0.4, lit], [5.5, 0.4], [7.3, 0.41]], [], "ANVL_Arrow"); expect(await times(page)).toEqual(saved);
+    // Hull lost until 7 s after the shield went down, the light out 0.8 s later: the recharge came at 13.3 s, a tap's wait after that hit.
+    await known(); const [full, back] = await fight(page, [[0, 0.1, lit], [2, 0, lit], [6, 0, { hit: true, health: 0.9 }], [9, 0, { hit: true, health: 0.8 }], [9.8, 0, { health: 0.8 }], [15.3, 0.01, { health: 0.8 }]], [15.2, 15.3], "ANVL_Arrow");
+    expect(full, "still there, and full").toBeGreaterThan(96); expect(back).toBeNull(); expect(await times(page)).toEqual(saved);
+  });
+
   // "The only problem is it has to happen once in a 'sitting'" (AdobeWan, 2026-12-30).
   test("a ship's first fight has a line, from the wiki's time for its stock shield, and Settings says so until it is timed", async ({ app, page }) => {
     await start(app, page); const says = () => page.evaluate(() => { setEditing(true); selected.clear(); panelMode = "settings"; renderPanel(); const t = document.querySelector("#recharge-times").textContent; setEditing(false); return t; });
