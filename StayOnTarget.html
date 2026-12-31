@@ -12348,6 +12348,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // set up with it on, or turned it off, already knows it. The rest is a name and one line.
 // app: only In-Game has it.
 const NEWS = [
+  { since: "3.5.0", name: "Early Warning in Four Ships", text: "This experiment now uses flight measurements of " + WALL_NAMES + ". It shows EASE OFF by how hard you push, and goes quiet once you sit at your top speed without boost. Turn it on in Settings, under Experimental Features." },
   { since: "3.4.0", name: "Gamepad Triggers", text: "Throttle, Roll and Strafe can use both triggers, one for each way, and show how far each is pulled. Press Rebind on the widget and pull them." },
   { since: "3.4.0", name: "Lighter Drawing", text: "One switch for a PC that struggles beside the game. It is off until you turn it on in Settings, under Performance." },
   { since: "3.4.0", name: "Hull and Shield Like the Game's HUD", text: "Arcs and Sides have two new looks: Ring, a thin line with open gaps, and Gauge, small ticks between two rails. Yours stay as they are until you select them in Edit Mode and pick one under Look. A thin dark edge keeps them readable on a bright sky, and you can set its Stroke Width and a Drop Shadow, like the game's own lines have." },
@@ -12357,7 +12358,6 @@ const NEWS = [
   { since: "3.4.0", name: "Edit Mode Keys", text: "While dragging, Alt drags a copy, Shift keeps to a straight line and Ctrl turns snapping off. Align moves a whole group as one. Esc no longer closes the editor: press E, or use the Edit Mode switch." },
   { since: "3.4.0", name: "Auto Layout for Groups", text: "Select a group in Edit Mode, open its Group tab and turn on Auto Layout. The group stays in a row or a column with one gap, and its other widgets make room when you resize, remove or reorder one. It starts off." },
   { since: "3.4.0", name: "Backgrounds for Groups", text: "Select a group in Edit Mode and open its Group tab. Group Background puts one background behind all of it, with its own effects and a border in any manufacturer's style. Group opacity fades the whole group. Border Options has a new Corner size, for widgets and groups. Your groups look the same until you change something there." },
-  { since: "3.4.0", name: "Early Warning in Four Ships", text: "This experiment now uses flight measurements of " + WALL_NAMES + ". It shows EASE OFF by how hard you push, and goes quiet once you sit at your top speed without boost. Turn it on in Settings, under Experimental Features." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
