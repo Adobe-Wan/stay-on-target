@@ -128,6 +128,42 @@ test("every ship layout: its maker's own style, on the screen and off the crossh
   expect(px[0]).toBeGreaterThan(400); expect(px[1]).toBeLessThanOrEqual(640);
 });
 
+// AdobeWan, 2026-12-31, on the Golem OX: "for ships that sit against the bottom edge, the quantum spooling ring is off center ...
+// can we move the widgets up on the affected layouts?" The row's own middle is measured on its grids, as drawn.
+const row = page => page.evaluate(() => { const r = profile.widgets.filter(w => w.type === "stick").map(w => runtime[w.id].canvas.getBoundingClientRect()), g = quantum.geo;
+  const y = (Math.min(...r.map(b => b.top)) + Math.max(...r.map(b => b.bottom))) / 2; return { y, off: g ? y - g.y : null, saved: JSON.stringify(profile.widgets) }; });
+test("a row at the bottom edge rises to the middle of its outline while the drive spools, and goes back", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V() });
+  await page.evaluate(() => { placeShip(ALL_SHIP_TEMPLATES.find(t => /Golem OX/.test(t.name)) || ALL_SHIP_TEMPLATES.find(t => /Golem/.test(t.name)), "panel", "new"); });
+  const was = await row(page);
+  l.say({ s: "align", cal: 0.5 }); await go(page, 200); const half = await row(page); expect(half.y, "it glides").toBeLessThan(was.y); expect(half.off).toBeGreaterThan(3);
+  await go(page, 1300); const up = await row(page); expect(Math.abs(up.off)).toBeLessThan(1); expect(was.y - up.y).toBeGreaterThan(30); expect(up.saved, "the layout itself stays").toBe(was.saved);
+  l.say({ s: "" }); await go(page, 1200); expect(await row(page), "called off").toEqual(was); expect(await clean(page)).toEqual(CLEAN);
+  l.say({ s: "align", cal: 1 }); await go(page, 1500); l.say({ s: "travel", cal: 1, eta: 60 }); await go(page, 3000); expect(await now(page)).toMatchObject({ phase: "travel", widgets: false });
+  l.say({ s: "" }); await go(page, 1500); expect(await row(page), "after the jump").toEqual(was); expect(await clean(page)).toEqual(CLEAN);
+});
+
+test("a row moved to the edge by hand rises too, and a widget at the top of the screen stays where it is", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page);
+  await open(app, page, { profile: V(true, [...STICKS.map(w => ({ ...w, y: 960 })), W("n", 900, { type: "label", y: 4, label: "Top" })]) });
+  const top = () => page.evaluate(() => runtime.n.root.getBoundingClientRect().top), at = await top();
+  l.say({ s: "align", cal: 0.5 }); await go(page, 1500); const up = await row(page); expect(Math.abs(up.off)).toBeLessThan(1); expect(up.y).toBeLessThan(970); expect(await top()).toBe(at);
+});
+
+test("every ship at the edge: the lifted row is in the middle of its outline, on the screen and clear of the crosshair", async ({ app, page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 }); await app.open({ profile: V() });
+  const got = await page.evaluate(() => { const bad = []; let n = 0;
+    for (const look of ["panel", "projection", "minimal"]) for (const t of ALL_SHIP_TEMPLATES.filter(t => t.ship)) {
+      profile.layouts.list = profile.layouts.list.filter(e => e.id === profile.layouts.active); placeShip(t, look, "new");
+      const box = () => profile.widgets.map(w => { const r = runtime[w.id].root.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }), was = JSON.stringify(box());
+      const g = quantum.geo = quantumGeo(); quantumLift(1); if (g.lift[1]) n++;
+      const c = g.sticks.map(s => runtime[s.w.id].canvas.getBoundingClientRect()), y = (Math.min(...c.map(b => b.top)) + Math.max(...c.map(b => b.bottom))) / 2;
+      if (g.lift[1] && (Math.abs(y - g.y) > 1 || box().some(([a, b, c, d]) => a < 0 || b < 0 || c > 1920 || d > 1080 || a < 1020 && c > 900 && b < 600 && d > 480))) bad.push([look, t.id, y, g.y].join(" "));
+      quantumLift(0); if (JSON.stringify(box()) !== was) bad.push([look, t.id, "not back"].join(" "));
+    } quantumReset(); return { n, bad }; });
+  expect(got.bad).toEqual([]); expect(got.n).toBeGreaterThan(100);
+});
+
 test("a new setup has Quantum Travel on, with its switch on You're Set, and the pilot's Off holds", async ({ app, page }) => {
   await app.open({ query: "?edit" });
   expect(await page.evaluate(() => profile.settings.quantumTravel)).toBeUndefined();

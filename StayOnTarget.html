@@ -8576,7 +8576,7 @@ const vgSeconds = name => parseFloat(getComputedStyle(document.documentElement).
 const QT = { OPEN: vgSeconds("long"), DUR: vgSeconds("longer"), JUMP: vgSeconds("longest"), SLOW: vgSeconds("longest"), HOLD: vgSeconds("base"), BACK: vgSeconds("longer"), MAX_PX: 640, BASE: [72, 120], SIZE: 3 };   // seconds; the largest drawing in pixels; stick heights it is sized from
 const quantumRest = () => ({ s: "", cal: 0, eta: null, kind: "marker" });
 const quantum = { src: quantumRest(), real: quantumRest(), told: false, fresh: true, phase: "rest", t0: 0, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, end: null, early: false, kind: "marker",
-  stopAt: null, exitAt: null, done: false, cold: false, pos: 3.7, raf: 0, timer: 0, last: 0, el: null, geo: null, away: false, bare: false, demo: null };
+  stopAt: null, exitAt: null, done: false, cold: false, pos: 3.7, raf: 0, timer: 0, last: 0, el: null, geo: null, away: false, bare: false, up: 0, lifted: [], demo: null };
 const quantumOn = () => profile.settings.quantumTravel !== false;   // AdobeWan, 2026-12-27: on by default, for layouts saved before it too
 const quantumShows = () => (quantum.demo ? editing : quantumOn() && !editing) && !loopPaused();
 // One message from Link, read with care. told: this Link answers, so it can.
@@ -8604,7 +8604,7 @@ function quantumReset() {
   cancelAnimationFrame(quantum.raf); clearTimeout(quantum.timer); quantum.raf = quantum.timer = 0;
   if (quantum.demo) { clearInterval(quantum.demo); quantum.demo = null; quantum.src = quantum.real; }
   if (quantum.phase !== "rest" && quantum.src.s === "travel") quantum.cold = true;   // shown again mid-trip: straight to the tunnel
-  quantum.phase = "rest"; quantum.stopAt = quantum.exitAt = quantum.shutAt = null; quantum.cal = quantum.head = quantum.outline = 0; quantum.hist = []; quantum.geo = null;
+  quantum.phase = "rest"; quantum.stopAt = quantum.exitAt = quantum.shutAt = null; quantum.cal = quantum.head = quantum.outline = 0; quantum.hist = []; quantumLift(0); quantum.geo = null;
   if (quantum.el) { quantum.el.remove(); quantum.el = null; }
   quantumStage(1, 1); quantumDots(false); quantumAway(false);
 }
@@ -8614,6 +8614,22 @@ function quantumStage(grow, alpha) {
   document.body.classList.toggle("quantum-moves", !still); quantum.grow = grow; quantum.alpha = alpha;
   st.transform = dash.at + (still || !g ? base : `translate(${g.x * (1 - grow)}px, ${g.y * (1 - grow)}px) scale(${grow}) ${base}`); quantumTurn();
   st.opacity = still ? "" : alpha.toFixed(3); st.visibility = alpha <= 0.003 ? "hidden" : "";
+}
+// A row against the edge of the screen comes to the middle of its portal while the drive lines up, and goes back if that is
+// called off (AdobeWan, 2026-12-31, on the Golem OX: "the quantum spooling ring is off center. Since we're spooling and inputs
+// are not high priority, can we move the widgets up on the affected layouts?"). Only for show: margins, so the layout itself
+// never changes. What is in the row's half of the screen goes along, so nothing is run over and nothing leaves the screen.
+function quantumLift(to) {
+  const Q = quantum, g = Q.geo, [dx, dy] = g ? g.lift : [0, 0], put = (e, at) => { if (e._lift !== at) { e._lift = at; e.style.margin = at; } };
+  if (g && to && !g.moves) {   // worked out once for each portal
+    for (const e of Q.lifted) put(e, "");
+    const C = canvasSize(), side = (v, at, mid) => v >= mid === at / g.k >= mid, near = b => (!dy || side(b.y + b.h / 2, g.y, C.h / 2)) && (!dx || side(b.x + b.w / 2, g.x, C.w / 2));
+    const ws = dx || dy ? profile.widgets.filter(w => runtime[w.id]?.root && near(boxOf(w))) : [], along = new Set(ws);
+    const plates = ws.length ? [...$("#stage").querySelectorAll(":scope > .gplate")].filter(e => groupMembers(e.dataset.group).some(w => along.has(w))) : [];
+    Q.lifted = g.moves = [...ws.flatMap(w => [runtime[w.id].root, runtime[w.id].rig]), ...plates].filter(Boolean);
+  }
+  for (const e of Q.lifted) put(e, to ? `${(dy * to).toFixed(2)}px 0 0 ${(dx * to).toFixed(2)}px` : "");
+  if (!to) { Q.lifted = []; if (g) g.moves = null; }
 }
 // Stay on the Dash: the portal turns with the cockpit, by the same turn as the widgets it stands in for (AdobeWan, 2026-12-29, in
 // flight: "The quantum effects are not following eye tracking"). The turn is around the screen's corner; the canvas has its own.
@@ -8636,11 +8652,12 @@ function quantumGeo() {
   const boxes = ws.map(inputBox), u = ws.length ? unionBox(ws, boxes) : { x: C.w / 2 - 40, y: C.h - 104, w: 80, h: 80 };
   const base = clamp(sticks.length ? Math.max(...sticks.map(w => inputBox(w).h)) : u.h, ...QT.BASE), x0 = u.x + u.w / 2, y0 = u.y + u.h / 2;
   // The outer part has faded to nothing, so it may hang over the screen's edge a little, and only the middle has to clear the crosshair.
-  const place = z => { let x = clamp(x0, z * .44, C.w - z * .44), y = clamp(y0, z * .44, C.h - z * .44); const was = y, near = Math.abs(x - C.w / 2) < 64 + z * .4, gap = 52 + z * .4, d = y - C.h / 2; if (near && Math.abs(d) < gap) y = C.h / 2 + (d < 0 ? -gap : gap); return { x, y, moved: Math.abs(y - was), fits: y >= z * .44 - 1 && y <= C.h - z * .44 + 1 }; };
+  const place = z => { let x = clamp(x0, z * .44, C.w - z * .44), y = clamp(y0, z * .44, C.h - z * .44); const edge = [x - x0, y - y0], was = y, near = Math.abs(x - C.w / 2) < 64 + z * .4, gap = 52 + z * .4, d = y - C.h / 2; if (near && Math.abs(d) < gap) y = C.h / 2 + (d < 0 ? -gap : gap); return { x, y, edge, moved: Math.abs(y - was), fits: y >= z * .44 - 1 && y <= C.h - z * .44 + 1 }; };
   let z = base * QT.SIZE, p = place(z); while (p.moved && z > base * QT.SIZE * .85 || !p.fits && z > base * 1.4) { z -= 4; p = place(z); }   // near the crosshair: a little smaller, then a little lower
   const id = quantumMaker(), fs = Math.max(16, Math.round(z * .108 / 4) * 4);
-  return { x: p.x * k, y: p.y * k, z: z * k, fs: fs * k, m: quantumArt.style(id, profile.settings.accent), id, wide: [u.x * k - 40, u.y * k - 40, (u.x + u.w) * k + 40, (u.y + u.h) * k + 40],
-    sticks: sticks.map(w => { const b = inputBox(w); return { w, x: b.x * k, y: b.y * k, k: b.w * k }; }) };
+  const lift = p.edge.map(v => Math.abs(v) < 1 ? 0 : v), [lx, ly] = lift;   // how far the row is from the middle because of the screen's edge
+  return { x: p.x * k, y: p.y * k, z: z * k, fs: fs * k, m: quantumArt.style(id, profile.settings.accent), id, lift, wide: [(u.x + Math.min(0, lx)) * k - 40, (u.y + Math.min(0, ly)) * k - 40, (u.x + u.w + Math.max(0, lx)) * k + 40, (u.y + u.h + Math.max(0, ly)) * k + 40],
+    sticks: sticks.map(w => { const b = inputBox(w); return { w, x: b.x * k, y: b.y * k, k: b.w * k }; }), k };
 }
 // The canvas: reach is how much of the square's size it needs around the center, wide whether the sticks' dots are on it too.
 // Never sharper than MAX_PX, so a 4K screen costs no more. It ends at the screen's edge, but not with Stay on the Dash: a turn would
@@ -8665,7 +8682,7 @@ function quantumTick(ms) {
   const q = quantumStep(performance.now() / 1000, Math.min(.05, gap / 1000));
   if (!q) { const demo = quantum.demo; quantumReset(); if (demo) quantumFeed(quantum.real, true); return; }
   quantum.geo ||= quantumGeo();
-  quantumPaint(q);
+  quantumLift(q.lift); quantumPaint(q);
   again();
 }
 // Where the trip is, as what to draw: null when it is over.
@@ -8673,7 +8690,7 @@ function quantumStep(now, dt) {
   const Q = quantum, { cl, sm } = quantumArt, { OPEN, DUR, JUMP, SLOW } = QT, s = Q.src.s;
   if (Q.phase === "rest") {
     if (!s || Q.done) return null;
-    Object.assign(Q, { phase: s, t0: now - (s === "travel" && Q.cold ? 3 : 0), cold: false, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, stopAt: null, exitAt: null });
+    Object.assign(Q, { phase: s, t0: now - (s === "travel" && Q.cold ? 3 : 0), cold: false, cal: 0, hist: [], shutAt: null, head: 0, outline: 0, stopAt: null, exitAt: null, up: 0 });
   }
   if (Q.phase === "align") {
     if (s === "travel") Object.assign(Q, { phase: "travel", t0: now, cal: 1 });
@@ -8683,12 +8700,13 @@ function quantumStep(now, dt) {
       Q.cal = REDUCED_MOTION || Math.abs(d) < .002 ? to : Q.cal + d * (1 - Math.exp(-dt * 9)); if (to >= 1 && Q.cal > .997) Q.cal = 1;
       Q.shutAt = Q.cal >= 1 ? Q.shutAt ?? now : null;
       Q.head = cl(Q.head + (Q.shutAt == null ? dt : -dt) * 4); Q.outline = REDUCED_MOTION ? +(s === "align") : cl(Q.outline + (s === "align" ? dt * 2 : -dt * 2.5));
-      if (!s && Q.outline <= 0) return null;
+      if (!s && Q.outline <= 0 && (Q.up <= 0 || !Q.geo?.lift.some(Boolean))) return null;
     }
   }
+  Q.up = REDUCED_MOTION ? +!!s : cl(Q.up + (s ? dt / QT.DUR : -dt / OPEN));   // the row on its way to the middle of the portal, and a little faster back
   Q.hist.push([now, Q.cal]); while (Q.hist.length > 2 && now - Q.hist[0][0] > 1.7) Q.hist.shift();
   const w = Q.phase === "travel" ? now - Q.t0 : -1, x = Q.shutAt == null ? -1 : now - Q.shutAt;
-  const q = { w, cal: Q.cal, head: sm(Q.head) * (.75 + .25 * cl(Q.cal * 12)) * (w > 0 ? 0 : 1), outline: sm(Q.outline), time: now % 3600, sparks: !REDUCED_MOTION, calAt: ago => quantumCal(now - ago), dest: Q.kind, a: 0, back: 0, etaA: 0, eta: 0,
+  const q = { w, cal: Q.cal, head: sm(Q.head) * (.75 + .25 * cl(Q.cal * 12)) * (w > 0 ? 0 : 1), outline: sm(Q.outline), time: now % 3600, sparks: !REDUCED_MOTION, calAt: ago => quantumCal(now - ago), dest: Q.kind, lift: sm(Q.up), a: 0, back: 0, etaA: 0, eta: 0,
     flare: w >= 0 ? .75 * Math.exp(-(((w - .46) / .1) ** 2)) : x < 0 ? 0 : Math.exp(-(((x - .05) / (x < .05 ? .06 : .3)) ** 2)) };
   if (w < 0) return q;
   const left = Q.end == null ? 0 : Q.end - now, over = s !== "travel" || Q.early;
@@ -8701,7 +8719,7 @@ function quantumStep(now, dt) {
   if (gone >= (REDUCED_MOTION ? 0 : QT.BACK)) { Q.done = s === "travel"; return null; }
   const u = REDUCED_MOTION ? 3 : w, stop = Q.stopAt == null ? 0 : REDUCED_MOTION ? 1 : cl((now - Q.stopAt) / SLOW), o = cl((u - OPEN) / DUR), surge = u < OPEN || REDUCED_MOTION ? 0 : Math.exp(-(((u - OPEN - .3) / .42) ** 2));
   if (!REDUCED_MOTION) Q.pos += dt * ((u < OPEN ? 0 : 1) + 1.1 * surge) * (1 - .97 * sm(stop * 1.1));
-  return Object.assign(q, { w: u, a: u < OPEN ? 0 : (1 - sm(gone / .4)) * sm((u - OPEN) / .06), near: 1, open: .02 + .98 * (1 - (1 - o) ** 3.2), jump: cl((u - OPEN) / .45), stop, surge, flash: .22 * surge, pos: Q.pos,
+  return Object.assign(q, { w: u, lift: u > 1.4 || gone >= 0 ? 0 : q.lift, a: u < OPEN ? 0 : (1 - sm(gone / .4)) * sm((u - OPEN) / .06), near: 1, open: .02 + .98 * (1 - (1 - o) ** 3.2), jump: cl((u - OPEN) / .45), stop, surge, flash: .22 * surge, pos: Q.pos,
     back: gone < 0 ? 0 : cl((gone - .02) / .7), eta: Math.max(0, left), etaA: Q.end == null || Q.early ? 0 : sm((u - OPEN - .56 * DUR) / .3) * (1 - sm((stop - .85) / .15)) });
 }
 // Calibration as it was drawn at a moment in the last second or two, for the sparks born then.
@@ -8721,7 +8739,7 @@ function quantumPaint(q) {
   quantumStage(grow, alpha); quantumDots(home ? b < .9 : w > .05);
   if (on > .01) { c.save(); c.globalCompositeOperation = "lighter"; for (const s of g.sticks) {
     const rt = runtime[s.w.id], a = rt && rt.act; if (!a || lacks(s.w)) continue;
-    const k = s.k / rt.canvas._w, x = (s.x + a.x1 * k - g.x) * grow, y = (s.y + a.y1 * k - g.y) * grow, tail = home ? Math.min(1, p + .22 * p * (1 - b)) : Math.max(0, p - .5 * p * (1 - p) - .12 * p);
+    const k = s.k / rt.canvas._w, x = (s.x + g.lift[0] * g.k * q.lift + a.x1 * k - g.x) * grow, y = (s.y + g.lift[1] * g.k * q.lift + a.y1 * k - g.y) * grow, tail = home ? Math.min(1, p + .22 * p * (1 - b)) : Math.max(0, p - .5 * p * (1 - p) - .12 * p);
     dot(c, m, x * (1 - p), y * (1 - p), x * (1 - tail), y * (1 - tail), Math.max(2.4, s.k * .055), on);
   } c.restore(); }
 }
