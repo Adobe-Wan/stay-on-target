@@ -63,7 +63,7 @@ While your ship boosts, whatever you are pushing glows, and a soft pulse of ligh
 
 In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place.
 
-- **Lining up:** a glowing dot draws a portal around your widgets while you calibrate. Widgets at the bottom edge move up to its middle, and go back afterward.
+- **Lining up:** a glowing dot draws a portal around your widgets while you calibrate.
 - **Jumping:** the tunnel opens, with the time to arrival under it.
 - **Arriving:** your destination grows out of the center, and your widgets come back.
 
