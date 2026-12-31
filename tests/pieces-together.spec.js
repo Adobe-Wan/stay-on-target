@@ -82,3 +82,31 @@ test("Alt+drag with Hull and Shield picked too copies the widget and leaves Hull
   await page.evaluate(() => { setSelection(["b", "@hull"]); align("vcenter"); });
   const mids = await page.evaluate(() => [profile.widgets.find(w => w.id === "b"), hullItem].map(w => { const b = inputBox(w); return b.y + b.h / 2; })); expect(Math.abs(mids[0] - mids[1])).toBeLessThanOrEqual(1);
 });
+
+// Resizing a group (PR 98) and the row that rises for a jump (PR 99).
+const LIFTED = page => page.evaluate(() => [...document.querySelectorAll("#stage .widget, #stage .rig, #stage .gplate")].filter(e => e.style.margin).length);
+const golem = page => page.evaluate(() => { closeWelcome(); placeShip(ALL_SHIP_TEMPLATES.find(t => /Golem OX/.test(t.name)) || ALL_SHIP_TEMPLATES.find(t => /Golem/.test(t.name)), "panel", "new"); hideShipOffer(); setSelection(profile.widgets.map(w => w.id)); });
+const tug = async (page, dx, dy) => { const b = await page.locator("#resize i[data-c=nw]").boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2; await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up(); };
+
+test("a ship layout resized by its corner still rises to the middle of its Quantum outline, all of it, and comes back", async ({ app, page }) => {
+  for (const dx of [-160, 60]) {
+    await app.open({ query: "?edit" }); await golem(page); await tug(page, dx, dx);
+    expect(await page.evaluate(() => profile.widgets[0].size)).not.toBe(1);
+    await page.evaluate(() => setEditing(false));
+    const got = await page.evaluate(() => {
+      const box = () => profile.widgets.map(w => { const r = runtime[w.id].root.getBoundingClientRect(); return [r.x, r.y, r.right, r.bottom]; }), was = box(), g = quantum.geo = quantumGeo(); quantumLift(1);
+      const c = g.sticks.map(s => runtime[s.w.id].canvas.getBoundingClientRect()), mid = (Math.min(...c.map(b => b.top)) + Math.max(...c.map(b => b.bottom))) / 2, up = box();
+      quantumLift(0); return { lift: g.lift[1], off: Math.abs(mid - g.y), same: new Set(up.map((b, i) => (b[1] - was[i][1]).toFixed(1))).size, back: JSON.stringify(box()) === JSON.stringify(was) };
+    });
+    expect(got.lift).toBeLessThan(-10); expect(got.off).toBeLessThan(1); expect([got.same, got.back]).toEqual([1, true]);
+  }
+});
+
+test("a group resized while Preview a Jump holds the row up ends in its place, with nothing left lifted", async ({ app, page }) => {
+  await app.open({ query: "?edit" }); await golem(page); await page.evaluate(() => quantumPreview());
+  await expect.poll(() => LIFTED(page)).toBeGreaterThan(0); await expect.poll(() => page.evaluate(() => quantum.up)).toBe(1);
+  await tug(page, -120, 0); expect(await page.evaluate(() => profile.widgets[0].size)).toBeGreaterThan(1);
+  const drawn = () => page.evaluate(() => { const [a, ...r] = profile.widgets.map(w => { const b = runtime[w.id].root.getBoundingClientRect(), o = boxOf(w); return b.y - o.y * overlayScale(); }); return Math.max(...r.map(v => Math.abs(v - a))); });
+  await expect.poll(drawn, "the row stays together").toBeLessThan(1.5);
+  await page.evaluate(() => quantumReset()); expect(await LIFTED(page)).toBe(0);
+});

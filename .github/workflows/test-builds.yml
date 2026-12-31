@@ -51,7 +51,7 @@ jobs:
         if: matrix.app == 'ingame'
         shell: pwsh
         run: ingame/Check-ClickThrough.ps1 -Dir "dist/Stay On Target In-Game"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: part-${{ matrix.app }}
           path: ${{ matrix.keep }}
@@ -70,11 +70,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: part-link
           path: link-app
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: part-ingame
           path: dist
@@ -88,7 +88,7 @@ jobs:
           for z in StayOnTarget.zip StayOnTarget-Full.zip; do zip -q -X "$z" "Stay On Target/TEST-BUILD.txt"; done
           zip -q -X StayOnTarget-InGame.zip "Stay On Target In-Game/TEST-BUILD.txt"
           ls -l *.zip
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9   # v7.0.2
         with:
           name: test-build
           path: dist/*.zip
@@ -104,7 +104,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1   # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: test-build
           path: built
