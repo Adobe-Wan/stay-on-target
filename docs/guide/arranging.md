@@ -8,10 +8,7 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 
 - **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** to move freely, **Shift** to keep to a straight line, or **Alt** to drag a copy and leave the original.
 - **Arrow keys** nudge 1 px, **Shift+Arrow** 10 px.
-- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and a whole group moves as one object: by itself it lines up with the screen, next to others with them. There are also **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**. A group has **Auto Layout** instead of Gap.
-- **Group** with **Ctrl+G**, and they move together. Each click on a member goes one group deeper, down to that one widget; Esc steps back out.
-- **Style a group:** select it and open the **Group** tab. **Group Background** puts one background behind all of it, with its own color, padding, corners, divider line, border and effects. Widgets keep their own on top; to hide those, set **Background opacity** to 0% in **Style → Color Theme**. **Group opacity** fades the whole group. A group can hold other groups: a ship layout has Roll and Throttle in one with a background, inside the ship's.
-- **Space a group:** in the **Group** tab, turn on **Auto Layout**. The group stays side by side or stacked, with one **Gap**. Its widgets make room when you resize, remove or reorder one, and the middle of the group stays where it is. Drag a widget past its neighbor, or use the arrow keys, to change the order. A group inside it counts as one part. It is off until you turn it on, and moves widgets only while you edit.
+- **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**.
 - **Resize:** drag a corner or an edge, or use **Size** in the panel. Shift keeps the proportions. For exact pixels, or **Match Both** to make several widgets one size, open **More → Box and Spacing**.
 - **Place** centers one widget, or moves it to the bottom of the screen. Its align icons are under **More → Box and Spacing**.
 - **Right-click** for quick options.
@@ -19,6 +16,20 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 **Layers**, on the left, lists every widget with the front one on top. A group lists what is in it; the small arrow folds it. Drag a row to change the order, or double-click it to rename. Its dot is green when bound, amber when not bound yet, and red when its device isn't connected.
 
 Click any slider's number to type a value. Grid size, snapping and the center lines are in **Settings → Editing**.
+
+## Groups
+
+Select several widgets and press **Ctrl+G**. They now move together, and align and snap as one object. **To change one widget in a group,** double-click it. **Esc** steps back out.
+
+Select a group and open the **Group** tab for more. In a group you make, all of it starts off:
+
+<p align="center"><img src="../group-tab.png" width="300" alt="The Group tab: Group opacity, Auto Layout turned on, with Direction, Gap and Alignment, and Group Background turned on"></p>
+
+- **Auto Layout** keeps the group in a row or a column with one **Gap**. When you resize or remove a widget, the others make room. To change the order, drag a widget past its neighbor.
+- **Group Background** puts one background behind all of it, with its own border and effects. The widgets keep their own on top. To hide those, open **Style → Color Theme** and set **Background opacity** to 0%.
+- **Group opacity** fades the whole group.
+
+A group can hold other groups. In a ship layout, Roll and Throttle are a group inside the ship's.
 
 <!-- obs-only -->
 ## Capture your cockpit

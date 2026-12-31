@@ -43,110 +43,127 @@ While you are in the editor, nothing switches or hides. It offers the ship's lay
 
 ## Choose what shows
 
-**You're Set**, the last step of setup, lists what shows over your game, each with its own switch. All five are on in a new setup:
+**You're Set**, the last step of setup, has a switch for each of these. All five are on in a new setup:
 
-- **Input Overlays:** your sticks, throttle, pedals, keys and mouse. Off hides them in flight. The editor still shows them.
-- **Status Overlays:** your ship's hull and shield.
-- **Speed Wall Indicators:** the warning at the edge of the screen.
-- **Quantum Travel** and **Boost Glow**.
+| Switch | What it shows |
+|---|---|
+| **Input Overlays** | Your sticks, throttle, pedals, keys and mouse |
+| **Status Overlays** | Your ship's [hull and shield](#status-overlays-hull-and-shield) |
+| **Speed Wall Indicators** | A [warning at the edge of the screen](#speed-wall) near your ship's top speed |
+| **Quantum Travel** | A [tunnel and the time to arrival](#quantum-travel) |
+| **Boost Glow** | A [glow on what you push](#boost-glow) while you boost |
 
-The same switches, with more options, are in the **Theme** window under **In Flight**. They count for all your profiles. All but Input Overlays need Ship Detection on. In layouts you made before 3.1, Status Overlays and Speed Wall Indicators stay off until you turn them on.
+To change them later, open the **Theme** window (T) and look under **In Flight**. They count for all your profiles. All but Input Overlays need Ship Detection on. In layouts you made before 3.1, Status Overlays and Speed Wall Indicators stay off until you turn them on.
 
 ## Boost Glow
 
-While your ship boosts, whatever you are pushing glows, and a soft pulse of light runs in the direction you push. The game says when you boost, so it works for sticks, pedals, throttles, keys and the mouse, and there is nothing to bind. It needs Ship Detection on.
-
-A new setup turns it on. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. It counts for all your profiles.
+While your ship boosts, whatever you are pushing glows, and a soft pulse of light runs in the direction you push. It works for sticks, pedals, throttles, keys and the mouse. There is nothing to bind: the game says when you boost.
 
 ## Quantum Travel
 
-In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place. Pick another maker's Color Theme and the tunnel changes with your widgets.
+In Quantum your sticks have nothing to show, so a tunnel in your ship maker's style takes their place.
 
-- **Lining up:** a glowing dot draws a portal around your widgets as you calibrate, before you commit to the jump. If your calibration drops, the dot backs up.
-- **Jumping:** the dots in your sticks race to the center, everything flies past and the tunnel opens, with the time to arrival under it.
-- **Arriving:** your destination grows out of the center: a planet or moon, a station, a place on the surface, asteroids, or a plain marker when the game gives no name. Then your widgets come back.
+- **Lining up:** a glowing dot draws a portal around your widgets while you calibrate.
+- **Jumping:** the tunnel opens, with the time to arrival under it.
+- **Arriving:** your destination grows out of the center, and your widgets come back.
 
-It is on until you turn it off, also in layouts you made before it came. The switch is on **You're Set**, the last step of setup, and later in the **Theme** window. **Preview a Jump** in the Theme window plays it over your layout without the game. It counts for all your profiles and needs Ship Detection on. With your system's reduced motion setting on, the tunnel holds still.
+To see it without the game, press **Preview a Jump** in the Theme window. It is on until you turn it off, also in older layouts. If your system reduces motion, the tunnel holds still.
 
 ## Speed Wall
 
-Every ship runs out of acceleration at some speed, and it differs by direction. Speed Wall shows that at the edge of the screen for the way you are pushing.
+Every ship stops gaining speed at some point, and it differs by direction. The edge of the screen warns you, on the side you are pushing toward.
 
-- **Getting close:** a soft glow grows in from the edge, first yellow, then orange. Right, left, up and down each have their own edge. Forward lights all four edges, and back lights the four corners.
-- **At the wall:** the glow turns red and flashes once, with a few sparks, and **WALL** blinks. If you keep pushing, it settles to a quieter glow after a second.
+- **Getting close:** a soft yellow glow, then orange.
+- **At the wall:** red, with **WALL** blinking. If you keep pushing, it gets quieter after a second.
 
-Its switch is **Speed Wall Indicators**. In the **Theme** window, **Red Below** sets how few Gs count as the wall: 1.25 G is close to a full stop in acceleration, and 2.5 G or 3.5 G turn red sooner. **Preview the Speed Wall** plays all six without the game.
+Right, left, up and down each have their own edge. Forward lights all four edges, and back lights the four corners.
 
-### Early Warning (Experimental)
-
-Turn it on under **Experimental Features**, in **Settings** or folded away on **You're Set**, the last step of setup, with Speed Wall Indicators on. It warns sooner, so you can stay off the wall:
-
-- **Without boost,** a ship pushes at full strength until its top speed and then stops dead. The glow counts down to that speed instead, from about a second before. This needs the ship's top speed, which only the Gladius has so far, and it works in SCM mode.
-- **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
-- **EASE OFF** shows from orange on. If you are running away and want full speed, ignore it or turn Early Warning off.
-
-Experimental features are off until you turn them on. They may be unstable, and may change or go away. The others are [Shield Recharge Countdown](#shield-recharge-countdown-experimental), [Hide Behind the mobiGlas](#hide-behind-the-mobiglas-experimental) and [Stay on the Dash](head-tracking.md), for head tracking.
+**Too early or too late?** In the **Theme** window, **Red Below** sets how weak your push gets before it turns red. A higher number turns red sooner. **Preview the Speed Wall** plays all six directions without the game.
 
 Good to know:
 
-- It works in space only. In an atmosphere, landed or in Quantum it stays quiet.
-- It is silent in NAV mode, so it leaves you alone on a trip. In SCM it is on. This needs the newest Stay On Target Link or Stay On Target In-Game.
-- It knows which way you push from your layout, so it covers only the strafes and throttle your layout shows. Push nearly all the way for it to count.
-- It learns each ship's strength as you fly: push a direction for a second and it knows. Without boost a ship stops gaining speed all at once, so red can come with no yellow first.
-- Pushing two directions at once shows only the red.
-- With your system's reduced motion setting on, nothing blinks or sparks.
+- It works in space and in SCM mode. It stays quiet in an atmosphere, landed, in Quantum and in NAV mode.
+- It covers only the strafes and throttle your layout shows, and only when you push nearly all the way.
+- It learns each ship as you fly: push a direction for a second and it knows.
+- Without boost a ship stops gaining speed all at once, so red can come with no yellow first.
+- If your system reduces motion, nothing blinks.
 
 The idea is Yie's.
 
 ## Status Overlays: hull and shield
 
-Your ship's hull and shield in percent, over the game. Hull is always green and Shield always blue. Both have the soft green, pale blue and glow of the game's own display. Below half, each turns yellow, then orange, then red as it runs out, and the part you just lost shows in a muted red for a moment.
+Your ship's hull and shield in percent. Hull is green and Shield is blue. Below half, each turns yellow, then orange, then red.
 
-Its switch is **Status Overlays**. In the **Theme** window, **Position** says where it goes:
+It hides in Quantum, and in mining and salvage modes, where the game needs the room. The game doesn't report armor, so there is no armor number.
 
-- **Arcs:** two thin arcs around the crosshair, Hull on the left and Shield on the right. A green cross ends Hull and a blue shield ends Shield, each with its percent below it. On the Aegis Gladius, C.O. Mustang Alpha and Anvil Paladin the percents are on the outer side of those signs, because a game readout or the radar is below. A new setup starts here, except in the **Minimalist** Display Style, which starts on **Bar** because its own marks are beside the crosshair.
-- **Sides:** the same two arcs, farther out, left and right of the game's Advanced HUD.
+### Pick a position and a look
 
-  Arcs and Sides have three looks, under **Look**. **Ring** is a thin line with open gaps, like the game's own NAV ring, and what you have lost is a dim line. **Band** is a solid band, and what you have lost is dark red. **Gauge** is small ticks between two rails, like the game's speed gauge. A new setup starts on Ring. A layout from before 3.4.0 keeps Band until you pick another. All three have a soft dark edge that keeps them readable on a bright sky and can't be seen in space.
-- **Bar:** two small bars just above your ship's dash, Shield in blue over Hull in green, each with its percent at its end. Shield is in five segments of 20%, Hull in ten of 10%. What you have lost is dim red. The border and glass around them are your ship's own, as on its flight widgets.
-- **Diagram:** beside the game's ship diagram, top left. On ships that report four shield faces, each one has its own number here.
-- **Crosshair:** two numbers to the right of the crosshair, or to the left on the C2 Hercules and Pitbull, whose radar is on the right.
+In the **Theme** window, under **Status Overlays**, choose a **Position**:
 
-It stays off your ship's radar and crosshair by itself. To put it somewhere else, turn on **Edit Mode** and drag it like any widget, or pick **Hull and Shield** under **Layers**. The arrow keys nudge it, and the panel on the right has **X**, **Y** and **Size**. The first time you move or resize it, choose where that counts: **This Profile** or **All Profiles**. **Layers** shows it under the one you chose. Drag it under your profile's name, or pick **This Profile** under **Moves Count In** on the right, to give that profile its own spot; moving it elsewhere then leaves it alone. Drag it back to share its spot. Layers marks it **Moved** when it isn't where it started, and **Reset Position and Size** takes back only the spot this profile uses. A corner handle resizes Arcs and Sides around the crosshair.
+| Position | Where it goes |
+|---|---|
+| **Arcs** | Around the crosshair, Hull on the left and Shield on the right. A new setup starts here |
+| **Sides** | The same arcs, farther out, beside the game's Advanced HUD |
+| **Bar** | Two small bars just above your ship's dash. The **Minimalist** Display Style starts here |
+| **Diagram** | Beside the game's ship diagram, top left. On ships with four shield faces, each has its own number |
+| **Crosshair** | Two numbers beside the crosshair |
 
-Hull and Shield is a group. To move one by itself, double-click it, or pick it under **Layers**, then drag it. It stays in the group: click once to move both, and **Esc** goes back from one to the pair. **Reset Position and Size** on one puts only that one back.
+Arcs and Sides have three choices under **Look**:
 
-To make them two layers, right-click them, or pick **Hull and Shield** under **Layers**, and press **Separate Hull and Shield** on the right. Each is then a layer of its own, with its own position and size. On **Bar**, each gets your ship's border. **Combine Hull and Shield** puts the pair back where it was. Each position (Arcs, Sides, Bar, Diagram, Crosshair) is separated by itself, and **Moves Count In** covers both parts.
+- **Ring:** a thin line with open gaps, like the game's NAV ring. A new setup starts here.
+- **Band:** a solid band. Layouts from before 3.4.0 keep this one until you pick another.
+- **Gauge:** small ticks between two rails, like the game's speed gauge.
 
-You can edit it like any widget. Give it a **Name** on the right, or press F2. **Style** has a background, a border in any manufacturer's style, effects and opacity, for the pair or for one part you double-clicked; on Arcs and Sides the background goes behind each one, so the crosshair stays clear. **Send to Back** (Ctrl+[) puts it behind your widgets in this profile, or drag its row in **Layers**. Shift+click selects it together with widgets, to move and line them up. **Reset Style** takes the style away again.
+In NAV mode, Arcs and Sides show only Hull, so the game's Quantum arc stays in view. Arcs also hide while you scan. Both follow your **Field of View**.
 
-**Bars**, in the same panel, sets how each bar is drawn: **Segments**, from 1 to 20, and **Bar Width**, from 2 to 12 px. They count for the position you are on, in every profile. While the two are combined, Bar Width sets both; separated, each has its own. **Reset Bars** goes back to the start: Hull in 10 segments and Shield in 5. If you already used Sides before its bars became thinner, they stay as they were until you pick Sides again under **Position** or press **Reset Bars**. Crosshair has numbers only, so it has no bars to set.
+### Move, resize and style it
 
-It needs Ship Detection on, and hides in Quantum while the tunnel is open and in mining and salvage modes, where the game needs the room. Arcs hide while you scan too, because the game's scan readouts sit on them. The game doesn't report armor, so there is no armor number. In NAV mode a low shield raises no alarm. Arcs and Sides show only Hull there, so the game's Quantum arc and its icon stay in view. Both follow your **Field of View**, as the game's own HUD does. The places are measured on a 16:9 screen.
+Open the editor and click Hull and Shield, or pick it under **Layers**. Then edit it like any widget:
+
+- **Move:** drag it, or use the arrow keys. **Resize:** drag a corner.
+- **For one profile or all?** The first time you move it, choose **This Profile** or **All Profiles**. Change it later under **Moves Count In**, on the right.
+- **Style:** the **Style** tab has a background, a border, effects and opacity. **Reset Style** takes them away.
+- **Put it behind your widgets:** press **Send to Back** (Ctrl+[), or drag its row in **Layers**.
+- **Go back:** **Reset Position and Size**.
+
+**Move only one of them:** double-click Hull or Shield, then drag it. **Esc** goes back to the pair. For two layers of their own, press **Separate Hull and Shield** on the right. **Combine Hull and Shield** joins them again. Each Position is separated by itself.
+
+**Bars**, in the same panel, sets how many **Segments** each bar has, from 1 to 20, and its **Bar Width**, from 2 to 12 px. **Reset Bars** goes back. Crosshair has numbers only, so it has no bars.
+
+The places are measured on a 16:9 screen.
+
+## Experimental features
+
+These are new ideas to try early. They may be unstable, and may change or go away, so they are off until you turn them on under **Experimental Features**, in **Settings** or on **You're Set**. One more, [Stay on the Dash](head-tracking.md), is for head tracking.
+
+### Early Warning (Experimental)
+
+Warns you before you reach the [Speed Wall](#speed-wall), so you can stay off it. **EASE OFF** shows from orange on. Turn on Speed Wall Indicators too.
+
+- **Without boost,** a ship pushes at full strength until its top speed, then stops dead. The glow starts about a second before that. It needs the ship's top speed, which only the Gladius has so far.
+- **With boost,** red comes when a quarter of your ship's full push is left. **Red Below** isn't used.
+
+Running away at full speed? Ignore it.
 
 ### Shield Recharge Countdown (Experimental)
 
-Turn it on under **Experimental Features**, in **Settings** or on **You're Set**, with Status Overlays on. After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge and the line goes away. Another hit starts it over. A shield that is down waits longer, so the line fills more slowly.
+After a hit, a thin blue line beside Shield fills up. When it is full, your shield starts to recharge. Another hit starts it over. Turn on Status Overlays too.
 
-- **It has two timers.** A shield that was hit and still holds waits one time. A shield that is down waits almost twice as long. If you are hit again while it is down, the line can slide back, because the wait gets longer.
-- **It learns each ship as you fly.** The game doesn't say how long a shield waits. A ship starts with the time of the shield it comes with, from the [Star Citizen Wiki](https://starcitizen.tools), and one recharge is enough to set both of its times. A new ship of the same kind, as after each duel in Arena Commander, keeps them, and so does closing the overlay. Settings shows the times of the ship you sit in.
-- **A wrong time corrects itself.** It keeps the last five times of each ship. After you change the shield generator, two recharges are enough.
-- **Going to NAV and back is ignored,** because shields go down there on purpose. The line is back once your shield has started to come back.
+- **A shield that is down waits almost twice as long,** so the line fills more slowly.
+- **It learns each ship.** It starts with times from the [Star Citizen Wiki](https://starcitizen.tools) and corrects itself after one recharge. After you change the shield generator, it needs two.
+- **It ignores a trip to NAV and back,** because shields go down there on purpose.
 
-It needs the newest Stay On Target Link or In-Game to know about hits on a shield that is down.
-
-The times stay in this browser or OBS on your PC.
+Settings shows the times of the ship you sit in. They stay on your PC.
 
 ## Hide Behind the mobiGlas (Experimental)
 
-Turn it on under **Experimental Features**, in **Settings** or on **You're Set**, the last step of setup. The overlay hides while your mobiGlas is open and comes back when it closes, however you close it. The editor always shows.
+The overlay hides while your mobiGlas is open, and comes back when you close it. Turn it on under **Experimental Features**, in **Settings** or on **You're Set**.
 
-- **How it knows.** The game doesn't tell other programs when the mobiGlas is open. So when you press what you have set in the game for **mobiGlas**, **Map** or **CommLink App**, on any key, stick or gamepad, Link or In-Game looks at the bottom of the screen Star Citizen is on for the mobiGlas's row of tabs. It looks four times a second, for 8 seconds and while the mobiGlas is open, and never saves or sends a picture. It follows changes to those bindings within a minute.
-- **What it costs.** Looking takes some of your processor and graphics card. The rest of the time it only checks those few bindings. If the game stutters when you open your mobiGlas, turn it off.
-- **Opened any other way,** such as from the inner thought wheel, the mobiGlas isn't noticed and the overlay stays. After you switch back to the game, it looks once by itself.
-- **If it can't tell,** the overlay stays, as if the switch were off. That can happen when something covers most of the tabs, or when Windows doesn't let it see your screen.
-- **In OBS** it needs Ship Detection on and Stay On Target Link running, on the PC the game runs on. In-Game needs neither.
-- It has been tried on pictures from one PC with a 16:9 screen, not yet on ultrawide screens, in HDR or with your head turned.
+- **In OBS** it needs Ship Detection on and Stay On Target Link running. In-Game needs neither.
+- **It notices your keys and buttons** for **mobiGlas**, **Map** and **CommLink App**, as you set them in the game. Opened another way, such as from the inner thought wheel, the mobiGlas isn't noticed.
+- **How it knows:** after such a press, Link or In-Game looks at the bottom of the game's screen for the mobiGlas's row of tabs, four times a second, for 8 seconds and while the mobiGlas is open. After you switch back to the game, it looks once. The pictures are never saved or sent.
+- **If the game stutters** when you open your mobiGlas, turn this off.
+- **If it can't tell,** the overlay stays. It has been tried on one PC with a 16:9 screen, not on ultrawide, in HDR or with your head turned.
 
 ## Update needed
 
