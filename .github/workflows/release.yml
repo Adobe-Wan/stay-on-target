@@ -177,12 +177,12 @@ jobs:
           # The toolbar chip and Help show JOI_VERSION, and testers quote it in reports: it must match the tag.
           grep -q "const JOI_VERSION = \"${TAG#v}\";" StayOnTarget.html || { echo "StayOnTarget.html has $(grep -o 'const JOI_VERSION = "[^"]*"' StayOnTarget.html), expected ${TAG#v}. Update it and release again."; exit 1; }
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: StayOnTarget-Link
           path: link-app
 
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093   # v4.3.0
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333   # v8.0.2
         with:
           name: StayOnTarget-InGame
           path: dist
