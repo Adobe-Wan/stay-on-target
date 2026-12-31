@@ -25,6 +25,7 @@ Crates:
   bytes 1.12.2  (MIT)
   cfg-if 1.0.5  (MIT OR Apache-2.0)
   const-oid 0.10.3  (Apache-2.0 OR MIT)
+  constant_time_eq 0.6.2  (CC0-1.0 OR MIT-0 OR Apache-2.0)
   cookie 0.18.4  (MIT OR Apache-2.0)
   cpufeatures 0.2.17  (MIT OR Apache-2.0)
   cpufeatures 0.3.2  (MIT OR Apache-2.0)
@@ -170,14 +171,15 @@ Crates:
   tray-icon 0.28.0  (MIT OR Apache-2.0)
   try-lock 0.2.5  (MIT)
   tungstenite 0.24.0  (MIT OR Apache-2.0)
+  typed-path 0.13.0  (MIT OR Apache-2.0)
   typenum 1.20.1  (MIT OR Apache-2.0)
   unicase 2.10.0  (MIT OR Apache-2.0)
   unicode-ident 1.0.27  ((MIT OR Apache-2.0) AND Unicode-3.0)
   unicode-segmentation 1.14.0  (MIT OR Apache-2.0)
   url 2.5.9  (MIT OR Apache-2.0)
   utf-8 0.7.6  (MIT OR Apache-2.0)
-  utf8_iter 1.1.0  (Apache-2.0 OR MIT)
   utf_types 1.0.0  (Apache-2.0 OR MIT)
+  utf8_iter 1.1.0  (Apache-2.0 OR MIT)
   version_check 0.9.5  (MIT/Apache-2.0)
   want 0.3.2  (MIT)
   webview2-com 0.39.1  (MIT)
@@ -208,10 +210,12 @@ Crates:
   zerocopy 0.8.66  (BSD-2-Clause OR Apache-2.0 OR MIT)
   zerofrom 0.1.8  (Unicode-3.0)
   zerofrom-derive 0.1.8  (Unicode-3.0)
+  zeroize 1.9.2  (Apache-2.0 OR MIT)
+  zeroize_derive 1.5.0  (Apache-2.0 OR MIT)
   zerotrie 0.2.5  (Unicode-3.0)
   zerovec 0.11.9  (Unicode-3.0)
   zerovec-derive 0.11.7  (Unicode-3.0)
-  zip 6.0.0  (MIT)
+  zip 9.10.1  (MIT)
   zlib-rs 0.6.10  (Zlib)
   zmij 1.0.23  (MIT)
 
@@ -7692,7 +7696,7 @@ IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-Used by: zip 6.0.0
+Used by: zip 9.10.1
 ------------------------------------------------------------------------------
 The MIT License (MIT)
 
@@ -7716,9 +7720,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Some files in the "tests/data" subdirectory of this repository are under other
-licences; see files named LICENSE.*.txt for details.
-
 ==============================================================================
 Used by: zlib-rs 0.6.10
 ------------------------------------------------------------------------------
@@ -7741,3 +7742,106 @@ freely, subject to the following restrictions:
    misrepresented as being the original software.
 
 3. This notice may not be removed or altered from any source distribution.
+
+==============================================================================
+Used by: constant_time_eq 0.6.2
+------------------------------------------------------------------------------
+Permission is hereby granted, free of charge, to any person obtaining a
+copy of this software and associated documentation files (the
+"Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish,
+distribute, sublicense, and/or sell copies of the Software, and to
+permit persons to whom the Software is furnished to do so.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+Used by: typed-path 0.13.0
+------------------------------------------------------------------------------
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+Used by: zeroize 1.9.2
+------------------------------------------------------------------------------
+Copyright (c) 2018-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+==============================================================================
+Used by: zeroize_derive 1.5.0
+------------------------------------------------------------------------------
+Copyright (c) 2019-2026 The RustCrypto Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
