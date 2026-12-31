@@ -57,7 +57,6 @@ The license files are in `docs\licenses` of each download, and Stay On Target Li
 
 - **MIT license** (see [LICENSE](../../LICENSE)). Use, share and change Stay On Target for free, as long as the license notice stays with it.
 - **Fonts:** Barlow and JetBrains Mono, under the SIL Open Font License (`OFL-*.txt`). There is no other third-party code in `StayOnTarget.html`.
-- **Ship limits** for Early Warning, inside `StayOnTarget.html`: by AdobeWan (Speedwall Lab), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [full file](https://github.com/Adobe-Wan/stay-on-target/tree/main/data/ship-limits) also holds values from the Star Citizen Wiki, treated as CC BY-SA 4.0. The overlay doesn't use those.
 - **In-Game and Link** use open-source libraries, listed in `THIRD-PARTY-NOTICES.txt`. The Star Citizen SDK parts are used under RSI's developer terms (`LICENSE-STAR-CITIZEN-DEVELOPER-TERMS.txt`).
 - **Color themes** are fan-made and not official assets.
 - **Cockpit screenshots** were captured from Star Citizen. Game imagery belongs to Cloud Imperium.

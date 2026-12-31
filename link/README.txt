@@ -24,8 +24,7 @@ What it shares
   and whether the mouse pointer shows, only while Star Citizen is the window in front. It passes on neither.
 - Only with Quantum Travel on in Stay On Target (it is, until you turn it off): how far your ship has calibrated for a
   Quantum jump, the seconds to arrival and what kind of place is ahead (planet, station, surface, asteroids or a marker). Never the place's name.
-- Only with Speed Wall on in Stay On Target: your ship's speed, Gs, master mode and whether it
-  flies coupled, while
+- Only with Speed Wall on in Stay On Target: your ship's speed, Gs and master mode while
   you fly in space.
 - Only with Status Overlays on in Stay On Target: your ship's hull, its shield and each
   shield face, in percent, its master mode (SCM, NAV or stealth), its hit warning light, and whether

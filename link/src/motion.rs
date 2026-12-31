@@ -1,8 +1,8 @@
 //! What the overlay is told about how the ship moves, for the speed wall warning: its speed, its Gs, whether it is
-//! boosting, its master mode and whether it flies coupled. Only while the pilot flies in space: landed, in an atmosphere, in Quantum or out of the pilot seat the
+//! boosting and its master mode. Only while the pilot flies in space: landed, in an atmosphere, in Quantum or out of the pilot seat the
 //! overlay hears once that there is nothing to say.
 
-use sc_telemetry_proto::v1::{QuantumTravelState, TelemetryStreamResponse, VehicleState};
+use sc_telemetry_proto::v1::{QuantumTravelState, TelemetryStreamResponse};
 use serde_json::{json, Value};
 
 use crate::condition::mode_name;
@@ -18,12 +18,6 @@ pub struct Motion {
     pub boost: bool,
     /// "scm", "nav", "stealth" or "" (the game didn't say). The overlay keeps quiet in NAV.
     pub mode: &'static str,
-    /// Flying coupled: a part push then asks for a speed, so its Gs fading is no wall. None when the game didn't say.
-    pub coupled: Option<bool>,
-}
-
-fn coupled(v: &VehicleState) -> Option<bool> {
-    v.flight.as_ref()?.settings.as_ref()?.ifcs_coupled.as_ref().map(|c| c.active)
 }
 
 /// kg/m³. Thinner than this the ship flies as in space.
@@ -43,12 +37,12 @@ impl Motion {
         if quantum || i.atmospheric_density > THIN_AIR || !g.is_finite() || !i.speed.is_finite() {
             return Motion::default();
         }
-        Motion { flying: true, speed: (i.speed.abs() * 10.0).round() as u32, g: (g * 100.0).round() as u32, boost: seat.boost, mode: mode_name(v), coupled: coupled(v) }
+        Motion { flying: true, speed: (i.speed.abs() * 10.0).round() as u32, g: (g * 100.0).round() as u32, boost: seat.boost, mode: mode_name(v) }
     }
 
     /// The message the overlay reads (protocol version 1).
     pub fn message(&self) -> Value {
-        json!({ "t": "motion", "fly": self.flying, "v": f64::from(self.speed) / 10.0, "g": f64::from(self.g) / 100.0, "boost": self.boost, "mode": self.mode, "coupled": self.coupled })
+        json!({ "t": "motion", "fly": self.flying, "v": f64::from(self.speed) / 10.0, "g": f64::from(self.g) / 100.0, "boost": self.boost, "mode": self.mode })
     }
 }
 
@@ -70,15 +64,7 @@ mod tests {
     #[test]
     fn a_pilot_in_space_gets_speed_gs_and_boost() {
         let m = Motion::from_frame(&frame(ActorCrewRole::Pilot, 523.44, Some(-1.254), |_| {}));
-        assert_eq!(m.message(), json!({ "t": "motion", "fly": true, "v": 523.4, "g": 1.25, "boost": true, "mode": "", "coupled": null }));
-    }
-
-    #[test]
-    fn it_says_whether_the_ship_flies_coupled() {
-        let fly = |active| Motion::from_frame(&frame(ActorCrewRole::Pilot, 100.0, Some(1.0), |v| {
-            v.flight.as_mut().unwrap().settings = Some(VehicleFlightSettings { ifcs_coupled: Some(Availability { enabled: true, active }), ..VehicleFlightSettings::default() });
-        }));
-        assert_eq!((fly(true).coupled, fly(false).coupled), (Some(true), Some(false)));
+        assert_eq!(m.message(), json!({ "t": "motion", "fly": true, "v": 523.4, "g": 1.25, "boost": true, "mode": "" }));
     }
 
     #[test]
