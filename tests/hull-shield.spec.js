@@ -442,9 +442,20 @@ test.describe("editing it like a widget", () => {
     await start(app, page, { hullPlace: "sides" }); expect(await bars(page)).toEqual({ hull: { n: 10, w: 8 }, shield: { n: 5, w: 8 } });
     await page.click("#theme-btn"); await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="sides"]').click(); expect(await bars(page)).toEqual({ hull: { n: 10, w: 4 }, shield: { n: 5, w: 4 } });
     expect(await page.evaluate(() => normalize(JSON.parse(JSON.stringify(profile))).settings.hullBars)).toEqual({ sides: { hull: { w: 4 }, shield: { w: 4 } } });
-    const w = async look => { await page.locator(`#theme-win [aria-label="Status Overlays Look"] [data-v="${look}"]`).click(); return page.evaluate(() => ["hull", "shield"].map(k => hullBar(k).w)); };   // each look has its own width
+    await page.evaluate(() => setSelection(["@hull"])); const pick = page.locator('#panel [aria-label="Hull and Shield Look"]'), w = async look => { await pick.locator(`[data-v="${look}"]`).click(); return page.evaluate(() => ["hull", "shield"].map(k => hullBar(k).w)); };   // each look has its own width
     expect([await w("ring"), await w("gauge"), await w("band")]).toEqual([[3, 3], [4, 4], [4, 4]]);
-    await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="bar"]').click(); await expect(page.locator('#theme-win [aria-label="Status Overlays Look"]'), "Bar has one look").toBeHidden();
+    await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="bar"]').click(); await expect(pick, "Bar has one look").toHaveCount(0);
+  });
+
+  // "put the 'Look' controls for the hull and shield in the menu when you have hull, shield, and hull and shield layers selected" (AdobeWan, 2026-12-31).
+  test("Look is in the panel of Hull, of Shield and of both, on either tab, and nowhere else", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullLine: "ring" }); const tiles = page.locator('[aria-label="Hull and Shield Look"]'), on = tiles.locator('[aria-pressed="true"], [aria-checked="true"]');
+    await page.click("#theme-btn"); await expect(page.locator("#theme-win .boost-row .tiles")).not.toHaveCount(0); await expect(page.locator("#theme-win").getByText("Gauge", { exact: true })).toHaveCount(0); await page.keyboard.press("Escape");
+    for (const [split, ids, look] of [[false, ["@hull"], "gauge"], [true, ["@hull.hull"], "band"], [true, ["@hull.shield"], "ring"], [true, ["@hull.hull", "@hull.shield"], "gauge"]]) {
+      await page.evaluate(([split, ids]) => { if (!!hullSplit() !== split) hullToggle(); setSelection(ids); }, [split, ids]);
+      for (const name of ids.length > 1 ? ["Layout"] : ["Style", "Layout"]) { await page.locator("#panel [role=tab]", { hasText: name }).click(); await expect(tiles, ids + " " + name).toHaveCount(1); }
+      await tiles.locator(`[data-v="${look}"]`).click(); await expect(on).toHaveAttribute("data-v", look); expect(await page.evaluate(() => ["hull", "shield"].map(k => document.querySelector("#hull .hs-" + k).className.match(/hs-(ring|band|gauge)/)[1]))).toEqual([look, look]);
+    }
   });
 
   for (const place of ["arcs", "sides", "bar", "ship"]) test(`Segments and Bar Width on ${place}: one width for the pair, its own for each part once separated, and Reset Bars`, async ({ app, page }) => {
@@ -709,6 +720,27 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       }, k);
       expect(g.fill, k + " keeps its color when low").toBe(color); expect(g.edge, k + ": no outline").toBe("none"); expect(g.covers, k + ": the sign is off the fill").toBe(false);
       near(g.n.x, g.sign.x, k + ": percent centered"); expect(g.n.b, k).toBeGreaterThan(g.sign.b);
+    }
+  });
+
+  // "can we move the health and shield icon so there isn't the 'end' of the gauge visible? Slight overlap?" and "Make the gauges match the stroke weight of the icons" (AdobeWan, 2026-12-31).
+  // The signs' edge was a stroke, which AdobeWan's graphics card draws at half its width, so every edge is a filled shape here.
+  test("the sign covers the gauge's end in every look, and both have the same dark edge, filled and never under 1.5 px of the screen", async ({ app, page }) => {
+    const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    for (const [width, height, edge] of [[1920, 1080, 1.5], [3840, 2160, 1]]) {
+      await page.setViewportSize({ width, height });
+      const bad = await page.evaluate(edge => { const bad = [];
+        for (const place of ["arcs", "sides"]) for (const look of ["ring", "band", "gauge"]) for (const v of [1, 0.01, 0]) for (const k of ["hull", "shield"]) {
+          Object.assign(profile.settings, { hullPlace: place, hullLine: look }); hullPaint(); const part = document.querySelector("#hull .hs-" + k), q = c => part.querySelector(c), sign = q(".hs-sign"), round = q(".hs-round"), say = t => bad.push([innerWidth, place, look, k, v, t].join(" ")); part.fill(v);
+          const to = (e, x, y) => new DOMPoint(x, y).matrixTransform(q(".hs-lit").getScreenCTM()).matrixTransform(e.getScreenCTM().inverse());
+          // The lowest point of what is drawn first is inside the sign or its edge: no end stands beside it.
+          const line = look === "gauge" ? q(".hs-rail") : v ? q(".hs-lit") : q(".hs-gone"), d = line.getAttribute("d"), m = d.match(/^M(-?[\d.]+) (-?[\d.]+)/), p = to(round, +m[1], +m[2]); if (!round.isPointInFill(p) && !sign.isPointInFill(p)) say("its end shows");
+          if (getComputedStyle(round).stroke !== "none" || getComputedStyle(q(".hs-dark")).stroke !== "none") say("a stroke");
+          const s = sign.getBBox(), r = round.getBBox(), big = place === "arcs" ? 1 : 1.5; if (Math.abs((r.width - s.width) / 2 * big - edge) > 0.02) say("the sign's edge is " + (r.width - s.width) / 2 * big);
+          if (look === "band") { const across = e => { const b = e.getBBox(); let n = 0; for (let x = b.x; x < b.x + b.width; x += 0.02) n += e.isPointInFill(new DOMPoint(x, 0)); return n / 50; }, got = (across(q(".hs-dark")) - across(q(".hs-gone"))) / 2; if (Math.abs(got - edge) > 0.03) say("the gauge's edge is " + got); }
+        }
+        return bad; }, edge);
+      expect(bad.slice(0, 8)).toEqual([]);
     }
   });
 
@@ -977,7 +1009,7 @@ test.describe("Shield Recharge Countdown", () => {
     for (const place of ["arcs", "sides"]) {
       const g = await page.evaluate(p => {
         profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
-        const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
+        const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-grab"), cx = p === "arcs" ? 8 : 344;
         line.setAttribute("d", line.closest(".hs-part").wait(1)); const at = (e, t) => { const n = e.getTotalLength(), a = Array.from({ length: 2001 }, (_, i) => { const o = e.getPointAtLength(n * i / 2000); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; }); return Math[t ? "min" : "max"](...a); };
         return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]) };
       }, place);
