@@ -12338,7 +12338,7 @@ $("#ships").addEventListener("keydown", e => {
 });
 // The build: shown in the welcome and Help, so every screenshot a tester sends says which one it is.
 // Change it in the commit that is released (RELEASING.md); the Release workflow refuses a tag that doesn't match.
-const JOI_VERSION = "3.4.0";
+const JOI_VERSION = "3.5.0";
 // The build id is a fingerprint of this file's own code, so two builds that share a version number (two test builds
 // of one beta) still differ, with nothing to remember to change. It tells the pilot which file OBS really loaded,
 // and lets the update notice below fire for every new build. link/build.rs computes the same id: change both together.
@@ -12463,6 +12463,7 @@ const SEEN_VER_KEY = "joi.seenVersion", SEEN_BUILD_KEY = "joi.seenBuild";
 // app: only In-Game has it.
 const NEWS = [
   { since: "3.5.0", name: "Resize a Whole Group", text: "Select a group in Edit Mode and drag one of its corners. Its widgets and the space between them scale together, and the padding stays. Hold Ctrl to resize from the center." },
+  { since: "3.5.0", name: "Quantum Travel Lifts Low Widgets", text: "In ships with widgets at the bottom edge, they rise to the middle of the Quantum outline while you line up a jump, and go back afterward. Your saved layout stays as it is." },
   { since: "3.5.0", name: "Early Warning in Four Ships", text: "This experiment now uses flight measurements of " + WALL_NAMES + ". It shows EASE OFF by how hard you push, and goes quiet once you sit at your top speed without boost. Turn it on in Settings, under Experimental Features." },
   { since: "3.4.0", name: "Gamepad Triggers", text: "Throttle, Roll and Strafe can use both triggers, one for each way, and show how far each is pulled. Press Rebind on the widget and pull them." },
   { since: "3.4.0", name: "Lighter Drawing", text: "One switch for a PC that struggles beside the game. It is off until you turn it on in Settings, under Performance." },
