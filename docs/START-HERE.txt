@@ -11,6 +11,7 @@ STAY ON TARGET FOR OBS: START HERE
    - Double-click StayOnTarget-Link.exe, in this folder. Windows may warn you: choose More info, then Run anyway.
      It isn't signed, but its code is public: https://github.com/Adobe-Wan/stay-on-target/tree/main/link
    - In the Interact window, press Use My Star Citizen Bindings. At Pick Your Ship, press Next.
+     Star Citizen closed? Press Next once more: your layout sets itself up when you take a pilot seat.
 
    BY HAND: design and manage the overlay yourself. No other app needed.
    - Press Set Up by Hand. At Pick Your Ship, press Pick a Ship Myself.

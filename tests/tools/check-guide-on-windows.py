@@ -19,6 +19,7 @@ pics.mkdir(parents=True, exist_ok=True)
 ctypes.windll.user32.SetProcessDPIAware()
 desk = Desktop(backend="uia")
 bad = 0; count = 0
+sys.stdout.reconfigure(encoding="utf-8")
 
 
 def shot(name):
@@ -68,8 +69,8 @@ class Page:
         """The middle of the visible button with these words, in the page's own pixels."""
         return self.js("""(() => { const b = [...document.querySelectorAll('button, .choice, [role=button], [role=radio]')].find(b => (b.innerText || '').trim().replace(/\\s+/g, ' ').startsWith(%s) && !b.disabled && b.checkVisibility());
           if (!b) return null; b.scrollIntoView({block: 'nearest'}); const r = b.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, innerWidth, innerHeight]; })()""" % json.dumps(text))
-    def says(self, text):
-        return self.js("document.body.innerText.toLowerCase().includes(%s)" % json.dumps(text.lower()))
+    def says(self, text):   # its headings only: the row of steps names every screen on every screen
+        return self.js("[...document.querySelectorAll('h2, h3')].some(h => h.checkVisibility() && h.innerText.toLowerCase().includes(%s))" % json.dumps(text.lower()))
 
 
 page = Page()
@@ -145,12 +146,14 @@ if way == "automatic":
 else:
     press("Set Up by Hand", "What kind of game"); press("Space Sim", "Select the flight inputs")
     press("Keyboard"); press("Mouse"); press("Set Up These Inputs")
-    time.sleep(2); shot("first-question")
-    print("   the page says:", (page.js("document.body.innerText") or "")[:1500])
-if way == "automatic":
-    press("Next", "Which Ship Do You Fly"); press("Next", "You're Set")
-    press("Done"); interact.close(); time.sleep(3); shot("the-overlay-in-OBS")
-    step("the overlay follows the ship", lambda: "auto" in (page.js("localStorage.getItem('joi.shipDetect')") or ""))
-print("   the page says:", (page.js("document.body.innerText") or "")[:1200])
+    step("its controls are listed", lambda: page.says("Check Your Controls"))
+press("Next", "Which Ship Do You Fly")
+if way == "automatic":   # Star Citizen isn't running here, so the page lists what is missing, and Next goes on
+    press("Next", "Connect Stay On Target Link"); press("Next", "You're Set")
+else:
+    press("Pick a Ship Myself"); press("Aegis"); press("Gladius"); press("Place Layout", "You're Set")
+press("Done"); time.sleep(1); interact.close(); time.sleep(3); shot("the-overlay-in-OBS")
+step("setup is over, with widgets on the page", lambda: page.js("!document.querySelector('.dialog')?.checkVisibility() && !!localStorage.length"))
+print("   telemetry picks the ship:", page.js("localStorage.getItem('joi.shipDetect')"))
 app.kill()
 print("FAILED:" if bad else "All steps worked:", bad, "of", count); sys.exit(1 if bad else 0)

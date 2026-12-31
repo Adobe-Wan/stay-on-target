@@ -26,7 +26,7 @@ Right-click the zip and choose **Extract All…**. Put the folder somewhere perm
 **For automatic, do this first:**
 
 1. In Star Citizen, open **Options → Comms, FOIP, VR & Head Tracking** and set **Game Telemetry** to **Yes**. If you see *Local Services Access* there, choose **Local Only**.
-2. In the Stay On Target folder, double-click `StayOnTarget-Link.exe`. If Windows warns you, choose **More info → Run anyway**.
+2. In the Stay On Target folder, double-click `StayOnTarget-Link.exe`. Windows may show it as *StayOnTarget-Link*. If Windows warns you, choose **More info → Run anyway**.
 3. When it asks, press **Start With Windows**, so you never have to open it again. It has no window, only an icon by the clock.
 
 You can change your mind later, either way.
@@ -94,6 +94,8 @@ Your widgets move into place around your ship's screens. Choose who picks the sh
 <p align="center"><img src="../setup/setup-5-ships.jpg" width="720" alt="Which Ship Do You Fly? Let Telemetry Pick My Ship, already picked, beside Pick a Ship Myself, with Arrange My Own, Back and Next"></p>
 
 - **Automatic: Let Telemetry Pick My Ship.** It is already picked, so press **Next**. The layout changes by itself when you change ships, and you also get your hull and shield, Speed Wall, Quantum Travel and Boost Glow. Telemetry is live flight data that Star Citizen shares with programs on your PC. It needs Link running and [the game setting](#automatic-or-by-hand).
+
+  Is Star Citizen closed? Then **Connect Stay On Target Link** lists what is still missing. Press **Next** there too: the layout sets itself up when you take a pilot seat.
 - **By hand: Pick a Ship Myself.** Choose a maker and a ship, then press **Place Layout**.
 - **Arrange My Own** puts the widgets at the bottom middle of the screen, for you to place.
 
