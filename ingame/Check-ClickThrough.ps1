@@ -79,11 +79,11 @@ $profileJs = Join-Path $Dir "profile.js"; $data = Join-Path $env:LOCALAPPDATA "S
 if (Test-Path $data) { throw "This PC has In-Game layouts in $data. Run this on a PC without them, such as GitHub's." }
 Write-Host "Screen $($screen.Width) x $($screen.Height)"
 # The first start on a fresh PC can take longer than 12 seconds: until the page has its window there is nothing to check.
-function Start-App {
-  $script:app = Start-Process (Join-Path $Dir "StayOnTarget-InGame.exe") -PassThru; Wait 12000
+function Start-App($ms = 12000) {
+  $script:app = Start-Process (Join-Path $Dir "StayOnTarget-InGame.exe") -PassThru; Wait $ms
   $late = [DateTime]::Now.AddSeconds(60)
   while ([Win]::Tree($app.Id) -notmatch "Chrome_RenderWidgetHostHWND") { if ([DateTime]::Now -gt $late) { throw "The page didn't load in 72 seconds" }; Wait 500; $slow = $true }
-  if ($slow) { Write-Host "The page took longer than 12 seconds to load"; Wait 5000 }
+  if ($slow -and $ms -ge 12000) { Write-Host "The page took longer than 12 seconds to load"; Wait 5000 }
 }
 $chord = [byte[]](0x11, 0x12, 0x45); $hide = [byte[]](0x11, 0x12, 0x48); $e = [byte[]](, 0x45)
 try {
@@ -109,7 +109,7 @@ try {
   if (-not $layout.settings) { $layout.settings = @{} }; $layout.settings.hideAway = $true
   "window.JOI_PROFILE = " + ($layout | ConvertTo-Json -Depth 50) + ";" | Set-Content $profileJs
   $exe = New-Game; $form.Activate(); Start-App
-  # A start with the switch already on, and nobody opens the editor (a pilot whose overlay never hid after a restart, 2026-12-31).
+  # A start with the switch already on, and nobody opens the editor. The note about Ctrl+Alt+E has no end then (2026-12-31).
   Start-Game; See "Switch on, just started, the game in front" $true
   Stop-Game; $form.Activate(); Wait 1500; See "The first time out of the game, seconds after the start" $false
   Wait 14000; See "Out of the game, the first note over, the editor never opened" $false
@@ -133,5 +133,13 @@ try {
   See "Editor closed, the game in front" $true
   [Win]::Keys($hide); Wait 1000; See "Hidden by Ctrl+Alt+H, the game in front" $false
   [Win]::Keys($hide); Wait 1000; See "Shown again by Ctrl+Alt+H" $true
+  # Restarted on a PC where the editor was opened before: a pilot's overlay stayed over other programs then, until the switch
+  # was turned off and on (2026-12-31). First seconds after the start, with the note up, then after it.
+  Stop-Game; $app.Kill(); $app.WaitForExit(); Wait 2000; $form.Activate(); Start-App 1000
+  Start-Game; See "Restarted, the game in front" $true
+  Stop-Game; $form.Activate(); Wait 1500; See "Restarted, out of the game while the note is up" $false
+  Wait 14000; See "Restarted, still out of the game, the note over" $false
+  Start-Game; See "Restarted, back in the game" $true
+  Stop-Game; $form.Activate(); Wait 1500; See "Restarted, out of the game again" $false
 } finally { Stop-Game; if (-not $app.HasExited) { $app.Kill() }; $form.Close(); Remove-Item $profileJs -ErrorAction SilentlyContinue }
 if ($script:bad) { throw "$($script:bad) click-through checks failed" }

@@ -15058,12 +15058,13 @@ function inGameQuiet() {
 }
 // Hide Outside Star Citizen (AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus"). The app
 // looks which window is in front and takes the whole overlay away; the editor always shows. A note the pilot should read
-// stays until its time is up, wherever they are: without it, a start before the game would show nothing at all.
-let awaySent = false, awayBoot = false;   // awayBoot: the page has started, so the note at launch is up if there is one
+// (note) keeps it there for its time, but only until the game has been in front (Away::here in ingame/src/lib.rs): without
+// it, a start before the game would show nothing at all.
+let awaySent = "false false", awayBoot = false;   // awayBoot: the page has started, so the note at launch is up if there is one
 function awayAsk() {
   if (!IN_GAME || !awayBoot) return;
-  const on = awayOn() && $("#ingame-hint").hidden && $("#dash-time").hidden;
-  if (on !== awaySent) { awaySent = on; inGameSay({ t: "away", on }); }
+  const on = awayOn() && $("#dash-time").hidden, note = on && !$("#ingame-hint").hidden, now = on + " " + note;
+  if (now !== awaySent) { awaySent = now; inGameSay({ t: "away", on, note }); }
 }
 if (IN_GAME) for (const id of ["#ingame-hint", "#dash-time"]) new MutationObserver(awayAsk).observe($(id), { attributeFilter: ["hidden"] });
 const awayOn = () => profile.settings.hideAway === true;

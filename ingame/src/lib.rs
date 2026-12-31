@@ -95,8 +95,9 @@ pub enum FromPage {
     Keys(Vec<(String, u16)>),
     /// Whether the page shows a Pitch / Yaw widget the mouse can move. The mouse's movement is read only then.
     Mouse(bool),
-    /// Whether the window goes away while Star Citizen isn't in front (Hide Outside Star Citizen).
-    Away(bool),
+    /// Whether the window goes away while Star Citizen isn't in front (Hide Outside Star Citizen), and whether a note is up
+    /// that a pilot with no game running should read first.
+    Away { on: bool, note: bool },
     /// Whether Hide Behind the mobiGlas is on: the screen is looked at only then, while you fly.
     MobiGlas(bool),
     /// The page heard a controller's button that opens the mobiGlas.
@@ -126,7 +127,7 @@ pub fn parse_page(msg: &str) -> Option<FromPage> {
     match v.get("t")?.as_str()? {
         "edit" => Some(FromPage::Edit(v.get("on")?.as_bool()?)),
         "mouse" => Some(FromPage::Mouse(v.get("on")?.as_bool()?)),
-        "away" => Some(FromPage::Away(v.get("on")?.as_bool()?)),
+        "away" => Some(FromPage::Away { on: v.get("on")?.as_bool()?, note: v.get("note").is_some_and(|n| n == true) }),
         "mobiglas" if v.get("wake").is_some_and(|w| w == true) => Some(FromPage::MobiGlasWake),
         "mobiglas" => Some(FromPage::MobiGlas(v.get("on")?.as_bool()?)),
         "head" => Some(FromPage::Head(v.get("on")?.as_bool()?)),
@@ -165,9 +166,18 @@ pub const AWAY_AFTER: Duration = Duration::from_millis(300);
 pub struct Away {
     since: Option<Duration>,
     away: bool,
+    /// The game has been in front since the app started.
+    played: bool,
 }
 
 impl Away {
+    /// Whether the overlay belongs on the screen, with the switch on and the editor closed. A note keeps it there only until
+    /// the game has been in front: from then on, out of the game means hidden. It used to stay for the note's 12 seconds at
+    /// every start, so a pilot who switched away just then saw the switch do nothing until they opened the editor.
+    pub fn here(&mut self, game_in_front: bool, note: bool) -> bool {
+        self.played |= game_in_front;
+        game_in_front || (note && !self.played)
+    }
     /// `here`: the game is in front, or nothing asks for hiding. `now` runs forward from any start. Some: it changed.
     pub fn poll(&mut self, here: bool, now: Duration) -> Option<bool> {
         self.since = if here { None } else { self.since.or(Some(now)) };
@@ -280,7 +290,8 @@ mod tests {
         assert_eq!(parse_page(r#"{"t":"ready"}"#), Some(FromPage::Ready));
         assert_eq!(parse_page(r#"{"t":"mouse","on":true}"#), Some(FromPage::Mouse(true)));
         assert_eq!(parse_page(r#"{"t":"mouse"}"#), None);
-        assert_eq!(parse_page(r#"{"t":"away","on":true}"#), Some(FromPage::Away(true)));
+        assert_eq!(parse_page(r#"{"t":"away","on":true}"#), Some(FromPage::Away { on: true, note: false }));
+        assert_eq!(parse_page(r#"{"t":"away","on":true,"note":true}"#), Some(FromPage::Away { on: true, note: true }));
         assert_eq!(parse_page(r#"{"t":"away"}"#), None);
         assert_eq!(parse_page(r#"{"t":"mobiglas","on":true}"#), Some(FromPage::MobiGlas(true)));
         assert_eq!(parse_page(r#"{"t":"mobiglas","wake":true}"#), Some(FromPage::MobiGlasWake));
@@ -317,6 +328,10 @@ mod tests {
         assert_eq!(at(false, 9000), None, "told once");
         assert_eq!(at(true, 9001), Some(false));
         assert_eq!(at(true, 9999), None);
+        // A start with no game: the note is read first. Once the game has been in front, a note holds nothing.
+        let mut a = Away::default();
+        assert!(a.here(false, true) && !a.here(false, false));
+        assert!(a.here(true, true) && !a.here(false, true), "switched away seconds after the start");
     }
 
     #[test]
