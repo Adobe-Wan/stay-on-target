@@ -690,7 +690,7 @@ body.editing.show-center #center-lines { display: block; }
 #center-lines i.h { height: 1px; left: 0; right: 0; }
 #guides i { background: var(--guide); box-shadow: 0 0 4px var(--guide); }
 #center-lines, #guides { z-index: 5; width: 100%; height: 100%; }
-/* Corner handles on the one selected widget: drag to set its Width and Height. Sized against the overlay scale
+/* Corner handles on the one selected widget or group: drag to set its Width and Height, or to scale the group. Sized against the overlay scale
    (--rz-k) so they stay the same size on screen at 1080p and 4K. */
 #resize { position: absolute; display: none; pointer-events: none; z-index: 6; --rz-k: 1; }
 body.editing #resize.on { display: block; }
@@ -707,6 +707,7 @@ body.editing #resize.on { display: block; }
 #resize::after { content: attr(data-size); position: absolute; left: 50%; top: 100%; transform: translate(-50%, calc(10px * var(--rz-k))) scale(var(--rz-k)); transform-origin: 50% 0;
   font: 600 11px/1 var(--vg-font-data); color: var(--vg-text-1); background: var(--vg-surface-glass-menu); border: 1px solid var(--vg-line-default); padding: 3px 6px; border-radius: 4px; white-space: nowrap; display: none; }
 #resize.busy::after { display: block; }
+#resize.group i.edge, #resize.group::after { display: none; }   /* a group scales as a whole, so by its corners only; its size stands beside its name */
 /* A group picked whole is one object, as in Figma: one box round all of it, with its name, and none round its widgets. The
    name sits under it, clear of the warning badges on top. The same box, thin and without the name, shows while the pointer is over a group that the next click picks. */
 #picks { position: absolute; left: 0; top: 0; display: none; pointer-events: none; z-index: 6; --rz-k: 1; }
@@ -6726,6 +6727,73 @@ function autoFollow(g, was) {
   const d = ids.map(i => [now[i].x - was.spots[i].x, now[i].y - was.spots[i].y]), near = k => Math.max(...d.map(v => v[k])) - Math.min(...d.map(v => v[k])) <= 0.5;
   if (near(0) && near(1) && Math.hypot(...d[0]) >= 1) { was.x += d[0][0]; was.y += d[0][1]; was.spots = now; }
 }
+// ---------- Groups: resizing ----------
+// A corner scales every widget in the group and the space between them, and the opposite corner stays put. Padding stays as
+// it is, the group's, an inner group's and a widget's own (AdobeWan, 2026-12-31: "Keep the padding fixed").
+function groupSizing(g) {
+  const ws = groupMembers(g), sizes = ws.map(w => w.size || 1);
+  const all = [...new Set(ws.flatMap(w => { const p = groupsOf(w); return p.slice(p.indexOf(g)); }))].sort((a, b) => groupPath(b).length - groupPath(a).length);   // inner ones first
+  const z = { g, b: groupBox(g), ws: ws.map(w => ({ w, size: w.size, boxW: w.boxW, boxH: w.boxH, x: w.x, y: w.y })),
+    gs: all.map(g => ({ g, gap: autoOf(g)?.gap, us: partsOf(g).map(u => ({ k: u.k, b: u.b })) })),
+    min: Math.min(1, 0.5 / Math.min(...sizes)), max: Math.max(1, 2.5 / Math.max(...sizes)), k: 1 };   // where a widget's own Size ends
+  // How wide and high it gets on the way to each end: padding and text don't scale, so a pointer's way is read off these.
+  const steps = end => [{ k: 1, b: z.b }, ...(end === 1 ? [] : [(1 + end) / 2, end].map(k => { scaleGroup(z, k); return { k, b: groupBox(g) }; }))];
+  z.down = steps(z.min); z.up = steps(z.max); if (z.k !== 1) scaleGroup(z, 1);
+  return z;
+}
+// How far apart parts must be, as a share of where they were, so that no two that stood side by side come closer than
+// their old gap, scaled. One share for all keeps what was centered or evenly spread that way.
+const standBeside = ([at, len], [side, deep]) => (a, b) => b[at] - a[at] - a[len] > -0.5 && a[side] + a[deep] > b[side] + 0.5 && b[side] + b[deep] > a[side] + 0.5;   // b after a, in one row (or column)
+function spreadOf(was, now, k, [at, len], cross) {
+  let m = 0; const beside = standBeside([at, len], cross);
+  was.forEach((a, i) => was.forEach((b, j) => {
+    if (!beside(a, b) || was.some(c => c !== a && c !== b && beside(a, c) && beside(c, b))) return;   // neighbors only
+    const gap = b[at] - a[at] - a[len];
+    m = Math.max(m, ((now[i][len] + now[j][len]) / 2 + gap * k) / (b[at] + b[len] / 2 - a[at] - a[len] / 2));
+  }));
+  return m || k;
+}
+function scaleGroup(z, k, corner = "se", center = false) {
+  const even = v => 2 * Math.round(v / 2);   // an odd pixel would put a centered widget half a pixel off
+  z.k = k;
+  for (const t of z.ws) {
+    const { w } = t, p = 2 * (w.pad ?? PAD);
+    if (k === 1) { for (const f of ["size", "boxW", "boxH"]) if (t[f] == null) delete w[f]; else w[f] = t[f]; w.x = t.x; w.y = t.y; continue; }
+    w.size = clamp(Math.round((t.size || 1) * k * 100) / 100, 0.5, 2.5);
+    for (const f of ["boxW", "boxH"]) if (t[f]) w[f] = Math.max(8, t[f] <= p ? t[f] : even((t[f] - p) * k + p));
+  }
+  refreshWidgets(z.ws.map(t => t.w));
+  for (const { g, gap } of z.gs) if (gap != null) autoOf(g).gap = k === 1 ? gap : clamp(Math.round(gap * k), 0, 64);
+  if (k === 1) { for (const t of z.ws) positionWidget(t.w); return; }
+  for (const { g, us } of z.gs) {
+    if (autoOf(g)) { autoSeen.delete(g); layOutGroup(g); continue; }
+    const now = partsOf(g), was = now.map(u => us.find(o => o.k === u.k).b), all = joinBoxes(was), mid = midOf(all), nb = now.map(u => u.b);
+    const mx = spreadOf(was, nb, k, ["x", "w"], ["y", "h"]), my = spreadOf(was, nb, k, ["y", "h"], ["x", "w"]);
+    // From the middle out, so both halves round the same way.
+    const put = (o, len, m, size, c) => { const d = (o + len / 2 - c) * m; return d < -0.25 ? -Math.round(-d - size / 2) - size : Math.round(d - size / 2); };
+    const to = now.map((u, i) => ({ x: put(was[i].x, was[i].w, mx, nb[i].w, mid.x), y: put(was[i].y, was[i].h, my, nb[i].h, mid.y) }));
+    // Edges that were in line stay in line. A part with a neighbor on that side holds its place, and the others go to it.
+    for (const [[at, len], cross] of [[["x", "w"], ["y", "h"]], [["y", "h"], ["x", "w"]]]) {
+      const beside = standBeside([at, len], cross), held = was.map(a => was.some(b => b !== a && (beside(a, b) || beside(b, a)))), order = was.map((_, i) => i).sort((a, b) => held[b] - held[a] || was[b][len] - was[a][len]);
+      order.forEach((i, n) => {
+        if (held[i]) return;
+        const same = (f, j) => Math.abs(f(was[i]) - f(was[j])) < 0.5, j = order.slice(0, n).find(j => [b => b[at], b => b[at] + b[len] / 2, b => b[at] + b[len]].some(f => same(f, j))); if (j == null || same(b => b[at] + b[len] / 2, j)) return;
+        to[i][at] = same(b => b[at], j) ? to[j][at] : to[j][at] + nb[j][len] - nb[i][len];
+      });
+    }
+    now.forEach((u, i) => moveWidgets(u.ws, mid.x + to[i].x - u.b.x, mid.y + to[i].y - u.b.y));
+  }
+  const b = groupBox(z.g), dx = center ? z.b.x + (z.b.w - b.w) / 2 : corner.includes("w") ? z.b.x + z.b.w - b.w : z.b.x, dy = center ? z.b.y + (z.b.h - b.h) / 2 : corner.includes("n") ? z.b.y + z.b.h - b.h : z.b.y;
+  moveWidgets(z.ws.map(t => t.w), Math.round(dx - b.x), Math.round(dy - b.y));
+}
+// The scale at which the group's box is as wide, or as high, as the pointer asks. The further of the two counts.
+function groupScaleAt(z, W, H) {
+  const one = (len, v) => {
+    const s = v < z.b[len] ? z.down : z.up, i = s.findIndex((p, n) => n && (v - z.b[len]) * (v - p.b[len]) <= 0); if (i < 0) return s.at(-1).k;
+    const a = s[i - 1], b = s[i], d = b.b[len] - a.b[len]; return Math.abs(d) < 1 ? a.k : a.k + (b.k - a.k) * (v - a.b[len]) / d;
+  };
+  return clamp(Math.max(one("w", W), one("h", H)), z.min, z.max);
+}
 // Lays one group out. held: the widgets being dragged, which stay under the pointer and take the place they are over.
 function layOutGroup(g, held) {
   const a = autoOf(g), row = a.dir === "row", us = partsOf(g), was = autoSeen.get(g), mid = u => midOf(u.b)[row ? "x" : "y"];
@@ -10015,6 +10083,13 @@ function setSelection(ids, mode) {
   panelMode = mode || (selected.size > 1 ? "multi" : selected.size === 1 ? "widget" : "home");
   syncSelectionClasses(); renderPanel();
 }
+// The one group that is picked, whole and with nothing beside it: it has corner handles. "" for anything else.
+const groupPicked = () => selected.size > 1 && ![...selected].some(isHullId) && wholeGroup(selectedWidgets()) || "";
+function placeGroupResize(g) {
+  const r = $("#resize"), b = pickBox(g), o = 3;   // on the middle of its box's line
+  Object.assign(r.style, { left: b.x - o + "px", top: b.y - o + "px", width: b.w + 2 * o + "px", height: b.h + 2 * o + "px" });
+  r.style.setProperty("--rz-k", (1 / overlayScale()).toFixed(3));
+}
 // The groups that are picked whole, each as one object: a group inside one of them is only part of it.
 const pickedGroups = () => selected.size < 2 ? [] : alignUnits().filter(u => u.g && u.ws.length > 1).map(u => ({ g: wholeGroup(u.ws), ws: u.ws }));
 // Where a group is on the canvas as drawn: its widgets' input areas, as a widget's own frame, and every background in it, tilted ones too.
@@ -10033,13 +10108,14 @@ function placePicks() {
   box.style.setProperty("--rz-k", k.toFixed(3));
   box.replaceChildren(...[...us.map(u => ({ ...u, name: groupName(u.g, u.ws.length) })), ...(over ? [{ g: over }] : [])].map(({ g, name }) => {
     const b = pickBox(g), o = name ? 4 : 2;   // as far out as a widget's outline, its own width included
-    return el("div", { class: "gpick" + (name ? "" : " over") + (b.y + b.h + o + 24 * k > canvasSize().h ? " low" : ""), "data-group": g, style: `left:${b.x - o}px;top:${b.y - o}px;width:${b.w + 2 * o}px;height:${b.h + 2 * o}px` }, name ? el("b", {}, name) : null);
+    return el("div", { class: "gpick" + (name ? "" : " over") + (b.y + b.h + o + 24 * k > canvasSize().h ? " low" : ""), "data-group": g, style: `left:${b.x - o}px;top:${b.y - o}px;width:${b.w + 2 * o}px;height:${b.h + 2 * o}px` }, name ? el("b", {}, sizing?.g === g ? `${name}  ${Math.round(b.w)} × ${Math.round(b.h)}` : name) : null);
   }));
+  const g = groupPicked(); if (g) placeGroupResize(g);
 }
 // The corner handles follow the single selected widget's input area (its box, for a key, button or label); hidden otherwise.
 function placeResize(size) {
   const r = $("#resize"), ws = selectedItems(), w = ws.length === 1 ? ws[0] : null;
-  r.classList.toggle("on", !!w && editing); placePicks(); if (!w) return;
+  const g = groupPicked(); r.classList.toggle("on", !!(w || g) && editing); r.classList.toggle("group", !!g); placePicks(); if (g) return placeGroupResize(g); if (!w) return;
   const inp = !!(runtime[w.id] && runtime[w.id].canvas), b = inp ? inputBox(w) : size ? { x: w.x, y: w.y, w: size.w, h: size.h } : boxOf(w);
   Object.assign(r.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
   r.style.setProperty("--rz-k", (1 / overlayScale()).toFixed(3));
@@ -10327,7 +10403,7 @@ function openCtx(x, y, hit) {
 document.addEventListener("contextmenu", e => {
   if (!editing || zoneDraw || wiz || e.target.closest("input, textarea, #welcome, #help, #confirm, #news, #update, #obs-dlg")) return;
   // A resize handle belongs to the one selected widget; on a slim bar the handles cover most of it.
-  const rz = e.target.closest("#resize") && selected.size === 1 ? runtime[[...selected][0]] : null;
+  const rz = e.target.closest("#resize") && (selected.size === 1 || groupPicked()) ? runtime[[...selected][0]] : null;
   const wEl = e.target.closest("#stage :is(.widget, #hull, .gplate)") || (rz && rz.root) || (e.target.closest("#resize") && hullPicked() ? hull.el : null), row = e.target.closest("#layers .lrow"); if (!wEl && !row) return closeCtx();
   e.preventDefault();
   const plate = wEl?.dataset.group, ids = plate ? groupMembers(plate).map(w => w.id) : wEl ? [wEl === hull.el ? hullAt(e) : wEl.dataset.id] : layerIds(row);
@@ -10593,6 +10669,8 @@ document.addEventListener("pointerdown", e => {
   // A corner or edge handle: resize. The opposite side stays put; the box can't go smaller than the content.
   const hd = e.target.closest("#resize i");
   if (hd) {
+    const g = groupPicked();
+    if (g) { sizing = { ...groupSizing(g), c: hd.dataset.c, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); placeResize(); hd.setPointerCapture(e.pointerId); return; }
     const w = selectedItems()[0]; if (!w) return;
     const b = boxOf(w), rt = runtime[w.id];
     if (isHull(w)) { sizing = { w, c: hd.dataset.c, b, s0: w.size, sx: e.clientX, sy: e.clientY, sc: overlayScale() }; $("#resize").classList.add("busy"); hd.setPointerCapture(e.pointerId); return; }
@@ -10640,6 +10718,11 @@ document.addEventListener("pointermove", e => {
     const dx = (e.clientX - z.sx) / z.sc, dy = (e.clientY - z.sy) / z.sc;
     const east = z.c.includes("e"), west = z.c.includes("w"), south = z.c.includes("s"), north = z.c.includes("n");
     const horiz = east || west, vert = north || south;
+    if (z.g) {   // a group: both sides together. Ctrl: from its center
+      const mid = e.ctrlKey || e.metaKey, n = mid ? 2 : 1, k = groupScaleAt(z, z.b.w + (east ? dx : -dx) * n, z.b.h + (south ? dy : -dy) * n);
+      if (k !== z.k || mid !== z.mid) { z.mid = mid; scaleGroup(z, k, z.c, mid); drawGroups(); syncSelectionClasses(); }
+      return;
+    }
     if (isHull(w)) {   // one size for all of it, in a widget's 5% steps; the opposite side stays put (Ctrl: the center). Arcs and Sides stay around the crosshair
       const gw = (east ? dx : west ? -dx : 0) / z.b.w, gh = (south ? dy : north ? -dy : 0) / z.b.h, mid = e.ctrlKey || e.metaKey || !w.part && hullLine(hullPlace()), grow = (horiz && vert ? Math.max(gw, gh) : horiz ? gw : gh) * (mid ? 2 : 1);
       const size = clamp(Math.round(z.s0 * (1 + grow) * 20) / 20, 0.5, 2.5), k = size / z.s0; if (size === w.size) return;
@@ -10744,6 +10827,11 @@ document.addEventListener("pointermove", e => {
   }
 });
 document.addEventListener("pointerup", () => {
+  if (sizing?.g) {
+    const z = sizing; sizing = null; $("#resize").classList.remove("busy"); if (z.k === 1) return placeResize();
+    for (const { g } of z.gs) if (autoOf(g)) autoSee(g);   // laid out already
+    save(); syncSelectionClasses(); renderPanel(); return;
+  }
   if (sizing && isHull(sizing.w)) { sizing = null; $("#resize").classList.remove("busy"); save(); renderPanel(); return; }
   if (sizing) {
     const w = sizing.w, b = boxOf(w); sizing = null; $("#resize").classList.remove("busy");
