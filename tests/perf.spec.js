@@ -83,6 +83,29 @@ test("Draw rate 30 also steps Projector motion, which runs freely again at 60", 
   expect(await page.evaluate(() => stepT)).toBe(0);
 });
 
+// Lighter Drawing (AdobeWan, 2026-12-30): one switch for modest PCs, off for everyone.
+test("Lighter Drawing draws 30 a second, stills the Projector and makes the editor solid; Off brings the pilot's choices back", async ({ app, page }) => {
+  await app.open({ profile: VALID, devices: DEVICES, query: "?edit" });
+  await page.evaluate(() => { for (const w of profile.widgets) w.holo = { on: true, tier: "full", float: true, intensity: 100 }; save(); rebuildAll(); setSelection([], "settings"); });
+  const now = () => page.evaluate(() => ({ rate: drawRate(), moving: document.querySelectorAll("#stage .widget.holo.live").length, solid: document.documentElement.dataset.vgTransparency === "reduced", kept: [profile.settings.fps, profile.settings.reduceTransparency, profile.widgets[0].holo.tier] }));
+  const own = [60, false, "full"], before = await now();
+  expect(before).toMatchObject({ rate: 60, solid: false, kept: own }); expect(before.moving).toBeGreaterThan(0);
+  const sw = page.locator("#sec-s-perf").getByRole("switch", { name: "Lighter Drawing" }), rate = page.locator("#sec-s-perf").getByRole("group", { name: "Draw rate" }).getByRole("button");
+  await expect(sw).not.toBeChecked();
+  await sw.click({ force: true });
+  expect(await now()).toEqual({ rate: 30, moving: 0, solid: true, kept: own });
+  await expect(sw, "the switch keeps the focus").toBeFocused(); await page.keyboard.press("Space"); expect(await now()).toEqual(before);
+  await expect(sw).toBeFocused(); const at = async () => (await sw.boundingBox()).y, y = await at(); await page.keyboard.press("Space"); expect(Math.abs(await at() - y), "and its place").toBeLessThan(2);
+  await expect(rate.nth(1)).toHaveAttribute("aria-pressed", "true"); await expect(rate.nth(0)).toBeDisabled();
+  await expect(page.locator("#panel").getByRole("switch", { name: "Reduce transparency" })).toBeDisabled();
+  await page.evaluate(() => { addBlankLayout(); }); expect(await page.evaluate(() => profile.settings.lighter), "for every profile").toBe(true);
+  await page.evaluate(() => openLayout(profile.layouts.list[0].id)); await app.reload("?edit");
+  expect((await now()).rate, "after a reload").toBe(30);
+  await page.evaluate(() => { setEditing(true); setSelection([], "settings"); }); await expect(sw).toBeChecked(); await sw.click({ force: true });
+  expect(await now()).toEqual(before);
+  await expect(rate.nth(0)).toBeEnabled(); await expect(rate.nth(0)).toHaveAttribute("aria-pressed", "true");
+});
+
 // ---- Performance budget ----
 // Counted in frames, never timed: a busy machine draws fewer, so only the ceilings can fail, and only by doing more work.
 // `wakes` are passes of the draw loop, `passes` the ones that drew something.

@@ -4,6 +4,10 @@
 name: Guide Check on Windows
 on:
   workflow_dispatch:
+    inputs:
+      zip:
+        description: "Which download: latest, or a path under releases/download to try a version before it is out, such as test-builds/PR-95-StayOnTarget.zip"
+        default: latest
   pull_request:
     paths: ["tests/tools/check-guide-on-windows.py", ".github/workflows/guide-check-windows.yml"]
 permissions:
@@ -25,10 +29,14 @@ jobs:
           persist-credentials: false
       - name: OBS 32.2.0 (checked by SHA-256) and the public download
         shell: pwsh
+        env:
+          ZIP: ${{ inputs.zip || 'latest' }}
         run: |
+          if ($env:ZIP -notmatch '^(latest|[\w.-]+/[\w.-]+\.zip)$') { throw "unexpected zip: $env:ZIP" }
+          $path = if ($env:ZIP -eq "latest") { "latest/download/StayOnTarget.zip" } else { "download/$env:ZIP" }
           curl.exe -sSLf --retry 5 -o obs.zip https://github.com/obsproject/obs-studio/releases/download/32.2.0/OBS-Studio-32.2.0-Windows-x64.zip
           if ((Get-FileHash obs.zip -Algorithm SHA256).Hash -ne "793C8866796F94B907646C63AC73B9D0DF7E98DCDAB5B6BFD5BAEBF153E1ED92") { throw "obs.zip checksum mismatch" }
-          curl.exe -sSLf --retry 5 -o pilot.zip https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip
+          curl.exe -sSLf --retry 5 -o pilot.zip "https://github.com/Adobe-Wan/stay-on-target/releases/$path"
           Expand-Archive obs.zip C:\obs; Expand-Archive pilot.zip "C:\Stay On Target"
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
           pip install pywinauto==0.6.9 pillow websocket-client

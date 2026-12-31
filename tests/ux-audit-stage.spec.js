@@ -117,14 +117,14 @@ test.describe("R14: groups", () => {
     expect([nudged.a[0] - after.a[0], nudged.b[0] - after.b[0], nudged.c[0] - after.c[0]]).toEqual([-1, -1, 0]);
   });
 
-  test("a click selects the whole group, and a second click selects just that member", async ({ app, page }) => {
+  test("a click selects the whole group, and a double-click selects just that member", async ({ app, page }) => {
     await grouped(app, page);
     const at = await center(page, "#stage .widget[data-id=a]");
     await page.mouse.click(at.x, at.y);
     expect(await page.evaluate(() => [...selected].sort())).toEqual(["a", "b"]);
     await expect(page.locator("#panel .p-head h3")).toHaveText("Group of 2");
     await expect(page.locator("#panel .p-head button", { hasText: "Ungroup" })).toBeVisible();
-    await page.mouse.click(at.x, at.y);
+    await page.mouse.dblclick(at.x, at.y);
     expect(await page.evaluate(() => [...selected])).toEqual(["a"]);
     await expect(page.locator("#panel .p-head h3")).toHaveText("Stick");
     await expect(page.locator("#panel .p-head .bind-row", { hasText: "In a group of 2" })).toBeVisible();

@@ -51,7 +51,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 - [Bindings](docs/guide/bindings.md), by hand or from Star Citizen
 - [Keys and mouse](docs/guide/keys-and-mouse.md)
 - [Ship Detection and Link](docs/guide/ship-detection.md)
-- [Head tracking](docs/guide/head-tracking.md) with Beam Eye Tracker and Tobii, in In-Game (experimental)
+- [Head tracking](docs/guide/head-tracking.md) with Beam Eye Tracker, Tobii or OpenTrack (experimental)
 - [Looks and themes](docs/guide/looks-and-themes.md)
 - [Troubleshooting](docs/guide/troubleshooting.md)
 - [Privacy](docs/guide/privacy.md)

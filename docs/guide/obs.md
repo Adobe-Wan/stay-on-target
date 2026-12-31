@@ -64,7 +64,7 @@ These open in the **Interact** window.
 
 ### 1. Start
 
-<p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, Set Up Your Overlay: Use My Star Citizen Bindings and Set Up by Hand side by side, with Import a Profile, Explore on My Own and Add Devices One by One below"></p>
+<p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, Set Up Your Overlay: Automatic, with Use My Star Citizen Bindings, and By Hand, with Set Up by Hand, side by side, with Import a Profile, Explore on My Own and Add Devices One by One below"></p>
 
 - **Automatic:** press **Use My Star Citizen Bindings**. Your controls come from the game, with Link running. [What it reads](bindings.md#bindings-from-star-citizen).
 - **By hand:** press **Set Up by Hand**. Choose **Space Sim**, pick everything you fly with, and press **Set Up These Inputs**.
@@ -103,7 +103,7 @@ Your widgets move into place around your ship's screens. Choose who picks the sh
 
 <p align="center"><img src="../setup/setup-4-youre-set.jpg" width="600" alt="You're Set: your Field of View, a switch for each overlay, Experimental Features, what to do next in OBS, and Take the Tour, Edit My Layout and Done"></p>
 
-1. If you know the Field of View you use in Star Citizen, set **Field of View** to the same number.
+1. Type the **Field of View** you use in Star Citizen, so the widgets line up with your cockpit. It is a number in the game's options. Don't know it? Leave it empty. **Game Screen** is the shape of the screen you play on. It is already picked, so change it only if you play on another screen.
 2. The switches choose what shows over your game. You can leave them as they are.
 3. Press **Done** and close the Interact window.
 

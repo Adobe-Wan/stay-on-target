@@ -237,7 +237,7 @@ test.describe("editing it like a widget", () => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, gridSnap: false, hullAsked: true, ...settings }) });
     await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" }); return l;
   };
-  const drag = async (page, from, to, free) => { await page.mouse.move(...from); await page.mouse.down(); if (free) await page.keyboard.down("Alt"); await page.mouse.move(...to, { steps: 4 }); await page.mouse.up(); if (free) await page.keyboard.up("Alt"); };
+  const drag = async (page, from, to, free) => { await page.mouse.move(...from); await page.mouse.down(); if (free) await page.keyboard.down("Control"); await page.mouse.move(...to, { steps: 4 }); await page.mouse.up(); if (free) await page.keyboard.up("Control"); };
 
   test("drag moves it, it snaps to the center, it stays where it was put in flight and in every profile, and Undo brings it back", async ({ app, page }) => {
     const l = await start(app, page), a = await rect(page);
@@ -334,7 +334,7 @@ test.describe("editing it like a widget", () => {
     expect((await layers(page)).slice(0, 5)).toEqual(["# All Profiles", "Hull and Shield", "Hull", "Shield", "# First"]);
     await page.locator('#layers .lrow[data-id="@hull.shield"]').click(); expect(await page.evaluate(() => [...selected])).toEqual(["@hull.shield"]);
     expect(await page.evaluate(() => [...document.querySelectorAll('#layers .lrow.sel')].map(r => r.dataset.id))).toEqual(["@hull.shield"]);
-    await page.locator('#layers .lrow[data-id="@hull"]').click(); expect(await page.evaluate(() => [...document.querySelectorAll('#layers .lrow.sel')].map(r => r.dataset.id)), "as a group's rows").toEqual(["@hull", "@hull.hull", "@hull.shield"]);
+    await page.locator('#layers .lrow[data-id="@hull"]').click(); expect(await page.evaluate(() => [...document.querySelectorAll('#layers .lrow.sel')].map(r => r.dataset.id)), "as a group's rows: its own is lit").toEqual(["@hull"]);
     await page.locator('#layers [data-fold="@hull"]').click(); expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
   });
 
@@ -384,12 +384,12 @@ test.describe("editing it like a widget", () => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page);
     await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullAsked: true }), query: app2 === "In-Game" ? "?ingame&edit" : "?edit" }); expect(await page.evaluate(() => IN_GAME)).toBe(app2 === "In-Game");
     await page.evaluate(() => setEditing(true)); l.say({ shield: 0.6, health: 0.8 }); await shows(page, { hull: "80%", shield: "60%" }); await page.evaluate(() => setSelection([]));
-    const s0 = await on(page, "shield"), all = ["Select Just Shield", "Separate Hull and Shield", "Reset Position and Size", "Turn Off Status Overlays"]; await page.mouse.click(...s0, { button: "right" }); expect(await picked(page)).toEqual(["@hull"]); expect(await menu(page)).toEqual(all);
-    await page.locator("#ctx button", { hasText: "Select Just Shield" }).click(); expect(await picked(page)).toEqual(["@hull.shield"]); await page.mouse.click(...s0, { button: "right" }); expect(await picked(page)).toEqual(["@hull.shield"]); expect(await menu(page)).toEqual(["Separate Hull and Shield", "Turn Off Status Overlays"]); await page.keyboard.press("Escape");
+    const s0 = await on(page, "shield"), tail = ["Bring to Front", "Send to Back", "Turn Off Status Overlays"], all = ["Rename", "Select Just Shield", "Separate Hull and Shield", "Reset Position and Size", ...tail], alone = all.filter(n => !/^Select/.test(n)); await page.mouse.click(...s0, { button: "right" }); expect(await picked(page)).toEqual(["@hull"]); expect(await menu(page)).toEqual(all);
+    await page.locator("#ctx button", { hasText: "Select Just Shield" }).click(); expect(await picked(page)).toEqual(["@hull.shield"]); await page.mouse.click(...s0, { button: "right" }); expect(await picked(page)).toEqual(["@hull.shield"]); expect(await menu(page)).toEqual(["Rename", "Separate Hull and Shield", ...tail]); await page.keyboard.press("Escape");
     await page.evaluate(() => setSelection(["@hull"])); const z = await page.evaluate(() => { const r = document.querySelector("#resize i[data-c=se]").getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await page.mouse.click(...z, { button: "right" }); expect(await menu(page), "on a handle").toEqual(all); await page.keyboard.press("Escape");
-    await page.keyboard.press("Shift+F10"); expect(await menu(page), "Shift+F10").toEqual(all.slice(1)); await page.keyboard.press("Escape"); await page.evaluate(() => setSelection([]));
-    await page.locator('#layers .lrow[data-id="@hull"]').click({ button: "right" }); expect(await menu(page), "its row").toEqual(all.slice(1)); await page.locator("#ctx button", { hasText: "Separate" }).click(); expect(await page.evaluate(() => hullIds().length)).toBe(2);
-    await page.mouse.click(...await on(page, "shield"), { button: "right" }); expect(await picked(page)).toEqual(["@hull.shield"]); expect(await menu(page)).toEqual(["Combine Hull and Shield", ...all.slice(2)]); await page.locator("#ctx button", { hasText: "Combine" }).click(); expect(await picked(page)).toEqual(["@hull"]);
+    await page.keyboard.press("Shift+F10"); expect(await menu(page), "Shift+F10").toEqual(alone); await page.keyboard.press("Escape"); await page.evaluate(() => setSelection([]));
+    await page.locator('#layers .lrow[data-id="@hull"]').click({ button: "right" }); expect(await menu(page), "its row").toEqual(alone); await page.locator("#ctx button", { hasText: "Separate" }).click(); expect(await page.evaluate(() => hullIds().length)).toBe(2);
+    await page.mouse.click(...await on(page, "shield"), { button: "right" }); expect(await picked(page)).toEqual(["@hull.shield"]); expect(await menu(page)).toEqual(["Rename", "Combine Hull and Shield", "Reset Position and Size", ...tail]); await page.locator("#ctx button", { hasText: "Combine" }).click(); expect(await picked(page)).toEqual(["@hull"]);
   });
 
   test("Reset on a part takes back only its own move, and the last one makes the pair whole; Undo takes back a part's first move", async ({ app, page }) => {
@@ -442,6 +442,20 @@ test.describe("editing it like a widget", () => {
     await start(app, page, { hullPlace: "sides" }); expect(await bars(page)).toEqual({ hull: { n: 10, w: 8 }, shield: { n: 5, w: 8 } });
     await page.click("#theme-btn"); await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="sides"]').click(); expect(await bars(page)).toEqual({ hull: { n: 10, w: 4 }, shield: { n: 5, w: 4 } });
     expect(await page.evaluate(() => normalize(JSON.parse(JSON.stringify(profile))).settings.hullBars)).toEqual({ sides: { hull: { w: 4 }, shield: { w: 4 } } });
+    await page.evaluate(() => setSelection(["@hull"])); const pick = page.locator('#panel [aria-label="Hull and Shield Look"]'), w = async look => { await pick.locator(`[data-v="${look}"]`).click(); return page.evaluate(() => ["hull", "shield"].map(k => hullBar(k).w)); };   // each look has its own width
+    expect([await w("ring"), await w("gauge"), await w("band")]).toEqual([[3, 3], [4, 4], [4, 4]]);
+    await page.locator('#theme-win [aria-label="Status Overlays Position"] [data-v="bar"]').click(); await expect(pick, "Bar has one look").toHaveCount(0);
+  });
+
+  // "put the 'Look' controls for the hull and shield in the menu when you have hull, shield, and hull and shield layers selected" (AdobeWan, 2026-12-31).
+  test("Look is in the panel of Hull, of Shield and of both, on either tab, and nowhere else", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullLine: "ring" }); const tiles = page.locator('[aria-label="Hull and Shield Look"]'), on = tiles.locator('[aria-pressed="true"], [aria-checked="true"]');
+    await page.click("#theme-btn"); await expect(page.locator("#theme-win .boost-row .tiles")).not.toHaveCount(0); await expect(page.locator("#theme-win").getByText("Gauge", { exact: true })).toHaveCount(0); await page.keyboard.press("Escape");
+    for (const [split, ids, look] of [[false, ["@hull"], "gauge"], [true, ["@hull.hull"], "band"], [true, ["@hull.shield"], "ring"], [true, ["@hull.hull", "@hull.shield"], "gauge"]]) {
+      await page.evaluate(([split, ids]) => { if (!!hullSplit() !== split) hullToggle(); setSelection(ids); }, [split, ids]);
+      for (const name of ids.length > 1 ? ["Layout"] : ["Style", "Layout"]) { await page.locator("#panel [role=tab]", { hasText: name }).click(); await expect(tiles, ids + " " + name).toHaveCount(1); }
+      await tiles.locator(`[data-v="${look}"]`).click(); await expect(on).toHaveAttribute("data-v", look); expect(await page.evaluate(() => ["hull", "shield"].map(k => document.querySelector("#hull .hs-" + k).className.match(/hs-(ring|band|gauge)/)[1]))).toEqual([look, look]);
+    }
   });
 
   for (const place of ["arcs", "sides", "bar", "ship"]) test(`Segments and Bar Width on ${place}: one width for the pair, its own for each part once separated, and Reset Bars`, async ({ app, page }) => {
@@ -467,15 +481,131 @@ test.describe("editing it like a widget", () => {
     }
   });
 
-  test("it never joins a widget's own actions: groups, colors, duplicate; Delete turns it off and Undo turns it on", async ({ app, page }) => {
+  test("there is one of it, so no Duplicate, and it joins no group of widgets; Delete turns it off and Undo turns it on", async ({ app, page }) => {
     await start(app, page); const was = await page.evaluate(() => JSON.stringify(profile.widgets)), box = await rect(page);
-    await page.mouse.click(box.x + 30, box.y + 8); await page.keyboard.press("Control+d"); await page.keyboard.press("Control+g"); await page.keyboard.press("Control+]"); await page.keyboard.press("F2"); await page.keyboard.press("Shift+F10");
+    await page.mouse.click(box.x + 30, box.y + 8); await page.keyboard.press("Control+d"); await page.keyboard.press("Control+g"); await page.keyboard.press("Control+]");
     expect(await page.evaluate(() => [...selected])).toEqual(["@hull"]);
-    await page.locator('.widget[data-id="l"]').click({ modifiers: ["Shift"] }); expect(await page.evaluate(() => [...selected])).toEqual(["l"]);
+    await page.locator('.widget[data-id="l"]').click({ modifiers: ["Shift"] }); expect(await page.evaluate(() => [...selected].sort())).toEqual(["@hull", "l"]); await page.keyboard.press("Control+g"); expect(await page.evaluate(() => profile.widgets.some(w => w.group))).toBe(false); await page.keyboard.press("Escape");
     await page.mouse.click(box.x + 30, box.y + 8); await page.keyboard.press("Delete"); expect(await seen(page)).toBeNull(); await expect(page.locator("#layers .lrow", { hasText: "Hull and Shield" })).toHaveCount(0);
     expect(await page.evaluate(() => JSON.stringify(profile.widgets))).toBe(was); expect(await page.evaluate(() => profile.settings.hullShield)).toBe(false);
     await page.keyboard.press("Control+z"); await shows(page, { hull: "84%", shield: "62%" });
     await page.evaluate(() => setEditing(false)); expect(await page.evaluate(() => getComputedStyle(document.querySelector("#hull")).pointerEvents), "clicks pass through in flight").toBe("none");
+  });
+});
+
+// AdobeWan, 2026-12-30: "hull and shield becomes editable like the other widgets".
+test.describe("a name, a style, an order and a selection like any widget's", () => {
+  const start = async (app, page, settings) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, gridSnap: false, smartGuides: false, hullAsked: true, ...settings }) });
+    await page.evaluate(() => { setEditing(true); }); await shows(page, { hull: "84%", shield: "62%" }); return l;
+  };
+  const pick = (page, ...ids) => page.evaluate(ids => setSelection(ids), ids), set = page => page.evaluate(() => JSON.parse(JSON.stringify(profile.settings)));
+  const rects = page => page.evaluate(() => Object.fromEntries([["hull", document.querySelector("#hull")], ...[...document.querySelectorAll("#stage .widget")].map(e => [e.dataset.id, e])].map(([k, e]) => { const r = e.getBoundingClientRect(); return [k, [r.x, r.y]]; })));
+  const front = page => page.evaluate(() => { const a = document.querySelector("#hull"), w = document.querySelector('.widget[data-id="l"]'); return a.parentNode.id + (a.compareDocumentPosition(w) & 4 ? " behind" : " in front"); });
+  const tab = (page, name) => page.locator("#panel [role=tab]", { hasText: name }).click();
+
+  test("Rename: in the panel, with F2 in Layers and on the screen, in every profile; empty is its own name again", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "hud" }); await pick(page, "@hull.hull"); await page.locator("#panel .p-head input").fill("Hit Points");
+    const names = () => page.locator("#hull .hs-n").allInnerTexts(); await expect.poll(async () => (await names()).map(n => n.toLowerCase())).toEqual(["shield", "hit points"]);
+    const clear = await page.evaluate(() => [...document.querySelectorAll("#hull .hs-l")].map(l => { const n = l.querySelector(".hs-n"), r = document.createRange(); r.selectNodeContents(n); return l.querySelector(".hs-v").getBoundingClientRect().left - r.getBoundingClientRect().right; })); expect(Math.min(...clear), "a long name never runs into its percent").toBeGreaterThan(3);
+    await expect(page.locator('#layers .lrow[data-id="@hull.hull"]')).toContainText("Hit Points");
+    await pick(page, "@hull"); await page.evaluate(() => document.activeElement.blur()); await page.keyboard.press("F2"); await page.keyboard.type("My Ship"); await page.keyboard.press("Enter"); await expect(page.locator('#layers .lrow[data-id="@hull"]')).toContainText("My Ship");
+    await page.evaluate(() => newLayout("Second")); expect((await set(page)).hullNames).toEqual({ hull: "Hit Points", pair: "My Ship" });
+    await pick(page, "@hull.hull"); await page.locator("#panel .p-head input").fill(""); expect((await set(page)).hullNames).toEqual({ pair: "My Ship" });
+  });
+
+  test("Style: nothing is drawn until it is asked for; a background goes behind it, also in flight, and Reset Style takes it away", async ({ app, page }) => {
+    const l = await start(app, page, { hullPlace: "ship" }), plate = page.locator("#hull > .hs-plate"); await expect(page.locator("#hull .hs-plate")).toHaveCount(0);
+    await pick(page, "@hull"); await tab(page, "Style"); await page.locator("#panel .trow", { hasText: "Behind both" }).locator(".lab").click(); await expect(plate).toHaveCount(1);
+    const at = () => page.evaluate(() => { const a = document.querySelector("#hull"), p = document.querySelector("#hull > .hs-plate"); return [p.offsetLeft, p.offsetTop, p.offsetLeft + p.offsetWidth - a.offsetWidth, p.offsetTop + p.offsetHeight - a.offsetHeight]; }); expect(await at(), "8 px of padding all around").toEqual([-8, -8, 8, 8]);
+    await page.evaluate(() => { hullPlate().bg = "#123456"; hullPlate().bgAlpha = 100; hullPlate("hull").on = true; hullPaint(); save(); setEditing(false); }); l.say({ shield: 0.5, faces: [0.5], health: 0.9 }); await shows(page, { hull: "90%", shield: "50%" });
+    expect(await at()).toEqual([-8, -8, 8, 8]); await expect(page.locator("#hull .hs-plate")).toHaveCount(2); expect(await page.evaluate(() => document.querySelector("#hull > .hs-plate").innerHTML.replace(/\s/g, "").includes("18,52,86"))).toBe(true);
+    const saved = await page.evaluate(() => normalize(JSON.parse(snapOf())).settings.hullPlates); expect(saved).toEqual({ pair: { on: true, bg: "#123456", bgAlpha: 100 }, hull: { on: true } });
+    await page.evaluate(() => { setEditing(true); setSelection(["@hull"]); }); await tab(page, "Style"); await page.locator("#panel").getByRole("button", { name: "Reset Style" }).click(); await expect(plate).toHaveCount(0); expect((await set(page)).hullPlates).toEqual({ hull: { on: true } });
+  });
+
+  test("on Arcs and Sides a background for both goes behind each, mirrored, and never over the crosshair; one can have its own", async ({ app, page }) => {
+    await start(app, page, { hullPlates: { pair: { on: true, bgAlpha: 100 } } });
+    for (const place of ["arcs", "sides"]) for (const line of ["ring", "band", "gauge"]) {
+      const got = await page.evaluate(([p, l]) => { profile.settings.hullPlace = p; profile.settings.hullLine = l; hullPaint(); return [...document.querySelectorAll("#hull .hs-plate")].map(e => { const r = e.getBoundingClientRect(), t = e.parentNode.querySelector(".hs-lit").getBoundingClientRect(); return { l: r.left - 960, r: r.right - 960, t: r.top, b: r.bottom, over: r.left < t.left && r.right > t.right && r.top < t.top && r.bottom > t.bottom }; }); }, [place, line]);
+      expect(got, place + line).toHaveLength(2); expect(got[0].l).toBeCloseTo(-got[1].r, 1); expect(got[0].r).toBeCloseTo(-got[1].l, 1); expect(Math.min(...got.map(g => Math.min(Math.abs(g.l), Math.abs(g.r))))).toBeGreaterThan(64); expect(got.every(g => g.over)).toBe(true);
+    }
+    await page.evaluate(() => { hullPlate("hull").on = false; hullPaint(); }); await expect(page.locator("#hull .hs-plate")).toHaveCount(1); expect(await page.evaluate(() => hullPlate("shield").on)).toBe(true);
+  });
+
+  test("Corner size starts at the corners Hull and Shield has and moves them, its background included; back there, nothing is left of it", async ({ app, page }) => {
+    await page.addInitScript(() => localStorage.setItem("joi.sections", JSON.stringify({ border: true }))); await start(app, page, { hullPlace: "bar" });
+    const slider = page.locator('#panel input[aria-label="Corner size"]'), to = v => slider.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, v);
+    const cut = () => page.evaluate(() => [...new Set([...document.querySelectorAll("#hull > .hs-plate path")].map(p => p.getAttribute("d")).filter(d => d.endsWith("Z")).map(d => +d.match(/^M([\d.]+)/)[1]))]), saved = () => page.evaluate(() => (hullPlates().pair.frame || {}).cs);
+    for (const [k, own] of [["hexagon", 8], ["notched", 5]]) {   // Gatac's hexagon has four 8 px cuts here, not Verseglass's 14 px points
+      await page.evaluate(k => { hullPlate().on = true; hullPlate().frame = { k }; hullPaint(); setSelection([]); setSelection(["@hull"]); }, k); await tab(page, "Style");
+      expect(+await slider.inputValue(), k).toBe(own); expect(await cut(), k).toContain(own);
+      await to(12); expect(await saved(), k).toBe(12); expect(await cut(), k).toContain(12); expect(await cut(), k).not.toContain(own);
+      await to(own); expect(await saved(), k).toBe(undefined); expect(await cut(), k).toContain(own);
+    }
+  });
+
+  test("on Bar the style starts from the ship's own border on every maker: one change keeps the rest where it was, and it can be turned off", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "bar" }); const bad = await page.evaluate(() => {
+      const out = [], box = q => { const e = document.querySelector(q); if (!e) return null; const r = e.querySelector("svg.wframe, svg").getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(v => Math.round(v * 10) / 10); };
+      for (const t of SHIP_TEMPLATES) for (const apart of [false, true]) {
+        activeLayout().preset = t.id; delete profile.settings.hullPlates; profile.settings.hullAt = apart ? { bar: { parts: { hull: {}, shield: {} } } } : undefined; hullPaint();
+        const q = apart ? "#hull .hs-hull > " : "#hull > ", was = box(q + ".hs-frame"), k = apart ? "hull" : null; hullPlate(k).bgAlpha = 90; hullPaint(); const now = box(q + ".hs-plate"); if (!was || !now || was.some((v, i) => Math.abs(v - now[i]) > 0.2) || document.querySelector(q + ".hs-frame")) out.push([t.name, apart, was, now]);
+        hullPlate(k).on = false; hullPaint(); if (document.querySelector(q + ":is(.hs-plate, .hs-frame)")) out.push([t.name, apart, "off"]);
+      }
+      return out;
+    }); expect(bad).toEqual([]);
+  });
+
+  test("order: Send to Back puts it behind the widgets in this profile, on the screen, in Layers and in flight; Bring to Front takes it back", async ({ app, page }) => {
+    const l = await start(app, page); expect(await front(page)).toBe("stage in front"); const a = (await rects(page)).hull; await pick(page, "@hull"); await page.keyboard.press("Control+[");
+    expect(await front(page)).toBe("stage behind"); expect((await set(page)).hullBehind).toBe("l"); const rows = () => page.locator("#layers .lrow:not(.member)").evaluateAll(r => r.map(e => e.dataset.id)); expect(await rows()).toEqual(["r", "l", "@hull"]);
+    await page.evaluate(() => { document.activeElement.blur(); setEditing(false); }); l.say({ shield: 0.5, faces: [0.5], health: 0.9 }); await shows(page, { hull: "90%", shield: "50%" }); expect(await front(page)).toBe("stage behind"); const f = (await rects(page)).hull; expect(Math.hypot(f[0] - a[0], f[1] - a[1]), "the same place in flight").toBeLessThan(0.05);
+    await page.evaluate(() => { profile.settings.inputOverlays = false; inputsApply(); }); expect(await seen(page), "Input Overlays Off keeps it").not.toBeNull(); expect(await page.evaluate(() => document.querySelector("#hull").checkVisibility())).toBe(true); await page.evaluate(() => { profile.settings.inputOverlays = true; inputsApply(); setEditing(true); });
+    await page.evaluate(() => { setSelection(["l"]); deleteSelected(); }); expect((await set(page)).hullBehind, "the widget it was behind is gone: the next one").toBe("r"); await page.evaluate(() => undo()); expect((await set(page)).hullBehind).toBe("l");
+    await page.evaluate(() => { newLayout("Second"); }); expect((await set(page)).hullBehind, "an order is one profile's").toBeUndefined(); await page.evaluate(() => { undo(); switchLayout(profile.layouts.list[0].id); });
+    await pick(page, "@hull"); await page.keyboard.press("Control+]"); expect(await front(page)).toBe("stage in front"); expect((await set(page)).hullBehind).toBeUndefined();
+  });
+
+  test("order: dragged in Layers, it goes in front of or behind the row it is dropped on, a widget goes behind it, and All Profiles takes it back", async ({ app, page }) => {
+    await start(app, page, { hullAt: { bar: { x: 900, y: 600, size: 1 }, arcs: { x: 700, y: 300, size: 1.2 } } }); const row = id => page.locator(`#layers .lrow[data-id="${id}"]`), rows = () => page.locator("#layers .lrow:not(.member)").evaluateAll(r => r.map(e => e.dataset.id)), a = (await rects(page)).hull;
+    const drop = async (from, to, y) => { const b = await to.boundingBox(); await from.dragTo(to, { targetPosition: { x: 40, y: y * b.height } }); };
+    await drop(row("@hull"), row("l"), 0.2); expect(await rows()).toEqual(["r", "@hull", "l"]); expect((await set(page)).hullBehind).toBe("r"); expect((await rects(page)).hull, "nothing moves").toEqual(a); expect((await set(page)).hullOwn.arcs, "its other positions come along").toEqual({ x: 700, y: 300, size: 1.2 });
+    await drop(row("r"), row("@hull"), 0.8); expect(await rows()).toEqual(["@hull", "r", "l"]); await drop(row("l"), row("@hull"), 0.2); expect(await rows()).toEqual(["l", "@hull", "r"]); expect(await front(page)).toBe("stage behind");
+    await drop(row("@hull"), page.locator('#layers .lhead[data-scope="all"]'), 0.5); expect(await rows()).toEqual(["@hull", "l", "r"]); const s = await set(page); expect([s.hullBehind, s.hullOwn, s.hullAt]).toEqual([undefined, undefined, { bar: { x: 900, y: 600, size: 1 }, arcs: { x: 700, y: 300, size: 1.2 } }]);
+  });
+
+  test("order: a group's background never covers it by itself, and a widget brought to the front stays behind it", async ({ app, page }) => {
+    await start(app, page); await page.evaluate(() => { for (const w of profile.widgets) w.group = "g1"; profile.settings.groupStyles = { g1: { on: true } }; rebuildAll(); }); await expect(page.locator(".gplate")).toHaveCount(1);
+    const last = () => page.evaluate(() => [...document.querySelectorAll("#stage > :is(.gplate, .widget, #hull)")].map(e => e.id || e.dataset.id || "plate")); expect(await last()).toEqual(["plate", "l", "r", "hull"]);
+    await page.evaluate(() => { setSelection(["l"]); restack(true); }); await expect.poll(last).toEqual(["plate", "r", "l", "hull"]); expect((await set(page)).hullBehind).toBeUndefined();
+    await page.evaluate(() => { setSelection(["@hull"]); restack(false); }); await expect.poll(last, "behind the group's background too").toEqual(["hull", "plate", "r", "l"]); await page.evaluate(() => rebuildAll()); await expect.poll(last).toEqual(["hull", "plate", "r", "l"]);
+  });
+
+  test("order on a ship layout: behind all of it, the inner group's background too, or in front of all of it", async ({ app, page }) => {
+    await start(app, page); await page.evaluate(() => { addPreset("ship-rsi-hermes", { look: "panel" }); closeWizard(); Object.assign(profile.settings, { hullShield: true, hullAsked: true }); rebuildAll(); });
+    const where = () => page.evaluate(() => { const all = [...document.querySelectorAll("#stage > :is(.gplate, .widget, .holo-rig, #hull)")]; return [all.findIndex(e => e.id === "hull"), all.length - 1, all.filter(e => e.matches(".gplate")).length]; });
+    const [at, last, plates] = await where(); expect(at).toBe(last); expect(plates).toBeGreaterThan(0);
+    await page.evaluate(() => { setSelection(["@hull"]); restack(false); }); await expect.poll(async () => (await where())[0]).toBe(0); await page.evaluate(() => drawGroups()); expect((await where())[0]).toBe(0);
+    await page.evaluate(() => restack(true)); await expect.poll(async () => (await where())[0]).toBe(last);
+  });
+
+  test("selected with widgets, it moves, nudges and lines up with them, and one Undo takes all of it back with the selection", async ({ app, page }) => {
+    await start(app, page); const a = await rects(page), box = await page.locator("#hull").boundingBox();
+    await page.mouse.click(box.x + 60, box.y + 8); await page.locator('.widget[data-id="l"]').click({ modifiers: ["Shift"] }); expect(await page.evaluate(() => [...selected].sort())).toEqual(["@hull", "l"]);
+    await page.mouse.move(box.x + 60, box.y + 8); await page.mouse.down(); await page.mouse.move(box.x + 97, box.y - 33, { steps: 4 }); await page.mouse.up(); const b = await rects(page), d = k => b[k].map((v, i) => Math.round((v - a[k][i]) * 100) / 100);
+    expect(d("hull")).toEqual([37, -41]); expect(d("l")).toEqual([37, -41]); expect(d("r")).toEqual([0, 0]); await page.waitForTimeout(450);
+    await page.keyboard.press("Shift+ArrowRight"); const c = await rects(page); expect([c.hull[0] - b.hull[0], c.l[0] - b.l[0]].map(v => Math.round(v * 100) / 100)).toEqual([10, 10]); await page.waitForTimeout(450);
+    await page.locator("#panel").getByRole("button", { name: "Align centers horizontally" }).click(); const mid = await page.evaluate(() => ["@hull", "l"].map(i => { const b = inputBox(i === "l" ? profile.widgets[0] : hullOf(i)); return b.x + b.w / 2; })); expect(Math.abs(mid[0] - mid[1])).toBeLessThan(0.6);
+    await page.evaluate(() => { undo(); undo(); undo(); }); expect(await rects(page)).toEqual(a); expect(await page.evaluate(() => [...selected].sort()), "still selected").toEqual(["@hull", "l"]);
+    await page.keyboard.press("Delete"); expect(await page.evaluate(() => [profile.widgets.map(w => w.id), profile.settings.hullShield])).toEqual([["r"], false]); await page.keyboard.press("Control+z"); expect(await page.evaluate(() => [profile.widgets.length, profile.settings.hullShield])).toEqual([2, true]);
+  });
+
+  test("Moves Count In covers its style: one profile's own, then every profile's", async ({ app, page }) => {
+    await start(app, page, { hullPlace: "arcs", hullPlates: { pair: { on: true, bg: "#111111" } } }); await page.evaluate(() => { hullOnly(true); hullPlate().bg = "#222222"; hullPaint(); save(); });
+    expect(await page.evaluate(() => [profile.settings.hullPlates.pair.bg, profile.settings.hullOwnPlates.pair.bg, hullPlate().bg])).toEqual(["#111111", "#222222", "#222222"]);
+    await page.evaluate(() => newLayout("Second")); expect(await page.evaluate(() => [hullPlate().bg, hullMine()])).toEqual(["#111111", false]);
+    await page.evaluate(() => { switchLayout(profile.layouts.list[0].id); hullOnly(false); }); expect(await page.evaluate(() => [profile.settings.hullPlates.pair.bg, profile.settings.hullOwnPlates, hullMine()])).toEqual(["#222222", undefined, false]);
   });
 });
 
@@ -529,7 +659,7 @@ test.describe("Arcs and Sides, around the crosshair", () => {
   const drawn = page => page.evaluate(() => Object.fromEntries(["hull", "shield"].map(k => {
     const p = document.querySelector(`#hull .hs-${k}`); if (getComputedStyle(p).visibility === "hidden") return [k, null];
     const r = p.querySelector(".hs-grab").getBoundingClientRect(), n = p.querySelector(".hs-v").getBoundingClientRect(), b = p.querySelector(".hs-lit");
-    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: share(k, ".hs-lit"), color: getComputedStyle(b).fill, cuts: p.querySelector(".hs-cuts").getAttribute("d").split("M").length - 1 }];
+    return [k, { l: r.left - innerWidth / 2, r: r.right - innerWidth / 2, t: r.top - innerHeight / 2, b: r.bottom - innerHeight / 2, n: [n.left - innerWidth / 2, n.right - innerWidth / 2, n.bottom - innerHeight / 2, n.top - innerHeight / 2], lit: share(k, ".hs-lit"), color: getComputedStyle(b).fill, cuts: (p.querySelector(".hs-cuts")?.getAttribute("d") || "").split("M").length - 1 }];
   })));
   const near = (a, b, why) => expect(Math.abs(a - b), `${why}: ${a} and ${b}`).toBeLessThan(0.6);
 
@@ -593,6 +723,50 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     }
   });
 
+  // "can we move the health and shield icon so there isn't the 'end' of the gauge visible? Slight overlap?" and "Make the gauges match the stroke weight of the icons" (AdobeWan, 2026-12-31).
+  // The signs' edge was a stroke, which AdobeWan's graphics card draws at half its width, so every edge is a filled shape here.
+  test("the sign covers the gauge's end in every look, and both have the same dark edge, filled and never under 1.5 px of the screen", async ({ app, page }) => {
+    const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    for (const [width, height, edge] of [[1920, 1080, 1.5], [3840, 2160, 1]]) {
+      await page.setViewportSize({ width, height });
+      const bad = await page.evaluate(edge => { const bad = [];
+        for (const place of ["arcs", "sides"]) for (const look of ["ring", "band", "gauge"]) for (const v of [1, 0.01, 0]) for (const k of ["hull", "shield"]) {
+          Object.assign(profile.settings, { hullPlace: place, hullLine: look }); hullPaint(); const part = document.querySelector("#hull .hs-" + k), q = c => part.querySelector(c), sign = q(".hs-sign"), round = q(".hs-round"), say = t => bad.push([innerWidth, place, look, k, v, t].join(" ")); part.fill(v);
+          const to = (e, x, y) => new DOMPoint(x, y).matrixTransform(q(".hs-lit").getScreenCTM()).matrixTransform(e.getScreenCTM().inverse());
+          // The lowest point of what is drawn first is inside the sign or its edge: no end stands beside it.
+          const line = look === "gauge" ? q(".hs-rail") : v ? q(".hs-lit") : q(".hs-gone"), d = line.getAttribute("d"), m = d.match(/^M(-?[\d.]+) (-?[\d.]+)/), p = to(round, +m[1], +m[2]); if (!round.isPointInFill(p) && !sign.isPointInFill(p)) say("its end shows");
+          if (getComputedStyle(round).stroke !== "none" || getComputedStyle(q(".hs-dark")).stroke !== "none") say("a stroke");
+          const s = sign.getBBox(), r = round.getBBox(), big = place === "arcs" ? 1 : 1.5; if (Math.abs((r.width - s.width) / 2 * big - edge) > 0.02) say("the sign's edge is " + (r.width - s.width) / 2 * big);
+          if (look === "band") { const across = e => { const b = e.getBBox(); let n = 0; for (let x = b.x; x < b.x + b.width; x += 0.02) n += e.isPointInFill(new DOMPoint(x, 0)); return n / 50; }, got = (across(q(".hs-dark")) - across(q(".hs-gone"))) / 2; if (Math.abs(got - edge) > 0.03) say("the gauge's edge is " + got); }
+        }
+        return bad; }, edge);
+      expect(bad.slice(0, 8)).toEqual([]);
+    }
+  });
+
+  // "make both options with thin outline as the default", then "make stroke width and drop shadow configurable on the elements" (AdobeWan, 2026-12-31).
+  test("Stroke Width and Drop Shadow: a thin outline and no shadow until they are set, for both or for one, used as set, kept, and back with Reset Bars", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullLine: "ring" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    const pick = ids => page.evaluate(ids => { setEditing(true); setSelection([]); setSelection(ids); }, ids), slide = (name, px) => page.locator("#panel").getByRole("slider", { name, exact: true }).fill(String(px * 2)), sets = () => page.evaluate(() => ["hull", "shield"].map(k => [hullBar(k).e, hullBar(k).s]));
+    await pick(["@hull"]); expect(await sets()).toEqual([[1.5, 0], [1.5, 0]]); await expect(page.locator("#hull .hs-cast")).toHaveCount(0);
+    await slide("Stroke Width", 0); await slide("Drop Shadow", 1); expect(await sets()).toEqual([[0, 1], [0, 1]]); await expect(page.locator("#hull .hs-cast")).toHaveCount(4); await expect(page.locator("#hull .hs-round")).toHaveCount(0);
+    await page.evaluate(() => hullToggle()); await pick(["@hull.shield"]); await slide("Stroke Width", 0.5); await slide("Drop Shadow", 3); expect(await sets(), "one alone").toEqual([[0, 1], [0.5, 3]]);
+    // In every look, position and value, what is drawn is what was set, and no shadow lies under what can be seen through.
+    const bad = await page.evaluate(() => { const bad = []; for (const place of ["arcs", "sides"]) for (const look of ["ring", "band", "gauge"]) for (const [e, s] of [[0, 2], [0.5, 1], [3, 0], [0, 0]]) for (const v of [1, 0.4, 0]) for (const k of ["hull", "shield"]) {
+      Object.assign(profile.settings, { hullPlace: place, hullLine: look }); hullBarPut(["hull", "shield"], { e, s }); hullPaint(); const part = document.querySelector("#hull .hs-" + k), q = c => part.querySelector(c), d = c => q(c).getAttribute("d"), say = t => bad.push([place, look, e, s, v, k, t].join(" ")); part.fill(v);
+      if (!!d(".hs-dark") !== (e > 0 && (v > 0 || look !== "ring"))) say("stroke");
+      const g = q(".hs-sign").getBBox(), o = q(".hs-round"), big = place === "arcs" ? 1 : 1.5; if (!!o !== e > 0 || o && Math.abs((o.getBBox().width - g.width) / 2 * big - e) > 0.02) say("the sign's stroke");
+      const cast = part.querySelectorAll(".hs-cast"); if (cast.length !== (s ? 2 : 0)) say("shadow"); if (!s) continue;
+      for (const c of cast) { const m = (c.transform.baseVal.length && c === cast[0] ? c : c.parentNode).transform.baseVal[0].matrix; if (m.e !== s || m.f !== s) say("falls " + m.e + " " + m.f); }
+      if (!d(".hs-cast").includes(e ? d(".hs-dark") : look === "gauge" ? d(".hs-rail") : look === "ring" ? d(".hs-lit") + d(".hs-gone") : d(".hs-gone").slice(0, 20))) say("shadow of something else");
+      if (!d(".hs-bare").includes(e ? d(".hs-dark") + d(".hs-soft") : look === "gauge" ? d(".hs-rail") : look === "ring" ? d(".hs-gone") : v < 1 ? "M" : "")) say("shadow under what can be seen through"); }
+      return bad; });
+    expect(bad.slice(0, 8)).toEqual([]);
+    await page.evaluate(() => { profile.settings.hullPlace = "arcs"; hullBarPut(["hull"], { e: 2.5, s: 1.5 }); save(); }); await app.reload(); expect((await sets())[0], "kept after a reload").toEqual([2.5, 1.5]);
+    expect(await page.evaluate(() => hullBarsOk({ arcs: { hull: { e: 9, s: -1 }, shield: { e: "x", s: 1.3 } }, bar: { hull: { e: 2 } } }))).toEqual({ arcs: { hull: { e: 4, s: 0 }, shield: { s: 1.5 } } });
+    await pick(["@hull.hull", "@hull.shield"]); await page.evaluate(() => { hullToggle(); setSelection(["@hull"]); }); await page.locator("#panel").getByRole("button", { name: "Reset Bars" }).click(); expect(await sets()).toEqual([[1.5, 0], [1.5, 0]]);
+  });
+
   // The game's Advanced HUD, in pixels from the crosshair at a Field of View of 100 on 1920 x 1080, measured on eight of AdobeWan's
   // screenshots: its gauges in SCM, its ring in NAV. The icon that turns while Quantum spools was measured in AdobeWan's video.
   test("clear of the Advanced HUD, and in NAV nothing is where the Quantum arc fills and its icon turns", async ({ app, page }) => {
@@ -625,6 +799,48 @@ test.describe("Arcs and Sides, around the crosshair", () => {
       expect(await look("shield")).toEqual({ line: BLUE, strength: 1, glow: "rgb(47, 143, 230)", blur: true, wide: 1, dark: 0, strokes: [], same: true });
       l.say({ shield: 0.2, health: 1 }); await shows(page, { hull: "100%", shield: "20%" }); await page.waitForTimeout(900);
       const low = await look("shield"); expect(low.glow, "low, the glow takes the warning color").toBe(low.line); expect(low.same).toBe(true);
+    }
+  });
+
+  // "hull and shield that looks native to the game": AdobeWan picked "Thin ring", then "Make all of them stylistic options" (2026-12-30).
+  test("Ring is a thin line with open gaps and a dim line for what is gone, in a new setup; a saved layout keeps its band until its pilot picks Ring", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs" }) }); l.say({ shield: 0.62, health: 1 }); await shows(page, { hull: "100%", shield: "62%" });
+    const look = k => page.evaluate(k => { const p = document.querySelector("#hull .hs-" + k), q = c => p.querySelector(c), gone = q(".hs-gone"), segs = q(".hs-lit").getAttribute("d").match(/M/g).length; return { ring: p.classList.contains("hs-ring"), cuts: !!q(".hs-cuts"), segs, gone: getComputedStyle(gone).fill, w: hullBar(k).w }; }, k);
+    expect(await look("hull")).toEqual({ ring: false, cuts: true, segs: 1, gone: "rgb(255, 47, 67)", w: 4 });
+    await page.evaluate(() => { profile.settings.hullLine = "ring"; hullPaint(); }); await page.waitForTimeout(900);
+    const hull = await look("hull"), shield = await look("shield"); expect(hull).toEqual({ ring: true, cuts: false, segs: 10, gone: GREEN, w: 3 });
+    expect(shield, "62% ends just past a gap: that gap is left out, so no crumb stands alone").toEqual({ ring: true, cuts: false, segs: 3, gone: BLUE, w: 3 });
+    // The dim line starts where the fill ends, and the last hit never shows red through the gaps.
+    const ends = await page.evaluate(() => { const p = document.querySelector("#hull .hs-shield"), b = c => p.querySelector(c).getBBox(); return [b(".hs-gone").y + b(".hs-gone").height, b(".hs-lit").y, p.querySelector(".hs-hit").parentNode.getAttribute("clip-path")]; });
+    near(ends[0], ends[1], "they meet"); expect(ends[2]).toMatch(/hs-clip-shield/);
+    const d = await drawn(page); near(d.hull.l, -d.shield.r, "mirrored"); near(d.hull.t, d.shield.t, "level");
+    // Gauge: ticks, five to a segment on both, between rails. 1% still shows one, 99% is never full, and nothing is as wide as the space it leaves.
+    await page.evaluate(() => { profile.settings.hullLine = "gauge"; hullPaint(); }); const ticks = c => page.evaluate(c => ["hull", "shield"].map(k => (document.querySelector(`#hull .hs-${k} ${c}`).getAttribute("d").match(/M/g) || []).length), c);
+    expect(await ticks(".hs-lit")).toEqual([50, 16]); expect(await ticks(".hs-gone")).toEqual([0, 9]);
+    for (const [v, pct, n] of [[0.001, "1%", [1, 1]], [0.999, "99%", [49, 24]], [0, "0%", [0, 0]]]) { l.say({ shield: v, health: v }); await shows(page, { hull: pct, shield: pct }); expect(await ticks(".hs-lit"), pct).toEqual(n); }
+    for (const n of [1, 5, 10, 20]) expect(await page.evaluate(n => { hullBarPut(["hull"], { n }); hullPaint(); return document.querySelector("#hull .hs-hull .hs-gone").getAttribute("d").match(/M/g).length; }, n), n + " segments").toBeLessThanOrEqual(50);
+    await page.evaluate(() => { hullBarPut(["hull"], null); profile.settings.hullLine = "ring"; hullPaint(); });
+    await page.evaluate(() => { save(); }); await app.reload(); expect(await page.evaluate(() => profile.settings.hullLine), "kept after a reload").toBe("ring");
+    expect(await page.evaluate(() => { const s = profile.settings; delete s.hullShield; delete s.hullLine; hullFirst(); return s.hullLine; }), "a new setup").toBe("ring");
+    expect(await page.evaluate(() => { const s = profile.settings; s.hullShield = false; delete s.hullLine; hullFirst(); return s.hullLine; }), "one that had it, off or on").toBe(undefined);
+    expect(await page.evaluate(() => normalize({ ...profile, settings: { ...profile.settings, hullLine: "x" } }).settings.hullLine)).toBe(undefined);
+  });
+
+  // AdobeWan, 2026-12-30: "Agreed" to a dark edge on bright skies. Without it green on this blue is 1 to 1. 3 to 1 is WCAG's floor for graphics (1.4.11).
+  for (const look of ["band", "ring", "gauge"]) test(`${look}: the fill stands out 3 to 1 from what is beside it on a blue sky, haze and white`, async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullLine: look }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    for (const [sky, color] of [["blue sky", "#4aaaff"], ["haze", "#aec2f4"], ["white", "#ecf2f8"]]) {
+      await page.evaluate(c => { profile.settings.bgColor = c; rebuildAll(); }, color); await page.waitForTimeout(100);
+      const png = (await page.screenshot()).toString("base64"), at = await page.evaluate(async png => {
+        const img = new Image(); img.src = "data:image/png;base64," + png; await img.decode(); const c = document.createElement("canvas"); c.width = img.width; c.height = img.height; const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+        const lum = (x, y) => { const d = g.getImageData(Math.floor(x), Math.floor(y), 1, 1).data, f = v => (v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; return 0.2126 * f(d[0]) + 0.7152 * f(d[1]) + 0.0722 * f(d[2]); };
+        return Object.fromEntries(["hull", "shield"].map(k => {
+          const e = document.querySelector(`#hull .hs-${k} .hs-grab`), m = e.getScreenCTM(), n = e.getTotalLength(), out = [];
+          for (let i = 0; i < 300; i++) { const q = e.getPointAtLength(n * (0.1 + 0.8 * i / 300)).matrixTransform(m), side = [-5, -4, -3, 3, 4, 5].map(dx => lum(q.x + dx, q.y)), here = lum(q.x, q.y); out.push((here + 0.05) / (Math.min(...side) + 0.05)); }
+          return [k, out.sort((a, b) => a - b)[269]];   // the 90th percentile: a gauge is ticks with gaps between them
+        }));
+      }, png);
+      expect(at.hull, `Hull on ${sky}`).toBeGreaterThanOrEqual(3); expect(at.shield, `Shield on ${sky}`).toBeGreaterThanOrEqual(3);
     }
   });
 
@@ -816,7 +1032,7 @@ test.describe("Shield Recharge Countdown", () => {
     for (const place of ["arcs", "sides"]) {
       const g = await page.evaluate(p => {
         profile.settings.hullPlace = p; hullMessage({ t: "condition", shield: 0.5, faces: [], health: 1, mode: "scm" });
-        const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-gone"), cx = p === "arcs" ? 8 : 344;
+        const q = c => document.querySelector("#hull .hs-shield " + c), [track, line] = document.querySelectorAll("#hull .hs-wait path"), arc = q(".hs-grab"), cx = p === "arcs" ? 8 : 344;
         line.setAttribute("d", line.closest(".hs-part").wait(1)); const at = (e, t) => { const n = e.getTotalLength(), a = Array.from({ length: 2001 }, (_, i) => { const o = e.getPointAtLength(n * i / 2000); return Math.atan2(o.y, o.x - cx) * 180 / Math.PI; }); return Math[t ? "min" : "max"](...a); };
         return { ends: [0, 1].flatMap(t => [at(track, t) - at(arc, t), at(line, t) - at(arc, t)]) };
       }, place);
@@ -851,6 +1067,19 @@ test.describe("Shield Recharge Countdown", () => {
     // An older Link says nothing of hits: the line is full too early, as before, and the longer time isn't believed.
     await page.evaluate(() => { localStorage.removeItem("joi.shieldRecharge"); recharge.known = null; recharge.light = false; }); const old = a => a.map(([t, v]) => [t, v]);
     await fight(page, old(FIRST), []); expect(await fight(page, old(SECOND), [102.4, 104])).toEqual([100, null]); expect(await page.evaluate(() => rechargeWait("AEGS_Gladius", true))).toBe(13.5);
+  });
+
+  // Two waits of a shield that was down, with the timing of a recorded Arrow match (2026-12-31) and made-up shield and hull numbers. Tap 6.3 s, down 11.7 s.
+  test("a HIT light that doesn't restart the wait never saves a wrong time, and a hit that does still moves the line", async ({ app, page }) => {
+    await start(app, page); const known = () => page.evaluate(() => { localStorage.setItem("joi.shieldRecharge", '{"ANVL_Arrow":{"hit":[6.3],"down":[11.7]}}'); recharge.known = null; }), saved = { ANVL_Arrow: { hit: [6.3], down: [11.7] } };
+    // No hull lost, the light on and off, and the recharge 11.7 s after the shield went down: in a gap of the light, then while it is lit.
+    const flashes = [[0, 1], [1, 0.4, lit], [2, 0.4], [4, 0, lit], [4.6, 0], [5.6, 0, lit], [9.6, 0], [10.7, 0, lit], [13.5, 0], [14, 0, lit]];
+    for (const back of [[[15, 0], [15.7, 0.01]], [[15.7, 0.01, lit]]]) { await known(); await fight(page, [...flashes, ...back], [], "ANVL_Arrow"); expect(await times(page)).toEqual(saved); }
+    // The same for a shield that isn't down.
+    await known(); await fight(page, [[0, 1], [1, 0.4, lit], [2, 0.4], [3.5, 0.4, lit], [5.5, 0.4], [7.3, 0.41]], [], "ANVL_Arrow"); expect(await times(page)).toEqual(saved);
+    // Hull lost until 7 s after the shield went down, the light out 0.8 s later: the recharge came at 13.3 s, a tap's wait after that hit.
+    await known(); const [full, back] = await fight(page, [[0, 0.1, lit], [2, 0, lit], [6, 0, { hit: true, health: 0.9 }], [9, 0, { hit: true, health: 0.8 }], [9.8, 0, { health: 0.8 }], [15.3, 0.01, { health: 0.8 }]], [15.2, 15.3], "ANVL_Arrow");
+    expect(full, "still there, and full").toBeGreaterThan(96); expect(back).toBeNull(); expect(await times(page)).toEqual(saved);
   });
 
   // "The only problem is it has to happen once in a 'sitting'" (AdobeWan, 2026-12-30).

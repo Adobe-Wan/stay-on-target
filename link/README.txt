@@ -2,12 +2,13 @@ Stay On Target Link
 ===================
 
 An optional helper for the OBS version of Stay On Target. It is not an overlay: on its own it shows nothing. It is a small
-tray app that gives the overlay in OBS five things it can't get by itself:
+tray app that gives the overlay in OBS six things it can't get by itself:
 - Which Star Citizen ship and seat you're in, so it can switch to your layout for that ship and hide while you're on foot.
 - Your flight bindings, if you press Use My Star Citizen Bindings.
 - The keys your widgets show, so they light up while the game has focus.
 - The mouse, if your layout has a Pitch / Yaw widget.
 - Whether your mobiGlas is open, if you turn on Hide Behind the mobiGlas (experimental).
+- Which way your head points, if you turn on Stay on the Dash (experimental, for head tracking).
 
 It comes inside the Stay On Target for OBS downloads: StayOnTarget-Link.exe, beside StayOnTarget.html. Nothing runs until
 you open it, and the overlay works without it: if you don't want it, leave it alone or delete it.
@@ -38,14 +39,18 @@ What it shares
   Field of View: one number from the game's options file (attributes.xml), which is read and never changed. It places
   your ship layouts around your cockpit.
 - The up and down of the keys your widgets show (W, Space ...), only while Ship Detection is on and Star Citizen is
-  the window in front. Never any other
-  key, and never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
+  the window in front. The only other keys are the ones named in this file, and there is never a log. They go only to an OBS Browser source with Local file ticked, never to a page opened in a
   normal browser. Turn it off in Settings > Ship Detection > Show Keys While You Fly.
 - Whether your mobiGlas is open, only with Hide Behind the mobiGlas on in Stay On Target (it starts off). The game
   doesn't say, so when you press what you have set in the game for mobiGlas, Map or CommLink App, Link looks at the bottom
   of the screen Star Citizen is on for the mobiGlas's row of tabs: four times a second, for 8 seconds and while it is open.
   The pictures are never saved or sent. Those bindings come from actionmaps.xml, and only the ones on a controller are
   passed on, because the overlay listens to those.
+- Which way your head points, only with Stay on the Dash on in Stay On Target (it starts off): the angles Beam Eye Tracker or
+  OpenTrack leaves for games on this PC. So the overlay can say what is missing, also which of four tracker programs is
+  open (Beam, Tobii Game Hub, OpenTrack or TrackIR), and four head tracking settings from the game's options file
+  (attributes.xml): whether it is on, its Source, and whether the seat's roll and position offset are on. And the key or
+  button that turns head tracking on or off in the game. Never saved or sent off this PC.
 - How far the mouse moves, only if your layout has a Pitch / Yaw widget, only while Star Citizen is in front, and only to the
   same OBS source, with the up and down of your keys for Interact, free look and mouse mode. Never where the pointer
   is, and never a log. Turn it on or off in Settings > Ship Detection > Show Mouse While You Fly.
@@ -76,7 +81,8 @@ Keys
 Show Anyway (Insert by default), Load Offered Layout and Pause Ship Detection are set in Stay On Target's
 Settings > Ship Detection > Controls. Stay On Target Link checks those keys 25 times a second while the game is
 connected, and the keys your widgets show 40 times a second while an overlay asks for them. It also checks Esc, 25
-times a second, to notice the pause menu. It checks no other
+times a second, to notice the pause menu. While your widgets, Stay on the Dash or Hide Behind the mobiGlas need them, it
+also checks your game's keys for head tracking, the mobiGlas, Map, CommLink App and mouse mode. It checks no other
 keys, and doesn't take any from the game or other apps.
 
 Resource use
@@ -84,6 +90,8 @@ It has no window and draws nothing, so it can't affect G-Sync or the game's fram
 an overlay is connected, and tells the overlay only when your ship or seat changes, or it lands or takes off.
 With Hide Behind the mobiGlas on, it also copies a strip of your screen four times a second after you open your
 mobiGlas and while it is open.
+With Stay on the Dash on, it also reads your head's angles about 125 times a second and tells the overlay when they
+change, and looks at which programs are running every 2 seconds while no angles arrive.
 That has not been measured beside the game yet. Check it on your PC with
 Check-Performance.ps1 (right-click > Run with PowerShell) while flying.
 

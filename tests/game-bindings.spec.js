@@ -234,6 +234,10 @@ test("a pilot who already has a layout is offered it in the editor, and one pres
   const bar = page.locator("#binds-offer");
   await expect(bar).toBeVisible();
   expect(l.opened, "nothing connects before the pilot says yes").toBe(0);
+  const fits = () => bar.evaluate(b => { const r = b.getBoundingClientRect(), k = b.querySelector("[data-binds=yes]").getBoundingClientRect(), t = document.querySelector("#toolbar").getBoundingClientRect(); return [(r.width / innerWidth).toFixed(2), k.right < r.right, r.top > t.bottom]; });
+  for (const [width, height] of [[3840, 2160], [1920, 1080]]) {   // it kept its 1080p width on 4K, and cut the button's text off
+    await page.setViewportSize({ width, height }); await expect.poll(fits).toEqual(["0.27", true, true]);
+  }
   await bar.getByRole("button", { name: "Use My Star Citizen Bindings" }).click();
   await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
   await expect(page.locator("#wiz-review small", { hasText: "from Star Citizen" })).toHaveCount(4);

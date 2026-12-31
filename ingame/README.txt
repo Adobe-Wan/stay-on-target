@@ -66,7 +66,8 @@ What it reads
 - Sticks, throttles and pedals: through Windows (Raw Input and XInput), as any game does. Nothing is injected into Star Citizen, no driver
   or hook is installed, and the game's memory is never read.
 - Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
-  (actionmaps.xml) and your Field of View (attributes.xml). They are read, never changed.
+  (actionmaps.xml), your Field of View and, with Stay on the Dash on, four head tracking settings (attributes.xml).
+  They are read, never changed.
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.
@@ -77,6 +78,9 @@ What it reads
   front, and your keys for Interact, free look and mouse mode. Never where the pointer is.
 - Head tracking: only with Stay on the Dash on (Settings > Experimental Features, it starts off), which way your head
   points, from Beam Eye Tracker or OpenTrack on this PC, and your key or button for head tracking on and off in the game.
+  To say what is missing, also which of four tracker programs is open (Beam, Tobii Game Hub, OpenTrack or TrackIR), and four
+  head tracking settings from the game's options file (attributes.xml): whether it is on, its Source, and whether the seat's
+  roll and position offset are on. If your overlay in OBS has Stay on the Dash on, it gets the same. Never sent off this PC.
 - Screen, with Hide Behind the mobiGlas on (Settings > Experimental Features, it starts off): the bottom of the screen Star
   Citizen is on, to see if your mobiGlas is open. Only after you press what you have set in the game for mobiGlas, Map or
   CommLink App (read from actionmaps.xml), four times a second, for 8 seconds and while it is open. Never saved or sent.

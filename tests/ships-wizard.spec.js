@@ -22,7 +22,7 @@ test("three clicks on an empty profile: ship, Next, Next; the group is selected 
   await expect(page.locator("#wizard")).toBeHidden();
   const got = await page.evaluate(() => ({ look: activeLayout().look, n: profile.widgets.length, sel: selected.size, groups: new Set(profile.widgets.map(w => w.group)).size }));
   expect(got).toEqual({ look: "minimal", n: 4, sel: 4, groups: 1 });
-  await expect(page.locator("#layers .lrow.group .tobind")).toHaveText("4 to bind");
+  await expect(page.locator("#layers .lrow.group .tobind")).toHaveText(["4 to bind", "2 to bind"]);   // the ship, and Roll and Throttle in it
 });
 
 test("find forgives typos and spacing; Enter with one ship left goes on", async ({ app, page }) => {
@@ -104,8 +104,12 @@ test("Esc from one widget of a Group steps back to the Group, and a second Esc c
   await page.mouse.click(roll[0], roll[1]);
   expect(await page.evaluate(() => selected.size)).toBe(4);
   await expect(page.locator("#toast")).toContainText("Double-click a widget to edit it on its own. Esc steps back out.");
-  await page.mouse.click(roll[0], roll[1]);
+  await page.mouse.dblclick(roll[0], roll[1]);
+  expect(await page.evaluate(() => selected.size)).toBe(2);   // Roll and Throttle, a group inside the ship's
+  await page.mouse.dblclick(roll[0], roll[1]);
   expect(await page.evaluate(() => [...selected])).toEqual([roll[2]]);
+  await page.keyboard.press("Escape");
+  expect(await page.evaluate(() => selected.size)).toBe(2);
   await page.keyboard.press("Escape");
   expect(await page.evaluate(() => selected.size)).toBe(4);
   await page.keyboard.press("Escape");

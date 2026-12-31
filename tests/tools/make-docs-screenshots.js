@@ -214,6 +214,7 @@ const SHOTS = {
     await page.waitForTimeout(1500);   // cockpit thumbnails load from Background Images for Edit Mode/Ships
     await page.setViewportSize({ width: 1920, height: 900 }); await settle(page);   // fewer rows of ships: the picture stays short
     await dialogJpg(page, "#ships", "setup-5-ships.jpg");
+    await page.setViewportSize({ width: 1920, height: 1080 }); await settle(page);   // a 16:9 screen, which You're Set names
     await page.locator("#ships [data-setup=hand]").click(); await page.locator('#ships-list [data-ship-pick="ship-aegis-gladius"]').first().click();
     await page.locator("#ships button", { hasText: /^Place Layout/ }).first().click();
     await page.waitForTimeout(1200);
@@ -229,6 +230,26 @@ const SHOTS = {
     if (await sd.getAttribute("aria-expanded") === "false") await sd.click();
     await settle(page);
     await png(page, "settings-ship-detection.png", { clip: await clipOf(page.locator("#panel")) });
+  },
+  // Stay on the Dash and Set Up Your Tracker, in Settings, with Beam picked and no tracker sending yet. In-Game's, so Link isn't a step.
+  async tracker() {
+    const page = await open({ query: "?ingame", ingame: true, storage: { ...await gladiusStorage(), ...SEEN() }, viewport: { width: 1920, height: 1600 } });
+    await page.evaluate(() => { if (!editing) setEditing(true); profile.settings.stayOnDash = true; });
+    await settle(page); await page.click('#toolbar [data-act="settings"]'); await settle(page);
+    const sec = page.locator("#panel .sec", { has: page.locator("#dash-steps") }).last();
+    if (await sec.locator("button.sec-t").first().getAttribute("aria-expanded") === "false") await sec.locator("button.sec-t").first().click();
+    await sec.getByRole("button", { name: "Beam", exact: true }).click(); await sec.scrollIntoViewIfNeeded(); await settle(page);
+    const line = await page.locator("#dash-status").boundingBox(), at = await sec.boundingBox();
+    await png(page, "setup-head-tracking.png", { clip: { x: at.x - 8, y: line.y, width: at.width + 16, height: at.y + at.height - line.y + 8 } });
+  },
+  // The Group tab, on the ship layout's Roll and Throttle.
+  async group() {
+    const page = await editor();
+    await page.locator("#layers").getByText("Roll and Throttle", { exact: true }).click(); await settle(page);
+    await page.locator("#panel").getByText("Group", { exact: true }).first().click(); await settle(page);
+    const auto = page.locator('#panel input[aria-label="Auto Layout"]'); if (!await auto.isChecked()) await auto.click({ force: true });
+    await settle(page); await page.evaluate(() => document.activeElement?.blur());
+    const at = await clipOf(page.locator("#panel")); await png(page, "group-tab.png", { clip: { ...at, height: Math.min(at.height, 720) } });
   },
   // The Theme window.
   async theme() {

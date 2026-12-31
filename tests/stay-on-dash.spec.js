@@ -1,7 +1,7 @@
 // Stay on the Dash (AdobeWan, 2026-12-28: "have them maintain their 'forward position'"): with OpenTrack running, In-Game's
-// widgets turn with the cockpit. The app reads the angles (ingame/src/head.rs); here a stand-in sends them. How it lines up
+// widgets turn with the cockpit. The app reads the angles (link/src/head.rs); here a stand-in sends them. How it lines up
 // with the real game, and its Timing, can only be checked in flight.
-const { test, expect, readFixture } = require("./fixtures/app");
+const { test, expect, readFixture, APP_BUILD } = require("./fixtures/app");
 const VALID = JSON.parse(readFixture("valid.json"));
 
 const start = async (app, page, settings = {}) => {
@@ -152,20 +152,117 @@ test("the game's own key, stick button or gamepad button for head tracking bring
   expect(await on()).toBe(false);
 });
 
-test("its one switch is in Settings, under Experimental Features, in In-Game only, with Timing under it", async ({ app, page }) => {
+test("its one switch is in Settings, under Experimental Features, with Timing under it", async ({ app, page }) => {
   await start(app, page);
   await page.evaluate(() => { sotInGame.edit(true); setSelection([], "settings"); });
   const sw = page.getByRole("checkbox", { name: "Stay on the Dash" }).or(page.getByRole("switch", { name: "Stay on the Dash" }));
   await expect(sw).toHaveCount(1); await expect(page.getByLabel("Timing", { exact: true })).toHaveCount(0);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();
   await expect(page.getByRole("slider", { name: "Timing" })).toHaveValue("65");
-  await expect(page.locator("#dash-status")).toContainText("No head tracker found");
-  await look(page, [0, 0, 0]); await expect(page.locator("#dash-status")).toContainText("Following your head");
+  await expect(page.locator("#dash-status")).toContainText("Nothing from a head tracker yet");
+  await look(page, [0, 0, 0]); await expect(page.locator("#dash-status")).toHaveText("Your tracker is on. Turn your head left and right to check it.");
+  await look(page, [12, 0, 0]); await expect(page.locator("#dash-status")).toContainText("Following your head. Close the editor");
   expect(await asked(page)).toEqual([true]);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();
   expect(await asked(page)).toEqual([true, false]);
-  await page.evaluate(() => { IN_GAME = false; renderPanel(); });
-  await expect(sw).toHaveCount(0);
+});
+
+// AdobeWan, 2026-12-30, on "guided setup for Beam and Tobii, and a status line that says what's wrong": build it, and "Also #8",
+// Stay on the Dash in OBS. What the app and Link find out is a stand-in here (link/src/tracker.rs has its own tests).
+const GAME = { source: 1, on: 1, roll: 1, lean: 0 };
+const pc = (page, block, apps, game = GAME) => page.evaluate(m => sotInGame.tracker(m), { t: "tracker", block, apps, game });
+const settings = page => page.evaluate(() => { setEditing(true); setSelection([], "settings"); });
+const ticks = page => page.locator("#dash-steps li").evaluateAll(l => l.map(e => e.classList.contains("done")));
+
+test("the status line names the one thing to fix, and each fault has its own words", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true }); await settings(page);
+  const line = page.locator("#dash-status"), says = async (...a) => { await pc(page, ...a.slice(0, -1)); await expect(line).toContainText(a.at(-1)); };
+  await says("none", [], null, "Nothing from a head tracker yet");
+  await says("none", ["opentrack"], "OpenTrack is open, but sends nothing yet");
+  await says("still", ["opentrack"], "nothing comes from it now");
+  await says("none", ["tobii"], "Now open OpenTrack");
+  await says("none", ["beam"], "set its Driver to Compatibility");
+  await says("none", ["trackir"], "can't follow TrackIR yet");
+  await page.evaluate(() => { dash.guess = ""; }); await says("still", [], "Your tracker has stopped");
+  await look(page, [0, 0, 0]); await says("live", [], "Turn your head left and right");
+  await look(page, [15, 0, 0]); await says("live", [], "Following your head. Close"); await expect(line).toHaveClass(/\bok\b/);
+  await says("live", [], { source: 1 }, "Head tracking seems to be off in the game"); await page.evaluate(() => { dash.on = true; });   // the pilot's key, since
+  await says("live", [], { source: 1 }, "say head tracking is off");
+  await says("live", [], { ...GAME, lean: 1 }, "when you lean");
+  await says("live", [], { ...GAME, source: 3 }, "follows your Tobii directly");
+});
+
+test("with the game on another tracker the widgets stay flat; a change in the game's options is followed; no tilt when the game has none", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true });
+  const was = await stage(page), flat = () => expect.poll(() => stage(page)).toBe(was), turned = () => expect.poll(() => stage(page)).not.toBe(was);
+  await pc(page, "live", []); await look(page, [20, 0, 10]); await turned();
+  await pc(page, "live", [], { ...GAME, source: 3 }); await flat();
+  await pc(page, "live", []); await turned();
+  await pc(page, "live", [], { ...GAME, on: 0 }); await flat();
+  await pc(page, "live", []); await turned();
+  await expect.poll(() => page.evaluate(() => dash.angle[2])).toBe(10);
+  await pc(page, "live", [], { ...GAME, roll: 0 }); await expect.poll(() => page.evaluate(() => dash.angle[2])).toBe(0);
+  await pc(page, "live", [], {}); await turned();   // nothing in the file: nothing is claimed
+});
+
+test("Set Up Your Tracker starts on the tracker that is open, ticks its steps, and says so when it is ready", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true }); await settings(page);
+  const pressed = page.locator("#sec-s-dash-setup .tiles [aria-pressed=true]"), sum = page.locator(".sec-t[aria-controls=sec-s-dash-setup] .sum");
+  await pc(page, "none", ["opentrack", "tobii"], { source: 3, on: 1 });
+  await expect(pressed).toHaveText("Tobii"); await expect(sum).toHaveText("1 of 6");
+  await expect(page.locator("#dash-steps")).toContainText("Source is on Tobii now.");
+  await page.locator("#sec-s-dash-setup").getByRole("button", { name: "Beam", exact: true }).click();
+  await expect(sum).toHaveText("0 of 4"); await pc(page, "none", ["opentrack"]); await expect(pressed).toHaveText("Beam");
+  expect(await ticks(page)).toEqual([false, true, false, false, false]);
+  await look(page, [0, 0, 0]); await expect.poll(() => ticks(page)).toEqual([true, true, false, false, false]);
+  await look(page, [15, 0, 0]); await expect.poll(() => ticks(page)).toEqual([true, true, true, false, false]);
+  await expect(page.locator("#dash-steps")).toContainText("Disable While Seated");   // never checked, so its words stay after the tick
+  await page.evaluate(() => { profile.settings.viewFov = 100; dashSay(); }); await expect(sum).toHaveText("Ready");   // Timing is optional
+  await page.getByRole("slider", { name: "Timing" }).fill("70"); await expect.poll(() => ticks(page)).toEqual([true, true, true, true, true]);
+  await gone(page);
+  await page.locator("#sec-s-dash-setup").getByRole("button", { name: "TrackIR", exact: true }).click();
+  await expect(page.locator("#dash-steps")).toContainText("straight to the game"); await expect(sum).toHaveText("Not Supported Yet"); await expect(page.getByRole("slider", { name: "Timing" })).toHaveCount(0);
+});
+
+const DETECT = { "joi.shipDetect": JSON.stringify({ on: true, agreed: true, mode: "custom", custom: { pilot: "none", nolayout: "keep", foot: "show", crew: "show", menu: "show" } }) };
+async function obs(app, page, settings, { old } = {}) {
+  const l = { asked: [], watch: [] };
+  await page.routeWebSocket(/^ws:\/\/localhost:2943\/?$/, ws => {
+    l.asked = []; l.say = m => ws.send(JSON.stringify(m)); l.close = () => ws.close();
+    ws.onMessage(t => { const m = JSON.parse(t); if (m.t === "watch") l.watch = m.codes; if (m.t === "head") { l.asked.push(m.on); if (m.on && !old) l.say({ t: "tracker", block: null, apps: null, game: null }); } });
+    l.say({ t: "hello", v: 1, app: "Stay On Target Link", ver: "3.4.0", page: APP_BUILD }); l.say({ t: "status", s: "connected" });
+  });
+  await app.open({ storage: DETECT, profile: { ...VALID, settings: { ...VALID.settings, ...settings } } });
+  await expect.poll(() => page.evaluate(() => link.status)).toBe("connected");
+  return l;
+}
+
+test("OBS: Link is asked only with the switch on; the widgets turn with the cockpit, and go back when Link closes", async ({ app, page }) => {
+  const l = await obs(app, page, {});
+  const was = await stage(page); await page.waitForTimeout(150); expect(l.asked).toEqual([]);
+  l.say({ t: "head", a: [[5, 20, 0, 0]], f: true }); await page.waitForTimeout(150); expect(await stage(page)).toBe(was);
+  await page.evaluate(() => { profile.settings.stayOnDash = true; rebuildAll(); });
+  await expect.poll(() => l.asked).toEqual([true]);
+  l.say({ t: "head", a: [[5, 20, 0, 0], [21, 20, 0, 0]], f: true }); await expect.poll(() => page.evaluate(() => dash.part)).toBe(1); expect(await stage(page)).toContain("matrix3d");
+  // The key for head tracking comes through Link.
+  await page.evaluate(() => linkSendWatch()); await expect.poll(() => l.watch).toContain("NumpadDivide");
+  l.say({ t: "kd", c: "NumpadDivide", d: true }); l.say({ t: "kd", c: "NumpadDivide", d: false }); await expect.poll(() => stage(page)).toBe(was);
+  l.say({ t: "kd", c: "NumpadDivide", d: true }); l.say({ t: "kd", c: "NumpadDivide", d: false }); await expect.poll(() => stage(page)).not.toBe(was);
+  l.close(); await expect.poll(() => stage(page)).toBe(was);
+  await expect.poll(() => l.asked, { timeout: 15000 }).toEqual([true]);
+});
+
+test("OBS: Settings says what is missing, has the steps and Timing, and no Set Timing for Me", async ({ app, page }) => {
+  const l = await obs(app, page, { stayOnDash: true }, { old: true }); await settings(page);
+  const line = page.locator("#dash-status");
+  await expect(page.locator("#dash-steps")).toHaveText("Pick your tracker to see its steps.");
+  await expect(line).toHaveText("Needs the newest Stay On Target Link.");
+  l.say({ t: "tracker", block: "none", apps: ["beam"], game: GAME }); await expect(line).toContainText("Beam is open");
+  await expect(page.locator("#dash-steps")).toContainText("record a few seconds in OBS");
+  await expect(page.getByRole("slider", { name: "Timing" })).toHaveCount(1); await expect(page.locator("#dash-time-go")).toHaveCount(0);
+  expect(await page.evaluate(() => LINK_READS.some(r => r[0] === "Stay on the Dash on"))).toBe(true);
+  expect(await ticks(page)).toEqual([true, false, true, false, false, false]);
+  await page.evaluate(() => { linkCfg.on = false; linkDisconnect(); }); await expect(line).toContainText("Needs Ship Detection on");
 });
 
 // Set Timing for Me (AdobeWan, 2026-12-28: "Is there some way we can help the user set their delay?", then "Automatic, slider

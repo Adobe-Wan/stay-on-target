@@ -88,5 +88,7 @@ These work when no button or field has focus. Click an empty part of the screen 
 | F2 | Rename the selected widget |
 | Delete | Remove the selection |
 | Shift+F10 or right-click | Quick options |
-| Ctrl or Shift while dragging | Move without snapping |
-| Esc | One step back |
+| Shift while dragging | Keep to a straight line |
+| Alt while dragging | Drag a copy |
+| Ctrl while dragging | Move without snapping |
+| Esc | One step back, down to nothing selected. **E** leaves the editor |

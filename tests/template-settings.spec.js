@@ -43,8 +43,8 @@ test("every field a ship layout sets, in every look, has a panel control, and th
     if (!CONTROLS[p]) continue;
     const found = await page.evaluate(([ship, look, label, words]) => {
       closeWelcome(); profile.widgets = []; buildShipLook(SHIP_TEMPLATES.find(s => s.name === ship), look); closeWizard();
-      const w = profile.widgets.find(o => o.label === label);
-      return ["layout", "style"].some(tab => { panelTab = tab; setSelection([w.id]);
+      const w = profile.widgets.find(o => o.label === label), row = w.inner ? groupMembers(w.inner[0]).map(o => o.id) : [];   // Roll and Throttle's border is their group's
+      return ["layout", "style", "group"].some(tab => { if (tab === "group" && !row.length) return false; panelTab = groupPanelTab = tab; setSelection(tab === "group" ? row : [w.id]);
         return [...document.querySelectorAll("#panel .sec-b *")].some(e => (e.getAttribute("aria-label") || "").startsWith(words) || (e.children.length === 0 && e.textContent.trim().startsWith(words))); });
     }, [ship, look, label, CONTROLS[p]]);
     if (!found) missing.push(`${p} (${ship}, ${look}, ${label}): no "${CONTROLS[p]}" in the panel`);
@@ -69,7 +69,7 @@ test("looking at every tab of a ship layout's widgets writes nothing to them", a
     for (const name of ["Aegis Sabre Raven EX", "Drake Corsair", "Origin M80"]) for (const look of LOOK_IDS) {
       profile.widgets = []; buildShipLook(SHIP_TEMPLATES.find(s => s.name === name), look); closeWizard(); save();
       for (const w of profile.widgets) { const before = JSON.stringify(w);
-        for (const tab of ["layout", "style", "input"]) { panelTab = tab; setSelection([w.id]); }
+        for (const tab of ["layout", "style", "input"]) { panelTab = groupPanelTab = tab; setSelection([w.id]); }
         const after = JSON.stringify(profile.widgets.find(o => o.id === w.id)); if (after !== before) out.push(`${name} / ${look} / ${w.label}: ${before} -> ${after}`); }
     }
     return out; });

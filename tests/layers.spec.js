@@ -28,13 +28,13 @@ const rect = (page, sel) => page.evaluate(s => { const r = document.querySelecto
 test.describe("the frame wraps the input, not the box around the labels", () => {
   test("hover and selection outline the stick's grid; the resize handles sit on its corners", async ({ app, page }) => {
     await open(app, page);
-    const root = '#stage .widget[data-id="a"]', area = root + " .inp-area";
+    const root = '#stage .widget[data-id="d"]', area = root + " .inp-area";
     const out = s => page.evaluate(s => { const c = getComputedStyle(document.querySelector(s)); return c.outlineStyle + " " + c.outlineWidth; }, s);
-    await page.evaluate(() => setSelection(["d"]));
+    await page.evaluate(() => setSelection(["c"]));
     await page.hover(area);
     expect(await out(root)).toMatch(/^none/);
     expect(await out(area)).toBe("solid 1px");
-    await page.evaluate(() => setSelection(["a"]));
+    await page.evaluate(() => setSelection(["d"]));
     expect(await out(root)).toMatch(/^none/);
     expect(await out(area)).toBe("solid 2px");
     const a = await rect(page, area), rz = await rect(page, "#resize"), whole = await rect(page, root);
@@ -99,7 +99,8 @@ test.describe("Layers panel", () => {
     expect(await page.evaluate(() => getComputedStyle(document.querySelector('#stage .widget[data-id="c"] .inp-area')).outlineStyle)).toBe("solid");
     await page.locator("#layers .lrow.group").hover();
     await expect(page.locator('#stage .widget[data-id="c"]')).not.toHaveClass(/layer-hover/);
-    await expect(page.locator("#stage .widget.layer-hover")).toHaveCount(2);
+    await expect(page.locator("#stage .widget.layer-hover")).toHaveCount(0);
+    await expect(page.locator('#picks .gpick.over[data-group="g1"]')).toHaveCount(1);   // one box round the group
   });
 
   test("dragging a row changes what is in front; Ctrl+] and Ctrl+[ do it from the keyboard; undo puts it back", async ({ app, page }) => {

@@ -6,10 +6,9 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 
 ## Move and align
 
-- **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** or **Shift** to move freely.
+- **Drag** a widget. It snaps to the screen center, other widgets and the grid. Hold **Ctrl** to move freely, **Shift** to keep to a straight line, or **Alt** to drag a copy and leave the original.
 - **Arrow keys** nudge 1 px, **Shift+Arrow** 10 px.
 - **Select several:** drag a box on empty space, or Shift+click. The panel then has align icons, and **Gap** with **Space Horizontally** and **Space Vertically**. **Arrange in Grid** is under **More**.
-- **Group** with **Ctrl+G**, and they move together. Click a member twice to pick only that one.
 - **Resize:** drag a corner or an edge, or use **Size** in the panel. Shift keeps the proportions. For exact pixels, or **Match Both** to make several widgets one size, open **More → Box and Spacing**.
 - **Place** centers one widget, or moves it to the bottom of the screen. Its align icons are under **More → Box and Spacing**.
 - **Right-click** for quick options.
@@ -17,6 +16,20 @@ Open the editor with **E** (In-Game: **Ctrl+Alt+E**) and drag. What you see is w
 **Layers**, on the left, lists every widget with the front one on top. A group lists what is in it; the small arrow folds it. Drag a row to change the order, or double-click it to rename. Its dot is green when bound, amber when not bound yet, and red when its device isn't connected.
 
 Click any slider's number to type a value. Grid size, snapping and the center lines are in **Settings → Editing**.
+
+## Groups
+
+Select several widgets and press **Ctrl+G**. They now move together, and align and snap as one object. Click any of them to select the group: one box, with the group's name, goes around all of it. **To change one widget in a group,** double-click it. **Esc** steps back out.
+
+A selected group opens on the **Group** tab, which changes the group itself. **Layout** and **Style** change the widgets in it. In a group you make, everything on the Group tab starts off:
+
+<p align="center"><img src="../group-tab.png" width="300" alt="The Group tab: Group opacity, Auto Layout turned on, with Direction, Gap and Alignment, and Group Background turned on"></p>
+
+- **Auto Layout** keeps the group in a row or a column with one **Gap**. When you resize or remove a widget, the others make room. To change the order, drag a widget past its neighbor.
+- **Group Background** puts one background behind all of it, with its own border and effects. The widgets keep their own on top. To hide those, open **Style → Color Theme** and set **Background opacity** to 0%.
+- **Group opacity** fades the whole group.
+
+A group can hold other groups. In a ship layout, Roll and Throttle are a group inside the ship's.
 
 <!-- obs-only -->
 ## Capture your cockpit
@@ -62,7 +75,8 @@ A ship layout brings that cockpit's zones along, hidden. **Show Keep-Clear Zones
 Ship layouts are made for a Star Citizen Field of View (FOV) of 100. With another one, the cockpit looks larger or smaller, so the layout has to move. In **Settings › Field of View**:
 
 - **Follow Star Citizen** reads the number from the game and follows changes. It is on if you set up with **Use My Star Citizen Bindings**. It needs Stay On Target Link or In-Game.
-- **Field of View** sets it by hand: the same number as in Star Citizen's options. Setting it turns **Follow Star Citizen** off.
+- **Field of View** sets it by hand: the same number as in Star Citizen's options. Setting it turns **Follow Star Citizen** off. The box is empty until it is set, and layouts stay at 100.
+- **Game Screen** is the shape of the screen you play on. It starts as the shape of the screen Stay On Target is on. Change it if you edit or stream on another shape, for example with an upright OBS source.
 - **Cockpit Height** moves the layout up or down. Use it when the dash still sits higher or lower than the layout expects, for example with head tracking.
 
 Ship layouts, their keep-clear zones and the Status Overlays bars move. Above 100 the bars also get smaller, to stay off the game's own readouts. Widgets keep their size, and ones you moved yourself stay where they are.

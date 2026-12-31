@@ -114,7 +114,7 @@ const toSet = async page => {
 
 test("Use My Star Citizen Bindings brings it along: filled in on You're Set, and a change in the game follows", async ({ app, page }) => {
   const l = await helper(page, { t: "view", s: "ok", fov: V105 }); await app.open({ devices: [LEFT, RIGHT] });
-  await expect(page.locator("#welcome-binds")).toContainText("Bindings and FOV From Star Citizen"); await expect(page.locator("#welcome-binds-reads")).toContainText("attributes.xml");
+  await expect(page.locator("#welcome-binds")).toContainText("Automatic"); await expect(page.locator("#welcome-binds-reads")).toContainText("attributes.xml");
   await toSet(page);
   await expect(page.locator("#wiz-fov")).toHaveValue("105"); await expect(page.locator("#wiz-view .src")).toHaveText("From Star Citizen");
   expect(await page.evaluate(() => activeLayout().fit)).toEqual({ s: 0.914, up: 0 });
@@ -123,8 +123,10 @@ test("Use My Star Citizen Bindings brings it along: filled in on You're Set, and
 
 test("with a Link from before it, You're Set asks: number and slider are one value, and Fine-Tune Position keeps the layout in view", async ({ app, page }) => {
   await helper(page, null, false); await app.open({ devices: [LEFT, RIGHT] }); await toSet(page);
-  const num = page.locator("#wiz-fov"), slide = page.locator("#wizard .view-set input[type=range]"); await expect(num).toHaveValue("100"); await expect(page.locator("#wiz-view .src")).toHaveText("");
-  await num.fill("105"); await num.press("Enter"); await expect(slide).toHaveValue("105"); await expect(page.locator("#wiz-title")).toHaveText("You're Set");
+  const num = page.locator("#wiz-fov"), slide = page.locator("#wizard .view-set input[type=range]"); await expect(num).toHaveValue(""); await expect(page.locator("#wiz-view .src")).toHaveText("");
+  // Nobody has said it: the box asks, and the layout stays at 100 (AdobeWan, 2026-12-30: Ask, With Game Screen).
+  const ask = page.locator("#wiz-view .view-ask"); await expect(ask).toBeVisible(); expect(await page.evaluate(() => [profile.settings.viewFov, viewNow()])).toEqual([undefined, null]);
+  await num.fill("105"); await num.press("Enter"); await expect(ask).toBeHidden(); await expect(slide).toHaveValue("105"); await expect(page.locator("#wiz-title")).toHaveText("You're Set");
   await slide.fill("116"); await expect(num).toHaveValue("116"); expect(await page.evaluate(() => [profile.settings.viewFov, gameCfg.view])).toEqual([83.99, false]);
   await page.click("#wiz-tune"); await expect(num).toHaveValue("116");
   const y = middle(await spots(page))[1]; await page.getByLabel("Cockpit Height", { exact: true }).fill("48"); expect(middle(await spots(page))[1]).toBe(y - 48);
@@ -157,4 +159,18 @@ test("dragging the Field of View slider in Settings while following takes over i
   expect(await page.evaluate(() => document.contains(window.__slider)), "the slider being dragged is still the one on the page").toBe(true);
   expect(seen[2]).toBeGreaterThan(seen[1]); expect(seen[1]).toBeGreaterThan(seen[0]);
   expect(await page.evaluate(() => [gameCfg.view, !!document.querySelector("#view-status"), document.querySelector("#panel .view-set").closest(".sec, details, section").querySelector(".trow input").checked])).toEqual([false, false, false]);
+});
+
+// The game keeps the angle from top to bottom, so the number a pilot types depends on the game's screen, not the page's.
+test("Game Screen: a typed number is for the screen the game is on, stays that number, and reads the same in an upright source", async ({ app, page }) => {
+  const l = await helper(page, { t: "view", s: "ok", fov: 60 }); await app.open({ query: "?edit" }); await place(page);
+  await page.evaluate(() => { setSelection([], "settings"); const h = [...document.querySelectorAll("#panel .sec-t")].find(e => /Field of View/.test(e.textContent)); if (!$("#set-fov") || !$("#set-fov").offsetParent) h.click(); });
+  const num = page.locator("#set-fov"), tile = n => page.locator("#panel .view-set .scr button", { hasText: n }), up = () => page.evaluate(() => profile.settings.viewFov);
+  await expect(tile("16:9")).toHaveAttribute("aria-pressed", "true"); await num.fill("105"); await num.press("Enter"); expect(await up()).toBeCloseTo(72.49, 1);
+  await tile("21:9").click(); await expect(num).toHaveValue("105"); await expect(tile("21:9")).toHaveAttribute("aria-pressed", "true");
+  expect(await up(), "105 across a 21:9 screen, top to bottom").toBeCloseTo(2 * Math.atan(Math.tan(105 * Math.PI / 360) / (43 / 18)) * 180 / Math.PI, 1);
+  expect(await page.evaluate(() => { Object.defineProperty(window, "screen", { value: { width: 1080, height: 1920 } }); return fovShown(profile.settings.viewFov); })).toBe(105);
+  // From the game the angle is known: another screen changes the number shown, never the view.
+  await page.locator("#panel .trow", { hasText: "Follow Star Citizen" }).locator("input").evaluate(e => e.click()); await expect.poll(up).toBe(60); await tile("16:9").click(); expect(await up()).toBe(60); await expect(num).toHaveValue("91");
+  await expect(page.locator("#view-status")).toContainText("91"); expect([l.opened, await page.evaluate(() => gameCfg.view)]).toEqual([1, true]);
 });

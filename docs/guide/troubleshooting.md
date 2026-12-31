@@ -52,8 +52,8 @@ In OBS, it needs the helper app: double-click `StayOnTarget-Link.exe`, in the sa
 
 ## The overlay lags or OBS drops frames
 
-- Set **Settings → Performance → Draw rate** to **30 FPS**.
-- Use **Still** for [Projector](looks-and-themes.md#projector), not Subtle or Full.
+- Turn on **Settings → Performance → Lighter Drawing**. It sets **Draw rate** to 30 FPS, [Projector](looks-and-themes.md#projector) **Motion** to Still and **Reduce transparency** to on. Turn it off and your own choices come back.
+- Want only part of that? Set **Draw rate** to **30 FPS**, or use **Still** for the Projector.
 - Make the Browser source the size of your canvas, not larger, at 60 FPS or 30.
 - In OBS, keep **Settings → Advanced → Enable Browser Source Hardware Acceleration** on.
 - Smooth but a little behind the game? Add a **Render Delay** filter to your game capture, starting at 30 to 50 ms.

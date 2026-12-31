@@ -18,7 +18,7 @@ Setup opens over your screen. While the app runs, its icon sits in the tray, the
 
 ## The four screens
 
-<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Use My Star Citizen Bindings and Set Up by Hand, side by side"></p>
+<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Automatic, with Use My Star Citizen Bindings, and By Hand, with Set Up by Hand, side by side"></p>
 
 **Automatic is the first choice:** set it up once, and the layout changes by itself to fit the ship you sit in. It needs [one setting in the game](ship-detection.md#turn-it-on). **By hand** is for designing and managing the overlay yourself.
 
@@ -45,15 +45,15 @@ Both work while the game has focus. Right-click the tray icon for the same two, 
 - **Only over the game.** With **Hide Outside Star Citizen** on, the overlay hides when you switch to another program, on any monitor, and comes back with the game. The editor always shows. It is on in a new setup, and off in a layout you already had. Change it in **Settings → Outside the Game**. Turn it off if you fly another game: the overlay would never show there.
 - **Mouse movement** shows only while Star Citizen is in front. [Match it to your mouse mode](keys-and-mouse.md#mouse-movement).
 - **Capture Cockpit** and Keep-Clear Zones are only in the OBS version. Here you arrange widgets over the live game.
-- **Recordings and streams.** The overlay is its own window over the game. Tools that record only the game, such as a Game Capture in OBS, NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md), or [a Display Capture](head-tracking.md#show-it-on-stream) if you want Stay on the Dash on stream.
+- **Recordings and streams.** The overlay is its own window over the game. Tools that record only the game, such as a Game Capture in OBS, NVIDIA ShadowPlay or a Discord stream of the game window, will likely leave it out. Sharing your whole screen should include it. Neither is tested yet. To show it to viewers, use [the OBS version](obs.md), or [a Display Capture](head-tracking.md#show-in-game-on-stream) if you want this one on stream.
 - **Ultrawide.** Ship layouts go on the centered 16:9 area, where the cockpit should be. This isn't tested in the game yet. If yours sits elsewhere, drag the ship's group into place.
 - **Speed.** The overlay draws at most 60 times a second, or 120 while **Stay on the Dash** follows your head.
 
 ## Stay on the Dash (Experimental)
 
-If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead. It follows your head with a Beam Eye Tracker, or with another tracker through [OpenTrack](https://github.com/opentrack/opentrack), and it is off until you turn it on under **Experimental Features**, in **Settings** or on **You're Set**, the last step of setup.
+If you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in their place on the cockpit's dash instead. It follows your head with a Beam Eye Tracker, or with another tracker through [OpenTrack](https://github.com/opentrack/opentrack), and it is off until you turn it on under **Experimental Features**, in **Settings** or on **You're Set**, the last step of setup. **Set Up Your Tracker**, under the switch in Settings, walks you through it, and a line says what is missing. The [OBS version](head-tracking.md#in-obs) has it too.
 
-[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today unless you also use a webcam. It also says [how to show it on stream](head-tracking.md#show-it-on-stream).
+[Head tracking](head-tracking.md) has the steps for each tracker: [Beam Eye Tracker](head-tracking.md#beam-eye-tracker), [Tobii](head-tracking.md#tobii-eye-tracker) and [TrackIR](head-tracking.md#trackir), which doesn't work with it today unless you also use a webcam. It also says [how to show it on stream](head-tracking.md#show-in-game-on-stream).
 
 ## Hide Behind the mobiGlas (Experimental)
 
