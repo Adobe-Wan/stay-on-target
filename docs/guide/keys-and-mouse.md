@@ -15,10 +15,14 @@ The keyboard and mouse setup shows your flight keys on the Strafe, Throttle and 
 
 ## Keys while you fly, in OBS
 
-Windows sends your keys to the game, not to OBS. So on its own, OBS lights your keycaps only while its **Interact** window is in front. To light them while you fly:
+While you play, Windows sends your keys to the game, not to OBS. So on its own, OBS lights your keycaps only while its **Interact** window is in front. To light them while you fly:
 
-- Run [Stay On Target Link](ship-detection.md) with Ship Detection on and connected to the game. **Show Keys While You Fly** is on by default. Your Browser source must have **Local file** ticked.
-- Or use [Stay On Target In-Game](in-game.md), where it works by itself.
+1. [Turn on Ship Detection](ship-detection.md#turn-it-on), with the helper app Stay On Target Link.
+2. Fly. Your keys light up: **Show Keys While You Fly** is on by default.
+
+Did you add the overlay to OBS by hand? The source must have **Local file** ticked.
+
+Or use [Stay On Target In-Game](in-game.md), where it works by itself.
 
 Both check only the keys your widgets show, and only while Star Citizen is in front, so typing on your desktop lights nothing. Neither is confirmed on every PC yet. Sticks and pedals don't need any of this.
 

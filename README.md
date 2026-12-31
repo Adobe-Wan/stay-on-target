@@ -20,31 +20,32 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 
 ## Set up in OBS
 
-1. **Unzip** [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip) into a folder that can stay.
-2. **Drag `StayOnTarget.html` onto OBS.** Drop it on the picture in the middle of the OBS window. It appears under **Sources**, at the right size.
-3. **Set it up.** Right-click it there → **Interact**, and follow the four screens:
-   - **Start:** press **Set Up by Hand** (no other app needed) or **Use My Star Citizen Bindings** (first open `StayOnTarget-Link.exe`, in the same folder).
-   - **Check Your Controls:** move each one until it turns green.
-   - **Pick Your Ship:** let telemetry pick it, or pick it yourself, then **Place Layout**.
-   - **You're Set:** press **Done** and close the window. You're live.
+1. **Unzip.** Right-click [StayOnTarget.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget.zip), choose **Extract All…**, and keep the folder somewhere permanent, such as Documents.
+2. **Drag `StayOnTarget.html` onto OBS.** Drop it on the big picture in the middle.
+3. **Open it.** Under **Sources**, click **StayOnTarget.html**, then press **Interact** below the picture. Make the new window bigger.
+4. **Follow the four screens:**
+   - **Start:** press **Set Up by Hand**. It needs no other app.
+   - **Check Your Controls:** move each one until it says **Working**.
+   - **Pick Your Ship:** press **Pick a Ship Myself**, choose yours, then **Place Layout**.
+   - **You're Set:** press **Done** and close the window.
 
-[The same steps with pictures](docs/guide/obs.md) · [Dragging doesn't work?](docs/guide/obs.md#add-it-by-hand)
+[The same steps with pictures, and the automatic way](docs/guide/obs.md) · [Dragging doesn't work?](docs/guide/obs.md#add-it-by-hand)
 
 ## Install Stay On Target In-Game
 
 1. **Set the game to Borderless:** in Star Citizen, **Graphics → Window Mode → Borderless**.
-2. **Unzip** [StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip) and run `StayOnTarget-InGame.exe`.
-3. **Set it up,** in four screens over your game:
-   - **Start:** press **Use My Star Citizen Bindings** or **Set Up by Hand**.
-   - **Check Your Controls:** move each one until it turns green.
-   - **Pick Your Ship:** let telemetry pick it, or pick it yourself, then **Place Layout**.
+2. **Unzip** [StayOnTarget-InGame.zip](https://github.com/Adobe-Wan/stay-on-target/releases/latest/download/StayOnTarget-InGame.zip) the same way, and run `StayOnTarget-InGame.exe`.
+3. **Follow the four screens** over your game:
+   - **Start:** press **Use My Star Citizen Bindings**, or **Set Up by Hand**.
+   - **Check Your Controls:** move each one until it says **Working**.
+   - **Pick Your Ship:** press **Next** to follow the ship you sit in ([one game setting](docs/guide/ship-detection.md#turn-it-on)), or **Pick a Ship Myself**.
    - **You're Set:** press **Start Flying**.
 
 **Ctrl+Alt+E** opens the editor again. **Ctrl+Alt+H** hides the overlay.
 
 [The same steps with pictures](docs/guide/in-game.md)
 
-> **Windows warns about the app?** It isn't code-signed yet. Choose **More info → Run anyway**.
+> **Windows warns about the app?** It isn't code-signed yet, so Windows doesn't know who made it. Choose **More info → Run anyway**.
 
 ## Guide
 
@@ -54,9 +55,10 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 - [Ship Detection and Link](docs/guide/ship-detection.md)
 - [Head tracking](docs/guide/head-tracking.md) with Beam Eye Tracker and Tobii, in In-Game (experimental)
 - [Looks and themes](docs/guide/looks-and-themes.md)
+- [Troubleshooting](docs/guide/troubleshooting.md)
 - [Privacy](docs/guide/privacy.md)
 
-**Stay On Target Link is optional.** It is a small helper in the OBS download: one double-click, once. It reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
+**Stay On Target Link is optional.** `StayOnTarget-Link.exe`, in the OBS download, reads your ship and bindings from the game, and lights up keys while you fly. In-Game has it built in.
 
 ### Positioning
 
@@ -72,7 +74,7 @@ Want both? [Take your layout along](docs/guide/profiles.md#move-a-layout-between
 
 ### A device isn't showing up
 
-Move it once: browsers and OBS list a controller only after it moves. Still missing? See [troubleshooting](docs/guide/troubleshooting.md).
+Move it once: OBS lists a controller only after it moves. Still missing? See [troubleshooting](docs/guide/troubleshooting.md).
 
 ## Feedback and help
 

@@ -13,12 +13,15 @@ Open **Profiles** with the **Profile** button in the toolbar.
 
 ## Back up
 
-1. In **Profiles**, press **Download profile.js**. It holds every profile.
-2. Save it next to `StayOnTarget.html`.
+A backup is one file, `profile.js`, with every profile in it. Keep it next to `StayOnTarget.html`: if OBS ever clears its saved data, your layouts come back from that file.
 
-If OBS clears its cache, your layouts come back from that file.
+**Inside OBS,** which can't download files:
 
-**Inside OBS** the button shows the file's text instead, because OBS can't download files. Press **Copy**, paste it into Notepad, and save it as `profile.js` with **Save as type: All files**.
+1. In **Profiles**, press **Download profile.js**. The file's text shows.
+2. Press **Copy**, open Notepad and paste.
+3. Choose **File → Save as**. Set **Save as type** to **All files**, type `profile.js` as the name, and save it in your Stay On Target folder.
+
+**In In-Game or a browser,** press **Download profile.js** and save the file in that folder.
 
 ## Share a layout
 

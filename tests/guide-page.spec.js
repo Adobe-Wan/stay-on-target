@@ -30,6 +30,8 @@ for (const kind of ["obs", "ingame"]) test(`the ${kind} guide reads as a page: n
   expect(seen.pages.slice(0, 2)).toEqual(["start", kind === "obs" ? "obs" : "in-game"]);
   expect([...seen.pages].sort()).toEqual([...names, "start", "security"].sort());
   if (kind === "ingame") expect(seen.words).not.toContain("WebSocket Server Settings"); else expect(seen.words).toContain("WebSocket Server Settings");
+  // Steps with a picture between them stay one list, so the numbers go on instead of starting at 1 again.
+  if (kind === "obs") expect(await page.evaluate(() => [...document.querySelectorAll("ol")].find(l => /Drag StayOnTarget\.html from the folder/.test(l.innerText)).children.length)).toBe(4);
   expect({ asked, errors }).toEqual({ asked: [], errors: [] });
 });
 
