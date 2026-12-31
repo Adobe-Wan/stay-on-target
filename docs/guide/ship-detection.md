@@ -128,7 +128,7 @@ Open the editor and click Hull and Shield, or pick it under **Layers**. Then edi
 
 **Move only one of them:** double-click Hull or Shield, then drag it. **Esc** goes back to the pair. For two layers of their own, press **Separate Hull and Shield** on the right. **Combine Hull and Shield** joins them again. Each Position is separated by itself.
 
-**Bars**, in the same panel, sets how many **Segments** each bar has, from 1 to 20, and its **Bar Width**, from 2 to 12 px. **Reset Bars** goes back. Crosshair has numbers only, so it has no bars.
+**Bars**, in the same panel, sets how many **Segments** each bar has, from 1 to 20, and its **Bar Width**, from 2 to 12 px. On Arcs and Sides, **Stroke Width** sets the dark line around them, and **Drop Shadow** adds a shadow like the one on the game's own lines, both from 0 to 4 px. **Reset Bars** goes back. Crosshair has numbers only, so it has no bars.
 
 The places are measured on a 16:9 screen.
 
