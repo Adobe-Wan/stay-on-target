@@ -323,9 +323,9 @@ test("E closes the editor in-game and never opens it", async ({ app, page }) => 
 
 // AdobeWan, 2026-12-29: "have the overlay hide when star citizen is not in focus". The app watches the windows and hides its own
 // (ingame/src/lib.rs, Away; Check-ClickThrough.ps1 tries it on Windows); the page says when that is wanted.
-test("Hide Outside Star Citizen: off until turned on, and a note the pilot should read holds it", async ({ app, page }) => {
+test("Hide Outside Star Citizen: off until turned on, and the app hears of a note the pilot should read", async ({ app, page }) => {
   await fakeIpc(page);
-  const away = async () => (await said(page)).filter(m => m.t === "away").map(m => m.on);
+  const away = async () => (await said(page)).filter(m => m.t === "away").map(m => m.on && (m.note ? "note" : "on"));
   await app.open({ query: "?ingame", profile: VALID });
   await expect(page.locator("#ingame-hint")).toBeVisible();
   await page.evaluate(() => inGameHintEdited());
@@ -335,18 +335,19 @@ test("Hide Outside Star Citizen: off until turned on, and a note the pilot shoul
   await expect(box).not.toBeChecked();
   await page.locator(".trow .lab", { hasText: "Hide Outside Star Citizen" }).click();
   await expect(box).toBeChecked();
-  expect(await away()).toEqual([true]);
-  // Leaving the editor says the way back: the overlay stays until that note is gone.
+  expect(await away()).toEqual(["on"]);
+  // Leaving the editor says the way back. The app keeps the overlay for it only until the game has been in front.
   await page.evaluate(() => setEditing(false));
-  await expect.poll(away).toEqual([true, false]);
+  await expect.poll(away).toEqual(["on", "note"]);
   await page.evaluate(() => { $("#ingame-hint").hidden = true; });
-  await expect.poll(away).toEqual([true, false, true]);
-  // Kept, and the note at the next start holds it again.
+  await expect.poll(away).toEqual(["on", "note", "on"]);
+  // Kept, and the app hears it at the next start, without the editor and while the note is still up: a pilot who left the
+  // game in those 12 seconds saw the switch do nothing until they opened the editor (2026-12-31).
   await app.reload("?ingame");
   await expect(page.locator("#ingame-hint")).toBeVisible();
-  expect(await away()).toEqual([]);
+  await expect.poll(away).toEqual(["note"]);
   await page.evaluate(() => { $("#ingame-hint").hidden = true; });
-  await expect.poll(away).toEqual([true]);
+  await expect.poll(away).toEqual(["note", "on"]);
 });
 
 test("Hide Outside Star Citizen is in In-Game's What's New only", async ({ app, page }) => {
@@ -358,6 +359,19 @@ test("Hide Outside Star Citizen is in In-Game's What's New only", async ({ app, 
   await expect(page.locator("#news-mid")).not.toContainText("need Ship Detection");
   await page.evaluate(() => { closeNews(); profile.settings.hideAway = false; openNews("3.3.0"); });
   await expect(row).toHaveCount(0);   // the pilot has chosen
+});
+
+// The page has started, with no layout, before it reads profile.js. The note for an empty layout has no end, so it stayed.
+test("a layout that comes from profile.js ends the note at launch like a saved one", async ({ app, page }) => {
+  await fakeIpc(page);
+  await page.addInitScript(v => {
+    const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 12000 ? 600 : ms, ...a);   // the note's 12 seconds, shorter
+    localStorage.setItem("sot.ingame.edited", "1"); window.JOI_PROFILE = { ...v, savedAt: 5, settings: { ...v.settings, hideAway: true } };
+  }, VALID);
+  await app.open({ query: "?ingame" });
+  await expect(page.locator("#ingame-hint")).toContainText("only while Star Citizen is in front");
+  await expect(page.locator("#ingame-hint")).toBeHidden();
+  expect((await said(page)).filter(m => m.t === "away").at(-1)).toEqual({ t: "away", on: true, note: false });
 });
 
 // AdobeWan, 2026-12-30: "Make hide outside star citizen the default". A new pilot may have no game running yet.
@@ -373,7 +387,7 @@ test("a new In-Game setup has Hide Outside Star Citizen on, and says why the ove
   await page.getByRole("button", { name: "Start Flying" }).click();
   await expect(page.locator("#ingame-hint")).toBeVisible();
   await expect(page.locator("#ingame-hint")).toContainText("only while Star Citizen is in front");
-  expect((await said(page)).filter(m => m.t === "away").at(-1).on, "it stays while the note is up").toBe(false);
+  expect((await said(page)).filter(m => m.t === "away").at(-1), "it stays while the note is up, with no game").toEqual({ t: "away", on: true, note: true });
   await page.evaluate(() => { $("#ingame-hint").hidden = true; setEditing(true); setEditing(false); });
   await expect(page.locator("#ingame-hint")).toBeHidden();   // told once
   // The pilot's Off holds in the next setup.
@@ -388,7 +402,8 @@ for (const [way, go] of [
   ["Import a Profile", () => { closeWelcome(); importProfileText(window.__file, "old.json"); }],
   ["a ship picked first", () => { closeWelcome(); placeShip(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"), nextLook(), "new"); }],
   ["widgets added one by one", () => { closeWelcome(); addWasd(); }],
-  ["Ship Detection, out of the editor", () => { closeWelcome(); setEditing(false); linkSwitch(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius")); }]
+  ["Ship Detection, out of the editor", () => { closeWelcome(); setEditing(false); linkSwitch(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius")); }],
+  ["Ship Detection, from an empty profile to the ship's own", () => { closeWelcome(); const s = ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"); placeShip(s, nextLook(), "new"); addBlankLayout(); setEditing(false); linkSwitch(s); }]
 ]) test(`after Reset All, Hide Outside Star Citizen is on: ${way}`, async ({ app, page }) => {
   await fakeIpc(page);
   await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 12000 ? 600 : ms, ...a); });   // the note's 12 seconds, shorter
@@ -402,7 +417,7 @@ for (const [way, go] of [
   await page.evaluate(() => setEditing(false));
   await expect(page.locator("#ingame-hint")).toContainText("only while Star Citizen is in front");
   await expect(page.locator("#ingame-hint")).toBeHidden();
-  await expect.poll(async () => (await said(page)).filter(m => m.t === "away").at(-1)?.on).toBe(true);
+  await expect.poll(async () => (await said(page)).filter(m => m.t === "away").at(-1)).toEqual({ t: "away", on: true, note: false });
 });
 
 test("a saved layout keeps showing everywhere, and the OBS page never sets the switch", async ({ app, page }) => {

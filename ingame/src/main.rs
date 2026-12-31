@@ -148,8 +148,10 @@ mod app {
     /// Hide Outside Star Citizen, for the thread that looks which window is in front.
     #[derive(Default)]
     struct Follow {
-        /// The page wants it: the switch is on and no note is showing that the pilot should read.
+        /// The page wants it: the switch is on.
         on: AtomicBool,
+        /// A note is up that a pilot with no game running should read ([`Away::here`]).
+        note: AtomicBool,
         /// The editor is open. This app is in front then, and the overlay stays.
         editing: AtomicBool,
     }
@@ -168,7 +170,7 @@ mod app {
                     for a in chords.poll(key_down) {
                         let _ = proxy.send_event(Ev::Hotkey(a, Instant::now()));
                     }
-                    let here = !follow.on.load(Ordering::Relaxed) || follow.editing.load(Ordering::Relaxed) || front::game_in_front();
+                    let here = !follow.on.load(Ordering::Relaxed) || follow.editing.load(Ordering::Relaxed) || away.here(front::game_in_front(), follow.note.load(Ordering::Relaxed));
                     if let Some(on) = away.poll(here, t0.elapsed()) {
                         let _ = proxy.send_event(Ev::Away(on));
                     }
@@ -732,7 +734,10 @@ mod app {
                         self.set_hidden(!self.hidden);
                     }
                 }
-                Ev::Page(FromPage::Away(on)) => self.follow.on.store(on, Ordering::Relaxed),
+                Ev::Page(FromPage::Away { on, note }) => {
+                    self.follow.note.store(note, Ordering::Relaxed);   // first: `on` alone would hide the note at once
+                    self.follow.on.store(on, Ordering::Relaxed);
+                }
                 // One that was sent just before the editor opened is late.
                 Ev::Away(on) => self.set_away(on && !self.editing),
                 Ev::Keys(k) => {
