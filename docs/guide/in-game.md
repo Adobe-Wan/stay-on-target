@@ -18,7 +18,7 @@ Setup opens over your screen. While the app runs, its icon sits in the tray, the
 
 ## The four screens
 
-<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Use My Star Citizen Bindings and Set Up by Hand, side by side"></p>
+<p align="center"><img src="../setup/setup-ingame.jpg" width="720" alt="The Start screen over a cockpit: Automatic, with Use My Star Citizen Bindings, and By Hand, with Set Up by Hand, side by side"></p>
 
 **Automatic is the first choice:** set it up once, and the layout changes by itself to fit the ship you sit in. It needs [one setting in the game](ship-detection.md#turn-it-on). **By hand** is for designing and managing the overlay yourself.
 

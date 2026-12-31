@@ -64,7 +64,7 @@ These open in the **Interact** window.
 
 ### 1. Start
 
-<p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, Set Up Your Overlay: Use My Star Citizen Bindings and Set Up by Hand side by side, with Import a Profile, Explore on My Own and Add Devices One by One below"></p>
+<p align="center"><img src="../setup/setup-1-welcome.jpg" width="720" alt="The Start screen, Set Up Your Overlay: Automatic, with Use My Star Citizen Bindings, and By Hand, with Set Up by Hand, side by side, with Import a Profile, Explore on My Own and Add Devices One by One below"></p>
 
 - **Automatic:** press **Use My Star Citizen Bindings**. Your controls come from the game, with Link running. [What it reads](bindings.md#bindings-from-star-citizen).
 - **By hand:** press **Set Up by Hand**. Choose **Space Sim**, pick everything you fly with, and press **Set Up These Inputs**.

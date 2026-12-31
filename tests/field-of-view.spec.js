@@ -114,7 +114,7 @@ const toSet = async page => {
 
 test("Use My Star Citizen Bindings brings it along: filled in on You're Set, and a change in the game follows", async ({ app, page }) => {
   const l = await helper(page, { t: "view", s: "ok", fov: V105 }); await app.open({ devices: [LEFT, RIGHT] });
-  await expect(page.locator("#welcome-binds")).toContainText("Bindings and FOV From Star Citizen"); await expect(page.locator("#welcome-binds-reads")).toContainText("attributes.xml");
+  await expect(page.locator("#welcome-binds")).toContainText("Automatic"); await expect(page.locator("#welcome-binds-reads")).toContainText("attributes.xml");
   await toSet(page);
   await expect(page.locator("#wiz-fov")).toHaveValue("105"); await expect(page.locator("#wiz-view .src")).toHaveText("From Star Citizen");
   expect(await page.evaluate(() => activeLayout().fit)).toEqual({ s: 0.914, up: 0 });
