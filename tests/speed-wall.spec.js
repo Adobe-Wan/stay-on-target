@@ -23,15 +23,16 @@ const signs = page => page.evaluate(() => {
   return { panes: lit.length, drawn: lit.length > 0 && lit.every(l => l.n > 0), boxes: lit };
 });
 // Flies the detector alone: legs of [directions, seconds, Gs from, Gs to, speed from, speed to]. Returns each change as "right yellow".
-const fly = (page, legs, { limit = 1.25, boost = false, early = null } = {}) => page.evaluate(([legs, limit, boost, early]) => {
-  const d = wallDetector(), out = []; let t = 10, was = "";
+// early: a ship of WALL_SHIPS flown with Early Warning; its legs say how far each way is pushed, { right: 0.6 }.
+const fly = (page, legs, { limit = 1.25, boost = false, early = null, ease = .5 } = {}) => page.evaluate(([legs, limit, boost, early, ease]) => {
+  const d = wallDetector(), out = [], ship = early && WALL_SHIPS[early]; let t = 10, was = "";
   for (const [dirs, secs, g0, g1, v0, v1] of legs) for (let i = 0, n = Math.round(secs * 60); i < n; i++, t += 1 / 60) {
-    const k = i / n; if (i % 3 === 0) d.hear(t, v0 + (v1 - v0) * k, g0 + (g1 - g0) * k, boost);
-    const now = d.step(t, dirs, limit, early).filter(s => s.off == null).map(s => s.dir + " " + (s.wall ? "WALL" : s.w < .5 ? "yellow" : "orange") + (s.ease ? " EASE OFF" : "")).join("+");
+    const k = i / n; if (i % 3 === 0) d.hear(t, v0 + (v1 - v0) * k, g0 + (g1 - g0) * k, boost, ship ? ship.top : 0);
+    const now = d.step(t, ship ? [] : dirs, limit, ship ? { ship, push: dirs, ease } : null).filter(s => s.off == null).map(s => s.dir + " " + (s.wall ? "WALL" : s.w < .5 ? "yellow" : "orange") + (s.ease ? " EASE OFF" : "")).join("+");
     if (now !== was) { if (now) out.push(now); was = now; }
   }
   return out;
-}, [legs, limit, boost, early]);
+}, [legs, limit, boost, early, ease]);
 
 test("yellow, orange, then WALL as the Gs fall below 1.25; a higher limit turns red sooner", async ({ app, page }) => {
   await app.open({ profile: V() });
@@ -60,31 +61,58 @@ test("letting go and pushing again at the wall says so; a weak ship isn't always
 });
 
 // AdobeWan, 2026-12-28: "focus on keeping people off of the speed wall for the next iteration", then "Build It With Ease Off".
-test("Early Warning: without boost it warns before the top speed, with boost red is a quarter of the ship's push", async ({ app, page }) => {
+// AdobeWan, 2026-12-31: "Update our speedwall warning wtih info from Speedwall lab": counts down for every ship it measured.
+test("Early Warning, without boost: it warns before the top speed, says WALL once, then stays quiet there until the ship slows down", async ({ app, page }) => {
   await app.open({ profile: V() });
-  const glad = await page.evaluate(() => WALL_SHIPS.AEGS_Gladius), scm = [[["up"], 2.3, 10, 10, 0, 225], [["up"], 1, 0, 0, 225, 225]], before = scm.slice(0, 1);   // as measured: full push to 225 m/s, then nothing
-  expect(await fly(page, before), "today the Gs give no hint").toEqual([]); expect(await fly(page, scm)).toEqual(["up WALL"]);
-  expect(await fly(page, before, { early: glad })).toEqual(["up yellow", "up orange EASE OFF"]);
-  expect((await fly(page, scm, { early: glad })).at(-1)).toBe("up WALL");
-  expect(await fly(page, [[["up"], 1.2, 10, 10, 0, 118]], { early: glad }), "more than a second away").toEqual([]);
-  expect(await fly(page, [[["left"], 4, 10, 10, 225, 225]], { early: glad }), "turning at top speed gains none").toEqual([]);
-  expect(await fly(page, [[["up"], .8, 10, 10, 150, 222]], { early: glad }), "a push that starts close to it").toContain("up orange EASE OFF");
-  expect(await fly(page, before, { early: {} }), "a ship without data").toEqual([]);
-  const boosted = [[["forward"], 1.5, 21, 21, 0, 310], [["forward"], 2, 21, 4, 310, 490]];
-  expect((await fly(page, boosted, { boost: true })).at(-1)).toBe("forward orange"); expect((await fly(page, boosted, { boost: true, early: {} })).at(-1), "learned in flight").toBe("forward WALL");
-  expect(await fly(page, [[["forward"], 1.5, 7, 2, 460, 505]], { boost: true, early: glad }), "known from the start").toContain("forward WALL");
+  const glad = { early: "AEGS_Gladius" }, up = { up: 1 }, before = [[up, 2.3, 10, 10, 0, 226]], cap = [up, 6, 0, 0, 226, 226];   // as measured: full push to 226 m/s, then nothing
+  expect(await fly(page, [[["up"], 2.3, 10, 10, 0, 226]]), "the plain rule gets no hint").toEqual([]);
+  expect(await fly(page, before, glad)).toEqual(["up yellow", "up orange EASE OFF"]);
+  expect((await fly(page, [...before, cap], glad)).at(-1)).toBe("up WALL");
+  const lit = await page.evaluate(() => { const d = wallDetector(), ship = WALL_SHIPS.AEGS_Gladius, say = []; let t = 0;   // at the top speed for 6 seconds, slower, and back
+    for (const [secs, v0, v1, g] of [[2.3, 0, 226, 10], [6, 226, 226, 0], [1, 226, 215, 3], [.5, 215, 226, 3], [1, 226, 180, 0], [.5, 180, 226, 10], [.2, 226, 226, 0]]) { let max = 0, end = 0;
+      for (let i = 0; i < secs * 60; i++, t += 1 / 60) { d.hear(t, v0 + (v1 - v0) * i / secs / 60, g, false, ship.top); const l = d.step(t, [], 1.25, { ship, push: { up: 1 }, ease: .5 }); max = Math.max(max, ...l.map(x => +x.wall)); end = l.length; } say.push([max, end]); } return say; });
+  expect(lit.map(l => l[0]), "WALL at the first arrival and after slowing down by more than a tenth").toEqual([0, 1, 0, 0, 0, 0, 1]); expect(lit[1][1], "quiet while it sits there").toBe(0); expect(lit[3][1], "a small dip doesn't count").toBe(0);
+  expect(await fly(page, [[up, 1.2, 10, 10, 0, 118]], glad), "more than a second away").toEqual([]);
+  expect(await fly(page, [[{ forward: 1 }, 1.67, 13.8, 13.8, 0, 226]], glad), "forward is too quick for yellow").toEqual(["forward orange EASE OFF"]);
+  expect(await fly(page, [[{ left: 1 }, 4, 10, 10, 200, 200]], glad), "turning gains none").toEqual([]);
+  expect(await fly(page, [[{ right: 1 }, 2, 6, 6, 130, 225]], { early: "ORIG_m80" }), "another ship of the file").toContain("right orange EASE OFF");
+});
+
+test("Early Warning, with boost: the Gs against what the inputs should give, part pushes and two ways at once too, and never while anything moves", async ({ app, page }) => {
+  await app.open({ profile: V() });
+  const arrow = { early: "ANVL_Arrow", boost: true }, run = (push, full, to = 0) => [[push, 1.5, full, full, 0, 200], [push, 2, full, full * to, 200, 390], [push, .5, full * to, full * to, 390, 390]];
+  expect(await fly(page, run({ right: 1 }, 13.4), arrow)).toEqual(["right yellow", "right orange EASE OFF", "right WALL"]);
+  expect(await fly(page, run({ right: .5 }, 6.7), arrow), "half a push is judged as half").toEqual(["right yellow", "right orange EASE OFF", "right WALL"]);
+  expect(await fly(page, run({ right: .5 }, 6.7, 1), arrow), "half a push at half the Gs is no wall").toEqual([]);
+  expect(await fly(page, run({ up: 1, right: 1 }, 18.9), arrow), "two ways at once add up as arrows do").toContain("right WALL+up WALL");
+  expect(await fly(page, run({ forward: 1, right: .5 }, 21.2), arrow), "only the edge that matters").toEqual(["forward yellow", "forward orange EASE OFF", "forward WALL"]);
+  expect(await fly(page, [[{ right: 1 }, 1.5, 13.4, 6, 300, 350]], arrow), "just under half").toContain("right orange EASE OFF");
+  expect(await fly(page, [[{ right: 1 }, 1.5, 13.4, 6, 300, 350]], { ...arrow, ease: .4 }), "Ease Off Below 40%").not.toContain("right orange EASE OFF");
+  expect(await fly(page, [[{ right: 1 }, .6, 1, 1, 380, 380]], arrow), "boost has only just begun").toEqual([]);
+  expect(await fly(page, [[{ right: 1 }, .3, 0, 13.4, 100, 120], [{ right: 1 }, 1, 13.4, 13.4, 120, 240]], arrow), "the push builds up").toEqual([]);
+  expect(await fly(page, [[{ right: 1 }, 1.5, 13.4, 13.4, 0, 190], ...[.7, .4, 1, .7, .4, 1].map(p => [{ right: p }, .2, 5, 5, 190, 190])], arrow), "the stick is moving").toEqual([]);
+  expect(await fly(page, [[{ right: .14 }, 2, .1, .1, 300, 300], [{ back: .3 }, 2, .1, .1, 300, 300]], arrow), "hardly a push").toEqual([]);
+});
+
+test("the ship numbers in the page are the Lab's file, measured or worked out from it, and never the wiki's", async ({ app, page }) => {
+  const file = JSON.parse(require("fs").readFileSync(require("path").join(__dirname, "../data/ship-limits/ship-limits.v1.json"), "utf8")), WAYS = { fwd: "forward", back: "back", left: "left", right: "right", up: "up", down: "down" };
+  await app.open({ profile: V() }); const own = v => { expect(["measured", "model"]).toContain(v.label); return v.value; };
+  const side = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v.value != null).map(([k, v]) => [WAYS[k], own(v)]));
+  expect(await page.evaluate(() => WALL_SHIPS), "run python3 tools/ship-limits.py").toEqual(Object.fromEntries(file.ships.map(s => [s.id, { name: s.name, top: own(s.scm_speed_mps), push: side(s.full_g.scm), boost: side(s.full_g.boost) }])));
 });
 
 // AdobeWan, 2026-12-28: "Can we file these under something like 'experimental features' that users have to opt in for?"
-test("Early Warning is off for everyone until its one switch, in Settings under Experimental Features; it takes Red Below's place, and its ship data counts in SCM only", async ({ app, page }) => {
+test("Early Warning is off for everyone until its one switch, in Settings under Experimental Features; only a ship in the file flown in SCM uses it, so Red Below stays", async ({ app, page }) => {
   await app.open({ profile: V(), storage: detect });
   expect(await page.evaluate(() => [wallEarly(), wallKnown(), SHARED_SETTINGS.includes("speedWallEarly")])).toEqual([false, null, true]);
   await page.evaluate(() => { setEditing(true); toggleThemeWin(true); setSelection([], "settings"); });
   const early = page.getByRole("checkbox", { name: "Early Warning" }).or(page.getByRole("switch", { name: "Early Warning" })), red = page.locator("#theme-win").getByRole("group", { name: "Red Below" });
   await expect(early).toHaveCount(1); await expect(page.getByText("Experimental Features", { exact: true })).toBeVisible();
-  await expect(red).toBeVisible(); await page.locator(".trow .lab", { hasText: "Early Warning" }).click(); await expect(red).toBeHidden();
+  await expect(red).toBeVisible(); const at = page.getByRole("group", { name: "Ease Off Below" }); await expect(at).toHaveCount(0);
+  await page.locator(".trow .lab", { hasText: "Early Warning" }).click(); await expect(red).toBeVisible(); await expect(at.getByRole("button", { name: "50%" })).toHaveAttribute("aria-pressed", "true");
+  await at.getByRole("button", { name: "60%" }).click(); await expect.poll(async () => (await app.profile()).settings.speedWallEase).toBe(.6);
   await expect.poll(async () => (await app.profile()).settings.speedWallEarly).toBe(true);
-  expect(await page.evaluate(() => [["AEGS_Gladius", "scm"], ["AEGS_Gladius", "nav"], ["AEGS_Gladius", null], ["ANVL_Arrow", "scm"], ["constructor", "scm"]].map(([cls, mode]) => { wall.cls = cls; wall.mode = mode; const k = wallKnown(); return [k.top || 0, !!k.push]; }))).toEqual([[225, true], [0, true], [0, true], [0, false], [0, false]]);
+  expect(await page.evaluate(() => [["AEGS_Gladius", "scm"], ["ANVL_Arrow", "scm"], ["AEGS_Gladius", "nav"], ["AEGS_Gladius", null], ["AEGS_Sabre", "scm"], ["constructor", "scm"]].map(([cls, mode]) => { wall.cls = cls; wall.mode = mode; const k = wallKnown(); return k && [k.ship.top, k.ease]; }))).toEqual([[226, .6], [229, .6], null, null, null, null]);
   const px = await page.evaluate(() => [false, true].map(ease => { wallDraw([{ dir: "right", w: .7, wall: false, wallAt: -1, ease, off: null, a: 1 }], 1); const c = wall.els[0], d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200 && d[i + 2] > 180) n++; wallDraw([], 0); return n; }));
   expect(px[0], "the glow alone").toBe(0); expect(px[1], "the words").toBeGreaterThan(100);
   const cut = await page.evaluate(() => ["right", "left", "up", "down", "forward", "back"].flatMap(dir => wallArt.panes(dir, 1920, 1080).flatMap((p, i) => {   // letters that touch the end of their pane are cut off
@@ -170,4 +198,12 @@ test("reduced motion: the word stands still, and nothing flashes, settles or spa
   await page.emulateMedia({ reducedMotion: "reduce" }); await app.open({ profile: V() });
   const same = await page.evaluate(() => { const shot = t => { wallDraw([{ dir: "right", w: 1, wall: true, wallAt: 1, off: null, a: 1 }], t); return wall.els[0].toDataURL(); }; return [shot(1.1) === shot(1.4), shot(1.4) === shot(2.3)]; });
   expect(same).toEqual([true, true]);
+});
+
+test("a part push counts only while the ship flies decoupled", async ({ app, page }) => {
+  await app.open({ profile: V(), devices: [] });
+  const got = await page.evaluate(() => { link.motionSent = true; const w = (o, axes) => ({ id: "x" + Math.random(), axes, inv: {}, match: "m", ...o });
+    profile.widgets = [w({ type: "stick", axisNames: "strafe", label: "Strafe" }, { x: 0, y: 1 }), w({ type: "axis", axisNames: "strafelr", label: "Strafe Left / Right" }, { a: 2 })]; rebuildAll();
+    const real = deviceOf; try { return [[false, [.6, .1, 0]], [true, [.6, .1, 0]], [undefined, [.6, .9, 0]], [false, [-1, 0, 0]]].map(([coupled, axes]) => { deviceOf = () => ({ axes, buttons: [] }); linkMessage(JSON.stringify({ t: "motion", fly: true, v: 100, g: 1, boost: true, mode: "scm", coupled })); wallInputs(); return [wall.coupled, wall.push, wall.held.join()]; }); } finally { deviceOf = real; } });
+  expect(got).toEqual([[false, { right: .6 }, ""], [true, {}, ""], [null, { up: .9 }, "up"], [false, { left: 1 }, "left"]]);
 });

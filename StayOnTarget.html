@@ -342,6 +342,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 .speed-wall { position: absolute; pointer-events: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
 .wall-at[hidden] { display: none; }
+.wall-at .tiles { margin: 0; }
 #theme-win .wall-at { grid-column: 1 / -1; grid-row: 3; margin-top: var(--vg-space-1); }
 #theme-win .wall-at ~ .wide { grid-row: 4; }
 /* Hull and Shield (hullPaint): laid out on a 1920 x 1080 screen and scaled with it; its boxes never change size. --hs-rem
@@ -2716,7 +2717,7 @@ function freshProfile() { const p = newProfile(); if (IN_GAME) p.settings.hideAw
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullNames", "hullPlates", "hullAsked", "viewFov", "viewShape", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "speedWallEase", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullNames", "hullPlates", "hullAsked", "viewFov", "viewShape", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2922,6 +2923,7 @@ const SETTINGS_CHECK = {
   inputOverlays: optBool,   // Input Overlays (inputsApply), for every profile; unset reads as on: only the pilot's Off hides the widgets in flight
   boostGlow: optBool,   // Boost Glow (boostDraw), for every profile; unset reads as off, so a saved layout looks as it did. Setup turns it on
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
+  speedWallEase: v => oneOf(v, [.4, .5, .6]),   // Early Warning's Ease Off Below (wallEaseAt); unset reads as half
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
   stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
   hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, so a saved layout shows as it did. Setup in In-Game turns it on
@@ -8705,9 +8707,10 @@ function quantumRow(setup) {
 // gradient perhaps?", then "make the edge glow the default new speedwall indicator"). It is silent in NAV mode, which is for travel.
 // The rule: "Do it when your Gs are <1.25 and dropping. This may need to be dialed later or configured by the user."
 // Early Warning (AdobeWan, 2026-12-28: "focus on keeping people off of the speed wall for the next iteration", then "Build It With
-// Ease Off") starts sooner. Without boost a ship pushes at full strength until its top speed and then stops dead, so the Gs give
-// no hint: the time left until that speed does. Red is a share of the ship's own full push, not a fixed number of Gs, and from
-// orange the words EASE OFF say what to do.
+// Ease Off") starts sooner, for the ships Speedwall Lab has flown; every other ship keeps the rule above. AdobeWan, 2026-12-31:
+// "Update our speedwall warning wtih info from Speedwall lab". Without boost a ship pushes at full strength until its top speed
+// and then stops dead, so the Gs give no hint: the time left until that speed does. With boost the Gs fade first, so they are
+// compared with what the inputs held right now should give, never with the most seen. EASE OFF says what to do.
 // The game tells speed and Gs without a direction (Link's "motion" message), so the direction is what the pilot pushes on
 // this layout's own widgets. Three parts: the detector, the drawing, and the loop, which runs only while a direction is
 // held all the way in space or something is still fading.
@@ -8722,59 +8725,105 @@ const WALL = {
   SLOW: 25,       // m/s: slower than this nothing is a wall (engines off, just undocked)
   STRONG: 5,      // Gs: a direction with less push than this has its limit scaled down, or a freighter would always be at its wall
   LEAVE: 1.4,     // red lets go above this many times the limit
-  LEAD: 1,        // Early Warning: s before the top speed that yellow starts, without boost
-  RED: 0.25,      // Early Warning: red below this share of the direction's full push
+  // Early Warning. The times and the half are from Speedwall Lab's flights and one recorded match, 2026-12-28
+  LEAD: 1,        // s before the top speed that yellow starts, without boost. Orange and EASE OFF come half way
   GAIN: 5,        // m/s per second: gaining less speed than this isn't on its way to a wall
+  CAP: 0.98,      // from this share of the top speed the ship sits at it: WALL shows once, then it is quiet
+  FREE: 0.9,      // and below this share it can warn again
+  EASES: [0.4, 0.5, 0.6],   // boosted: EASE OFF below this share of the push the inputs should give; the pilot's choice
+  RED: 0.25,      // WALL below this share
+  AHEAD: 0.25,    // yellow starts this much above EASE OFF's share
+  BOOSTED: 0.7,   // s of boost before its Gs count
+  STEADY: 0.3,    // s the inputs hold still before the Gs are compared with them
+  STILL: 0.1,     // moving an input by more than this isn't holding still
+  TOUCH: 0.15,    // an input below this pushes nothing
+  LEAST: 2,       // Gs: a push that should give less than this says nothing
+  LEADS: 0.5,     // an edge lights when its direction gives at least this share of the strongest one's Gs
   EASE: 0.4       // EASE OFF comes with orange (0.5) and stays down to here, so it doesn't flicker
 };
-// What Speedwall Lab measured per ship, by the game's class name. top: top speed in m/s without boost, in SCM. push and boost:
-// full push in Gs each way, without and with boost. Only numbers are copied here; the flights and their analysis stay in
-// Speedwall Lab. A ship that isn't here learns its push in flight, as ever, and has no early warning without boost.
-const WALL_SHIPS = {
-  "AEGS_Gladius": {   // measured 2026-10-08, decoupled, game 4.x; Speedwall Lab's gladius-v1-fixture.json, CC BY 4.0
-    top: 225,
-    push: { forward: 13.7, back: 4.24, left: 9.95, right: 9.95, up: 10.02, down: 4.97 },
-    boost: { forward: 21.2, back: 5.96, left: 12.9, right: 12.9, up: 12.99, down: 6.8 }
-  }
+// Per ship, by the game's class name. top: top speed in m/s without boost, in SCM. push and boost: full push in Gs each way,
+// without and with boost. Ship limits by AdobeWan (Speedwall Lab), CC BY 4.0, https://creativecommons.org/licenses/by/4.0/:
+// written here by tools/ship-limits.py from data/ship-limits/ship-limits.v1.json, so change that file, never this list.
+const WALL_SHIPS = {   // version 1.0.0, 2026-12-28
+  "AEGS_Gladius": { name: "Gladius", top: 226, push: { forward: 13.78, back: 4.27, left: 10.03, right: 10.03, up: 10.04, down: 5.02 }, boost: { forward: 21.36, back: 5.98, left: 13.04, right: 13.04, up: 13.05, down: 6.78 } },
+  "ANVL_Hornet_F7A_Mk2": { name: "F7A Hornet Mk II", top: 220, push: { forward: 11.24, back: 4.05, left: 7.64, right: 7.64, up: 7.95, down: 4.55 }, boost: { forward: 17.42, back: 5.67, left: 10.31, right: 10.31, up: 10.73, down: 6.14 } },
+  "ORIG_m80": { name: "M80", top: 225, push: { forward: 14.38, back: 3.54, left: 4.56, right: 4.56, up: 4.55, down: 3.29 }, boost: { forward: 23.73, back: 4.6, left: 6.16, right: 6.16, up: 5.92, down: 4.61 } },
+  "ANVL_Arrow": { name: "Arrow", top: 229, push: { forward: 12.95, back: 4.31, left: 10.32, right: 10.32, up: 10.31, down: 5.04 }, boost: { forward: 20.07, back: 6.04, left: 13.41, right: 13.41, up: 13.4, down: 6.8 } }
 };
+const WALL_NAMES = "the " + Object.values(WALL_SHIPS).map(s => s.name).join(", ").replace(/, ([^,]+)$/, " and $1");
 function wallDetector() {
   let heard = [], key = "", dirs = [], since = 0, peak = 0, ready = false, wall = false, wallAt = -1, w = 0, shown = 0, soon = 0, ease = false, last = 0, fading = [];
+  let boostAt = null, capAt = null, still = {}, stillAt = 0;   // Early Warning: since when it boosts, sits at its top speed, and holds its inputs still
   const full = new Map();   // each held direction's full push, learned in flight, with and without boost
   const at = t => { let i = heard.length - 1; while (i > 0 && heard[i].t > t) i--; return heard[i]; };   // Link speaks only when a number changes, so the last one still holds
   const fade = t => { if (shown > .02) fading.push({ dirs, w: shown, wall, wallAt, ease, off: t, at: wall ? Math.max(t, wallAt + WALL_T.HOLD) : t }); };   // the word stays long enough to be read
+  const turn = (t, now, to) => { if (now === key) return; fade(t); key = now; dirs = to; since = t; peak = w = shown = soon = 0; ready = wall = ease = false; };   // another push starts over
+  const slope = t => { const s = heard[heard.length - 1], was = at(t - WALL.WINDOW); return { s, was, acc: (s.v - was.v) / WALL.WINDOW, fall: (s.g - was.g) / WALL.WINDOW }; };
+  // Any ship: what is held all the way, against the most it was seen to give. Red below limit Gs.
+  function plain(t, held, limit) {
+    turn(t, held.length ? held.join() + (heard[heard.length - 1].boost ? "+boost" : "") : "", held); if (!key) return;
+    const { s, was, acc, fall } = slope(t), age = t - since, dt = Math.min(.1, Math.max(0, t - last));
+    if (age >= WALL.SETTLE + WALL.WINDOW) peak = Math.max(peak, Math.min(was.g, ...heard.filter(h => h.t > t - WALL.WINDOW).map(h => h.g)));
+    let most = Math.max(full.get(key) || 0, peak);
+    // Learned too high once, while turning: a steady push that still gains speed is full strength, so it comes down again.
+    if (acc > 3 && Math.abs(fall) < most * .05 && s.g < most * WALL.NEAR) most += (s.g - most) * Math.min(1, dt);
+    if (most) full.set(key, most);
+    ready ||= peak > 0 && peak >= most * WALL.NEAR || age >= WALL.LATE && fall <= most * .05;
+    const lim = limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
+    if (!ready || most < .5 || acc < WALL.BRAKING || s.v < WALL.SLOW) { if (wall) { fade(t); shown = 0; } w = 0; wall = false; return; }
+    if (!wall && s.g < lim && fall <= most * .05) { wall = true; wallAt = t; } else if (wall && s.g > lim * WALL.LEAVE) wall = false;
+    w = wall ? 1 : clamp((start - s.g) / Math.max(.01, start - lim), 0, .999);
+    if (dirs.length > 1 && !wall) w = 0;   // two at once share one G reading: only the wall itself is sure
+    if (had && !wall) { fade(t); shown = 0; }
+  }
+  // Early Warning. ship: from WALL_SHIPS. push: how far each direction is pushed, { right: 0.6 }.
+  function early(t, push, ship, easeAt) {
+    const { s, acc, fall } = slope(t), full = s.boost ? ship.boost : ship.push, all = Object.keys(push), dt = Math.min(.1, Math.max(0, t - last));
+    if ([...all, ...Object.keys(still)].some(d => Math.abs((push[d] || 0) - (still[d] || 0)) > WALL.STILL)) { still = push; stillAt = t; }
+    // The edges to light: the strongest direction and any that comes near it, by the inputs as they were when they came to rest.
+    const give = p => Object.keys(p).map(d => [d, p[d] * full[d]]), gives = give(still), top = Math.max(0, ...gives.map(e => e[1])), to = gives.filter(e => e[1] >= top * WALL.LEADS).map(e => e[0]).sort();
+    turn(t, to.length ? to.join() + (s.boost ? "+boost" : "") + "+early" : "", to);
+    if (!key) return;
+    const should = Math.hypot(...give(push).map(e => e[1])), share = should ? s.g / should : 1, steady = t - stillAt >= WALL.STEADY, had = wall;
+    if (!all.every(d => full[d]) || should < WALL.LEAST || s.v < WALL.SLOW) { w = soon = 0; wall = false; }
+    else if (s.boost) {
+      soon = 0;
+      const now = share > easeAt ? clamp((easeAt + WALL.AHEAD - share) / WALL.AHEAD, 0, 1) / 2 : clamp(.5 + (easeAt - share) / (easeAt - WALL.RED) / 2, .5, .999);
+      const counts = steady && t - boostAt >= WALL.BOOSTED && fall <= should * .05;   // and not while the push still builds up
+      w = counts ? now : Math.min(w, now);   // it starts and grows only then; it goes at once
+      if (wall ? share > WALL.RED * WALL.LEAVE : counts && share < WALL.RED) { wall = !wall; if (wall) wallAt = t; }
+      if (wall) w = 1;
+    } else {
+      // How close the top speed is in time. It eases back slowly, so an uneven reading can't make it flicker. A forward push gets
+      // there so fast that yellow would come almost at once, so forward starts with orange.
+      let now = t - since >= WALL.WINDOW && acc > WALL.GAIN && s.v < ship.top ? clamp(1 - (ship.top - s.v) / acc / WALL.LEAD, 0, .999) : 0;
+      if (dirs.includes("forward") && now < .5) now = 0;
+      w = soon = acc < WALL.BRAKING ? 0 : Math.max(soon - dt / WALL.LEAD, now);
+      if (acc < WALL.BRAKING || s.v < ship.top * WALL.FREE) wall = false;
+      else if (!wall && steady && share < WALL.RED && s.v >= ship.top * WALL.CAP) { wall = true; wallAt = t; } else if (wall && share > WALL.RED * WALL.LEAVE) wall = false;
+      if (wall) w = 1;
+      if (capAt != null && t - capAt >= WALL_T.FULL + WALL_T.BLINK) { if (wall) { fade(t); shown = 0; } w = soon = 0; wall = false; return; }   // pilots sit at this speed on purpose: said once, then quiet
+    }
+    if (had && !wall) { fade(t); shown = 0; }
+  }
   return {
     full,
-    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = soon = 0; wall = ready = ease = false; fading = []; },
-    hear(t, v, g, boost) { heard.push({ t, v, g, boost }); while (heard.length > 2 && heard[1].t < t - 1) heard.shift(); },
-    // held: the directions pushed all the way. early: null, or Early Warning with what is known of the ship: { top, push, boost },
-    // each may be missing. Returns what to draw: { dir, w: 0-1, wall, wallAt, ease: say EASE OFF, a: how visible }.
-    step(t, held, limit, early = null) {
-      const s = heard[heard.length - 1], dt = Math.min(.1, Math.max(0, t - last)); last = t;
-      const now = s && held.length ? held.join() + (s.boost ? "+boost" : "") : "";
-      if (now !== key) { fade(t); key = now; dirs = held; since = t; peak = w = shown = soon = 0; ready = wall = ease = false; }
+    forget() { heard = []; full.clear(); key = ""; dirs = []; w = shown = soon = 0; wall = ready = ease = false; fading = []; boostAt = capAt = null; still = {}; },
+    // top: the ship's top speed without boost, if known.
+    hear(t, v, g, boost, top = 0) {
+      boostAt = boost ? boostAt ?? t : null; if (!top || boost || v < top * WALL.FREE) capAt = null; else if (v >= top * WALL.CAP) capAt ??= t;
+      heard.push({ t, v, g, boost }); while (heard.length > 2 && heard[1].t < t - 1) heard.shift();
+    },
+    // held: the directions pushed all the way. known: null, or { ship, push, ease } for Early Warning.
+    // Returns what to draw: { dir, w: 0-1, wall, wallAt, ease: say EASE OFF, a: how visible }.
+    step(t, held, limit, known = null) {
+      const dt = Math.min(.1, Math.max(0, t - last));
+      if (!heard.length) turn(t, "", []); else if (known) early(t, known.push, known.ship, known.ease); else plain(t, held, limit);
+      last = t;
       if (key) {
-        const was = at(t - WALL.WINDOW), k = 1 / WALL.WINDOW, acc = (s.v - was.v) * k, fall = (s.g - was.g) * k, age = t - since;
-        if (age >= WALL.SETTLE + WALL.WINDOW) peak = Math.max(peak, Math.min(was.g, ...heard.filter(h => h.t > t - WALL.WINDOW).map(h => h.g)));
-        let most = Math.max(full.get(key) || early && dirs.length === 1 && (s.boost ? early.boost : early.push)?.[dirs[0]] || 0, peak);
-        // Learned too high once, while turning: a steady push that still gains speed is full strength, so it comes down again.
-        if (acc > 3 && Math.abs(fall) < most * .05 && s.g < most * WALL.NEAR) most += (s.g - most) * Math.min(1, dt);
-        if (most) full.set(key, most);
-        ready ||= peak > 0 && peak >= most * WALL.NEAR || age >= WALL.LATE && fall <= most * .05;
-        const lim = early ? most * WALL.RED : limit * Math.min(1, most / WALL.STRONG), start = most * WALL.NEAR, had = wall;
-        if (!ready || most < .5 || acc < WALL.BRAKING || s.v < WALL.SLOW) { if (wall) { fade(t); shown = 0; } w = 0; wall = false; }
-        else {
-          if (!wall && s.g < lim && fall <= most * .05) { wall = true; wallAt = t; } else if (wall && s.g > lim * WALL.LEAVE) wall = false;
-          w = wall ? 1 : clamp((start - s.g) / Math.max(.01, start - lim), 0, .999);
-          if (dirs.length > 1 && !wall) w = 0;   // two at once share one G reading: only the wall itself is sure
-          if (had && !wall) { fade(t); shown = 0; }
-        }
-        // Without boost: how close the top speed is in time. It eases back slowly, so an uneven reading can't make it flicker.
-        if (early && early.top && !s.boost && s.v >= WALL.SLOW && acc >= WALL.BRAKING) {
-          soon = Math.max(soon - dt / WALL.LEAD, age >= WALL.WINDOW && acc > WALL.GAIN && s.v < early.top ? clamp(1 - (early.top - s.v) / acc / WALL.LEAD, 0, .999) : 0);
-          if (!wall) w = Math.max(w, soon);
-        } else soon = 0;
         shown = wall ? 1 : REDUCED_MOTION ? w : shown + (w - shown) * (1 - Math.exp(-dt * 9));   // glides, so it never trembles
-        ease = !!early && !wall && shown >= (ease ? WALL.EASE : .5);
+        ease = !!known && !wall && w >= (ease ? WALL.EASE : .5);   // the words don't wait for the glide, and orange comes with them
+        if (ease) shown = Math.max(shown, .5);
       }
       const live = [];
       fading = fading.filter(f => { const a = WALL_T.EXIT ? 1 - (t - f.at) / WALL_T.EXIT : +(t < f.at); if (a <= 0) return false; for (const dir of f.dirs) if (!(wall && dirs.includes(dir))) live.push({ dir, w: f.w, wall: f.wall, wallAt: f.wallAt, ease: f.ease, off: f.off, a: Math.min(1, a) }); return true; });
@@ -8857,39 +8906,45 @@ const wallArt = (() => {
 })();
 
 // ---- the loop ----
-const wall = { det: wallDetector(), heard: false, fly: false, told: false, mode: null, cls: "", held: [], src: null, timer: 0, els: [], demo: null };
+const wall = { det: wallDetector(), heard: false, fly: false, told: false, mode: null, coupled: null, cls: "", held: [], push: {}, src: null, timer: 0, els: [], demo: null };
 const wallOn = () => profile.settings.speedWall === true;
 const wallLimit = () => WALL.LIMITS.includes(profile.settings.speedWallG) ? profile.settings.speedWallG : WALL.LIMITS[0];
 const wallEarly = () => profile.settings.speedWallEarly === true;
-// The top speed counts only in SCM: NAV has another, and an older Link doesn't tell the mode.
-const wallKnown = () => { if (!wallEarly()) return null; const ship = Object.hasOwn(WALL_SHIPS, wall.cls) ? WALL_SHIPS[wall.cls] : {}; return { ...ship, top: wall.mode === "scm" ? ship.top : 0 }; };
+const wallEaseAt = () => WALL.EASES.includes(profile.settings.speedWallEase) ? profile.settings.speedWallEase : .5;
+// Null when the plain rule is used: Early Warning off, a ship nobody flew for it, or not in SCM, where it was flown.
+const wallKnown = () => wallEarly() && wall.mode === "scm" && Object.hasOwn(WALL_SHIPS, wall.cls) ? { ship: WALL_SHIPS[wall.cls], push: wall.push, ease: wallEaseAt() } : null;
 const wallShows = () => (wall.demo ? editing : wallOn() && !editing && wall.fly) && !loopPaused();
 // One message from Link, read with care. told: this Link answers, so it can. mode: the ship's "scm", "nav", "stealth" or "".
 function wallMessage(m) {
   const num = (v, max) => typeof v === "number" && v >= 0 && v <= max ? v : null, v = num(m.v, 1e5), g = num(m.g, 1e3), cls = link.seat ? link.seat.cls : "";
   wall.told = true;
   if (cls !== wall.cls) { wall.cls = cls; wall.det.forget(); }   // another ship pushes differently
-  wall.mode = typeof m.mode === "string" ? m.mode : null;
+  wall.mode = typeof m.mode === "string" ? m.mode : null; wall.coupled = typeof m.coupled === "boolean" ? m.coupled : null;
   wall.fly = m.fly === true && v != null && g != null && wall.mode !== "nav";   // NAV is for travel, with the weapons off: nothing to say there. An older Link doesn't tell the mode
   if (!wall.fly) { const known = new Map(wall.det.full); wall.det.forget(); for (const e of known) wall.det.full.set(...e); return; }
-  wall.det.hear(performance.now() / 1000, v, g, m.boost === true);
+  const known = wallKnown(); wall.det.hear(performance.now() / 1000, v, g, m.boost === true, known ? known.ship.top : 0);
   if (wallOn()) wallInputs(); wallRun();
 }
 function wallLost(told = false) { wall.told &&= told; wall.fly = false; wall.cls = ""; wall.det.forget(); if (!wall.demo) wallReset(); }
-// Which way the pilot pushes all the way, by the jobs the layout's own widgets have. frame() calls it when an input was drawn.
+// Which way the pilot pushes all the way (held) and how far each way (push), by the jobs the layout's own widgets have. frame() calls it when an input was drawn.
 const WALL_WAYS = { lr: ["left", "right"], updown: ["down", "up"], fwd: ["back", "forward"] }, WALL_KEYS = { "Strafe Left": "left", "Strafe Right": "right", "Strafe Up": "up", "Strafe Down": "down", "Throttle Forward": "forward", "Throttle Back": "back" };
 const wallSources = () => wall.src ||= profile.widgets.flatMap(w => w.key ? (WALL_KEYS[w.job] ? [{ w, way: WALL_KEYS[w.job] }] : []) : ({ stick: ["x", "y"], throttle: ["t"], axis: ["a"], pedals: ["r"] }[w.type] || []).filter(k => WALL_WAYS[jobOf(w, k)]).map(k => ({ w, k, ways: WALL_WAYS[jobOf(w, k)] })));
 function wallInputs() {
-  const held = new Set();
+  const held = new Set(), push = {}, far = (d, v) => { push[d] = Math.max(push[d] || 0, v); };
   for (const { w, k, way, ways } of wallSources()) {
-    if (way) { if (keysDown.has(w.key)) held.add(way); continue; }
+    if (way) { if (keysDown.has(w.key)) { held.add(way); far(way, 1); } continue; }
     const rt = runtime[w.id], pad = rt && deviceOf(w, rt); if (!pad && !keysOnly(w)) continue;
-    const v = readAxis(pad, w, k); if (Math.abs(v) >= WALL.PUSH && !(w.type === "throttle" && v < 0)) held.add(ways[v > 0 ? 1 : 0]);   // a throttle's low end is no thrust, not back
+    const v = readAxis(pad, w, k), way1 = ways[v > 0 ? 1 : 0]; if (w.type === "throttle" && v < 0) continue;   // a throttle's low end is no thrust, not back
+    if (Math.abs(v) >= WALL.PUSH) held.add(way1);
+    // Coupled, a part push asks for a speed and the thrust stops once the ship has it: no wall. So only decoupled does a part count.
+    if (Math.abs(v) >= (wall.coupled === false ? WALL.TOUCH : WALL.PUSH)) far(way1, Math.abs(v));
   }
   for (const [a, b] of Object.values(WALL_WAYS)) if (held.has(a) && held.has(b)) { held.delete(a); held.delete(b); }   // both at once cancel out
-  const now = [...held].sort(), same = now.join() === wall.held.join(); wall.held = now; if (!same) wallRun();
+  for (const [a, b] of Object.values(WALL_WAYS)) if (push[a] && push[b]) { const [more, less] = push[a] > push[b] ? [a, b] : [b, a]; push[more] -= push[less]; delete push[less]; if (push[more] < WALL.TOUCH) delete push[more]; }
+  wall.held = [...held].sort(); wall.push = push; wallRun();
 }
-function wallRun() { if (!wall.timer && wallShows() && (wall.demo || wall.held.length || wall.els.length)) wall.timer = setTimeout(wallTick); }
+const wallPushed = () => wall.held.length > 0 || Object.keys(wall.push).length > 0 && !!wallKnown();
+function wallRun() { if (!wall.timer && wallShows() && (wall.demo || wallPushed() || wall.els.length)) wall.timer = setTimeout(wallTick); }
 function wallReset() {
   clearTimeout(wall.timer); wall.timer = 0; if (wall.demo) { wall.demo = null; }
   wallDraw([], 0);
@@ -8900,7 +8955,7 @@ function wallTick() {
   const t = performance.now() / 1000, live = wall.demo ? wallDemo(t - wall.demo.at) : wall.det.step(t, wall.held, wallLimit(), wallKnown());
   if (!live) return wallReset();
   wallDraw(live, t);
-  if (wall.demo || wall.held.length || live.length) wall.timer = setTimeout(wallTick, live.length || wall.demo ? BOOST_FRAME : 50);
+  if (wall.demo || wallPushed() || live.length) wall.timer = setTimeout(wallTick, live.length || wall.demo ? BOOST_FRAME : 50);
 }
 // The part of the screen it runs along: all of it, or in the editor's preview what the editor's panels leave free.
 function wallArea() {
@@ -8938,9 +8993,9 @@ function wallRow(setup) {
   const lim = { get v() { return String(wallLimit()); }, set v(x) { profile.settings.speedWallG = +x; } };
   const limits = el("div", { class: "wall-at" }, el("span", {}, "Red Below"), tilesIn(lim, "v", WALL.LIMITS.map(g => [String(g), g + " G", g === WALL.LIMITS[0] ? "Only when your ship has all but stopped gaining speed" : "Red sooner"]), null, "Red Below"));
   const paint = () => {
-    limits.hidden = !wallOn() || wallEarly(); if (c) c._paint(wallOn());
+    limits.hidden = !wallOn(); if (c) c._paint(wallOn());
     hint.textContent = setup ? OVERLAY_HINT.wall : "In space, the edge of the screen glows as your ship runs out of acceleration the way you push: yellow, orange, then red and WALL. Quiet in NAV mode."
-      + (wallOn() && wallEarly() ? " Early Warning, in Settings, decides when it turns red." : "")
+      + (wallOn() && wallEarly() ? " In " + WALL_NAMES + ", Early Warning in Settings decides when it turns red, not Red Below." : "")
       + (!linkOn() ? " Needs Ship Detection, in Settings." : link.status === "connected" && wallOn() && (!wall.told || wall.mode === null) ? " Needs the newest Stay On Target Link." : wallOn() && !wallSources().length ? " This layout shows no strafe or throttle, so there is nothing to warn about." : "");
   };
   const tiles = tilesIn(obj, "v", [["on", "On"], ["off", "Off"]], paint, "Speed Wall Indicators"); paint();
@@ -12268,6 +12323,7 @@ const NEWS = [
   { since: "3.4.0", name: "Edit Mode Keys", text: "While dragging, Alt drags a copy, Shift keeps to a straight line and Ctrl turns snapping off. Align moves a whole group as one. Esc no longer closes the editor: press E, or use the Edit Mode switch." },
   { since: "3.4.0", name: "Auto Layout for Groups", text: "Select a group in Edit Mode, open its Group tab and turn on Auto Layout. The group stays in a row or a column with one gap, and its other widgets make room when you resize, remove or reorder one. It starts off." },
   { since: "3.4.0", name: "Backgrounds for Groups", text: "Select a group in Edit Mode and open its Group tab. Group Background puts one background behind all of it, with its own effects and a border in any manufacturer's style. Group opacity fades the whole group. Border Options has a new Corner size, for widgets and groups. Your groups look the same until you change something there." },
+  { since: "3.4.0", name: "Early Warning in Four Ships", text: "This experiment now uses flight measurements of " + WALL_NAMES + ". It shows EASE OFF by how hard you push, and goes quiet once you sit at your top speed without boost. Turn it on in Settings, under Experimental Features." },
   { since: "3.3.2", name: "Hide Behind the mobiGlas", text: "The overlay can hide while your mobiGlas is open. It is off until you turn it on in Settings, under Experimental Features." },
   { since: "3.3.1", name: "Separate Hull and Shield", text: "In Edit Mode, double-click Hull or Shield to move it by itself. They stay one group until you press Separate Hull and Shield, on the right or with a right-click. Segments and Bar Width are there too." },
   { since: "3.3.1", key: "hideAway", app: true, row: () => awayRow(el("div", { class: "away-row" })) },
@@ -14912,9 +14968,9 @@ function viewUpRow(p, hint) {
 // unstable"). One that has proven itself moves to where it belongs and keeps its setting's key.
 // brief: You're Set's shorter words.
 const EXPERIMENTS = {
-  early: { name: "Early Warning", get v() { return wallEarly(); }, set v(on) { profile.settings.speedWallEarly = on; }, after: () => renderThemeWin(),
-    hint: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far. Needs Speed Wall Indicators on, in Theme.",
-    brief: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Without boost, only in the Gladius so far." },
+  early: { name: "Early Warning", get v() { return wallEarly(); }, set v(on) { profile.settings.speedWallEarly = on; }, after: () => { renderThemeWin(); renderPanel(); },
+    hint: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Only in " + WALL_NAMES + " so far. Needs Speed Wall Indicators on, in Theme.",
+    brief: "Speed Wall Indicators warn sooner and say EASE OFF, so you can stay off the wall. Only in " + WALL_NAMES + " so far." },
   recharge: { name: "Shield Recharge Countdown", get v() { return rechargeOn(); }, set v(on) { profile.settings.shieldRecharge = on; }, after: () => { rechargeRead(); hullPaint(); },
     hint: "After a hit, a thin blue line beside Shield fills until your shield starts to recharge. It starts with each ship's usual times from the Star Citizen Wiki, then times yours by itself. Needs Status Overlays on, in Theme.",
     brief: "With Status Overlays on, a thin blue line beside Shield fills after a hit, until your shield starts to recharge." },
@@ -14936,7 +14992,10 @@ function experimentalRow() {
 function renderExperimental(p) {
   const s = profile.settings; let sec = section(p, "Experimental Features", { key: "s-experimental" });
   sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY));
-  experimentSwitch(sec, EXPERIMENTS.early); experimentSwitch(sec, EXPERIMENTS.recharge);
+  experimentSwitch(sec, EXPERIMENTS.early);
+  if (wallEarly()) sec.append(el("div", { class: "wall-at" }, el("span", {}, "Ease Off Below"), tilesIn({ get v() { return String(wallEaseAt()); }, set v(x) { s.speedWallEase = +x; } }, "v", WALL.EASES.map(e => [String(e), e * 100 + "%", e === .5 ? "Half of the push you ask for is left" : e < .5 ? "Later" : "Sooner"]), null, "Ease Off Below")),
+    el("div", { class: "hint small" }, "With boost: how much of the push you ask for is left when EASE OFF shows. A higher number shows it sooner."));
+  experimentSwitch(sec, EXPERIMENTS.recharge);
   const cls = link.seat && link.seat.cls, [hit, down] = [false, true].map(d => cls ? rechargeWait(cls, d) : 0), say = t => t ? t.toFixed(1) + " s" : "not timed yet";   // the wiki's numbers say so
   if (rechargeOn() && cls) sec.append(el("div", { class: "hint small", id: "recharge-times" }, `${link.seat.name || "This ship"}: ${say(hit)} after a hit, ${say(down)} once the shield is down.${hit && !rechargeTimed(cls, false) && !rechargeTimed(cls, true) ? " From the Star Citizen Wiki, until yours is timed." : ""}`));
   experimentSwitch(sec, EXPERIMENTS.mobiglas);
@@ -15794,7 +15853,7 @@ function renderShipDetection(p) {
   sec.append(linkShared());
 }
 function linkShared() {
-  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, with Stay on the Dash on, which way your head points, which head tracker program is open, your key or button for head tracking and four head tracking settings, with Hide Behind the mobiGlas on, whether your mobiGlas is open, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
+  return el("div", { class: "hint small" }, "What is shared: only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs, master mode (SCM, NAV or stealth) and whether you fly coupled and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, from the game to this overlay, with Stay on the Dash on, which way your head points, which head tracker program is open, your key or button for head tracking and four head tracking settings, with Hide Behind the mobiGlas on, whether your mobiGlas is open, the up and down of the keys your widgets show, and, if you show a Pitch / Yaw widget, how far the mouse moves in the game and the keys that change what it does, on this PC. Nothing leaves your PC, and Stay On Target never presses anything in the game. "
     + "Support and privacy questions: GitHub Issues on Adobe-Wan/stay-on-target.");
 }
 // Turning telemetry on first shows what it shares (Star Citizen Developer Terms: explain data use and a contact before use).
@@ -15802,7 +15861,7 @@ async function linkSetSource(x) {
   if (x === "screenshot") { linkCfg.on = false; saveLink(); linkDisconnect(); renderPanel(); return; }
   if (!linkCfg.agreed) {
     const ok = await confirmDialog({ title: "Detect Ships From Star Citizen Telemetry?", danger: false, ok: "Turn On",
-      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs and master mode (SCM, NAV or stealth) and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
+      body: "Stay On Target Link, a small tray app, reads the game's telemetry on this PC and passes only the ship's name, your seat, whether the ship is landed or boosting and, with Quantum Travel on, how far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name), with Speed Wall on, your speed, Gs, master mode (SCM, NAV or stealth) and whether you fly coupled and, with Status Overlays on, your ship's hull, shield, hit warning light and master mode and whether you are scanning, mining or salvaging, to this overlay, and lights your keycap widgets while you fly by reading only the keys they show. If your layout has a Pitch / Yaw widget, it also reads how far the mouse moves while the game is in front, and the keys that change what the mouse does. "
         + "With Stay on the Dash on, it also passes which way your head points, which head tracker program is open, your key or button for head tracking and four head tracking settings, and with Hide Behind the mobiGlas on, whether your mobiGlas is open. Both start off. "
         + "Nothing leaves your PC, and Stay On Target never presses anything in the game. Turn it off here at any time (Pick Layouts: Manually). "
         + "Needs Game Telemetry set to Yes in Star Citizen (Options \u203a Comms, FOIP, VR & Head Tracking). Support and privacy: GitHub Issues on Adobe-Wan/stay-on-target. "
@@ -15821,7 +15880,7 @@ const LINK_READS = [
   ["Always", "The ship's name, your seat, and whether the ship is landed or boosting"],
   ["Pause menu", "Your Esc key and whether the mouse pointer shows, only while Star Citizen is in front"],
   ["Quantum Travel on", "How far Quantum has calibrated, the time to arrival and the kind of place ahead (not its name)"],
-  ["Speed Wall Indicators on", "Your speed, Gs and master mode (SCM, NAV or stealth)"],
+  ["Speed Wall Indicators on", "Your speed, Gs, master mode (SCM, NAV or stealth) and whether you fly coupled"],
   ["Status Overlays on", "Your ship's hull, shield, hit warning light and master mode, and whether you are scanning, mining or salvaging"],
   ["Hide Behind the mobiGlas on", "What you have set to open the mobiGlas, Map or CommLink App, and after you press one, the bottom of your game's screen. Never saved or sent"],
   ["Stay on the Dash on", "Which way your head points, which head tracker program is open, your key or button for head tracking, and four head tracking settings in Star Citizen's options"],
