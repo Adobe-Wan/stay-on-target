@@ -38,7 +38,7 @@ Your mouse and keyboard go to the game, right through the overlay, until you pre
 | **Ctrl+Alt+E** | Open the editor over the game. Press again to give the mouse back |
 | **Ctrl+Alt+H** | Hide or show the overlay |
 
-Both work while the game has focus. Right-click the tray icon for the same two, and for **Move to Next Monitor**, **Paste Telemetry Passphrase**, **Controller Report**, **Open Folder**, **Read Me** and **Quit**.
+Both work while the game has focus. Right-click the tray icon for the same two, and for **Move to Next Monitor**, **Controller Report**, **Open Folder**, **Read Me** and **Quit**.
 
 ## Good to know
 

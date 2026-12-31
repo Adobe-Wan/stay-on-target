@@ -32,8 +32,7 @@ program, on any monitor, and comes back with the game. The editor always shows. 
 layout you already had. Turn it off if you fly another game.
 
 Tray menu (right-click the icon)
-- Edit Layout, Hide Overlay, Move to Next Monitor, Paste Telemetry Passphrase, Controller Report, Open Folder,
-  Read Me, Quit.
+- Edit Layout, Hide Overlay, Move to Next Monitor, Controller Report, Open Folder, Read Me, Quit.
 
 Sticks or pedals not showing
 The app reads your controllers itself, the way OBS's browser does, so a layout bound in OBS finds the same devices,
@@ -58,8 +57,8 @@ open the editor, then Profiles > Import a Profile, and pick it.
 
 Ship detection (optional)
 Edit Layout > Settings > Star Citizen > Ship Detection > Pick Layouts: With Telemetry. In the game: Options >
-Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes. If the tray tooltip says the passphrase is needed, copy Game
-Telemetry Passphrase on that page, then tray > Paste Telemetry Passphrase. If Stay On Target Link is already running,
+Comms, FOIP, VR & Head Tracking > Game Telemetry: Yes. If the tray tooltip says to check
+Game Telemetry and it is already Yes, regenerate the passphrase on that page. If Stay On Target Link is already running,
 the overlay uses it instead; nothing else changes.
 
 What it reads
@@ -67,7 +66,7 @@ What it reads
   or hook is installed, and the game's memory is never read.
 - Game files: only the telemetry passphrase (for Ship Detection) and, if you use them, your flight bindings
   (actionmaps.xml), your Field of View and, with Stay on the Dash on, four head tracking settings (attributes.xml).
-  They are read, never changed.
+  They are read, never changed. Your clipboard and the passwords saved in Windows are never read.
 - Keys: only the keys your widgets show (W, A, S, D ...), checked about 60 times a second while the overlay
   shows and Star Citizen is the window in front. Ctrl+Alt+E and Ctrl+Alt+H are checked at any time. If your overlay in OBS uses Ship Detection too, also the keys its widgets show and its three hotkeys,
   sent only to that overlay on this PC. Nothing is saved or sent anywhere else.

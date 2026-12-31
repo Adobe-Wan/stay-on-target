@@ -88,7 +88,7 @@ impl Status {
         match self {
             Status::Idle => "Waiting for the Stay On Target overlay",
             Status::Waiting => "Waiting for Star Citizen",
-            Status::Passphrase => "Needs the telemetry passphrase",
+            Status::Passphrase => "Can't connect: check Game Telemetry in Star Citizen",
             Status::Locked => "Star Citizen refused the passphrase for a moment",
             Status::Connected => "Connected to Star Citizen",
             Status::Changed => "Star Citizen's telemetry changed: get a newer Stay On Target Link",
@@ -138,10 +138,6 @@ pub struct Hub {
     /// Which way the pilot's head points, for the overlays with Stay on the Dash on.
     pub head: Arc<head::Hub>,
     next_client: AtomicU64,
-    /// A passphrase pasted from the tray, used when the game's profile has none (or a wrong one).
-    pub pasted: Mutex<Option<Passphrase>>,
-    /// Wakes the game reader: a new passphrase, or a request to try again now.
-    pub retry: Notify,
     pub game_addr: String,
     /// What a page opened from a file in a browser must say to connect ([`page_key`]). Not set: no such page may.
     pub page_key: std::sync::OnceLock<String>,
@@ -170,8 +166,6 @@ impl Hub {
             mobiglas: mobiglas::Feed::new(),
             head: head::Hub::new(),
             next_client: AtomicU64::new(1),
-            pasted: Mutex::new(None),
-            retry: Notify::new(),
             game_addr: game_addr.to_owned(),
             page_key: std::sync::OnceLock::new(),
         })
@@ -238,14 +232,13 @@ pub fn spawn_all(hub: &Arc<Hub>, listeners: Vec<tokio::net::TcpListener>, lookup
     tokio::spawn(pause::watch(hub.clone(), down, pause::pointer_shows, in_front));
 }
 
-/// Where the passphrase comes from: the game's profile first (it follows Regenerate), then a pasted one.
+/// Where the passphrase comes from: the game's own profile, read again for every try, so it follows Regenerate.
 pub type Lookup = Arc<dyn Fn() -> Option<Passphrase> + Send + Sync>;
 
 /// Reads the game while an overlay is connected, forever.
 pub async fn run_game(hub: Arc<Hub>, lookup: Lookup) {
     let mut clients = hub.clients.subscribe();
     let mut attempt: u32 = 0;
-    let mut use_pasted = false;   // after the profile's passphrase was refused, the pasted one goes first
     loop {
         // Nobody listening: read nothing, hold no connection.
         if *clients.borrow_and_update() == 0 {
@@ -257,12 +250,10 @@ pub async fn run_game(hub: Arc<Hub>, lookup: Lookup) {
             }
             continue;
         }
-        let pasted = hub.pasted.lock().unwrap().clone();
-        let pass = if use_pasted { pasted.clone().or_else(|| lookup()) } else { lookup().or(pasted.clone()) };
-        let Some(pass) = pass else {
+        let Some(pass) = lookup() else {
             hub.set_status(Status::Passphrase);
             hub.set_seat(None);
-            wait(&hub, &mut clients, Duration::from_secs(5)).await;   // the game writes it when Game Telemetry is turned on
+            wait(&mut clients, Duration::from_secs(5)).await;   // the game writes it when Game Telemetry is turned on
             continue;
         };
         let outcome = tokio::select! {
@@ -274,12 +265,11 @@ pub async fn run_game(hub: Arc<Hub>, lookup: Lookup) {
             Outcome::NoClients => continue,
             Outcome::Ended => { attempt = 0; Duration::from_secs(1) }
             Outcome::Unreachable => { hub.set_status(Status::Waiting); attempt += 1; backoff_delay(attempt) }
-            Outcome::Refused if !use_pasted && pasted.is_some_and(|p| p != pass) => { use_pasted = true; Duration::from_secs(1) }
-            Outcome::Refused => { use_pasted = false; hub.set_status(Status::Passphrase); Duration::from_secs(5) }
+            Outcome::Refused => { hub.set_status(Status::Passphrase); Duration::from_secs(5) }
             Outcome::Locked => { hub.set_status(Status::Locked); Duration::from_secs(1) }
             Outcome::Changed => { hub.set_status(Status::Changed); Duration::from_secs(30) }
         };
-        wait(&hub, &mut clients, pause).await;
+        wait(&mut clients, pause).await;
     }
 }
 
@@ -292,10 +282,9 @@ enum Outcome {
     Changed,
 }
 
-async fn wait(hub: &Hub, clients: &mut watch::Receiver<usize>, d: Duration) {
+async fn wait(clients: &mut watch::Receiver<usize>, d: Duration) {
     tokio::select! {
         _ = tokio::time::sleep(d) => {}
-        _ = hub.retry.notified() => {}
         _ = until_no_clients(clients) => {}
     }
 }
