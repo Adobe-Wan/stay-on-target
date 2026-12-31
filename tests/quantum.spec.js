@@ -65,6 +65,19 @@ test("a whole trip: the tunnel takes the widgets' place, counts down and gives t
   await expect.poll(async () => (await now(page)).widgets).toBe(true); expect(await boxes()).toBe(was);   // the 200 ms fade back runs on the real clock, not the one go() steps
 });
 
+// The fade is the same in every frame, so working it out again for each was a quarter of the tunnel's cost.
+test("the tunnel's edges fade out, and the fade is made once, not in every frame", async ({ app, page }) => {
+  const l = await link(page); await open(app, page, { profile: V() });
+  l.say({ s: "travel", eta: 60 }); await go(page, 3000);
+  const got = await page.evaluate(() => {
+    const b = document.querySelector("#quantum")._tunnel, n = b.width, d = b.getContext("2d").getImageData(0, 0, n, n).data, at = (x, y) => d[(Math.floor(y * n) * n + Math.floor(x * n)) * 4 + 3];
+    const add = CanvasGradient.prototype.addColorStop; window.fades = 0; CanvasGradient.prototype.addColorStop = function (p, c) { if (c === "rgba(0,0,0,0.62)") window.fades++; return add.call(this, p, c); };
+    return { middle: at(0.5, 0.5), sides: [at(0.01, 0.5), at(0.99, 0.5), at(0.5, 0.01), at(0.5, 0.99)], pos: quantum.pos };
+  });
+  expect(got.middle).toBeGreaterThan(100); for (const a of got.sides) expect(a).toBeLessThan(12);
+  await go(page, 1000);
+  expect(await page.evaluate(() => quantum.pos), "it kept flying").toBeGreaterThan(got.pos); expect(await page.evaluate(() => window.fades)).toBe(0);
+});
 test("the game still says traveling after the arrival: the sticks stay", async ({ app, page }) => {
   const l = await link(page); await open(app, page, { profile: V() });
   l.say({ s: "travel", cal: 1, eta: 4, kind: "world" }); await go(page, 7000); expect(await clean(page)).toEqual(CLEAN);

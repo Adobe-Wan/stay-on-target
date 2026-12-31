@@ -8198,7 +8198,7 @@ const quantumArt = (() => {
   const style = (id, accent) => M[id] ? made[id] ||= maker(id) : plain(accent);
   const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const sm = v => { v = cl(v); return v * v * (3 - 2 * v); };
-  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",");
+  const rgbs = new Map(), rgb = h => { let v = rgbs.get(h); if (!v) rgbs.set(h, v = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(",")); return v; };
   const ra = (h, a) => `rgba(${rgb(h)},${cl(a).toFixed(3)})`;
   const rnd = seed => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -8481,6 +8481,15 @@ const quantumArt = (() => {
     let u = -w / 2; for (const ch of t) { const v = ch === ":" ? C : D; c.fillText(ch, u + v / 2, fs * .35); u += v; }
     c.restore();
   }
+  // Neither the fade nor the ground color changes in a trip, so each is made once and used in every frame: working the fade out again
+  // for every pixel took a quarter of the tunnel's time.
+  let ground = "";
+  function fadeMask(b, n) {
+    if (b._fade && b._fade.width === n) return b._fade;
+    const mask = b._fade = document.createElement("canvas"), g = mask.getContext("2d"); mask.width = mask.height = n;
+    for (const f of [g.createLinearGradient(0, 0, n, 0), g.createLinearGradient(0, 0, 0, n)]) { for (const [at, a] of FADE) f.addColorStop(at, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(0, 0, n, n); g.globalCompositeOperation = "destination-in"; }
+    return mask;
+  }
   // The indicator, centered on 0,0: a square with no border. The tunnel and its glass are drawn apart, then all four edges fade
   // to nothing. It opens from a point (q.open), always drawn at its full size so it stays sharp.
   const FADE = [[0, 0], [.06, .03], [.14, .2], [.24, .62], [.36, 1], [.64, 1], [.76, .62], [.86, .2], [.94, .03], [1, 0]];
@@ -8491,9 +8500,8 @@ const quantumArt = (() => {
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, n, n); g.setTransform(n / size, 0, 0, n / size, 0, 0);
     g.fillStyle = ra(m.fill[0], m.fill[1] * 1.15); g.fillRect(0, 0, size, size);
     tunnel(g, m, size, q);
-    if (m.px) { g.fillStyle = ra(vg("surface-ground"), .28); for (let l = 0; l < size; l += 6) g.fillRect(0, l, size, 2); }
-    g.globalCompositeOperation = "destination-in";
-    for (const f of [g.createLinearGradient(0, 0, size, 0), g.createLinearGradient(0, 0, 0, size)]) { for (const [at, a] of FADE) f.addColorStop(at, `rgba(0,0,0,${a})`); g.fillStyle = f; g.fillRect(0, 0, size, size); }
+    if (m.px) { g.fillStyle = ra(ground ||= vg("surface-ground"), .28); for (let l = 0; l < size; l += 6) g.fillRect(0, l, size, 2); }
+    g.globalCompositeOperation = "destination-in"; g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(fadeMask(b, n), 0, 0);
     const z = size * q.open;
     c.save(); c.globalAlpha = q.a; c.imageSmoothingEnabled = !m.px; c.drawImage(b, -z / 2, -z / 2, z, z); c.restore();
     if (fs && q.etaA > .003) countdown(c, m, 0, size * .34, fs, q.eta, q.a * q.etaA);
