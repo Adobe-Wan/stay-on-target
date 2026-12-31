@@ -2706,6 +2706,10 @@ function swapTwins(match) {
 // they were drawn at: each one gets the old defaults written into its own dims.
 const PROFILE_VER = 3;
 function newProfile() { return { ver: PROFILE_VER, savedAt: 0, settings: { ...DEFAULT_SETTINGS }, widgets: [], layouts: newLibrary() }; }
+// What a first run and Reset All start from. Saved text never goes through here, so a saved layout shows as it did.
+// AdobeWan, 2026-12-30: "Make hide outside star citizen the default". It used to be set only as Set Up by Hand or the game's
+// bindings placed their widgets, so a pilot who imported a profile or picked a ship first had it off.
+function freshProfile() { const p = newProfile(); if (IN_GAME) p.settings.hideAway = true; return p; }
 // Profiles (one layout per ship or controller setup) live in profile.layouts: { active, list: [{ id, name, preset?,
 // settings?, widgets? }] }. The active profile's settings and widgets are profile.settings / profile.widgets, as they
 // always were, so everything else reads one layout; only the others carry their own copy. Older saves and imports
@@ -3099,7 +3103,7 @@ function loadProfile() {
   bootSave = { raw: null, base: null };
   try { const now = localStorage.getItem(STORE_KEY); raw = now || localStorage.getItem(OLD_STORE_KEY); bootSave = { raw: now, base: raw }; } catch (e) {}
   firstRun = !raw;
-  profile = newProfile();
+  profile = raw ? newProfile() : freshProfile();
   if (!raw) return;
   const p = JSON.parse(raw); profile = normalize(p);
   // Text that parses but holds no layout we can read is damaged too, unless another profile in it came through.
@@ -3118,7 +3122,7 @@ function setAsideSavedProfile(err) {
     if (raw) localStorage.setItem(BACKUP_KEY + (localStorage.getItem(BACKUP_KEY) === null ? "" : ".2"), raw);
   } catch (e) {}
   setAside = firstRun = true; bootSave = { raw: null, base: null };
-  profile = newProfile(); rebuildAll();
+  profile = freshProfile(); rebuildAll();
 }
 // Said in the editor, never on stream, and once profile.js had its chance to bring a layout.
 async function tellSetAside() {
@@ -12378,7 +12382,7 @@ async function resetAll() {
   Object.assign(updates, { offer: null, state: "", at: 0 }); updateShow();
   linkCfg = linkDefaults(); linkDisconnect(); hideShipOffer(); gameCfg = normalizeGameCfg(null); linkStore.reset(); gameStore.reset(); gameDisconnect(); viewDisconnect();
   obsCfg = { port: 4455, source: "", password: "" }; obsSessionPw = ""; capWay = "";
-  profile = newProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
+  profile = freshProfile(); save();   // fresh savedAt, so an older profile.js next to the HTML doesn't bring the old layout back
   refImage = null; autoSample = true; pickSampleForScreen();
   selected.clear(); panelMode = "home";
   rebuildAll(); resetHistory(); toast("Everything reset");
@@ -15122,7 +15126,7 @@ function inGameHint(left) {
   const h = $("#ingame-hint");
   if (!IN_GAME || !h) return;
   let fresh = true;
-  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed() && !(awayOn() && !localStorage.getItem(AWAY_TOLD))) return; if (left && awayOn()) localStorage.setItem(AWAY_TOLD, "1"); } catch (e) { /* storage off: say it all */ }
+  try { fresh = !localStorage.getItem("sot.ingame.edited"); if (left && profile.widgets.length && localStorage.getItem("sot.ingame.hotkey") && !linkClosed() && !(awayOn() && !localStorage.getItem(AWAY_TOLD))) return; if (left && awayOn() && profile.widgets.length) localStorage.setItem(AWAY_TOLD, "1"); } catch (e) { /* storage off: say it all */ }
   const empty = !(profile && profile.widgets.length);
   h.innerHTML = empty || fresh
     ? "Stay On Target In-Game is running. Press <b>Ctrl+Alt+E</b> to set up your layout. Press it again to give the game back its mouse. <b>Ctrl+Alt+H</b> hides the overlay."
@@ -15592,7 +15596,7 @@ function linkSwitch(ship) {
   document.body.classList.add("link-swap");   // a short fade, never a note on stream
   try {
     if (e) { closeWizard(); stashActive(); openLayout(e.id); saveStep(); if (editing) renderPanel(); }
-    else { placeShip(ship, nextLook(), "new"); if (!editing) autoMade.add(activeLayout().id); }
+    else { placeShip(ship, nextLook(), "new"); if (!editing) { autoMade.add(activeLayout().id); if (IN_GAME && !$("#ingame-hint").hidden) inGameHint(); } }   // the note for an empty layout has no end, and holds Hide Outside Star Citizen
   } finally { linkQuiet = false; }
   setTimeout(() => document.body.classList.remove("link-swap"), 40);
   hideShipOffer();

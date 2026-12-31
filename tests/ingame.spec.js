@@ -26,7 +26,7 @@ test("in-game mode: transparent in the editor too, no cockpit capture, says read
   expect(s).toContainEqual({ t: "edit", on: true });
   expect(s).toContainEqual({ t: "ready" });
   await page.evaluate(() => setEditing(false));
-  expect((await said(page)).at(-1)).toEqual({ t: "edit", on: false });
+  expect((await said(page)).filter(m => m.t === "edit").at(-1)).toEqual({ t: "edit", on: false });
   // The app's Edit Layout hotkey opens the editor through sotInGame.edit; it doesn't echo a second message.
   await page.evaluate(() => sotInGame.edit(true));
   await expect(page.locator("body")).toHaveClass(/editing/);
@@ -379,6 +379,30 @@ test("a new In-Game setup has Hide Outside Star Citizen on, and says why the ove
   // The pilot's Off holds in the next setup.
   await page.evaluate(() => { profile.settings.hideAway = false; newLayout("Second"); addPreset("hosas"); closeWizard(); });
   expect(await page.evaluate(() => profile.settings.hideAway)).toBe(false);
+});
+
+// AdobeWan, 2026-12-31, about a pilot whose overlay stayed over other programs after Reset All: only Set Up by Hand and
+// the game's bindings turned the switch on.
+for (const [way, go] of [
+  ["Set Up by Hand", () => { closeWelcome(); addPreset("hosas"); closeWizard(); }],
+  ["Import a Profile", () => { closeWelcome(); importProfileText(window.__file, "old.json"); }],
+  ["a ship picked first", () => { closeWelcome(); placeShip(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius"), nextLook(), "new"); }],
+  ["widgets added one by one", () => { closeWelcome(); addWasd(); }],
+  ["Ship Detection, out of the editor", () => { closeWelcome(); setEditing(false); linkSwitch(ALL_SHIP_TEMPLATES.find(t => t.id === "ship-aegis-gladius")); }]
+]) test(`after Reset All, Hide Outside Star Citizen is on: ${way}`, async ({ app, page }) => {
+  await fakeIpc(page);
+  await page.addInitScript(() => { const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 12000 ? 600 : ms, ...a); });   // the note's 12 seconds, shorter
+  await app.open({ query: "?ingame&edit", profile: VALID });
+  await page.evaluate(t => { window.__file = t; resetAll(); }, readFixture("valid.json"));
+  await page.getByRole("button", { name: "Reset All" }).last().click();
+  await expect.poll(() => page.evaluate(() => profile.widgets.length)).toBe(0);
+  await page.evaluate(go);
+  expect(await page.evaluate(() => [profile.widgets.length > 0, profile.settings.hideAway])).toEqual([true, true]);
+  // Out of the editor, the note that says why the overlay will hide has its 12 seconds, then the app is told to hide it.
+  await page.evaluate(() => setEditing(false));
+  await expect(page.locator("#ingame-hint")).toContainText("only while Star Citizen is in front");
+  await expect(page.locator("#ingame-hint")).toBeHidden();
+  await expect.poll(async () => (await said(page)).filter(m => m.t === "away").at(-1)?.on).toBe(true);
 });
 
 test("a saved layout keeps showing everywhere, and the OBS page never sets the switch", async ({ app, page }) => {
