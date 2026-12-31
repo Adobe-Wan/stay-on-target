@@ -4324,11 +4324,21 @@ function refitShip() {
   const settle = notThePilots(), was = e.fit || null, look = LOOK_IDS.includes(e.look) ? e.look : "panel", have = lookHave(), plain = setupUntouched();
   const as = placedAs(pr, look, have, was), from = lookRoles(shipLookWidgets(as, look, have, was)), to = lookRoles(shipLookWidgets(as, look, have, now));
   if (now) e.fit = now; else delete e.fit;
-  const ks = LOOK_SPOTS.filter(k => to[k] && atSpot(have[k], from[k]));
+  // A group on Auto Layout is one piece here: its gap put the widgets where they are, not the pilot's hand, so it goes
+  // along whole when its middle is still the ship's, and stays whole when it isn't.
+  const autos = new Map(); for (const k of LOOK_SPOTS) { const g = have[k] && to[k] && groupsOf(have[k]).find(autoOf); if (g) autos.set(g, [...(autos.get(g) || []), k]); }
+  const inAuto = [...autos.values()].flat(), pieces = [];
+  for (const [g, l] of autos) {
+    const b = joinBoxes(partsOf(g).map(u => u.b)), all = LOOK_SPOTS.filter(k => from[k] && to[k]), spot = (tpl, set) => lookSpot(null, joinBoxes(set.map(k => tpl[k]._b)), b);
+    const set = [l, all].find(set => { const p = spot(from, set); return Math.abs(b.x - p.x) <= 4 && Math.abs(b.y - p.y) <= 4; });   // all: a widget removed since left the middle where it was
+    if (set) { const p = spot(to, set); pieces.push({ l, ws: groupMembers(g), dx: p.x - b.x, dy: p.y - b.y }); }
+  }
+  const alone = LOOK_SPOTS.filter(k => to[k] && !inAuto.includes(k) && atSpot(have[k], from[k])), ks = [...alone, ...pieces.flatMap(p => p.l)];
   const mine = Object.fromEntries(ks.map(k => [k, handLight(have[k], from[k])]));
   if (ks.length) {
-    const ws = ks.map(k => have[k]), own = Object.values(have), U = unionBox(ws), beside = besideOf(profile.widgets.filter(w => !own.includes(w)), U);
-    for (const k of ks) { const p = lookSpot(have[k], to[k]._b); have[k].x = p.x; have[k].y = p.y; positionWidget(have[k]); }
+    const ws = [...alone.map(k => have[k]), ...pieces.flatMap(p => p.ws)], own = [...Object.values(have), ...[...autos.keys()].flatMap(groupMembers)], U = unionBox(ws), beside = besideOf(profile.widgets.filter(w => !own.includes(w)), U);
+    for (const k of alone) { const p = lookSpot(have[k], to[k]._b); have[k].x = p.x; have[k].y = p.y; positionWidget(have[k]); }
+    for (const p of pieces) moveWidgets(p.ws, p.dx, p.dy);
     const V = unionBox(ws), C = canvasSize(), at = beside.length ? unionBox(beside) : null;
     if (at) moveWidgets(beside, clamp(Math.round(V.x - U.x), -at.x, Math.max(-at.x, C.w - at.x - at.w)), clamp(Math.round(V.y - U.y), -at.y, Math.max(-at.y, C.h - at.y - at.h - hangOf(beside))));
     for (const k of ks) { const a = to[k]._aim; if (a && !mine[k]) aimBaseAt(have[k], cockpitX(a.x / DESIGN_W), cockpitY(a.y / DESIGN_H)); }
@@ -4670,8 +4680,8 @@ function cockpitArea() {
 const cockpitX = f => { const A = cockpitArea(); return A.x + f * A.w; }, cockpitY = f => { const A = cockpitArea(); return A.y + f * A.h; };
 // Where a look's box puts a widget on this canvas: the box's center maps onto the cockpit area, the widget's size
 // stays, and it stays on the screen.
-function lookSpot(w, t) {
-  const C = canvasSize(), A = cockpitArea(), r = boxOf(w), bw = r.w || t.w, bh = r.h || t.h;
+function lookSpot(w, t, r = boxOf(w)) {
+  const C = canvasSize(), A = cockpitArea(), bw = r.w || t.w, bh = r.h || t.h;
   return { x: Math.round(clamp(A.x + (t.x + t.w / 2) * A.k - bw / 2, 0, Math.max(0, C.w - bw))), y: Math.round(clamp(A.y + (t.y + t.h / 2) * A.k - bh / 2, 0, Math.max(0, C.h - bh))) };
 }
 // Puts a ship layout's widgets where its look's boxes are, on this canvas: each box's center scales with the screen,
