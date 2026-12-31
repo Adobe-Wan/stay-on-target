@@ -744,6 +744,29 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     }
   });
 
+  // "make both options with thin outline as the default", then "make stroke width and drop shadow configurable on the elements" (AdobeWan, 2026-12-31).
+  test("Stroke Width and Drop Shadow: a thin outline and no shadow until they are set, for both or for one, used as set, kept, and back with Reset Bars", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullLine: "ring" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    const pick = ids => page.evaluate(ids => { setEditing(true); setSelection([]); setSelection(ids); }, ids), slide = (name, px) => page.locator("#panel").getByRole("slider", { name, exact: true }).fill(String(px * 2)), sets = () => page.evaluate(() => ["hull", "shield"].map(k => [hullBar(k).e, hullBar(k).s]));
+    await pick(["@hull"]); expect(await sets()).toEqual([[1.5, 0], [1.5, 0]]); await expect(page.locator("#hull .hs-cast")).toHaveCount(0);
+    await slide("Stroke Width", 0); await slide("Drop Shadow", 1); expect(await sets()).toEqual([[0, 1], [0, 1]]); await expect(page.locator("#hull .hs-cast")).toHaveCount(4); await expect(page.locator("#hull .hs-round")).toHaveCount(0);
+    await page.evaluate(() => hullToggle()); await pick(["@hull.shield"]); await slide("Stroke Width", 0.5); await slide("Drop Shadow", 3); expect(await sets(), "one alone").toEqual([[0, 1], [0.5, 3]]);
+    // In every look, position and value, what is drawn is what was set, and no shadow lies under what can be seen through.
+    const bad = await page.evaluate(() => { const bad = []; for (const place of ["arcs", "sides"]) for (const look of ["ring", "band", "gauge"]) for (const [e, s] of [[0, 2], [0.5, 1], [3, 0], [0, 0]]) for (const v of [1, 0.4, 0]) for (const k of ["hull", "shield"]) {
+      Object.assign(profile.settings, { hullPlace: place, hullLine: look }); hullBarPut(["hull", "shield"], { e, s }); hullPaint(); const part = document.querySelector("#hull .hs-" + k), q = c => part.querySelector(c), d = c => q(c).getAttribute("d"), say = t => bad.push([place, look, e, s, v, k, t].join(" ")); part.fill(v);
+      if (!!d(".hs-dark") !== (e > 0 && (v > 0 || look !== "ring"))) say("stroke");
+      const g = q(".hs-sign").getBBox(), o = q(".hs-round"), big = place === "arcs" ? 1 : 1.5; if (!!o !== e > 0 || o && Math.abs((o.getBBox().width - g.width) / 2 * big - e) > 0.02) say("the sign's stroke");
+      const cast = part.querySelectorAll(".hs-cast"); if (cast.length !== (s ? 2 : 0)) say("shadow"); if (!s) continue;
+      for (const c of cast) { const m = (c.transform.baseVal.length && c === cast[0] ? c : c.parentNode).transform.baseVal[0].matrix; if (m.e !== s || m.f !== s) say("falls " + m.e + " " + m.f); }
+      if (!d(".hs-cast").includes(e ? d(".hs-dark") : look === "gauge" ? d(".hs-rail") : look === "ring" ? d(".hs-lit") + d(".hs-gone") : d(".hs-gone").slice(0, 20))) say("shadow of something else");
+      if (!d(".hs-bare").includes(e ? d(".hs-dark") + d(".hs-soft") : look === "gauge" ? d(".hs-rail") : look === "ring" ? d(".hs-gone") : v < 1 ? "M" : "")) say("shadow under what can be seen through"); }
+      return bad; });
+    expect(bad.slice(0, 8)).toEqual([]);
+    await page.evaluate(() => { profile.settings.hullPlace = "arcs"; hullBarPut(["hull"], { e: 2.5, s: 1.5 }); save(); }); await app.reload(); expect((await sets())[0], "kept after a reload").toEqual([2.5, 1.5]);
+    expect(await page.evaluate(() => hullBarsOk({ arcs: { hull: { e: 9, s: -1 }, shield: { e: "x", s: 1.3 } }, bar: { hull: { e: 2 } } }))).toEqual({ arcs: { hull: { e: 4, s: 0 }, shield: { s: 1.5 } } });
+    await pick(["@hull.hull", "@hull.shield"]); await page.evaluate(() => { hullToggle(); setSelection(["@hull"]); }); await page.locator("#panel").getByRole("button", { name: "Reset Bars" }).click(); expect(await sets()).toEqual([[1.5, 0], [1.5, 0]]);
+  });
+
   // The game's Advanced HUD, in pixels from the crosshair at a Field of View of 100 on 1920 x 1080, measured on eight of AdobeWan's
   // screenshots: its gauges in SCM, its ring in NAV. The icon that turns while Quantum spools was measured in AdobeWan's video.
   test("clear of the Advanced HUD, and in NAV nothing is where the Quantum arc fills and its icon turns", async ({ app, page }) => {
