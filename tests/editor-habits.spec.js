@@ -10,7 +10,7 @@ const ship = () => [stick("left", 400, 300, { group: "ship" }), bar("roll", 700,
 const open = (app, widgets, settings = {}) => app.open({ profile: { ver: 3, savedAt: 1, settings: { gridSnap: false, smartGuides: false, ...settings }, widgets }, devices: [h.DEV.virpil()], query: "?edit" });
 const spots = page => page.evaluate(() => Object.fromEntries(profile.widgets.map(w => [w.id, [w.x, w.y]])));
 const picked = page => page.evaluate(() => [...selected].sort().join(" "));
-const pick = (page, ids, tab = "layout") => page.evaluate(([ids, tab]) => { panelTab = tab; setSelection(ids); }, [ids, tab]);
+const pick = (page, ids, tab = "layout") => page.evaluate(([ids, tab]) => { panelTab = groupPanelTab = tab; setSelection(ids); }, [ids, tab]);
 const at = async (page, id) => { const b = await page.locator(`#stage .widget[data-id="${id}"]`).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
 const moves = (a, b, ids) => new Set(ids.map(i => `${b[i][0] - a[i][0]} ${b[i][1] - a[i][1]}`));
 const ALL = ["left", "roll", "thr", "right"];

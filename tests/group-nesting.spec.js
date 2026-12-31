@@ -12,19 +12,20 @@ const open = (app, profile = ship()) => app.open({ profile, devices: [h.DEV.virp
 const sel = page => page.evaluate(() => [...selected].sort().join(" "));
 const paths = page => page.evaluate(() => Object.fromEntries(profile.widgets.map(w => [w.id, groupsOf(w).join(">")])));
 const click = async (page, id) => { const b = await page.locator(`#stage .widget[data-id="${id}"]`).boundingBox(); await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); };
+const into = async (page, id) => { const b = await page.locator(`#stage .widget[data-id="${id}"]`).boundingBox(); await page.mouse.dblclick(b.x + b.width / 2, b.y + b.height / 2); };
 const ALL = "left right roll thr";
 
 test("a click picks the outer group, each double-click goes one level in, Esc comes back out", async ({ app, page }) => {
   await open(app);
   await click(page, "roll"); expect(await sel(page)).toBe(ALL);
-  await click(page, "roll"); expect(await sel(page)).toBe("roll thr");
+  await into(page, "roll"); expect(await sel(page)).toBe("roll thr");
   await expect(page.locator("#panel h3").first()).toHaveText("Roll and Throttle");
   await expect(page.locator("#panel .bind-row")).toContainText("In Gladius");
-  await click(page, "roll"); expect(await sel(page)).toBe("roll");
+  await into(page, "roll"); expect(await sel(page)).toBe("roll");
   await click(page, "thr"); expect(await sel(page)).toBe("thr");   // still inside the inner group
   await click(page, "left"); expect(await sel(page)).toBe("left");   // one level up, still inside the ship's
   await click(page, "roll"); expect(await sel(page)).toBe("roll thr");
-  await click(page, "thr"); expect(await sel(page)).toBe("thr");
+  await into(page, "thr"); expect(await sel(page)).toBe("thr");
   for (const want of ["roll thr", ALL, ""]) { await page.keyboard.press("Escape"); expect(await sel(page)).toBe(want); }
 });
 
@@ -93,7 +94,7 @@ test("a ship keeps its Roll and Throttle group through a Display Style switch, w
 
 test("Style on a whole ship reaches the background Roll and Throttle share; on the two alone it is their own", async ({ app, page }) => {
   await place(app, page);
-  const pick = names => page.evaluate(names => { panelTab = "style"; setSelection(names.map(n => by(n).id)); }, names), all = ["Roll", "Strafe", "Pitch / Yaw", "THR"];
+  const pick = names => page.evaluate(names => { panelTab = groupPanelTab = "style"; setSelection(names.map(n => by(n).id)); }, names), all = ["Roll", "Strafe", "Pitch / Yaw", "THR"];
   const alphas = () => page.evaluate(() => [row().bgAlpha, ...["Roll", "THR", "Strafe", "Pitch / Yaw"].map(n => by(n).bgAlpha)]);
   await pick(all);
   const slider = page.locator('#panel input[aria-label="Background opacity"]').first();

@@ -10,7 +10,7 @@ const row = () => [bar("a", 400, 400), bar("b", 800, 400), bar("c", 1200, 400)];
 const boxes = (page, ids) => page.evaluate(ids => ids.map(i => boxOf(profile.widgets.find(w => w.id === i))), ids);
 const gaps = (bs, p = "x", n = "w") => bs.slice(1).map((b, i) => b[p] - bs[i][p] - bs[i][n]);
 const middle = bs => { const x = Math.min(...bs.map(b => b.x)), r = Math.max(...bs.map(b => b.x + b.w)); return (x + r) / 2; };
-const pick = (page, ids, tab = "group") => page.evaluate(([ids, tab]) => { panelTab = tab; setSelection(ids); }, [ids, tab]);
+const pick = (page, ids, tab = "group") => page.evaluate(([ids, tab]) => { panelTab = groupPanelTab = tab; setSelection(ids); }, [ids, tab]);
 const flip = page => page.locator("#panel .trow", { hasText: "Auto Layout" }).locator(".lab").click();
 const slide = (page, name, v) => page.locator(`#panel input[aria-label="${name}"]`).first().evaluate((r, v) => { r.value = v; r.dispatchEvent(new Event("input")); }, v);
 const saved = page => page.evaluate(() => profile.settings.groupStyles);

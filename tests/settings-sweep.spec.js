@@ -30,12 +30,12 @@ async function sweep(page, ship, look, label, projector) {
       if (errors.length) problems.add(name + ": " + errors.splice(0).join("; "));
     };
     const panel = () => { setSelection([id]); };
-    const controls = tab => { panelTab = tab; panel(); return [...document.querySelectorAll("#panel .sec-b input[type=range], #panel .sec-b input[type=checkbox], #panel .sec-b select, #panel .sec-b button[aria-pressed], #panel .sec-b button")]
+    const controls = tab => { panelTab = groupPanelTab = tab; panel(); return [...document.querySelectorAll("#panel .sec-b input[type=range], #panel .sec-b input[type=checkbox], #panel .sec-b select, #panel .sec-b button[aria-pressed], #panel .sec-b button")]
       .filter(e => e.offsetParent || e.type === "checkbox")
       .map(e => ({ kind: e.tagName === "SELECT" ? "select" : e.type === "range" ? "range" : e.type === "checkbox" ? "check" : e.hasAttribute("aria-pressed") ? "tile" : /^(Reset|Fit to Content)/.test(e.textContent.trim()) ? "reset" : null,
         name: tab + " > " + (e.getAttribute("aria-label") || e.textContent.trim() || e.closest(".trow,.row,.fld")?.textContent.trim() || "?").slice(0, 40) }))
       .map((c, i) => ({ ...c, i })).filter(c => c.kind); };
-    const find = (tab, i) => { panelTab = tab; panel(); return [...document.querySelectorAll("#panel .sec-b input[type=range], #panel .sec-b input[type=checkbox], #panel .sec-b select, #panel .sec-b button[aria-pressed], #panel .sec-b button")].filter(e => e.offsetParent || e.type === "checkbox")[i]; };
+    const find = (tab, i) => { panelTab = groupPanelTab = tab; panel(); return [...document.querySelectorAll("#panel .sec-b input[type=range], #panel .sec-b input[type=checkbox], #panel .sec-b select, #panel .sec-b button[aria-pressed], #panel .sec-b button")].filter(e => e.offsetParent || e.type === "checkbox")[i]; };
     const fire = (e, v) => { if (v != null) e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); };
     let driven = 0;
     for (const tab of ["layout", "style"]) {

@@ -46,7 +46,7 @@ test("a ship layout's frames and colors come from its maker in Verseglass", asyn
 test("Corner size changes a maker border's corners on a widget and a group, starts at the maker's size, and saves nothing there", async ({ app, page }) => {
   await app.open({ profile: { ver: 3, savedAt: 1, settings: { scaleMode: "manual", scale: 1 }, widgets: [] }, query: "?edit", storage: { "joi.sections": JSON.stringify({ style: true, border: true }) } });
   await page.evaluate(() => { closeWelcome(); buildShipLook(SHIP_TEMPLATES.find(p => p.name === "RSI Mantis"), "panel"); closeWizard(); });
-  const at = (ids, tab) => page.evaluate(([ids, tab]) => { panelTab = tab; setSelection(profile.widgets.filter(w => ids.includes(w.label)).map(w => w.id)); }, [ids, tab]);
+  const at = (ids, tab) => page.evaluate(([ids, tab]) => { panelTab = groupPanelTab = tab; setSelection(profile.widgets.filter(w => ids.includes(w.label)).map(w => w.id)); }, [ids, tab]);
   const slider = page.locator('#panel input[aria-label="Corner size"]'), set = v => slider.evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event("input", { bubbles: true })); }, v);
   const art = sel => page.evaluate(sel => { drawGroups(); return document.querySelector(sel).innerHTML.replace(/id="[^"]*"|url\([^)]*\)/g, ""); }, sel);
   const stick = await page.evaluate(() => `.widget[data-id="${profile.widgets.find(w => w.label === "Strafe").id}"] .wframe`);

@@ -104,9 +104,9 @@ test("Esc from one widget of a Group steps back to the Group, and a second Esc c
   await page.mouse.click(roll[0], roll[1]);
   expect(await page.evaluate(() => selected.size)).toBe(4);
   await expect(page.locator("#toast")).toContainText("Double-click a widget to edit it on its own. Esc steps back out.");
-  await page.mouse.click(roll[0], roll[1]);
+  await page.mouse.dblclick(roll[0], roll[1]);
   expect(await page.evaluate(() => selected.size)).toBe(2);   // Roll and Throttle, a group inside the ship's
-  await page.mouse.click(roll[0], roll[1]);
+  await page.mouse.dblclick(roll[0], roll[1]);
   expect(await page.evaluate(() => [...selected])).toEqual([roll[2]]);
   await page.keyboard.press("Escape");
   expect(await page.evaluate(() => selected.size)).toBe(2);

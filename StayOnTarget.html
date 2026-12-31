@@ -708,6 +708,15 @@ body.editing #resize.on { display: block; }
 #resize::after { content: attr(data-size); position: absolute; left: 50%; top: 100%; transform: translate(-50%, calc(10px * var(--rz-k))) scale(var(--rz-k)); transform-origin: 50% 0;
   font: 600 11px/1 var(--vg-font-data); color: var(--vg-text-1); background: var(--vg-surface-glass-menu); border: 1px solid var(--vg-line-default); padding: 3px 6px; border-radius: 4px; white-space: nowrap; display: none; }
 #resize.busy::after { display: block; }
+/* A group picked whole is one object, as in Figma: one box round all of it, with its name, and none round its widgets. The
+   name sits under it, clear of the warning badges on top. The same box, thin and without the name, shows while the pointer is over a group that the next click picks. */
+#picks { position: absolute; left: 0; top: 0; display: none; pointer-events: none; z-index: 6; --rz-k: 1; }
+body.editing:not(.zone-draw) #picks { display: block; }
+#picks .gpick { position: absolute; box-sizing: border-box; border: 2px solid var(--vg-accent-default); }
+#picks .gpick.over { border-width: 1px; }
+#picks .gpick b { position: absolute; left: -2px; top: calc(100% + 2px); padding: calc(var(--vg-space-1) * var(--rz-k)) calc(var(--vg-space-2) * var(--rz-k)); white-space: nowrap;
+  font: var(--vg-weight-semibold) calc(var(--vg-text-xs) * var(--rz-k))/calc(var(--vg-leading-xs) * var(--rz-k)) var(--vg-font-label); color: var(--vg-text-on-accent); background: var(--vg-accent-default); }
+#picks .gpick.low b { top: auto; bottom: calc(100% + 2px); }   /* no room under it */
 /* Keep-clear zones: boxes the pilot draws over the MFDs, radar and HUD. Editor only; never in the overlay. */
 #zones { position: absolute; left: 0; top: 0; display: none; pointer-events: none; }
 body.editing.zones-on #zones { display: block; }
@@ -752,6 +761,7 @@ body.editing .widget:hover, body.editing #hull:not(.apart):hover, body.editing #
 body.editing .widget.selected, body.editing #hull.selected:not(.apart), body.editing #hull.apart.selected .hs-part:not(.none) > .hs-box, body.editing #hull .hs-part.selected > .hs-box { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
 /* A widget with an input area (grid, bar, dial) is framed around that, not around its name and values. */
 body.editing .widget.has-input:hover, body.editing .widget.has-input.selected { outline: none; }
+body.editing #stage.over-group .widget:hover, body.editing #stage.over-group .widget:hover .inp-area { outline: none; }   /* the group's box shows instead */
 body.editing.zones-on .widget.has-input.in-zone:not(.selected) { outline: 2px dashed var(--vg-text-1); }   /* covering a zone is about the whole widget, name and values included */
 body.editing .widget.has-input:hover .inp-area { outline: 1px solid var(--vg-line-accent); outline-offset: 1px; }
 body.editing .widget.has-input.selected .inp-area { outline: 2px solid var(--vg-accent-default); outline-offset: 2px; }
@@ -794,6 +804,7 @@ body:not(.editing) #layers, body.zone-draw #layers, body:not(.editing) #layers-h
 #layers .lrow.member { padding-left: calc(var(--vg-space-8) + (var(--deep, 1) - 1) * var(--vg-space-4)); }
 #layers .lrow:hover { background: var(--vg-surface-ink-2); }
 #layers .lrow.sel { background: var(--vg-accent-soft); border-color: var(--vg-line-accent); }
+#layers .lrow.in-sel:not(:hover) { background: var(--vg-surface-ink-1); }   /* in the picked group: part of it, not picked itself */
 #layers .lrow.over-top { box-shadow: 0 -2px 0 var(--vg-accent-default); } #layers .lrow.over-bottom { box-shadow: 0 2px 0 var(--vg-accent-default); }
 #layers .lrow svg { flex: none; width: var(--vg-space-4); height: var(--vg-space-4); stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; color: var(--vg-text-3); }
 #layers .lrow .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -935,6 +946,7 @@ input[type=checkbox] { accent-color: var(--vg-accent-default); width: 1.25rem; h
 #panel .place-row .icon-row { flex: 1; }
 #panel .p-head + .fam { margin-top: var(--vg-space-3); }
 #panel .p-head h3 { margin-bottom: var(--vg-space-2); }
+#panel .p-head .kind { font: var(--vg-weight-semibold) var(--vg-text-xs)/var(--vg-leading-xs) var(--vg-font-label); letter-spacing: var(--vg-tracking-caps); text-transform: uppercase; color: var(--vg-text-accent); }
 #panel .p-head .row { margin: var(--vg-space-2) 0 var(--vg-space-1); }
 #panel .p-foot { position: sticky; bottom: calc(-1 * var(--vg-space-4)); z-index: 3; margin: var(--vg-space-3) calc(-1 * var(--vg-space-4)) calc(-1 * var(--vg-space-4)); padding: var(--vg-space-3) var(--vg-space-4) var(--vg-space-4);
   background: var(--vg-navy-900); border-top: 1px solid var(--vg-line-subtle); border-radius: 0 0 calc(var(--vg-radius-lg) - 1px) calc(var(--vg-radius-lg) - 1px); display: flex; gap: var(--vg-space-2); }
@@ -1874,6 +1886,7 @@ html[data-vg-transparency="reduced"] .paper { -webkit-backdrop-filter: none; bac
   <div id="zones"></div>
   <div id="center-lines"><i class="v"></i><i class="h"></i></div>
   <div id="guides"></div>
+  <div id="picks" aria-hidden="true"></div>
   <div id="resize" aria-hidden="true"><i class="edge" data-c="n"></i><i class="edge" data-c="e"></i><i class="edge" data-c="s"></i><i class="edge" data-c="w"></i><i data-c="nw"></i><i data-c="ne"></i><i data-c="se"></i><i data-c="sw"></i></div>
 </div>
 <div id="marquee"></div>
@@ -6670,7 +6683,7 @@ function drawGroups() {
     const nodes = [node, ...nodesOf(ws, path.length)]; let next = nodes.pop();
     for (const n of nodes.reverse()) { if (n.nextElementSibling !== next) stage.insertBefore(n, next); next = n; }
   }
-  hullOrder();
+  hullOrder(); placePicks();
   if (!groupRO) return;
   for (const e of [...groupSeen]) if (!seen.has(e)) { groupRO.unobserve(e); groupSeen.delete(e); }
   for (const e of seen) if (!groupSeen.has(e)) { groupRO.observe(e, { box: "border-box" }); groupSeen.add(e); }
@@ -6893,7 +6906,7 @@ function applyPerspective(root, w) {
 function positionWidget(w, size) {
   if (isHull(w)) { placeResize(); return; }   // it drew itself as x and y were set
   const rt = runtime[w.id]; if (!rt || !rt.root) return;
-  if (selected.size === 1 && selected.has(w.id)) placeResize(size);
+  if (selected.size === 1 && selected.has(w.id)) placeResize(size); else if (selected.has(w.id)) queuePicks();
   rt.root.style.left = w.x + "px"; rt.root.style.top = w.y + "px";
   if (w.beam || profile.settings.emitters) queueBeams();
   if (w.group && profile.settings.groupStyles) queueGroups();
@@ -10075,29 +10088,68 @@ function setSelection(ids, mode) {
   panelMode = mode || (selected.size > 1 ? "multi" : selected.size === 1 ? "widget" : "home");
   syncSelectionClasses(); renderPanel();
 }
+// The groups that are picked whole, each as one object: a group inside one of them is only part of it.
+const pickedGroups = () => selected.size < 2 ? [] : alignUnits().filter(u => u.g && u.ws.length > 1).map(u => ({ g: wholeGroup(u.ws), ws: u.ws }));
+// Where a group is on the canvas as drawn: its widgets' input areas, as a widget's own frame, and every background in it, tilted ones too.
+function pickBox(g) {
+  const at = $("#stage").getBoundingClientRect(), k = overlayScale(), ws = groupMembers(g), own = new Set(ws.flatMap(w => groupsOf(w).slice(groupsOf(w).indexOf(g))));
+  const plates = [...document.querySelectorAll("#stage > .gplate")].filter(e => own.has(e.dataset.group));
+  return joinBoxes([...ws.map(w => runtime[w.id]?.root).map(r => r?.classList.contains("has-input") && r.querySelector(".inp-area") || r), ...plates].filter(e => e?.isConnected).map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => ({ x: (r.left - at.left) / k, y: (r.top - at.top) / k, w: r.width / k, h: r.height / k })));
+}
+let picksQueued = false, overGroup = "";   // overGroup: the group the next click picks
+function queuePicks() { if (!editing) return; if (profile.settings.groupStyles) return queueGroups(); if (!picksQueued) { picksQueued = true; requestAnimationFrame(placePicks); } }
+function placePicks() {
+  picksQueued = false; const box = $("#picks"), k = 1 / overlayScale(), us = editing ? pickedGroups() : [];
+  const over = editing && !drag && overGroup && groupMembers(overGroup).length > 1 && !us.some(u => u.g === overGroup) ? overGroup : "";
+  $("#stage").classList.toggle("over-group", !!over);
+  if (!us.length && !over) { if (box.firstChild) box.replaceChildren(); return; }
+  box.style.setProperty("--rz-k", k.toFixed(3));
+  box.replaceChildren(...[...us.map(u => ({ ...u, name: groupName(u.g, u.ws.length) })), ...(over ? [{ g: over }] : [])].map(({ g, name }) => {
+    const b = pickBox(g), o = name ? 4 : 2;   // as far out as a widget's outline, its own width included
+    return el("div", { class: "gpick" + (name ? "" : " over") + (b.y + b.h + o + 24 * k > canvasSize().h ? " low" : ""), "data-group": g, style: `left:${b.x - o}px;top:${b.y - o}px;width:${b.w + 2 * o}px;height:${b.h + 2 * o}px` }, name ? el("b", {}, name) : null);
+  }));
+}
 // The corner handles follow the single selected widget's input area (its box, for a key, button or label); hidden otherwise.
 function placeResize(size) {
   const r = $("#resize"), ws = selectedItems(), w = ws.length === 1 ? ws[0] : null;
-  r.classList.toggle("on", !!w && editing); if (!w) return;
+  r.classList.toggle("on", !!w && editing); placePicks(); if (!w) return;
   const inp = !!(runtime[w.id] && runtime[w.id].canvas), b = inp ? inputBox(w) : size ? { x: w.x, y: w.y, w: size.w, h: size.h } : boxOf(w);
   Object.assign(r.style, { left: b.x + "px", top: b.y + "px", width: b.w + "px", height: b.h + "px" });
   r.style.setProperty("--rz-k", (1 / overlayScale()).toFixed(3));
   r.dataset.size = `${Math.round(b.w)} × ${Math.round(b.h)}`;
 }
 function syncSelectionClasses() {
-  placeResize();
-  document.querySelectorAll(".widget").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.id)));
-  document.querySelectorAll(".holo-rig").forEach(e => e.classList.toggle("selected", selected.has(e.dataset.for)));   // outlines the base while editing
+  overAt(); placeResize();
+  const inside = new Set(pickedGroups().flatMap(u => u.ws.map(w => w.id))), lit = id => selected.has(id) && !inside.has(id);   // a picked group has one box, round all of it
+  document.querySelectorAll(".widget").forEach(e => e.classList.toggle("selected", lit(e.dataset.id)));
+  document.querySelectorAll(".holo-rig").forEach(e => e.classList.toggle("selected", lit(e.dataset.for)));   // outlines the base while editing
   if (hull.el) { hull.el.classList.toggle("selected", selected.has(HULL_ID)); for (const k in HULL_PARTS) hull.el.querySelector(".hs-" + k)?.classList.toggle("selected", selected.has(HULL_ID + "." + k)); }
 }
 const selectedWidgets = () => profile.widgets.filter(w => selected.has(w.id));
 const selectedHull = () => [...selected].filter(isHullId).map(hullOf), selectedItems = () => [...selectedWidgets(), ...selectedHull()];   // what moves and resizes: Hull and Shield too
-// Groups: a click selects every widget in the widget's group; a second click on it picks just that one (as Figma
+// Groups: a click selects every widget in the widget's group; a double-click picks just that one (as Figma
 // enters a group), so it can still be moved and styled on its own.
 const groupMates = id => { if (isHullId(id)) return [hullSplit() ? id : HULL_ID]; const w = profile.widgets.find(o => o.id === id); return w && w.group ? groupMembers(w.group).map(o => o.id) : [id]; };
 // What a click can pick at a widget, from its outermost group in to the widget itself, each as a list of ids.
 const pickLevels = id => { const w = !isHullId(id) && profile.widgets.find(o => o.id === id); return w ? [...groupsOf(w).map(g => groupMembers(g).map(o => o.id)).filter(l => l.length > 1), [id]] : [groupMates(id)]; };
 const isPicked = ids => ids.length === selected.size && ids.every(i => selected.has(i));
+// What a click at a widget, or at a group's own background (plate), picks: mates, and enter, one step further in, once
+// that is picked. Inside a group already (a part of it is picked), the part under the pointer; else the outermost group.
+function clickStep(id, plate) {
+  const levels = plate ? groupPath(plate).map(g => groupMembers(g).map(w => w.id)) : pickLevels(id), all = [...selected];
+  const part = all.length && !isHullId(all[0]) && (all.length === 1 || wholeGroup(selectedWidgets())), inside = !part ? -1 : levels.findLastIndex(l => l.length > all.length && all.every(i => l.includes(i)));
+  const now = levels.findIndex(isPicked), on = plate ? now >= 0 : selected.has(id);
+  return { levels, inside, on, mates: levels[Math.min(inside + 1, levels.length - 1)], enter: on && now >= 0 && now < levels.length - 1 ? levels[now + 1] : null };
+}
+// The group under the pointer that the next click, or a double-click on a picked group, picks. A widget has its own outline.
+let overEl = null;
+function overAt(e = overEl) {
+  overEl = e; overGroup = ""; const plate = e?.isConnected && e.dataset.group, id = plate ? groupMembers(plate)[0]?.id : e?.isConnected && e.dataset.id;
+  if (!editing || !id) return;
+  const s = clickStep(id, plate), ids = s.on ? s.enter : s.mates;
+  if (ids?.length > 1) overGroup = wholeGroup(profile.widgets.filter(w => ids.includes(w.id)));
+}
+document.addEventListener("pointerover", e => { const was = overGroup, at = e.target.closest("#stage :is(.widget, .gplate)"); if (at === overEl || drag) return; overAt(at); if (was !== overGroup) placePicks(); });
 const withGroups = ids => [...new Set(ids.flatMap(groupMates))];
 // The first three times a Group is picked on the canvas, say how to get inside it and back out.
 const GROUP_HINT_KEY = "joi.groupHint";
@@ -10180,25 +10232,26 @@ function renderLayers() {
   // Combined it is a group's row with Hull and Shield inside; separated, two rows of their own (hullSplit).
   const own = hullMine(), split = hullSplit(), moved = k => (hullParts() || {})[k]?.x != null, head = (t, k) => el("div", { class: "lhead", role: "presentation", "data-scope": k }, t);
   const sign = d => el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="-12 -12 24 24"><path transform="scale(1.2)" d="${d}"/></svg>` });
-  const hullLayer = (id, name, o) => { const sel = selected.has(id) || !!o.member && selected.has(HULL_ID); return el("div", { class: "lrow" + (o.group ? " group" : "") + (o.member ? " member" : "") + (sel ? " sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": id, "aria-selected": String(sel), ...(o.group ? { "aria-expanded": String(!layersClosed.has(HULL_ID)) } : {}),
+  const hullLayer = (id, name, o) => { const sel = selected.has(id); return el("div", { class: "lrow" + (o.group ? " group" : "") + (o.member ? " member" : "") + (sel ? " sel" : o.member && selected.has(HULL_ID) ? " in-sel" : ""), role: "option", tabindex: "0", draggable: "true", "data-id": id, "aria-selected": String(sel), ...(o.group ? { "aria-expanded": String(!layersClosed.has(HULL_ID)) } : {}),
     title: name + (o.moved ? ", moved from its usual spot" : "") },
     o.group ? el("span", { class: "caret", "data-fold": HULL_ID, title: layersClosed.has(HULL_ID) ? "Unfold this group" : "Fold this group", "aria-hidden": "true" }, layersClosed.has(HULL_ID) ? "▸" : "▾") : sign(HULL_SIGN[o.part]), el("span", { class: "nm" }, name), o.moved ? el("i", { class: "moved" }, "Moved") : null); };
   const parts = o => Object.keys(HULL_PARTS).map(k => hullLayer(HULL_ID + "." + k, hullName(k), { part: k, ...o(k) }));
   const rows = !hullShows() ? null : split ? parts(k => ({ moved: moved(k) })) : [hullLayer(HULL_ID, hullItem.label, { group: true, moved: !!hullEntry() }), ...(layersClosed.has(HULL_ID) ? [] : parts(k => ({ member: true, moved: moved(k) })))];
   if (rows) list.append(...[head("All Profiles", "all"), ...(own ? [el("div", { class: "lnone" }, "Drag Hull and Shield here to share its spot.")] : rows), head(activeLayout().name, "one")]);
   // Its own to this profile, it stands in the list where it is drawn.
+  const whole = pickedGroups(), within = w => whole.some(u => u.ws.includes(w));   // a picked group's own row is lit, and the rows in it are only tinted
   const nth = w => profile.widgets.indexOf(w), ahead = hullAhead(), from = ahead ? nth(ahead) : Infinity; let due = own && rows;
   for (const r of layerList()) {
     if (due && !r.member && nth(r.w || r.ms[0]) < from) { list.append(...due); due = null; }
     if (r.group) {
-      const open = !layersClosed.has(r.group), all = r.ms.every(m => selected.has(m.id));
-      list.append(el("div", { class: "lrow group" + (r.deep ? " member" : "") + (all ? " sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
+      const open = !layersClosed.has(r.group), all = r.ms.length > 1 ? whole.some(u => u.g === r.group) : selected.has(r.ms[0].id), part = !all && r.ms.every(within);
+      list.append(el("div", { class: "lrow group" + (r.deep ? " member" : "") + (all ? " sel" : part ? " in-sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-group": r.group, "aria-selected": String(all), "aria-expanded": String(open) },
         el("span", { class: "caret", "data-fold": r.group, title: open ? "Fold this group" : "Unfold this group", "aria-hidden": "true" }, open ? "▾" : "▸"),
         el("span", { class: "nm" }, groupName(r.group, r.ms.length)), tobind(r.ms)));
       continue;
     }
-    const w = r.w, state = layerState(w), name = w.label || TYPES[w.type]?.name || w.type;
-    list.append(el("div", { class: "lrow" + (r.member ? " member" : "") + (selected.has(w.id) ? " sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-id": w.id, "aria-selected": String(selected.has(w.id)),
+    const w = r.w, state = layerState(w), name = w.label || TYPES[w.type]?.name || w.type, part = within(w), sel = selected.has(w.id) && !part;
+    list.append(el("div", { class: "lrow" + (r.member ? " member" : "") + (sel ? " sel" : part ? " in-sel" : ""), style: `--deep:${r.deep}`, role: "option", tabindex: "0", draggable: "true", "data-id": w.id, "aria-selected": String(sel),
       title: name + (state ? ", " + LAYER_STATE_WORDS[state] : "") },
       el("span", { "aria-hidden": "true", style: "display:contents", html: `<svg viewBox="0 0 24 24">${icons[w.type] || icons.label}</svg>` }),
       el("span", { class: "nm" }, name), state ? el("i", { class: "dot " + state }) : null));
@@ -10288,7 +10341,7 @@ function restack(front) {
     else if (e.key === "F2" && row.dataset.id) { e.preventDefault(); layerRename(row.dataset.id); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); e.stopPropagation(); const rows = [...box.querySelectorAll(".lrow")], n = rows[rows.indexOf(row) + (e.key === "ArrowDown" ? 1 : -1)]; if (n) n.focus(); }
   });
-  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; for (const id of layerIds(row)) { const rt = isHullId(id) ? { root: hull.el && (id === HULL_ID ? hull.el : hull.el.querySelector(`[data-part="${hullOf(id).part}"]`)) } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
+  const hover = (e, on) => { const row = e.target.closest && e.target.closest(".lrow"); if (!row) return; if (row.dataset.group && groupMembers(row.dataset.group).length > 1) { overGroup = on ? row.dataset.group : ""; return placePicks(); } for (const id of layerIds(row)) { const rt = isHullId(id) ? { root: hull.el && (id === HULL_ID ? hull.el : hull.el.querySelector(`[data-part="${hullOf(id).part}"]`)) } : runtime[id]; if (rt && rt.root) rt.root.classList.toggle("layer-hover", on); } };
   box.addEventListener("mouseover", e => hover(e, true)); box.addEventListener("mouseout", e => hover(e, false));
   // Drag a row: above another row puts it in front of that widget, below puts it behind.
   const clear = () => box.querySelectorAll(".over-top, .over-bottom").forEach(r => r.classList.remove("over-top", "over-bottom")), over = k => box.querySelectorAll(".lhead").forEach(h => h.classList.toggle("over", h.dataset.scope === k));
@@ -10627,11 +10680,7 @@ document.addEventListener("pointerdown", e => {
   const wEl = e.target.closest(".widget, #hull, .gplate"), plate = wEl?.dataset.group;   // a group's own background: the group, and never one widget in it
   if (wEl) {
     const at = wEl === hull.el ? hullAt(e) : null, id = plate ? groupMembers(plate)[0].id : at && !hullSplit() && !hullOf(hullPicked())?.part ? HULL_ID : at || wEl.dataset.id;   // inside the pair already, a click stays inside
-    // The step a click picks: a group's own background is that group; else, inside a group already (a part of it is
-    // picked), the part under the pointer; else the outermost group.
-    const levels = plate ? groupPath(plate).map(g => groupMembers(g).map(w => w.id)) : pickLevels(id), all = [...selected];
-    const part = all.length && !isHullId(all[0]) && (all.length === 1 || wholeGroup(selectedWidgets())), inside = !part ? -1 : levels.findLastIndex(l => l.length > all.length && all.every(i => l.includes(i)));
-    const mates = at ? groupMates(id) : levels[Math.min(inside + 1, levels.length - 1)];
+    const step = clickStep(id, plate), { levels, inside } = step, mates = at ? groupMates(id) : step.mates;
     let enter = null, toggle = null;
     if (e.shiftKey || e.ctrlKey || e.metaKey) {   // a group goes in or out of the selection as one
       const whole = levels[0];
@@ -10640,10 +10689,10 @@ document.addEventListener("pointerdown", e => {
     } else if (at) {
       if (!selected.has(id)) { setSelection(id === at ? [id] : mates); if (id !== at || mates.length > 1) groupHint("Hull or Shield"); }
       else if (id === HULL_ID && selected.size === 1) enter = [at];
-    } else if (plate ? !levels.some(isPicked) : !selected.has(id)) {
+    } else if (!step.on) {
       setSelection(mates);
       if (inside < 0 && mates.length > 1) groupHint();
-    } else { const now = levels.findIndex(isPicked); if (now >= 0 && now < levels.length - 1) enter = levels[now + 1]; }   // one step in, on release, unless it moved
+    } else enter = step.enter;   // one step in, when a double-click is released, unless it moved
     const ws = selectedItems();
     // Sizes can't change during a move: measure everything once here, so pointermove never forces a layout.
     const ids = new Set(ws.map(w => w.id)), bs = ws.map(boxOf), inputs = ws.map(inputBox), auto = isHull(ws[0]) ? "" : autoRound(ws);
@@ -10655,6 +10704,9 @@ document.addEventListener("pointerdown", e => {
   }
   marquee = { sx: e.clientX, sy: e.clientY, add: e.shiftKey || e.ctrlKey || e.metaKey, base: new Set(selected) };
 });
+// Only a double-click goes into a group, as in Figma: one more click on a picked group leaves it picked. The system's own
+// double-click time counts. Touch sends no mousedown before the release: there, a second tap goes in.
+document.addEventListener("mousedown", e => { if (drag) drag.clicks = e.detail; });
 document.addEventListener("pointermove", e => {
   if (sizing) {
     const z = sizing, w = z.w, gs = profile.settings.gridSize, snap = profile.settings.gridSnap && !e.altKey;
@@ -10772,7 +10824,7 @@ document.addEventListener("pointerup", () => {
     refreshWidget(w); syncSelectionClasses(); save(); renderPanel(); return;
   }
   if (baseDrag) { const z = baseDrag; baseDrag = null; drawGuides([]); if (z.moved) { save(); placeResize(); renderPanel(); } return; }
-  if (drag) { const z = drag; drag = null; drawGuides([]); $("#drag-hint").classList.remove("open", "free"); if (z.moved) { if (z.step) saveStep(); else save(); renderPanel(); } else if (z.enter) setSelection(z.enter);
+  if (drag) { const z = drag; drag = null; drawGuides([]); $("#drag-hint").classList.remove("open", "free"); if (z.moved) { if (z.step) saveStep(); else save(); renderPanel(); } else if (z.enter && z.clicks !== 1) setSelection(z.enter);
     else if (z.toggle) { const out = z.toggle.every(m => selected.has(m)); setSelection(out ? [...selected].filter(m => !z.toggle.includes(m)) : [...new Set([...selected, ...z.toggle])]); }
     return; }
   if (marquee) {
@@ -13000,8 +13052,8 @@ function placeRow(p) {
 }
 // Sticky top of a widget or group panel: what is selected, its name, the tabs and the align icons, so they stay in reach
 // while the sections scroll under them.
-function panelHead(p, title, sub, nameRow, tabs) {
-  const h = el("div", { class: "p-head" }, el("h3", {}, title), sub ? el("div", { class: "hint small" }, sub) : null, nameRow || null);
+function panelHead(p, title, sub, nameRow, tabs, kind) {
+  const h = el("div", { class: "p-head" }, kind ? el("div", { class: "kind" }, kind) : null, el("h3", {}, title), sub ? el("div", { class: "hint small" }, sub) : null, nameRow || null);
   // Several widgets are there to be lined up, so Align stays on every tab. One widget is placed on the screen instead,
   // which is Layout's business (its Align to the screen's edges is under More).
   const several = selected.size > 1;
@@ -13230,7 +13282,7 @@ function arrangeSection(p, more) {
 
 function renderPanel() {
   const p = $("#panel"); if (!p) return;
-  const st = p.scrollTop, view = panelMode + "|" + [...selected].join(",") + "|" + panelTab;
+  const st = p.scrollTop, view = panelMode + "|" + [...selected].join(",") + "|" + panelTab + "|" + groupPanelTab;
   renderPanelView(p);
   if (view === p._view) p.scrollTop = st;
   p._view = view;
@@ -13260,16 +13312,21 @@ function showPanel() { if (document.body.classList.contains("panel-hidden")) tog
 // so a restyling pass stays on Style from widget to widget.
 const TAB_KEY = "joi.panelTab", PANEL_TABS = { layout: "Layout", style: "Style", input: "Input", group: "Group" };
 let panelTab = "layout"; try { const t = localStorage.getItem(TAB_KEY); if (Object.hasOwn(PANEL_TABS, t)) panelTab = t; } catch (e) {}
+// A picked group opens on Group, which edits the group itself. The tab chosen there is kept apart from a widget's.
+const GROUP_TAB_KEY = "joi.panelTab.group"; let groupPanelTab = "group"; try { const t = localStorage.getItem(GROUP_TAB_KEY); if (["group", "layout", "style"].includes(t)) groupPanelTab = t; } catch (e) {}
+const wholeGroupPicked = () => panelMode === "multi" && !selectedHull().length && wholeGroup(selectedWidgets());
+const heldTab = ids => { const t = wholeGroupPicked() ? groupPanelTab : panelTab; return ids.includes(t) ? t : ids[0]; };
 let tabbed = false;   // inside a tabbed panel the Style and Input eyebrows would only repeat the tab's name
 function setPanelTab(id, focus) {
   if (!Object.hasOwn(PANEL_TABS, id)) return;
-  panelTab = id; try { localStorage.setItem(TAB_KEY, id); } catch (e) {}
+  const g = wholeGroupPicked(); if (g) groupPanelTab = id; else panelTab = id;
+  try { localStorage.setItem(g ? GROUP_TAB_KEY : TAB_KEY, id); } catch (e) {}
   renderPanel();
   if (focus) $("#ptab-" + id)?.focus();
 }
 // Draws the tab strip into the panel head and returns the tab to show (the kept one, or the first this panel has).
 function tabBar(head, ids) {
-  const cur = ids.includes(panelTab) ? panelTab : ids[0];
+  const cur = heldTab(ids);
   const bar = el("div", { class: "ptabs", role: "tablist", "aria-label": "Widget options" });
   for (const id of ids) bar.append(el("button", { type: "button", role: "tab", id: "ptab-" + id, "aria-selected": String(id === cur), tabindex: id === cur ? "0" : "-1", onclick: () => setPanelTab(id, true) }, PANEL_TABS[id]));
   bar.addEventListener("keydown", e => {
@@ -13527,7 +13584,7 @@ function editThemeColors() {
   if (!ids.length) return toast("Add a widget first");
   secOpen("theme", false); secState.theme = true; try { localStorage.setItem(SEC_KEY, JSON.stringify(secState)); } catch (e) {}
   showPanel();
-  panelTab = "style"; try { localStorage.setItem(TAB_KEY, panelTab); } catch (e) {}
+  panelTab = groupPanelTab = "style"; try { localStorage.setItem(TAB_KEY, panelTab); } catch (e) {}
   setSelection(ids);
 }
 {
@@ -14844,9 +14901,11 @@ function renderMultiPanel(p) {
   }
   const groupBtn = el("button", { onclick: groupSelected, title: "Keep these widgets together when you move them (Ctrl+G)", "aria-keyshortcuts": "Control+G" }, "Group");
   const ungroupBtn = el("button", { onclick: ungroupSelected, title: "Let these widgets move on their own again (Ctrl+Shift+G)", "aria-keyshortcuts": "Control+Shift+G" }, "Ungroup");
+  const tabs = whole ? ["group", "layout", "style"] : ["layout", "style"], n = `${ws.length} widgets`;
+  const says = { group: "Changes the group as a whole: its background, border and spacing.", layout: `Position moves the group. Everything else here changes all ${n} in it.`, style: `Changes all ${n} in it. The group's own background and border are under Group.` };
   const tab = panelHead(p, whole ? groupName(whole, ws.length) : items.length + (hs.length ? " layers" : " widgets") + " selected",
-    whole ? "Drag any widget to move the group. Double-click one to edit just that one. Layout and Style change every widget in it; Group changes the group itself." : hs.length ? "They move and line up together. Every other setting here is for the widgets: select Hull and Shield by itself for its own." : "Changes apply to all selected widgets. Shift+click a widget to add or remove it.",
-    el("div", {}, el("div", { class: "actions" }, whole || hs.length ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), whole ? groupRow(ws) : null), whole ? ["layout", "style", "group"] : ["layout", "style"]);
+    whole ? says[heldTab(tabs)] + " Double-click a widget to edit it on its own." : hs.length ? "They move and line up together. Every other setting here is for the widgets: select Hull and Shield by itself for its own." : "Changes apply to all selected widgets. Shift+click a widget to add or remove it.",
+    el("div", {}, el("div", { class: "actions" }, whole || hs.length ? null : groupBtn, grouped ? ungroupBtn : null, resetShipBtn(ws)), whole ? groupRow(ws) : null), tabs, whole ? "Group · " + n : "");
   if (tab === "layout") layoutTab(p, ws, items); else if (tab === "group") groupTab(p, whole); else styleTab(p, ws);
   panelFoot(p, "Remove " + items.length, "Remove " + items.length + (hs.length ? " layers" : " widgets"));
 }

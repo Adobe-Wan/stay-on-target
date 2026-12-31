@@ -334,7 +334,7 @@ test.describe("editing it like a widget", () => {
     expect((await layers(page)).slice(0, 5)).toEqual(["# All Profiles", "Hull and Shield", "Hull", "Shield", "# First"]);
     await page.locator('#layers .lrow[data-id="@hull.shield"]').click(); expect(await page.evaluate(() => [...selected])).toEqual(["@hull.shield"]);
     expect(await page.evaluate(() => [...document.querySelectorAll('#layers .lrow.sel')].map(r => r.dataset.id))).toEqual(["@hull.shield"]);
-    await page.locator('#layers .lrow[data-id="@hull"]').click(); expect(await page.evaluate(() => [...document.querySelectorAll('#layers .lrow.sel')].map(r => r.dataset.id)), "as a group's rows").toEqual(["@hull", "@hull.hull", "@hull.shield"]);
+    await page.locator('#layers .lrow[data-id="@hull"]').click(); expect(await page.evaluate(() => [...document.querySelectorAll('#layers .lrow.sel')].map(r => r.dataset.id)), "as a group's rows: its own is lit").toEqual(["@hull"]);
     await page.locator('#layers [data-fold="@hull"]').click(); expect((await layers(page)).slice(0, 3)).toEqual(["# All Profiles", "Hull and Shield", "# First"]);
   });
 
