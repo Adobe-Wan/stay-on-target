@@ -79,12 +79,15 @@ def press(text, then=None, seconds=20):
     """Clicks a button of the page, with the mouse, in the Interact window."""
     at = step(f"{text} is there", lambda: page.button(text), seconds)
     if not at: return None
-    child = max(interact.children() or [interact], key=lambda c: c.rectangle().width() * c.rectangle().height()).rectangle()
+    child = max(interact.children() or [interact], key=lambda c: c.rectangle().width() * c.rectangle().height()).rectangle()   # the page, inside the window's edges
     scale = min(child.width() / at[2], child.height() / at[3])
     x = child.left + (child.width() - at[2] * scale) / 2 + at[0] * scale
     y = child.top + (child.height() - at[3] * scale) / 2 + at[1] * scale
     mouse.click(coords=(int(x), int(y))); time.sleep(1)
-    return step(f"{text} pressed: {then}", lambda: page.says(then), seconds) if then else True
+    if not then: return True
+    done = step(f"{text} pressed: {then}", lambda: page.says(then), seconds)
+    if not done: print("   the page says:", (page.js("document.body.innerText") or "")[:1200].replace("\n", " | "))
+    return done
 
 
 # A portable OBS with one scene, so nothing of a real one is touched and its first-run questions stay away.
@@ -132,7 +135,8 @@ if source: print("   its name:", source.window_text(), source.element_info.contr
 button = step("Interact is below the picture", lambda: named(window, "Interact"))
 print("   buttons:", sorted({x.window_text() for x in window.descendants(control_type="Button") if x.window_text()}))
 mouse.click(coords=middle(button))
-interact = step("the Interact window opens", lambda: next((x for x in desk.windows(process=app.pid) if x.window_text().startswith("Interact")), None))
+interact = step("the Interact window opens", lambda: next((x for x in Desktop(backend="win32").windows() if x.window_text().startswith("Interacting with")), None))
+if not interact: sys.exit(1)
 print("   it opens at", interact.rectangle().width(), "x", interact.rectangle().height())
 place(interact, 0, 0, W * .95, H * .92); time.sleep(1)
 
