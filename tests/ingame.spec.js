@@ -361,6 +361,19 @@ test("Hide Outside Star Citizen is in In-Game's What's New only", async ({ app, 
   await expect(row).toHaveCount(0);   // the pilot has chosen
 });
 
+// The page has started, with no layout, before it reads profile.js. The note for an empty layout has no end, so it stayed.
+test("a layout that comes from profile.js ends the note at launch like a saved one", async ({ app, page }) => {
+  await fakeIpc(page);
+  await page.addInitScript(v => {
+    const later = window.setTimeout; window.setTimeout = (f, ms, ...a) => later(f, ms === 12000 ? 600 : ms, ...a);   // the note's 12 seconds, shorter
+    localStorage.setItem("sot.ingame.edited", "1"); window.JOI_PROFILE = { ...v, savedAt: 5, settings: { ...v.settings, hideAway: true } };
+  }, VALID);
+  await app.open({ query: "?ingame" });
+  await expect(page.locator("#ingame-hint")).toContainText("only while Star Citizen is in front");
+  await expect(page.locator("#ingame-hint")).toBeHidden();
+  expect((await said(page)).filter(m => m.t === "away").at(-1)).toEqual({ t: "away", on: true, note: false });
+});
+
 // AdobeWan, 2026-12-30: "Make hide outside star citizen the default". A new pilot may have no game running yet.
 test("a new In-Game setup has Hide Outside Star Citizen on, and says why the overlay will hide", async ({ app, page }) => {
   await fakeIpc(page);

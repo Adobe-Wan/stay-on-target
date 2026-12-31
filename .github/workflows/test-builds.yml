@@ -51,16 +51,6 @@ jobs:
         if: matrix.app == 'ingame'
         shell: pwsh
         run: ingame/Check-ClickThrough.ps1 -Dir "dist/Stay On Target In-Game"
-      - name: TEMPORARY the same check on v3.3.2
-        if: matrix.app == 'ingame' && always()
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          Remove-Item "$env:LOCALAPPDATA/StayOnTarget" -Recurse -Force -ErrorAction SilentlyContinue
-          Invoke-WebRequest https://github.com/adobe-wan/stay-on-target/releases/download/v3.3.2/StayOnTarget-InGame.zip -OutFile old.zip
-          Expand-Archive old.zip -DestinationPath old
-          $d = (Get-ChildItem old -Recurse -Filter StayOnTarget-InGame.exe)[0].DirectoryName
-          ingame/Check-ClickThrough.ps1 -Dir $d
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02   # v4.6.2
         with:
           name: part-${{ matrix.app }}

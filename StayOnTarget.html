@@ -16742,7 +16742,8 @@ if (fileProfile) {
   const prev = profile;
   try {
     const next = normalize(fileProfile);
-    if (next.savedAt > (+prev.savedAt || 0)) { const base = JSON.stringify(next); profile = next; rebuildAll(); resetHistory(); Object.assign(states[0], { base, mem: hist.last }); }
+    if (next.savedAt > (+prev.savedAt || 0)) { const base = JSON.stringify(next); profile = next; rebuildAll(); resetHistory(); Object.assign(states[0], { base, mem: hist.last });
+      if (IN_GAME && !prev.widgets.length && !editing && !$("#ingame-hint").hidden) inGameHint(); }   // the note at launch was for an empty layout, and has no end
   } catch (err) {
     console.error("Stay On Target: profile.js couldn't be loaded", err);
     profile = prev; rebuildAll(); resetHistory();
