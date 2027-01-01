@@ -211,7 +211,7 @@ unsafe fn product_and_open(path: &str) -> (String, u32) {
     let h = CreateFileW(wp.as_ptr(), 0, share, null(), OPEN_EXISTING, 0, null_mut());
     if h != INVALID_HANDLE_VALUE {
         let mut buf = [0u16; 128];
-        if HidD_GetProductString(h, buf.as_mut_ptr() as *mut _, (buf.len() * 2) as u32) != 0 {
+        if HidD_GetProductString(h, buf.as_mut_ptr() as *mut _, (buf.len() * 2) as u32) {
             name = String::from_utf16_lossy(&buf).trim_end_matches('\0').trim().to_string();
         }
         CloseHandle(h);
@@ -317,7 +317,7 @@ impl Reader {
                 bcaps = raw
                     .iter()
                     .map(|c| {
-                        let (lo, hi) = if c.IsRange != 0 { (c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax) } else { (c.Anonymous.NotRange.Usage, c.Anonymous.NotRange.Usage) };
+                        let (lo, hi) = if c.IsRange { (c.Anonymous.Range.UsageMin, c.Anonymous.Range.UsageMax) } else { (c.Anonymous.NotRange.Usage, c.Anonymous.NotRange.Usage) };
                         ButtonCap { page: c.UsagePage, usage_min: lo, usage_max: hi, report_id: c.ReportID }
                     })
                     .collect();

@@ -198,12 +198,9 @@ Crates:
   windows-numerics 0.3.1  (MIT OR Apache-2.0)
   windows-result 0.4.1  (MIT OR Apache-2.0)
   windows-strings 0.5.1  (MIT OR Apache-2.0)
-  windows-sys 0.59.0  (MIT OR Apache-2.0)
   windows-sys 0.61.2  (MIT OR Apache-2.0)
-  windows-targets 0.52.6  (MIT OR Apache-2.0)
   windows-threading 0.2.1  (MIT OR Apache-2.0)
   windows-version 0.1.7  (MIT OR Apache-2.0)
-  windows_x86_64_gnu 0.52.6  (MIT OR Apache-2.0)
   writeable 0.6.4  (Unicode-3.0)
   wry 0.58.2  (Apache-2.0 OR MIT)
   yoke 0.8.4  (Unicode-3.0)
@@ -6924,7 +6921,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-link 0.101.0, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.59.0, windows-sys 0.61.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_x86_64_gnu 0.52.6
+Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-link 0.101.0, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7
 ------------------------------------------------------------------------------
 Apache License
                            Version 2.0, January 2004
@@ -7129,7 +7126,7 @@ Apache License
    limitations under the License.
 
 ==============================================================================
-Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-link 0.101.0, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.59.0, windows-sys 0.61.2, windows-targets 0.52.6, windows-threading 0.2.1, windows-version 0.1.7, windows_x86_64_gnu 0.52.6
+Used by: windows 0.62.2, windows-collections 0.3.2, windows-core 0.62.2, windows-future 0.3.2, windows-implement 0.60.2, windows-interface 0.59.3, windows-link 0.2.1, windows-link 0.101.0, windows-numerics 0.3.1, windows-result 0.4.1, windows-strings 0.5.1, windows-sys 0.61.2, windows-threading 0.2.1, windows-version 0.1.7
 ------------------------------------------------------------------------------
 MIT License
 

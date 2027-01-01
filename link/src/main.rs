@@ -353,7 +353,7 @@ mod tray {
 
     /// Shows a message with Link's own icon and waits. True when the pilot pressed `yes`.
     unsafe fn say(m: &Message) -> bool {
-        type Show = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut BOOL) -> i32;
+        type Show = unsafe extern "system" fn(*const TASKDIALOGCONFIG, *mut i32, *mut i32, *mut windows_sys::core::BOOL) -> i32;
         let title = w("Stay On Target Link");
         // Looked up when needed, not linked: a Windows that doesn't have it would refuse to start Link at all.
         let lib = LoadLibraryExW(w("comctl32.dll").as_ptr(), null_mut(), LOAD_LIBRARY_SEARCH_SYSTEM32);
