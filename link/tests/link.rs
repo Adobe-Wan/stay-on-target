@@ -146,7 +146,7 @@ async fn speed_and_gs_go_to_the_overlay_that_asked() {
         let m = next(&mut asked).await;
         if m["t"] == "motion" { got.push(m); }
     }
-    assert!(got.contains(&serde_json::json!({ "t": "motion", "fly": true, "v": 400.0, "g": 3.0, "boost": false, "mode": "" })), "{got:?}");
+    assert!(got.contains(&serde_json::json!({ "t": "motion", "fly": true, "v": 400.0, "g": 3.0, "boost": false, "mode": "", "coupled": null })), "{got:?}");
     assert!(got.len() <= 4, "one message per change: {got:?}");
     while let Ok(Some(Ok(m))) = tokio::time::timeout(Duration::from_millis(300), silent.next()).await {
         assert!(!m.to_string().contains("motion"), "this overlay never asked: {m}");

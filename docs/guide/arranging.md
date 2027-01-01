@@ -19,7 +19,7 @@ Click any slider's number to type a value. Grid size, snapping and the center li
 
 ## Groups
 
-Select several widgets and press **Ctrl+G**. They now move together, and align and snap as one object. Click any of them to select the group: one box, with the group's name, goes around all of it. **To change one widget in a group,** double-click it. **Esc** steps back out.
+Select several widgets and press **Ctrl+G**. They now move together, and align and snap as one object. Click any of them to select the group: one box, with the group's name, goes around all of it. **To resize the group,** drag a corner of the box: the widgets and the space between them scale, and the padding stays the same. **To change one widget in a group,** double-click it. **Esc** steps back out.
 
 A selected group opens on the **Group** tab, which changes the group itself. **Layout** and **Style** change the widgets in it. In a group you make, everything on the Group tab starts off:
 

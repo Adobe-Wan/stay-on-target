@@ -22,7 +22,7 @@ const near = (a, b, d = 0.6) => a.forEach((v, i) => expect(Math.abs(v - b[i]), `
 test("a group picked in Layers has one named box round its background, and one lit row", async ({ app, page }) => {
   await open(app);
   await page.locator('#layers [data-group="row"] .nm').click(); await away(page);
-  expect(await seen(page)).toEqual({ boxes: ["Roll and Throttle"], over: [], outlined: [], rows: ["Roll and Throttle"], handles: false });
+  expect(await seen(page)).toEqual({ boxes: ["Roll and Throttle"], over: [], outlined: [], rows: ["Roll and Throttle"], handles: true });
   const k = await page.evaluate(() => overlayScale()), out = ([l, t, r, b]) => [l - 4 * k, t - 4 * k, r + 4 * k, b + 4 * k];
   near(await rect(page, "#picks .gpick"), out(await rect(page, '.gplate[data-group="row"]')));
   await expect(page.locator("#layers .lrow.in-sel .nm")).toHaveText(["thr", "roll"]);
