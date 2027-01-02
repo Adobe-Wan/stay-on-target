@@ -6,7 +6,7 @@
 //! does the same. This only ever reads that block, and only while an overlay asks. The game isn't opened, and nothing is
 //! saved or sent off this PC. In-Game hands the angles to its page itself; Link sends them to the overlay in OBS ([`Hub`]).
 
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
@@ -22,6 +22,14 @@ pub const LOST_MS: f64 = 300.0;
 pub const BLOCK: usize = 24;
 /// Turned less than this (degrees) isn't told: at the default Field of View it is a twentieth of a pixel at 1080p.
 const STILL: f32 = 0.004;
+/// A head at rest still wobbles, and every angle told makes Windows put the whole overlay on the screen again, over the game
+/// (AdobeWan, 2027-01-02: "Rest when your head is still"). So until it turns, only steps this big (degrees) are told: under one and a
+/// half pixels at 4K and a Field of View of 100. AdobeWan's Tobii passed STILL 76 times a second at rest, and this 9 times.
+const REST: f32 = 0.05;
+/// It turns once it is this far (degrees) from where it was [`TURN_MS`] ago, and rests again at under half of that. Then every angle
+/// is told, so a turn is as smooth as before.
+const TURN: f32 = 0.3;
+const TURN_MS: f64 = 150.0;
 
 /// Milliseconds since this first ran: one clock for the angles here and the pictures in look.rs.
 pub fn clock_ms() -> f64 {
@@ -46,6 +54,9 @@ pub struct Feed {
     live: bool,
     last: Option<(f64, Pose)>,
     told: Option<(f64, Pose)>,
+    /// The reads of the last [`TURN_MS`], and whether the head turns.
+    past: VecDeque<(f64, Pose)>,
+    turning: bool,
     out: Vec<(f64, Pose)>,
     lost: bool,
     front: bool,
@@ -69,7 +80,13 @@ impl Feed {
         let Some((_, pose)) = fresh else { return };
         self.live = true;
         self.lost = false;
-        let turned = self.told.is_none_or(|(_, p)| p.iter().zip(pose).any(|(a, b)| (a - b).abs() >= STILL));
+        let far = |p: Pose, by: f32| p.iter().zip(pose).any(|(a, b)| (a - b).abs() >= by);
+        self.past.push_back((now, pose));
+        while self.past.front().is_some_and(|p| now - p.0 > TURN_MS) {
+            self.past.pop_front();
+        }
+        self.turning = far(self.past[0].1, if self.turning { TURN / 2.0 } else { TURN });
+        let turned = self.told.is_none_or(|(_, p)| far(p, if self.turning { STILL } else { REST }));
         if turned {
             // Still until just now: the page must not draw a slow turn over the time it heard nothing.
             if let Some(l) = self.last.filter(|l| self.told.is_some_and(|t| l.0 > t.0)) {
@@ -377,6 +394,29 @@ mod tests {
         f.read(1800.0, Some((1, [3.0, 0.0, 0.0])));
         f.read(1808.0, Some((2, [3.0, 0.0, 0.0])));
         assert!(script(&f.take(true).unwrap()).contains("[[1808.0,3.0"), "started again");
+    }
+
+    #[test]
+    fn a_wobble_at_rest_is_hardly_told_and_a_slow_turn_is_told_whole() {
+        // Ten seconds of 125 reads each, and how many angles were told, and how far the last one told was ever from the head.
+        let run = |at: fn(f64) -> f32| {
+            let (mut f, mut told, mut off) = (Feed::default(), 0, 0f32);
+            for i in 0..1250u32 {
+                let (t, yaw) = (i as f64 * 8.0, at(i as f64 * 0.008));
+                f.read(t, Some((i, [yaw, 0.0, 0.0])));
+                let n = f.out.len();
+                told += n;
+                f.take(true);
+                if let Some((_, p)) = f.told { off = off.max((p[0] - yaw).abs()); }
+            }
+            (told, off)
+        };
+        // A wander of 0.2 degrees over some seconds with a faster wobble on it, as a tracker's at rest.
+        let (told, off) = run(|s| (0.1 * (s * 1.9).sin() + 0.015 * (s * 47.0).sin()) as f32);
+        assert!(told < 300 && off < REST, "{told} told, {off} degrees off");
+        // 3 degrees a second: all but the first moments, before it counts as a turn.
+        let (told, off) = run(|s| (3.0 * s) as f32);
+        assert!(told > 1200 && off < REST, "{told} told, {off} degrees off");
     }
 
     #[test]
