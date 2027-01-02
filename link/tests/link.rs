@@ -290,6 +290,23 @@ async fn a_wrong_passphrase_says_so() {
     assert_eq!(*hub.status.borrow(), Status::Passphrase);
 }
 
+// Nobody can paste a passphrase (AdobeWan, 2026-12-31), so turning Game Telemetry on in the game must be enough by itself.
+#[tokio::test]
+async fn a_passphrase_the_game_saves_later_connects_by_itself() {
+    let game = MockServer::builder().frames(vec![on_foot(); 400]).interval(Duration::from_millis(20)).passphrase("mock").start().await;
+    let hub = Hub::new(&game.addr().to_string());
+    let saved = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let s = saved.clone();
+    let lookup: Lookup = Arc::new(move || s.load(std::sync::atomic::Ordering::SeqCst).then(|| Passphrase::parse("mock").unwrap()).flatten());
+    tokio::spawn(run_game(hub.clone(), lookup));
+    let mut status = hub.status.subscribe();
+    hub.clients.send_modify(|n| *n += 1);
+    let limit = Duration::from_secs(15);
+    tokio::time::timeout(limit, status.wait_for(|s| *s == Status::Passphrase)).await.expect("says it has none").unwrap();
+    saved.store(true, std::sync::atomic::Ordering::SeqCst);
+    tokio::time::timeout(limit, status.wait_for(|s| *s == Status::Connected)).await.expect("connects by itself").unwrap();
+}
+
 #[tokio::test]
 async fn no_game_running_is_waiting() {
     let hub = Hub::new("127.0.0.1:9");   // nothing listens there

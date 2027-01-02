@@ -481,6 +481,50 @@ test("a skipped half is still known after a restart, and the game filling it in 
 });
 
 // AdobeWan, 2026-12-28: "can you include my star citizen in game saturation in the % calculations?" (Saturation Only).
+// AdobeWan, 2027-01-02: "Incorporate the saturation and curves of all inputs from Star Citizen Settings" (Dot and Number Follow).
+test("the game's curves shape widgets bound from the game after saturation, hold without Link, and have a switch", async ({ app, page }) => {
+  const curved = { fwd: { ...JOBS.fwd, c: 2 }, lr: { ...JOBS.lr, s: 0.8, c: 2 }, updown: { ...JOBS.updown, c: [[0, 0], [0.5, 0.1], [1, 1]] }, yaw: { ...JOBS.yaw, c: [[0.5, 9]] } }, l = await helper(page, binds(curved));
+  await ready(app, page);
+  await use(page);
+  await expect(page.locator("#wiz-title")).toHaveText("Check Your Controls");
+  await page.evaluate(() => { closeWizard(); const w = profile.widgets.find(o => o.label === "Strafe"), own = JSON.parse(JSON.stringify(w)); delete own.game; own.id = "own"; own.label = "By Hand"; profile.widgets.push(own); save(); rebuildAll(); });
+  const strafe = async () => [await shows(page, "Strafe", "x"), await shows(page, "Strafe", "y")];
+  await set(app, 0, { 0: -0.4, 1: 0.75 });
+  expect(await strafe(), "half of 80%, squared, to the left; between two points, inverted").toEqual([-25, -55]);
+  expect(await shows(page, "By Hand", "x"), "bound by hand: the stick's own travel").toBe(-40);
+  await set(app, 0, { 0: 0.9, 1: -1 });
+  expect(await strafe(), "full is still full").toEqual([100, 100]);
+  await set(app, 1, { 0: 0.5 }); await set(app, 2, { 0: -0.5 });
+  expect([await shows(page, "Pitch / Yaw", "x"), await shows(page, "Throttle", "a")], "no real curve on yaw; 2 on the throttle").toEqual([50, 25]);
+  await page.evaluate(() => { gb.ws.onclose = null; gameDisconnect(); });
+  await app.flushSave(); await app.reload("?edit");
+  await set(app, 2, { 0: -0.5 });
+  expect(await shows(page, "Throttle", "a"), "after a restart").toBe(25);
+  await page.click('#toolbar [data-act="settings"]');
+  await page.click("#panel .sec-t:has-text('Star Citizen Bindings')");
+  await expect.poll(() => page.evaluate(() => gb.status)).toBe("ok");
+  await expect(page.locator("#game-curves-now")).toHaveText("In your controls file: Strafe Left / Right and Throttle 2, Strafe Up / Down custom.");
+  await page.locator("#sec-s-binds .lab", { hasText: "Match In-Game Curves" }).click();
+  expect(await shows(page, "Throttle", "a"), "switched off").toBe(50);
+  await page.locator("#sec-s-binds .lab", { hasText: "Match In-Game Curves" }).click();
+  l.send(binds());
+  await expect(page.locator("#game-curves-now")).toContainText("no curve for the controls you fly with");
+  expect(await shows(page, "Throttle", "a"), "set back to a straight line in the game").toBe(50);
+});
+
+test("a layout bound from the game before curves moves as it did, until What's New turns them on", async ({ app, page }) => {
+  await helper(page, binds({ fwd: { ...JOBS.fwd, c: 2 } }));
+  await ready(app, page);
+  await use(page);
+  await page.evaluate(() => { closeWizard(); delete profile.settings.gameCurves; save(); localStorage.setItem("joi.seenVersion", "3.5.0"); localStorage.setItem("joi.seenBuild", "000000"); });
+  await app.flushSave(); await app.reload("?edit");
+  await expect.poll(() => page.evaluate(() => gb.status)).toBe("ok");
+  await set(app, 2, { 0: -0.5 });
+  expect(await shows(page, "Throttle", "a")).toBe(50);
+  await page.locator("#news .lab", { hasText: "Match In-Game Curves" }).click();
+  expect(await shows(page, "Throttle", "a")).toBe(25);
+});
+
 test("the game's saturation counts on widgets bound from the game, holds without Link, and has one off switch", async ({ app, page }) => {
   const sat = { lr: { ...JOBS.lr, s: 0.85 }, updown: { ...JOBS.updown, s: 0.85 } }, l = await helper(page, binds(sat));
   await ready(app, page);

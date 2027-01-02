@@ -27,7 +27,7 @@ Link has no window, only an icon by the clock. Nothing runs until you start it. 
 
 <p align="center"><img src="../settings-ship-detection.png" width="300" alt="Settings with Ship Detection open under Star Citizen: Pick Layouts, Manually or With Telemetry, and what is shared"></p>
 
-**Asked for a passphrase?** Usually Link reads it from the game. If the tray says it needs one, copy **Game Telemetry Passphrase** from the same page of the game's options. Then right-click the tray icon → **Paste Passphrase** (In-Game: **Paste Telemetry Passphrase**).
+**Does it say Check Telemetry?** Link reads the game's telemetry passphrase by itself, and it couldn't. On the same page of the game's options, set **Game Telemetry** to **Yes**. If it already is, regenerate the passphrase there. Link tries again every few seconds.
 
 ## Choose what happens
 

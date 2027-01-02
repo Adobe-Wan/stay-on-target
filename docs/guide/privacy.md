@@ -30,10 +30,10 @@ Nothing in this table leaves your PC, and no key presses are saved.
 | **Ctrl+Alt+E and Ctrl+Alt+H** | In-Game only, at any time | To open the editor and hide the overlay |
 | **Live flight data from the game:** [the full list](ship-detection.md#what-it-shares) | With Ship Detection on | To change layouts, hide the overlay and show your ship's state |
 | **The telemetry passphrase,** from the game's `attributes.xml` | For Ship Detection | To connect to the game's telemetry |
-| **Your flight controls,** their saturation, and your keys for the mouse and for head tracking, from the game's `actionmaps.xml` | For **Use My Star Citizen Bindings** | So you don't have to bind by hand |
+| **Your flight controls,** their saturation and curves, and your keys for the mouse and for head tracking, from the game's `actionmaps.xml` | For **Use My Star Citizen Bindings** | So you don't have to bind by hand |
 | **Your Field of View,** from `attributes.xml` | For **Use My Star Citizen Bindings**, or while **Follow Star Citizen** is on | To line widgets up with your cockpit |
 
-They read the game's two files and never change them. They install no driver.
+They read the game's two files and never change them. They install no driver, and never read your clipboard or the passwords saved in Windows.
 
 ### Only if you turn it on
 

@@ -22,7 +22,7 @@ test("an older Link: the overlay says so for a few seconds, once, and the editor
   const hint = page.locator("#ingame-hint");
   await expect(hint).toBeVisible(); await expect(hint).toContainText("Update needed: an older Stay On Target Link is running");
   await page.evaluate(() => setEditing(true)); await expect(hint).toBeHidden(); await expect(page.locator("#link-chip")).toHaveText("Update Needed");
-  expect(await page.evaluate(() => { setLinkStatus("passphrase"); return [linkChipText(), /Paste Passphrase.*Update needed/.test(linkStatusLine())]; }), "the passphrase comes first").toEqual(["Link Needs Passphrase", true]);
+  expect(await page.evaluate(() => { setLinkStatus("passphrase"); return [linkChipText(), /Regenerate the passphrase.*Update needed/.test(linkStatusLine())]; }), "the passphrase comes first").toEqual(["Check Telemetry", true]);
   await page.evaluate(() => { setEditing(false); updateHide(); updateHint(); }); await expect(hint).toBeHidden();
 });
 

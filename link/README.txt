@@ -31,7 +31,7 @@ What it shares
   shield face, in percent, its master mode (SCM, NAV or stealth), its hit warning light, and whether
   you are scanning, mining or salvaging.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
-  buttons or keys fly pitch, yaw, roll, strafe and throttle, which way, and each axis's saturation. They come from the game's own controls file (actionmaps.xml),
+  buttons or keys fly pitch, yaw, roll, strafe and throttle, which way, each axis's saturation and each move's curve. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
   pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode, and what turns
   head tracking on or off.
@@ -56,7 +56,7 @@ What it shares
   same OBS source, with the up and down of your keys for Interact, free look and mouse mode. Never where the pointer
   is, and never a log. Turn it on or off in Settings > Ship Detection > Show Mouse While You Fly.
 - Only with the Stay On Target overlay, on this PC (127.0.0.1, port 2943). It never connects to the internet and
-  refuses websites. Nothing is saved, apart from a passphrase you paste (Windows Credential Manager, your user only), whether it
+  refuses websites. It never reads your clipboard or the passwords saved in Windows. Nothing is saved, apart from whether it
   starts with Windows, and a random key (in %LOCALAPPDATA%\StayOnTarget, and in link-key.js beside StayOnTarget.html). The
   key lets StayOnTarget.html connect when you open it in a browser. A website can't read it.
 - It never presses anything in the game. It doesn't use the game's Actions.
@@ -71,12 +71,12 @@ Set up (once)
    The toolbar chip shows what it sees.
 
 Passphrase
-Stay On Target Link reads the telemetry passphrase the game saves in your profile, so usually there's nothing to do.
-If the tray says it needs the passphrase: in the game, copy Game Telemetry Passphrase (same Options page), then
-right-click the tray icon > Paste Passphrase.
+Stay On Target Link reads the telemetry passphrase the game saves in your profile, so there's nothing to copy.
+If the tray says to check Game Telemetry: on the same Options page, set Game Telemetry to Yes. If it already is,
+regenerate the passphrase there. Link tries again every few seconds.
 
 Tray menu (right-click the icon)
-- Paste Passphrase, Start With Windows, Open Read Me, Quit.
+- Start With Windows, Open Read Me, Quit.
 
 Keys
 Show Anyway (Insert by default), Load Offered Layout and Pause Ship Detection are set in Stay On Target's

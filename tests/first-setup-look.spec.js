@@ -133,7 +133,8 @@ test("Let Telemetry Pick: it is the same setting as Settings; the checklist tick
   await expect.poll(() => page.locator("#wiz-follow .fl-m").evaluateAll(ms => ms.map(m => parseFloat(getComputedStyle(m).fontSize) > 16 && m.offsetHeight >= 1.4 * parseFloat(getComputedStyle(m).fontSize) && m.scrollHeight <= m.offsetHeight))).toEqual([true, true, true]);
   l.status("passphrase");
   await expect.poll(() => rows(page)).toEqual(["ok", "todo", "warn"]);
-  await expect(page.locator("#wiz-follow-status")).toContainText("Paste Passphrase");
+  await expect(page.locator("#wiz-follow-status")).toContainText("Regenerate the passphrase there");
+  await expect(page.locator("#wiz-body")).not.toContainText("Paste");   // Link never reads the clipboard (AdobeWan, 2026-12-31)
   l.status("connected");
   await expect.poll(() => rows(page)).toEqual(["ok", "ok", "ok"]);
   // Nothing left to do here, so it goes on by itself, and says what happens next.
