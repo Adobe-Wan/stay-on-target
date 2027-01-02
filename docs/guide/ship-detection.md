@@ -110,7 +110,7 @@ In the **Theme** window, under **Status Overlays**, choose a **Position**:
 
 Arcs and Sides also have three looks. Open the editor, click Hull and Shield, and choose one under **Look**, in the panel on the right:
 
-- **Ring:** a thin line with open gaps, like the game's NAV ring. A new setup starts here.
+- **Ring:** a thin line cut into segments, like the game's NAV ring. A new setup starts here.
 - **Band:** a solid band. Layouts from before 3.4.0 keep this one until you pick another.
 - **Gauge:** small ticks between two rails, like the game's speed gauge.
 

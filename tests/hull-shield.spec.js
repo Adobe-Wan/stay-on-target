@@ -826,6 +826,22 @@ test.describe("Arcs and Sides, around the crosshair", () => {
     expect(await page.evaluate(() => normalize({ ...profile, settings: { ...profile.settings, hullLine: "x" } }).settings.hullLine)).toBe(undefined);
   });
 
+  // "make it so overlapping strokes on the hull/shields are centered, so they don't double their width" (AdobeWan, 2027-01-02).
+  test("Ring: one stroke between two segments, as wide as the one around them, and no dark edge over another", async ({ app, page }) => {
+    await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullLine: "ring" }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
+    const bad = await page.evaluate(() => { const bad = [];
+      for (const place of ["arcs", "sides"]) for (const e of [null, 0, 0.5, 1, 2, 4]) for (const k of ["hull", "shield"]) {
+        profile.settings.hullPlace = place; hullBarPut(["hull", "shield"], e === null ? null : { e }); hullPaint(); const part = document.querySelector("#hull .hs-" + k), q = c => part.querySelector(c), mid = q(".hs-grab"), N = mid.getTotalLength(), stroke = hullBar(k).e, want = stroke ? Math.max(stroke, 1) : 3;
+        part.fill(1); const gaps = []; let run = 0; for (let s = 0; s < N; s += 0.05) if (!q(".hs-lit").isPointInFill(mid.getPointAtLength(s))) run += 0.05; else { if (run) gaps.push(run); run = 0; }
+        if (gaps.length !== hullBar(k).n - 1 || gaps.some(g => Math.abs(g - want) > 0.11)) bad.push([place, e, k, "want", want, "gaps", gaps.map(g => g.toFixed(2))].join(" "));
+        for (const v of [1, 0.995, 0.97, 0.5, 0.01, 0]) { part.fill(v); const b = q(".hs-dark").getBBox(), dark = q(".hs-dark"), soft = q(".hs-soft"); let n = 0;
+          for (let x = b.x; x < b.x + b.width; x += 0.5) for (let y = b.y; y < b.y + b.height; y += 0.5) { const p = new DOMPoint(x, y); if (dark.isPointInFill(p) && soft.isPointInFill(p)) n++; }
+          if (n > 2) bad.push([place, e, k, v, n, "points under two edges"].join(" ")); }
+      }
+      return bad; });
+    expect(bad.slice(0, 8)).toEqual([]);
+  });
+
   // AdobeWan, 2026-12-30: "Agreed" to a dark edge on bright skies. Without it green on this blue is 1 to 1. 3 to 1 is WCAG's floor for graphics (1.4.11).
   for (const look of ["band", "ring", "gauge"]) test(`${look}: the fill stands out 3 to 1 from what is beside it on a blue sky, haze and white`, async ({ app, page }) => {
     await page.setViewportSize({ width: 1920, height: 1080 }); const l = await link(page); await open(app, page, { profile: V({ hullShield: true, hullPlace: "arcs", hullLine: look }) }); l.say({ shield: 1, health: 1 }); await shows(page, { hull: "100%", shield: "100%" });
