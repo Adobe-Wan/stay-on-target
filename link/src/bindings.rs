@@ -3,7 +3,7 @@
 //! 2026-12-22).
 //!
 //! - Only the six flight jobs leave this module (which axis, hat, buttons or keys fly each, on which controller, whether
-//!   the game inverts it, that axis's saturation, and whether the mouse flies it) and the three keys that change what the mouse does
+//!   the game inverts it, that axis's saturation, that move's curve, and whether the mouse flies it) and the three keys that change what the mouse does
 //!   ([`MOUSE_KEYS`]), and what turns head tracking on or off ([`head_in`]). With Hide Behind the mobiGlas on, Link reads what
 //!   opens the mobiGlas too ([`opens_in`]), and passes on only what is on a controller. No other binding is passed on.
 //! - The file is only ever read, never written, and only while an overlay asks for bindings.
@@ -127,7 +127,35 @@ struct Flight {
     /// How far an axis travels for full input, by device key and axis: 0.85 is full at 85%. The game keeps it per device,
     /// under its exact USB id, so a block an older firmware's id left behind doesn't count for the stick as it is now.
     saturation: HashMap<(String, u8), f64>,
+    /// How a push is shaped, by joystick number and option (`flight_move_roll`): see [`curve`].
+    curves: HashMap<(u8, String), Shape>,
     inputs: HashMap<String, Vec<String>>,
+}
+
+/// A curve as the game writes it: `exponent="2"`, or the points the pilot dragged, `<point in="0.2" out="0.3"/>`, for one
+/// half of the axis.
+#[derive(Default)]
+struct Shape {
+    exponent: Option<f64>,
+    points: Vec<(f64, f64)>,
+}
+
+/// More points than a pilot drags by hand: not a curve this knows.
+const MAX_POINTS: usize = 32;
+
+/// The curve in the overlay's words: the exponent, or `[[in, out], ...]` from left to right. None for a straight line and
+/// for numbers that make no curve.
+fn curve(shape: &Shape) -> Option<Value> {
+    let round = |v: f64| (v * 10000.0).round() / 10000.0;
+    if shape.points.is_empty() {
+        return shape.exponent.map(round).filter(|e| *e > 0.0 && *e <= 20.0 && *e != 1.0).map(Value::from);
+    }
+    if shape.points.len() > MAX_POINTS || shape.points.iter().any(|(i, o)| !(0.0..=1.0).contains(i) || !(0.0..=1.0).contains(o)) {
+        return None;
+    }
+    let mut points: Vec<_> = shape.points.iter().map(|(i, o)| (round(*i), round(*o))).collect();
+    points.sort_by(|a, b| a.0.total_cmp(&b.0));
+    points.iter().any(|(i, o)| i != o).then(|| points.iter().map(|(i, o)| json!([i, o])).collect())
 }
 
 /// None when the text isn't a whole controls file (the game may be writing it).
@@ -136,6 +164,7 @@ fn flight(xml: &str) -> Option<Flight> {
     let mut out = Flight::default();
     let (mut stick, mut in_flight, mut action, mut other_profile) = (None::<u8>, false, None::<String>, false);
     let mut tuned = None::<String>;   // the device whose deviceoptions these are
+    let mut shaped = None::<String>;   // the option whose curve points these are
     let mut whole = false;
     loop {
         let event = reader.read_event().ok()?;
@@ -173,15 +202,31 @@ fn flight(xml: &str) -> Option<Flight> {
                             out.inputs.entry(a.clone()).or_default().push(i.trim_start().to_ascii_lowercase());
                         }
                     }
+                    "nonlinearity_curve" => {}
+                    "point" => {
+                        let at = |k| attr(&tag, k).and_then(|v| v.parse::<f64>().ok()).unwrap_or(-1.0);   // -1: not a curve
+                        if let (Some(n), Some(o)) = (stick, &shaped) {
+                            let shape = out.curves.entry((n, o.clone())).or_default();
+                            if shape.points.len() <= MAX_POINTS {
+                                shape.points.push((at("in"), at("out")));
+                            }
+                        }
+                    }
                     _ => {
-                        if let (Some(n), Some("1")) = (stick, attr(&tag, "invert").as_deref()) {
-                            out.inverted.push((n, name.to_owned()));
+                        if let Some(n) = stick {
+                            if attr(&tag, "invert").as_deref() == Some("1") {
+                                out.inverted.push((n, name.to_owned()));
+                            }
+                            if let Some(e) = attr(&tag, "exponent").and_then(|e| e.parse().ok()) {
+                                out.curves.entry((n, name.to_owned())).or_default().exponent = Some(e);
+                            }
+                            shaped = open.then(|| name.to_owned());
                         }
                     }
                 }
             }
             Event::End(tag) => match tag.name().as_ref() {
-                "options" => stick = None,
+                "options" => (stick, shaped) = (None, None),
                 "deviceoptions" => tuned = None,
                 "actionmap" => (in_flight, action) = (false, None),
                 "action" => action = None,
@@ -212,6 +257,9 @@ impl Flight {
         let mut out = json!({ "d": d.key, "n": d.name, "i": n, "a": axis, "v": v });
         if let Some(s) = self.saturation.get(&(d.key.clone(), axis)).filter(|s| **s > 0.0 && **s < 1.0) {
             out["s"] = (*s).into();
+        }
+        if let Some(c) = job.options.iter().find_map(|o| curve(self.curves.get(&(n, (*o).to_owned()))?)) {
+            out["c"] = c;
         }
         Some(out)
     }
@@ -244,7 +292,7 @@ pub fn jobs_in(xml: &str) -> Option<Value> {
 /// 3. the mouse, for pitch and yaw, unless the pilot cleared it;
 /// 4. two keys (or mouse buttons).
 ///
-/// Each is one of `{d,n,i,a,v}` (an axis, as in [`jobs_in`], with `s` when its saturation is below 1), `{d,n,i,b}` (two of a stick's buttons or hat directions, left,
+/// Each is one of `{d,n,i,a,v}` (an axis, as in [`jobs_in`], with `s` when its saturation is below 1 and `c` when the move has a [`curve`]), `{d,n,i,b}` (two of a stick's buttons or hat directions, left,
 /// down or back first), `{m}` (the mouse), `{k}` (two keys) or `{u}`: the pilot set something the overlay can't show, so it
 /// asks. `g` marks the game's own default.
 pub fn sources_in(xml: &str) -> Option<Value> {
@@ -796,6 +844,32 @@ mod tests {
         assert!(v["updown"].get("s").is_none() && v["roll"].get("s").is_none() && v["yaw"].get("s").is_none(), "nothing set, 100%, and another stick");
         assert!(read(&block("83903344", "0.5"))["lr"].get("s").is_none(), "only under the old id");
         assert!(read(&block("02013344", "0"))["lr"].get("s").is_none(), "no way to divide by it");
+    }
+
+    /// AdobeWan, 2027-01-02: "Incorporate the saturation and curves of all inputs from Star Citizen Settings".
+    #[test]
+    fn a_curve_goes_with_the_move_on_the_joystick_number_it_was_set_for() {
+        let acts = [act("v_roll", "js2_z"), act("v_strafe_lateral", "js2_x"), act("v_strafe_longitudinal", "js3_x")].concat();
+        let read = |left: &str| {
+            let all = format!(
+                r#"<options type="gamepad" instance="2"><flight_move_roll exponent="3"/></options>
+                <options type="joystick" instance="1" {RIGHT}><flight_move_roll exponent="2.5"/><flight_move_yaw exponent="1"/></options>
+                <options type="joystick" instance="2" {LEFT}>{left}</options>
+                <options type="joystick" instance="3" {PEDALS}><flight_strafe_longitudinal invert="1" exponent="2"/></options>"#
+            );
+            jobs_in(&file(&all, &acts)).unwrap()
+        };
+        let v = read("");
+        assert_eq!((v["fwd"]["c"].as_f64(), v["fwd"]["v"].as_bool()), (Some(2.0), Some(true)));
+        assert!(v["roll"].get("c").is_none(), "set for joystick 1 and for a gamepad, and joystick 2 rolls");
+        assert!(v["yaw"].get("c").is_none(), "1 is a straight line");
+        let points = |p: &str| format!(r#"<flight_move_strafe_lateral invert="1"><nonlinearity_curve>{p}</nonlinearity_curve></flight_move_strafe_lateral><flight_move_roll exponent="1.3000001"/>"#);
+        let v = read(&points(r#"<point in="0" out="0"/><point in="0.82027185" out="0.68468004"/><point in="0.20035715" out="0.30950743"/><point in="1" out="1"/>"#));
+        assert_eq!(v["lr"]["c"], json!([[0.0, 0.0], [0.2004, 0.3095], [0.8203, 0.6847], [1.0, 1.0]]));
+        assert_eq!((v["lr"]["v"].as_bool(), v["roll"]["c"].as_f64()), (Some(true), Some(1.3)));
+        for p in ["", r#"<point in="0.5" out="0.5"/>"#, r#"<point in="0.5" out="7"/>"#, r#"<point in="x" out="0.2"/>"#, &r#"<point in="0.5" out="0.2"/>"#.repeat(40)] {
+            assert!(read(&points(p))["lr"].get("c").is_none(), "no curve: {p}");
+        }
     }
 
     #[test]

@@ -31,7 +31,7 @@ What it shares
   shield face, in percent, its master mode (SCM, NAV or stealth), its hit warning light, and whether
   you are scanning, mining or salvaging.
 - Your flight controls, only if you press Use My Star Citizen Bindings in Stay On Target: which stick, pedal, hat,
-  buttons or keys fly pitch, yaw, roll, strafe and throttle, which way, and each axis's saturation. They come from the game's own controls file (actionmaps.xml),
+  buttons or keys fly pitch, yaw, roll, strafe and throttle, which way, each axis's saturation and each move's curve. They come from the game's own controls file (actionmaps.xml),
   which is read and never changed. For the mouse, also whether it is on
   pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode, and what turns
   head tracking on or off.
