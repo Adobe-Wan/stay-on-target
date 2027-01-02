@@ -16108,7 +16108,7 @@ function linkSetBind(a, b) {
 const DASH_TILT = 7, DASH_LATE = 65, DASH_LATE_MAX = 120, DASH_EASE = 460;   // ms; the ease is --vg-duration-long
 // at: the turn, put before the stage's own transform. buf: [when, yaw, pitch, roll], newest last, by the app's clock; skew: this
 // page's clock less that one. on: head tracking is on in the game, as far as its key tells. part: 1 on the dash, 0 flat on the screen.
-const dash = { at: "", buf: [], skew: null, live: false, link: false, pc: null, guess: "", pick: "", pressed: -Infinity, lo: Infinity, hi: -Infinity, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false };
+const dash = { at: "", buf: [], skew: null, live: false, link: false, pc: null, guess: "", pick: "", pressed: -Infinity, lo: Infinity, hi: -Infinity, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false, still: false };
 const dashWanted = () => profile.settings.stayOnDash === true;
 const dashLate = () => profile.settings.dashTiming ?? DASH_LATE;
 // The game's view follows another tracker than the one read here: turning with these angles would only take the widgets off the dash.
@@ -16227,10 +16227,23 @@ function dashStepsPaint() {
     : el("div", { class: "hint small" }, dashPick.v ? "Its software sends your head's angles straight to the game, where this app can't read them. Everything else works as before." : "Pick your tracker to see its steps."));
 }
 // The head's angles as the game shows them now: what was sent Timing ago, between the two times around it.
-function dashAngle(now) {
-  const b = dash.buf, t = now - dash.skew - dashLate(); let i = b.length - 1; while (i > 0 && b[i][0] > t) i--;
+function dashAt(t) {
+  const b = dash.buf; let i = b.length - 1; while (i > 0 && b[i][0] > t) i--;
   const a = b[i], c = b[i + 1]; if (!c || a[0] >= t) return a.slice(1);
   const k = Math.min(1, (t - a[0]) / (c[0] - a[0])); return [1, 2, 3].map(j => a[j] + (c[j] - a[j]) * k);
+}
+// AdobeWan, 2027-01-02: "it visibly 'jitters/judders' when moving near-off screen". A tracker's angles come in uneven steps. The game evens
+// them out and this page didn't, and the turn doubles each slip near the edge of the screen. So while the head turns, the angle is the
+// mean of DASH_EVEN ms before and after. That adds no lag: Timing waits that long anyway, so what comes after is here already. With a Timing
+// too short for that it evens out less (DASH_SENT: how late the newest angle can be). At rest it does nothing, so that no small step
+// of the tracker is drawn over many frames: from DASH_REST degrees on it fades in, and it is whole at three times that.
+const DASH_EVEN = 32, DASH_SENT = 16, DASH_REST = 0.1;
+function dashAngle(now) {
+  const t = now - dash.skew - dashLate(), w = clamp(dashLate() - DASH_SENT, 0, DASH_EVEN), at = dashAt(t);
+  const near = [-4, -3, -2, -1, 0, 1, 2, 3, 4].map(i => dashAt(t + i * w / 4)), axis = j => near.map(a => a[j]);
+  const moved = Math.max(...[0, 1, 2].map(j => Math.max(...axis(j)) - Math.min(...axis(j)))), k = clamp((moved - DASH_REST) / (2 * DASH_REST), 0, 1);
+  dash.still = !k && t > dash.buf.at(-1)[0];
+  return at.map((a, j) => a + (axis(j).reduce((p, q) => p + q) / near.length - a) * k);
 }
 // Yaw to the left, pitch down and a tilt to the right are positive. Yaw and pitch are measured in the game. Roll isn't
 // (AdobeWan's tracker gave none): it is what Beam Eye Tracker's SDK says of the same FreeTrack angles, and its yaw and pitch are the
@@ -16259,8 +16272,7 @@ function dashFrame(now) {
   document.body.classList.toggle("on-dash", turns || dash.part > 0);
   if (at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); hullTurn(); }
   if (turns || dash.part) {
-    const newest = dash.buf.at(-1);
-    if (turns && dash.part === 1 && newest && now - dash.skew - dashLate() > newest[0]) return;   // a head held still: the app sends the next move
+    if (turns && dash.part === 1 && dash.still) return;   // a head held still: the app sends the next move
     dash.raf = requestAnimationFrame(dashFrame);
   }
 }

@@ -113,6 +113,33 @@ test("Timing: a turn shows that much later", async ({ app, page }) => {
   expect(lag).toBeCloseTo(10, 5);
 });
 
+// AdobeWan, 2027-01-02: "it visibly 'jitters/judders' when moving near-off screen/in the corner of the user's eye".
+test("a tracker's uneven steps are evened out while the head turns, without lag; a small step at rest is taken at once", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true });
+  // 90 degrees a second, each angle up to 3 ms off its time. Worked out at 90 moments: how far from the true turn Timing (65 ms) ago.
+  const turn = await page.evaluate(() => {
+    dash.skew = 0; dash.buf = []; for (let i = 0; i < 60; i++) dash.buf.push([i * 8, (i * 8 + [3, -3, 1, -2, 2, -1][i % 6]) * 0.09, 0, 0]);
+    const off = [], raw = []; for (let t = 150; t < 330; t += 2) { off.push(dashAngle(t + 65)[0] - t * 0.09); raw.push(dashAt(t)[0] - t * 0.09); }
+    const worst = l => Math.max(...l.map(Math.abs));
+    return { raw: worst(raw), off: worst(off), lag: off.reduce((a, b) => a + b) / off.length / 0.09, still: dash.still };
+  });
+  expect(turn.raw).toBeGreaterThan(0.2);
+  expect(turn.off, "degrees").toBeLessThan(0.06);
+  expect(Math.abs(turn.lag), "ms").toBeLessThan(0.5);
+  expect(turn.still).toBe(false);
+  // At rest: 0.06 degrees in one 8 ms read, as the app sends it. Two places and nothing between for longer than that read; then it rests.
+  const rest = await page.evaluate(() => {
+    dash.buf = [[0, 5, 0, 0], [392, 5, 0, 0], [400, 5.06, 0, 0]];
+    const seen = []; for (let t = 300; t < 500; t += 2) seen.push(dashAngle(t + 65)[0]);
+    return { between: seen.filter(a => a !== 5 && a !== 5.06).length, last: seen.at(-1), still: dash.still };
+  });
+  expect(rest).toEqual({ between: 3, last: 5.06, still: true });
+  // Out of a turn it ends on the last angle exactly, and asks for no more frames.
+  const end = await page.evaluate(() => { dash.buf = []; for (let i = 0; i < 20; i++) dash.buf.push([i * 8, i, 0, 0]); return [[152, 184, 220].map(t => [dashAngle(t + 65)[0], dash.still]), dashLate()]; });
+  expect(end[0][0][1], "still easing").toBe(false);
+  expect(end[0][2]).toEqual([19, true]);
+});
+
 test("Edit Mode stands still, and the widgets are on the dash again after it", async ({ app, page }) => {
   await start(app, page, { stayOnDash: true });
   const was = await stage(page);
