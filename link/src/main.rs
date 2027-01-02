@@ -78,12 +78,8 @@ mod tray {
     use std::sync::atomic::{AtomicIsize, Ordering};
     use std::sync::OnceLock;
 
-    use sc_telemetry_client::Passphrase;
     use windows_sys::Win32::Foundation::*;
-    use windows_sys::Win32::Security::Credentials::*;
-    use windows_sys::Win32::System::DataExchange::*;
     use windows_sys::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
-    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
     use windows_sys::Win32::System::Registry::*;
     use windows_sys::Win32::System::Threading::CreateMutexW;
     use windows_sys::Win32::UI::Controls::{TASKDIALOGCONFIG, TASKDIALOG_BUTTON, TDF_ALLOW_DIALOG_CANCELLATION, TDF_USE_HICON_MAIN};
@@ -93,13 +89,10 @@ mod tray {
 
     const WM_TRAY: u32 = WM_APP + 1;
     const WM_STATUS: u32 = WM_APP + 2;
-    const ID_PASTE: usize = 10;
     const ID_STARTUP: usize = 11;
     const ID_README: usize = 12;
     const ID_QUIT: usize = 13;
-    const CF_UNICODETEXT: u32 = 13;
     const ICON: &[u8] = include_bytes!("../assets/link.ico");
-    const CRED_TARGET: &str = "StayOnTargetLink/TelemetryPassphrase";
     const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
     const RUN_NAME: &str = "Stay On Target Link";
     const APP_KEY: &str = r"Software\Stay On Target Link";
@@ -136,7 +129,6 @@ mod tray {
             let _ = TASKBAR_CREATED.set(RegisterWindowMessageW(w("TaskbarCreated").as_ptr()));
 
             let hub = Hub::new(&a.game);
-            *hub.pasted.lock().unwrap() = read_pasted();
             let _ = HUB.set(hub.clone());
             stay_on_target_link::mouse::start(hub.mouse.clone());
             stay_on_target_link::mobiglas::start(hub.mobiglas.clone());
@@ -206,15 +198,6 @@ mod tray {
         Shell_NotifyIconW(NIM_MODIFY, &nid);
     }
 
-    /// A short notice from the tray icon. Shown only after the pilot used the tray menu (outside the game).
-    unsafe fn notice(hwnd: HWND, text: &str) {
-        let mut nid = icon_data(hwnd);
-        nid.uFlags = NIF_INFO;
-        copy_into(&mut nid.szInfoTitle, "Stay On Target Link");
-        copy_into(&mut nid.szInfo, text);
-        Shell_NotifyIconW(NIM_MODIFY, &nid);
-    }
-
     unsafe extern "system" fn proc_(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
         if Some(&msg) == TASKBAR_CREATED.get() {
             add_icon(hwnd);   // Explorer restarted: the icon comes back
@@ -239,7 +222,6 @@ mod tray {
         let status = w(&tip().replacen("Stay On Target Link: ", "", 1));
         AppendMenuW(m, MF_STRING | MF_GRAYED, 0, status.as_ptr());
         AppendMenuW(m, MF_SEPARATOR, 0, null());
-        AppendMenuW(m, MF_STRING, ID_PASTE, w("Paste Passphrase").as_ptr());
         AppendMenuW(m, MF_STRING | if startup_on() { MF_CHECKED } else { MF_UNCHECKED }, ID_STARTUP, w("Start With Windows").as_ptr());
         AppendMenuW(m, MF_STRING, ID_README, w("Open Read Me").as_ptr());
         AppendMenuW(m, MF_SEPARATOR, 0, null());
@@ -250,7 +232,6 @@ mod tray {
         let cmd = TrackPopupMenu(m, TPM_RIGHTBUTTON | TPM_RETURNCMD | TPM_NONOTIFY, pt.x, pt.y, 0, hwnd, null()) as usize;
         DestroyMenu(m);
         match cmd {
-            ID_PASTE => paste(hwnd),
             ID_STARTUP => set_startup(!startup_on()),
             ID_README => readme(),
             ID_QUIT => {
@@ -259,70 +240,6 @@ mod tray {
             }
             _ => {}
         }
-    }
-
-    unsafe fn clipboard_text(hwnd: HWND) -> Option<String> {
-        if OpenClipboard(hwnd) == 0 {
-            return None;
-        }
-        let mut out = None;
-        let h = GetClipboardData(CF_UNICODETEXT);
-        if !h.is_null() {
-            let p = GlobalLock(h) as *const u16;
-            if !p.is_null() {
-                let mut n = 0;
-                while n < 4096 && *p.add(n) != 0 { n += 1; }
-                out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));
-                GlobalUnlock(h);
-            }
-        }
-        CloseClipboard();
-        out
-    }
-
-    unsafe fn paste(hwnd: HWND) {
-        let text = clipboard_text(hwnd).unwrap_or_default();
-        match Passphrase::parse(&text) {
-            Ok(Some(p)) => {
-                save_pasted(text.trim());
-                if let Some(h) = HUB.get() {
-                    *h.pasted.lock().unwrap() = Some(p);
-                    h.retry.notify_one();
-                }
-                notice(hwnd, "Passphrase saved in Windows Credential Manager. Connecting to Star Citizen.");
-            }
-            _ => notice(hwnd, "Copy the passphrase in Star Citizen first: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry Passphrase."),
-        }
-    }
-
-    /// The pasted passphrase lives in Windows Credential Manager, for this Windows user only.
-    unsafe fn save_pasted(text: &str) {
-        let target = w(CRED_TARGET);
-        let user = w("Stay On Target Link");
-        let blob = text.as_bytes();
-        let cred = CREDENTIALW {
-            Type: CRED_TYPE_GENERIC,
-            TargetName: target.as_ptr() as *mut u16,
-            CredentialBlobSize: blob.len() as u32,
-            CredentialBlob: blob.as_ptr() as *mut u8,
-            Persist: CRED_PERSIST_LOCAL_MACHINE,
-            UserName: user.as_ptr() as *mut u16,
-            ..std::mem::zeroed()
-        };
-        CredWriteW(&cred, 0);
-    }
-
-    unsafe fn read_pasted() -> Option<Passphrase> {
-        let target = w(CRED_TARGET);
-        let mut p: *mut CREDENTIALW = null_mut();
-        if CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut p) == 0 || p.is_null() {
-            return None;
-        }
-        let c = &*p;
-        let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize);
-        let out = std::str::from_utf8(bytes).ok().and_then(|s| Passphrase::parse(s).ok().flatten());
-        CredFree(p as *const _);
-        out
     }
 
     unsafe fn run_key(write: bool) -> Option<HKEY> {

@@ -33,7 +33,7 @@ Nothing in this table leaves your PC, and no key presses are saved.
 | **Your flight controls,** their saturation, and your keys for the mouse and for head tracking, from the game's `actionmaps.xml` | For **Use My Star Citizen Bindings** | So you don't have to bind by hand |
 | **Your Field of View,** from `attributes.xml` | For **Use My Star Citizen Bindings**, or while **Follow Star Citizen** is on | To line widgets up with your cockpit |
 
-They read the game's two files and never change them. They install no driver.
+They read the game's two files and never change them. They install no driver, and never read your clipboard or the passwords saved in Windows.
 
 ### Only if you turn it on
 

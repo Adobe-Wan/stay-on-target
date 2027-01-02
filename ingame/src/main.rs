@@ -40,9 +40,6 @@ mod app {
     use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
     use windows_sys::Win32::Foundation::*;
     use windows_sys::Win32::Graphics::Gdi::{MonitorFromWindow, MONITOR_DEFAULTTONEAREST};
-    use windows_sys::Win32::Security::Credentials::*;
-    use windows_sys::Win32::System::DataExchange::*;
-    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
     use windows_sys::Win32::System::Threading::{AttachThreadInput, CreateMutexW, GetCurrentThreadId};
     use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
     use windows_sys::Win32::UI::Shell::ShellExecuteW;
@@ -50,9 +47,6 @@ mod app {
     use wry::{BackgroundThrottlingPolicy, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
     const TRAY_ICON: &[u8] = include_bytes!("../assets/tray-32.rgba");
-    /// The same Credential Manager entry Stay On Target Link uses, so a passphrase pasted in either app works in both.
-    const CRED_TARGET: &str = "StayOnTargetLink/TelemetryPassphrase";
-    const CF_UNICODETEXT: u32 = 13;
     /// Chromium inside WebView2: no throttling of a window that is never focused or that Windows thinks is covered;
     /// wry's own defaults (no mini menu, no SmartScreen lookups) kept. Controllers don't come from WebView2's Gamepad
     /// API: the app reads them itself (hid_win.rs), because WebView2 didn't list AdobeWan's sticks and pedals at all.
@@ -239,7 +233,6 @@ mod app {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().ok()?;
         let listeners = rt.block_on(server::bind(PORT)).ok()?;
         let hub = Hub::new(GAME_ADDR);
-        *hub.pasted.lock().unwrap() = read_pasted();
         if let Some(k) = page_key {
             let _ = hub.page_key.set(k);
         }
@@ -261,62 +254,6 @@ mod app {
             })
             .ok()?;
         Some(hub)
-    }
-
-    fn clipboard_text() -> Option<String> {
-        unsafe {
-            if OpenClipboard(null_mut()) == 0 {
-                return None;
-            }
-            let mut out = None;
-            let h = GetClipboardData(CF_UNICODETEXT);
-            if !h.is_null() {
-                let p = GlobalLock(h) as *const u16;
-                if !p.is_null() {
-                    let mut n = 0;
-                    while n < 4096 && *p.add(n) != 0 {
-                        n += 1;
-                    }
-                    out = Some(String::from_utf16_lossy(std::slice::from_raw_parts(p, n)));
-                    GlobalUnlock(h);
-                }
-            }
-            CloseClipboard();
-            out
-        }
-    }
-
-    fn save_pasted(text: &str) {
-        let target = w(CRED_TARGET);
-        let user = w("Stay On Target Link");
-        let blob = text.as_bytes();
-        unsafe {
-            let cred = CREDENTIALW {
-                Type: CRED_TYPE_GENERIC,
-                TargetName: target.as_ptr() as *mut u16,
-                CredentialBlobSize: blob.len() as u32,
-                CredentialBlob: blob.as_ptr() as *mut u8,
-                Persist: CRED_PERSIST_LOCAL_MACHINE,
-                UserName: user.as_ptr() as *mut u16,
-                ..std::mem::zeroed()
-            };
-            CredWriteW(&cred, 0);
-        }
-    }
-
-    fn read_pasted() -> Option<sc_telemetry_client::Passphrase> {
-        let target = w(CRED_TARGET);
-        let mut p: *mut CREDENTIALW = null_mut();
-        unsafe {
-            if CredReadW(target.as_ptr(), CRED_TYPE_GENERIC, 0, &mut p) == 0 || p.is_null() {
-                return None;
-            }
-            let c = &*p;
-            let bytes = std::slice::from_raw_parts(c.CredentialBlob, c.CredentialBlobSize as usize);
-            let out = std::str::from_utf8(bytes).ok().and_then(|s| sc_telemetry_client::Passphrase::parse(s).ok().flatten());
-            CredFree(p as *const _);
-            out
-        }
     }
 
     /// Hands over what the page says. wry's own handler can't: it drops every message from a file:// page without a word,
@@ -396,7 +333,6 @@ mod app {
         edit: MenuItem,
         hide: MenuItem,
         monitor: MenuItem,
-        paste: MenuItem,
         report: MenuItem,
         folder: MenuItem,
         readme: MenuItem,
@@ -423,7 +359,6 @@ mod app {
         prev_front: isize,
         watch: Arc<Mutex<KeyWatch>>,
         active: Arc<AtomicBool>,
-        hub: Option<Arc<Hub>>,
         dir: PathBuf,
         pads: Arc<hid_win::Shared>,
         visible: Arc<AtomicBool>,
@@ -630,23 +565,6 @@ mod app {
             let _ = self.tray.set_tooltip(Some(t.chars().take(120).collect::<String>()));
         }
 
-        fn paste(&self) {
-            let Some(hub) = &self.hub else {
-                message("Stay On Target Link is running on its own, so paste the passphrase from its tray icon.");
-                return;
-            };
-            let text = clipboard_text().unwrap_or_default();
-            match sc_telemetry_client::Passphrase::parse(&text) {
-                Ok(Some(p)) => {
-                    save_pasted(text.trim());
-                    *hub.pasted.lock().unwrap() = Some(p);
-                    hub.retry.notify_one();
-                    message("Passphrase saved in Windows Credential Manager. Connecting to Star Citizen.");
-                }
-                _ => message("Copy the passphrase in Star Citizen first: Options > Comms, FOIP, VR & Head Tracking > Game Telemetry Passphrase."),
-            }
-        }
-
         /// Controller Report: what the app reads itself and what WebView2's own Gamepad API lists, side by side, in a
         /// text file the pilot can open or send. It shows product names and USB ids only, nothing personal.
         fn write_report(&self, page: &[String]) {
@@ -793,8 +711,6 @@ mod app {
                         self.set_hidden(!self.hidden);
                     } else if id == *self.items.monitor.id() {
                         self.next_monitor();
-                    } else if id == *self.items.paste.id() {
-                        self.paste();
                     } else if id == *self.items.report.id() {
                         // The page answers with its half (FromPage::Report), then the file is written and opened.
                         self.eval("window.sotInGame&&sotInGame.report?sotInGame.report():window.ipc.postMessage('{\"t\":\"report\",\"lines\":[\"The page did not answer.\"]}')");
@@ -893,7 +809,6 @@ mod app {
             edit: MenuItem::new("Edit Layout\tCtrl+Alt+E", true, None),
             hide: MenuItem::new("Hide Overlay\tCtrl+Alt+H", true, None),
             monitor: MenuItem::new("Move to Next Monitor", monitors.len() > 1, None),
-            paste: MenuItem::new("Paste Telemetry Passphrase", true, None),
             report: MenuItem::new("Controller Report", true, None),
             folder: MenuItem::new("Open Folder", true, None),
             readme: MenuItem::new("Read Me", true, None),
@@ -905,7 +820,6 @@ mod app {
             &items.hide,
             &items.monitor,
             &PredefinedMenuItem::separator(),
-            &items.paste,
             &items.report,
             &items.folder,
             &items.readme,
@@ -954,7 +868,7 @@ mod app {
         mobiglas::start(behind.clone());
         start_mobiglas(proxy.clone(), &behind);
 
-        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, page_closed: None, hidden: false, away: false, gone: false, follow, prev_front: 0, watch, active, hub, dir, pads, visible, mouse: feed, page_mouse: false, mobiglas: behind, page_mobiglas: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
+        let mut app = App { window, webview, tray, items, monitors, monitor, editing: false, page_closed: None, hidden: false, away: false, gone: false, follow, prev_front: 0, watch, active, dir, pads, visible, mouse: feed, page_mouse: false, mobiglas: behind, page_mobiglas: false, head: None, look: None, proxy, offer: None, updating: false, restart: false, updated: std::env::args().any(|a| a == "--updated") };
         app.tooltip(None);
         let _keep = context;
         event_loop.run(move |event, _, cf| {
