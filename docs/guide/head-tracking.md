@@ -4,6 +4,8 @@
 
 When you look around with head tracking, your widgets normally move with your view. **Stay on the Dash** keeps them in place on your cockpit's dash, like stickers. It works in [In-Game](in-game.md) and in [OBS](#in-obs), and it is off until you turn it on.
 
+> **Warning: it costs FPS.** Moving the overlay with your view takes some of the game's frames, most while you turn your head. On the one PC measured so far, with the game at about 200 FPS, In-Game took about 4 FPS with the head still and 18 while turning. Yours will differ, and it isn't measured in OBS. If the game feels slower, turn **Stay on the Dash** off.
+
 ## Does it work with my tracker?
 
 | Tracker | Works? | Go to |

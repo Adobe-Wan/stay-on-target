@@ -182,6 +182,8 @@ test("the game's own key, stick button or gamepad button for head tracking bring
 test("its one switch is in Settings, under Experimental Features, with Timing under it", async ({ app, page }) => {
   await start(app, page);
   await page.evaluate(() => { sotInGame.edit(true); setSelection([], "settings"); });
+  // AdobeWan, 2027-01-02: "include it in the UI when selecting the feature with a warning alert. Costs FPS."
+  const cost = page.getByRole("note").filter({ hasText: "Costs FPS." }); await expect(cost, "before it is turned on").toHaveCount(1); await expect(cost).toBeVisible();
   const sw = page.getByRole("checkbox", { name: "Stay on the Dash" }).or(page.getByRole("switch", { name: "Stay on the Dash" }));
   await expect(sw).toHaveCount(1); await expect(page.getByLabel("Timing", { exact: true })).toHaveCount(0);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();

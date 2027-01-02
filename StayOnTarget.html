@@ -470,6 +470,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #wizard .fit-4 .away-row { margin-top: var(--vg-space-1); align-content: center; }   /* the sixth place in the two columns */
 /* Experimental Features on You're Set (experimentalRow): the panel's fold, with rows like the two switches above it. */
 #wizard .exp-row { margin-top: var(--vg-space-3); }
+.warn-box.costs { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }   /* Costs FPS, under an experimental switch */
 #wizard .exp-row .sec-t, #wizard .exp-row .sec-t:hover { background: transparent; border-color: transparent; font-size: var(--vg-text-sm); }
 #wizard .exp-row .hint { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #wizard .fit-3 .exp-row { margin-top: var(--vg-space-1); }
@@ -15142,10 +15143,16 @@ const EXPERIMENTS = {
     get brief() { return `The overlay hides while your mobiGlas is open. After you press what opens your mobiGlas, Map or CommLink App, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} looks at the bottom of your game's screen. The pictures are never saved or sent. Looking uses some of your processor and graphics card: if the game stutters, turn this off.`; } },
   dash: { name: "Stay on the Dash", get v() { return dashWanted(); }, set v(on) { profile.settings.stayOnDash = on; dash.on = true; }, after: () => { dashAsk(); linkSendWatch(); renderPanel(); },
     get hint() { return `For head tracking with Beam, Tobii or OpenTrack, not TrackIR yet: your widgets stay on the dash while you look around. Edit Mode stands still. On this PC only, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your head tracking key or button, and four head tracking settings in the game's options file.`; },
-    get brief() { return `For head tracking with Beam, Tobii or OpenTrack, not TrackIR yet: your widgets keep their place on the dash while you look around. On this PC only, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your key or button for head tracking, and four head tracking settings in the game's options. Set your tracker up in Settings.`; } }
+    get brief() { return `For head tracking with Beam, Tobii or OpenTrack, not TrackIR yet: your widgets keep their place on the dash while you look around. On this PC only, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your key or button for head tracking, and four head tracking settings in the game's options. Set your tracker up in Settings.`; },
+    // AdobeWan, 2027-01-02: "include it in the UI when selecting the feature with a warning alert. Costs FPS." No number: it was measured on one PC.
+    costs: "Moving the overlay with your view takes some of the game's frames, most while you turn your head. How many depends on your PC. If the game feels slower, turn this off." }
 };
 const EXPERIMENTS_SAY = "New ideas to try early. They may be unstable, and may change or go away. All are off until you turn them on.";
-const experimentSwitch = (sec, x, setup) => toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
+// costs: a warning that stays under the switch, on or off, so a pilot reads it before turning it on.
+function experimentSwitch(sec, x, setup) {
+  toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
+  if (x.costs) sec.append(el("div", { class: "warn-box costs", role: "note" }, el("b", {}, "Costs FPS. "), x.costs));
+}
 function experimentalRow() {
   const box = el("div", { class: "exp-row" }), sec = section(box, "Experimental Features", { key: "set-experimental", open: false, summary: "May Be Unstable" });
   sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY + (linkOn() ? "" : IN_GAME ? " Early Warning and Shield Recharge Countdown need Ship Detection, in Settings." : " They need Ship Detection, in Settings.")));
