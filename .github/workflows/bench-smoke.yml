@@ -1,0 +1,21 @@
+name: Bench smoke (temporary)
+on: { push: { branches: [claude/project-thread-vbq59l], paths: ['.bench/**'] } }
+permissions: { contents: read }
+jobs:
+  smoke:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - shell: pwsh
+        working-directory: .bench
+        run: |
+          g++ --version | select -first 1
+          g++ -std=c++20 -O2 -static -fpermissive -w -o CostBench.exe bench.cpp -ld3d11 -ldxgi -ld3dcompiler_47 -ldcomp -ldwmapi -lole32 -lgdi32 -lwinmm -luuid
+          $p = Start-Process .\CostBench.exe -ArgumentList 'quick','idle=0','ms=12' -PassThru -NoNewWindow
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          for ($i=0; $i -lt 40 -and !$p.HasExited; $i++) { Start-Sleep -Milliseconds 1700; $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m=New-Object Drawing.Bitmap $b.Width,$b.Height; try { [Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save("$pwd\s$i.png") } catch { $_ } }
+          $p.WaitForExit(60000); Get-Content CostBench*.txt, CostBench.csv
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with: { name: smoke, path: '.bench/*.png' }
