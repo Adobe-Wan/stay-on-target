@@ -140,6 +140,46 @@ test("a tracker's uneven steps are evened out while the head turns, without lag;
   expect(end[0][2]).toEqual([19, true]);
 });
 
+// AdobeWan, 2027-01-02: "update less ... without making it 'feel' inaccurate ... completely unimportant if the elements are off screen".
+test("a place is drawn only when it shows: never for less than a pixel, not while everything is off the screen, and right at once on the way back", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true });
+  // Turns the head at a steady speed by a clock of its own and counts the places drawn. at: what is on the screen when it ends, and what should be.
+  const turn = (from, to, ms) => page.evaluate(([from, to, ms]) => {
+    cancelAnimationFrame(dash.raf); dash.raf = 0; const n = ms / 8, t0 = dash.test ?? 1e6; dash.test = t0 + ms + 1000; dash.skew = 0; dash.buf = [[t0 - 200, from, 0, 0]];
+    Object.assign(dash, { live: true, on: true, part: 1, last: 0, looked: -Infinity, shown: null, out: false });
+    const raf = requestAnimationFrame; window.requestAnimationFrame = () => 1; let drawn = 0, late = 0, was = dash.at;
+    const q = (s, x, y) => { const p = new DOMMatrix(s || "none").transformPoint(new DOMPoint(x, y)); return [p.x / p.w, p.y / p.w]; };
+    for (let i = 0; i < n; i++) {
+      const t = t0 + i * 8; dash.buf = [-9, -8, -7, -6, -5, -4, -3, -2, -1, 0].map(j => [t + j * 8, from + (to - from) * Math.max(0, i + j) / n, 0, 0]); dashFrame(t);
+      if (dash.at !== was) { drawn++; was = dash.at; }
+      if (!dash.out) for (const four of dash.corners) for (const [x, y] of four) { const a = q(dash.at, x, y), b = q(dashMatrix(dash.angle), x, y); if (b[0] > 0 && b[0] < innerWidth && b[1] > 0 && b[1] < innerHeight) late = Math.max(late, Math.hypot(a[0] - b[0], a[1] - b[1])); }
+    }
+    const out = dash.out; window.requestAnimationFrame = raf; dash.raf = 0; return { drawn, late, out, of: n };
+  }, [from, to, ms]);
+  const slow = await turn(0, 4, 4000);   // 1 degree a second, some 14 px a second
+  expect(slow.drawn).toBeGreaterThan(20); expect(slow.drawn, "of 500").toBeLessThan(120); expect(slow.late, "px").toBeLessThan(1.01);
+  const fast = await turn(0, 40, 400);   // every place shows
+  expect(fast.drawn).toBeGreaterThan(40); expect(fast.late).toBeLessThan(1.01);
+  const far = await turn(120, 170, 800); expect(far.out).toBe(true); expect(far.drawn, "behind the pilot").toBeLessThan(2);
+  const back = await turn(120, 0, 800); expect(back.out).toBe(false); expect(back.late, "px on the way back").toBeLessThan(1.01);
+});
+
+// AdobeWan, 2027-01-02: "Maybe if we smoothed it out as it approached the periphery? Kind of like dynamic foveated rendering, but for motion?"
+test("Fade Toward the Edge: off until turned on; then fainter to the side only, and back at full ahead, in the editor and without a tracker", async ({ app, page }) => {
+  await start(app, page, { stayOnDash: true, hullShield: true });
+  await page.evaluate(() => { hull.told = true; hull.shield = 0.9; hull.health = 0.8; hull.mode = "scm"; profile.settings.hullPlace = "arcs"; hullPaint(); });
+  const seen = () => page.evaluate(() => ["#stage", "#hull"].map(q => +getComputedStyle(document.querySelector(q)).opacity));
+  const turned = async yaw => { await look(page, [yaw, 0, 0]); await expect.poll(() => page.evaluate(() => dash.part === 1 && dash.angle[0])).toBe(yaw); };
+  await turned(50); expect(await seen()).toEqual([1, 1]);
+  await page.evaluate(() => { profile.settings.dashFade = true; dashRun(); });
+  for (const yaw of [50, -50]) { await turned(yaw); await expect.poll(seen).toEqual([0, 0]); }
+  await turned(24); expect(await seen(), "where the pilot looks most, at once").toEqual([1, 1]);
+  await turned(37); const [mid] = await seen(); expect(mid).toBeGreaterThan(0.3); expect(mid).toBeLessThan(0.7);
+  await turned(50); await page.evaluate(() => setEditing(true)); await expect.poll(seen).toEqual([1, 1]);
+  await page.evaluate(() => setEditing(false)); await expect.poll(seen).toEqual([0, 0]);
+  await gone(page); await expect.poll(seen).toEqual([1, 1]);
+});
+
 test("Edit Mode stands still, and the widgets are on the dash again after it", async ({ app, page }) => {
   await start(app, page, { stayOnDash: true });
   const was = await stage(page);
@@ -182,6 +222,8 @@ test("the game's own key, stick button or gamepad button for head tracking bring
 test("its one switch is in Settings, under Experimental Features, with Timing under it", async ({ app, page }) => {
   await start(app, page);
   await page.evaluate(() => { sotInGame.edit(true); setSelection([], "settings"); });
+  // AdobeWan, 2027-01-02: "include it in the UI when selecting the feature with a warning alert. Costs FPS."
+  const cost = page.getByRole("note").filter({ hasText: "Costs FPS." }); await expect(cost, "before it is turned on").toHaveCount(1); await expect(cost).toBeVisible();
   const sw = page.getByRole("checkbox", { name: "Stay on the Dash" }).or(page.getByRole("switch", { name: "Stay on the Dash" }));
   await expect(sw).toHaveCount(1); await expect(page.getByLabel("Timing", { exact: true })).toHaveCount(0);
   await page.locator(".trow .lab", { hasText: "Stay on the Dash" }).click();

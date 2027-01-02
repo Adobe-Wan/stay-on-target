@@ -118,8 +118,11 @@ jobs:
         shell: pwsh
         run: |
           # The step above opened In-Game on this throwaway PC. This one starts as a new pilot.
-          Get-Process StayOnTarget-InGame, StayOnTarget-Link -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 3
-          Remove-Item "$env:LOCALAPPDATA/StayOnTarget/InGame" -Recurse -Force
+          Get-Process StayOnTarget-InGame, StayOnTarget-Link -ErrorAction SilentlyContinue | Stop-Process -Force
+          # WebView2's own processes close a little later and keep files open until then, so try for up to 30 seconds.
+          $old = "$env:LOCALAPPDATA/StayOnTarget/InGame"
+          for ($i = 0; $i -lt 30 -and (Test-Path $old); $i++) { Start-Sleep 1; Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
+          if (Test-Path $old) { Remove-Item $old -Recurse -Force }
           Expand-Archive built/StayOnTarget-InGame.zip ingame-update
           # The runner is an administrator, and there WebView2 takes its debugging port only from this policy.
           $policy = "HKLM:/SOFTWARE/Policies/Microsoft/Edge/WebView2/AdditionalBrowserArguments"

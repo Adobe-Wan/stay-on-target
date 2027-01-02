@@ -338,6 +338,9 @@ body.editing .widget.offline.tp-left .title::after, body.editing .widget.offline
 body.quantum-moves #stage { transition: none; }
 /* Stay on the Dash (dashFrame): turned every frame, so it keeps its own layer and isn't drawn again to be turned. */
 body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: transform; }
+/* Fade Toward the Edge (dashFade). Not inherited, so the widgets inside are not styled again each time it changes. */
+@property --dash-seen { syntax: "<number>"; inherits: false; initial-value: 1; }
+body.dash-fades #stage, body.dash-fades > #hull { opacity: var(--dash-seen); transition: none; }
 /* Speed Wall (wallDraw): at the edges, over the widgets, under every editor window. */
 .speed-wall { position: absolute; pointer-events: none; }
 .wall-at { display: flex; align-items: center; gap: var(--vg-space-3); font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }
@@ -470,6 +473,7 @@ body.on-dash #stage, body.on-dash #hull, body.on-dash #quantum { will-change: tr
 #wizard .fit-4 .away-row { margin-top: var(--vg-space-1); align-content: center; }   /* the sixth place in the two columns */
 /* Experimental Features on You're Set (experimentalRow): the panel's fold, with rows like the two switches above it. */
 #wizard .exp-row { margin-top: var(--vg-space-3); }
+.warn-box.costs { font-size: var(--vg-text-sm); line-height: var(--vg-leading-sm); }   /* Costs FPS, under an experimental switch */
 #wizard .exp-row .sec-t, #wizard .exp-row .sec-t:hover { background: transparent; border-color: transparent; font-size: var(--vg-text-sm); }
 #wizard .exp-row .hint { margin: 0; color: var(--vg-text-2); font-size: var(--vg-text-xs); line-height: var(--vg-leading-xs); }
 #wizard .fit-3 .exp-row { margin-top: var(--vg-space-1); }
@@ -2731,7 +2735,7 @@ function freshProfile() { const p = newProfile(); if (IN_GAME) p.settings.hideAw
 const LAYOUTS_MAX = 50, LAYOUT_NAME_MAX = 40, FIRST_LAYOUT_NAME = "My Profile";
 function newLibrary(name = FIRST_LAYOUT_NAME, id = uid()) { return { active: id, list: [{ id, name }] }; }
 // Editor preferences and screen sizing belong to the computer, not to a ship: switching profiles keeps them.
-const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "speedWallEase", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "hideAway", "gameCurves", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullNames", "hullPlates", "hullAsked", "viewFov", "viewShape", "viewUp"];
+const SHARED_SETTINGS = ["scaleMode", "scale", "uiScale", "background", "bgColor", "gridSnap", "gridSize", "smartGuides", "centerLines", "fps", "reduceTransparency", "lighter", "inputOverlays", "boostGlow", "quantumTravel", "speedWall", "speedWallG", "speedWallEarly", "speedWallEase", "shieldRecharge", "behindMobiglas", "stayOnDash", "dashTiming", "dashFade", "hideAway", "gameCurves", "hullShield", "hullPlace", "hullLine", "hullAt", "hullBars", "hullNames", "hullPlates", "hullAsked", "viewFov", "viewShape", "viewUp"];
 // Every profile is untrusted input: an imported file, a profile.js, or local storage (which every file:// page in the
 // browser shares). normalize() rebuilds it from known fields only, each checked and clamped, so nothing else in the
 // app has to defend against a missing object, a NaN, a CSS url() posing as a color or an id like "__proto__".
@@ -2939,7 +2943,7 @@ const SETTINGS_CHECK = {
   quantumTravel: optBool,   // Quantum Travel (quantumPaint), for every profile; unset reads as on (quantumOn), in saved layouts too
   speedWallEase: v => oneOf(v, [.4, .5, .6]),   // Early Warning's Ease Off Below (wallEaseAt); unset reads as half
   speedWallEarly: optBool,   // Early Warning (wallKnown): unset reads as off, so nobody has it before they turn it on in Settings, under Experimental Features
-  stayOnDash: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
+  stayOnDash: optBool, dashFade: optBool, dashTiming: v => intRange(0, DASH_LATE_MAX)(v) ?? undefined,   // Stay on the Dash (dashFrame) and its Timing in ms, for every profile; unset reads as off, in new setups too
   hideAway: optBool,   // Hide Outside Star Citizen (awayAsk), for every profile; unset reads as off, so a saved layout shows as it did. Setup in In-Game turns it on
   gameCurves: optBool,   // Match In-Game Curves (gameCurve), for every profile; unset reads as off, so a saved layout moves as it did. A setup from the game turns it on
   speedWall: optBool, speedWallG: v => oneOf(v, [1.25, 2.5, 3.5]),   // Speed Wall (wallDraw) and the Gs its red starts below, for every profile; unset reads as off, so a saved layout looks as it did, and 1.25. Setup turns it on
@@ -15142,10 +15146,16 @@ const EXPERIMENTS = {
     get brief() { return `The overlay hides while your mobiGlas is open. After you press what opens your mobiGlas, Map or CommLink App, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} looks at the bottom of your game's screen. The pictures are never saved or sent. Looking uses some of your processor and graphics card: if the game stutters, turn this off.`; } },
   dash: { name: "Stay on the Dash", get v() { return dashWanted(); }, set v(on) { profile.settings.stayOnDash = on; dash.on = true; }, after: () => { dashAsk(); linkSendWatch(); renderPanel(); },
     get hint() { return `For head tracking with Beam, Tobii or OpenTrack, not TrackIR yet: your widgets stay on the dash while you look around. Edit Mode stands still. On this PC only, ${IN_GAME ? "Stay On Target In-Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your head tracking key or button, and four head tracking settings in the game's options file.`; },
-    get brief() { return `For head tracking with Beam, Tobii or OpenTrack, not TrackIR yet: your widgets keep their place on the dash while you look around. On this PC only, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your key or button for head tracking, and four head tracking settings in the game's options. Set your tracker up in Settings.`; } }
+    get brief() { return `For head tracking with Beam, Tobii or OpenTrack, not TrackIR yet: your widgets keep their place on the dash while you look around. On this PC only, ${IN_GAME ? "In\u2011Game" : "Stay On Target Link"} reads which way your head points, which tracker program is open, your key or button for head tracking, and four head tracking settings in the game's options. Set your tracker up in Settings.`; },
+    // AdobeWan, 2027-01-02: "include it in the UI when selecting the feature with a warning alert. Costs FPS." No number: it was measured on one PC.
+    costs: "Moving the overlay with your view takes some of the game's frames, most while you turn your head. How many depends on your PC. If the game feels slower, turn this off." }
 };
 const EXPERIMENTS_SAY = "New ideas to try early. They may be unstable, and may change or go away. All are off until you turn them on.";
-const experimentSwitch = (sec, x, setup) => toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
+// costs: a warning that stays under the switch, on or off, so a pilot reads it before turning it on.
+function experimentSwitch(sec, x, setup) {
+  toggleRow(sec, x.name, x, "v", x.after, setup ? x.brief : x.hint);
+  if (x.costs) sec.append(el("div", { class: "warn-box costs", role: "note" }, el("b", {}, "Costs FPS. "), x.costs));
+}
 function experimentalRow() {
   const box = el("div", { class: "exp-row" }), sec = section(box, "Experimental Features", { key: "set-experimental", open: false, summary: "May Be Unstable" });
   sec.append(el("div", { class: "hint small" }, EXPERIMENTS_SAY + (linkOn() ? "" : IN_GAME ? " Early Warning and Shield Recharge Countdown need Ship Detection, in Settings." : " They need Ship Detection, in Settings.")));
@@ -15169,6 +15179,7 @@ function renderExperimental(p) {
   sec.append(el("div", { class: "hint small", id: "dash-status", role: "status" }, dashStatus()));
   renderDashSetup(sec);
   sec = sec.appendChild(el("div", { id: "dash-timing" }));   // away while TrackIR is picked: there is nothing to time
+  toggleRow(sec, "Fade Toward the Edge", { get v() { return s.dashFade === true; }, set v(on) { s.dashFade = on; } }, "v", dashRun, "The further you look up or to the side, the fainter your widgets get, until they are gone. That hides their small jumps, and your PC has less to draw. Looking ahead, nothing changes.");
   sliderRow(sec, "Timing", { get v() { return dashLate(); }, set v(x) { s.dashTiming = x; } }, "v", 0, DASH_LATE_MAX, " ms", () => dashStepsPaint(), { hint: `How long the widgets wait for the game's view${IN_GAME ? "" : " in your stream"}. Turn your head quickly: if they move before the dash, raise it. If they trail behind, lower it.` });
   dashStepsPaint();
   if (!IN_GAME) return;   // only the app sees the overlay over the game; in OBS the two meet in the stream
@@ -16108,7 +16119,7 @@ function linkSetBind(a, b) {
 const DASH_TILT = 7, DASH_LATE = 65, DASH_LATE_MAX = 120, DASH_EASE = 460;   // ms; the ease is --vg-duration-long
 // at: the turn, put before the stage's own transform. buf: [when, yaw, pitch, roll], newest last, by the app's clock; skew: this
 // page's clock less that one. on: head tracking is on in the game, as far as its key tells. part: 1 on the dash, 0 flat on the screen.
-const dash = { at: "", buf: [], skew: null, live: false, link: false, pc: null, guess: "", pick: "", pressed: -Infinity, lo: Infinity, hi: -Infinity, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false, still: false };
+const dash = { at: "", buf: [], skew: null, live: false, link: false, pc: null, guess: "", pick: "", pressed: -Infinity, lo: Infinity, hi: -Infinity, on: true, part: 0, angle: [0, 0, 0], raf: 0, last: 0, drawn: 0, front: false, down: new Set(), sent: false, boot: false, still: false, seen: 1, turn: null, corners: [], looked: -Infinity, shown: null, next: null, out: false };
 const dashWanted = () => profile.settings.stayOnDash === true;
 const dashLate = () => profile.settings.dashTiming ?? DASH_LATE;
 // The game's view follows another tracker than the one read here: turning with these angles would only take the widgets off the dash.
@@ -16255,7 +16266,54 @@ function dashMatrix([yaw, pitch, roll]) {
   // Rz(-roll) Rx(pitch - tilt) Ry(yaw) Rx(tilt), y down, z ahead.
   const [a, b, w] = [[cy, 0, sy], [sp * sy, cp, -sp * cy], [-cp * sy, sp, cp * cy]].map(([i, j, k]) => [i, j * ct + k * st, k * ct - j * st]), u = a.map((v, i) => cr * v - sr * b[i]), v = a.map((q, i) => sr * q + cr * b[i]);
   const m = [u[0], v[0], 0, w[0] / f, u[1], v[1], 0, w[1] / f, 0, 0, 1, 0, u[2] * f, v[2] * f, 0, w[2]];
+  dash.turn = (x, y) => { const X = x - cx, Y = y - cz; return [u[0] * X + u[1] * Y + u[2] * f, v[0] * X + v[1] * Y + v[2] * f, w[0] / f * X + w[1] / f * Y + w[2]]; };   // where a point of the screen goes: from the middle, over the third, which is under 0 behind the pilot
   return `translate(${cx}px, ${cz}px) matrix3d(${m.map(n => +n.toFixed(9)).join(", ")}) translate(${-cx}px, ${-cz}px) `;
+}
+// Fewer updates. AdobeWan, 2027-01-02: "update less and smooth motion to reduce cost without making it 'feel' inaccurate. The precision as
+// the pilot looks way up or way to the side isn't as important, and completely unimportant if the elements are off screen". Each new place
+// makes Windows put the whole overlay over the game again, which is what costs the game its frames; working a place out costs next to
+// nothing. So every place is still worked out, and drawn only when a pilot could see the difference: not while nothing of the overlay is on
+// the screen, and not for less than a pixel (at 1080p). The first place drawn after that is the right one: nothing catches up.
+const DASH_STEP = 1, DASH_GLOW = 64;   // px of the design size; the second is room for glows, borders and shadows around a widget
+// What stands on the screen with the head straight, as corners. Looked at twice a second, as a ship's layout can change in flight.
+function dashCorners() {
+  const sc = overlayScale(), C = canvasSize(), g = DASH_GLOW, four = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x0, y1], [x1, y1]];
+  const all = !inputsOn() ? [] : profile.widgets.map(w => { const b = boxOf(w), m = w.beam, xs = [b.x - g, b.x + b.w + g], ys = [b.y - g, b.y + b.h + g]; if (m && m.x != null) { xs.push(m.x * C.w - g, m.x * C.w + g); ys.push(m.y * C.h + g); }
+    return four(...[Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(v => v * sc)); });
+  for (const e of (inputsOn() && profile.settings.emitters) || []) all.push(four((e.x * C.w - 2 * g) * sc, (e.y * C.h - 2 * g) * sc, ((e.x + (e.w || 0)) * C.w + 2 * g) * sc, (e.y * C.h + 2 * g) * sc));
+  if (hull.el && !hull.el.hidden && hull.at) {   // its parts may reach past its box, so it gets its own size more on each side
+    const t = new DOMMatrix((hullIn() ? `scale(${sc}) ` : "") + hull.at), w = hull.el.offsetWidth, h = hull.el.offsetHeight, a = t.transformPoint(new DOMPoint(-w, -h)), b = t.transformPoint(new DOMPoint(2 * w, 2 * h)); all.push(four(a.x, Math.min(a.y, b.y), b.x, Math.max(a.y, b.y)));
+  }
+  return all;
+}
+// Out of sight when all four corners are past the same side of the screen, which also holds for what is behind the pilot.
+const dashSees = four => { const x = innerWidth / 2, y = innerHeight / 2; return ![p => p[0] < -x * p[2], p => p[0] > x * p[2], p => p[1] < -y * p[2], p => p[1] > y * p[2]].some(past => four.every(past)); };
+// Is this new place worth drawing? It is when in doubt: while easing in or out, in a quantum jump, and when the head comes to rest.
+function dashWorth(now, at, seen) {
+  if (now - dash.looked > 500) { dash.corners = dashCorners(); dash.looked = now; }
+  const to = dash.turn && at ? dash.corners.map(four => four.map(p => dash.turn(...p))) : null, held = at === dash.next; dash.next = at;
+  const plain = to && dash.part === 1 && !quantum.el, out = plain && (seen === 0 || !to.some(dashSees));
+  let worth = true;
+  if (out) worth = !dash.out;
+  else if (plain && !dash.out && !held && !dash.still && dash.shown) {
+    const most = DASH_STEP * innerHeight / DESIGN_H;
+    worth = to.some((four, i) => dashSees(four) && four.some((p, j) => { const q = dash.shown[i]?.[j]; return !q || (p[2] > 0.05 && !(q[2] > 0.05 && Math.hypot(p[0] / p[2] - q[0] / q[2], p[1] / p[2] - q[1] / q[2]) < most)); }));
+  }
+  dash.out = !!out; if (worth) dash.shown = to; return worth;
+}
+// Fade Toward the Edge. AdobeWan, 2027-01-02: "smoothed it out as it approached the periphery? Kind of like dynamic foveated rendering". The
+// judder that is left is the game and this page drawing out of step, which smoothing can't take away; fainter, it shows less.
+// The layer starts to fade when the middle of the dash is halfway to the side or the bottom of the screen, and is gone when it gets there;
+// then nothing is drawn. Looking down brings the dash closer, so that doesn't fade it. By the turn and not by each widget's place, so that
+// the layer is never drawn again for it.
+const DASH_FADE = 0.5;
+function dashSeen([yaw, pitch]) {
+  const up = halfTan(Math.max(profile.settings.viewFov || FOV_REF, FOV_FLOOR)), half = t => Math.atan(t) * 180 / Math.PI;
+  const k = clamp((Math.hypot(yaw / half(up * innerWidth / innerHeight), Math.min(0, pitch) / half(up)) - DASH_FADE) / (1 - DASH_FADE), 0, 1); return +(1 - k * k * (3 - 2 * k)).toFixed(2);
+}
+function dashFade(seen) {
+  document.body.classList.toggle("dash-fades", profile.settings.dashFade === true && dash.part > 0);
+  if (seen === dash.seen) return; dash.seen = seen; for (const e of [$("#stage"), hull.el]) if (e) e.style.setProperty("--dash-seen", seen);
 }
 function dashRun() { if (!dash.raf && (dashTurns() || dash.part)) { dash.last = 0; dash.raf = requestAnimationFrame(dashFrame); } }
 function dashFrame(now) {
@@ -16268,9 +16326,10 @@ function dashFrame(now) {
   dash.part = editing || !dashWanted() ? 0 : clamp(dash.part + (turns ? step : -step), 0, 1);
   if (turns) dash.angle = dashAngle(now);
   if (dash.pc?.game?.roll === 0) dash.angle[2] = 0;   // the game doesn't tilt its view, so neither do the widgets (HeadtrackingEnableRollSeat)
-  const k = dash.part * dash.part * (3 - 2 * dash.part), at = dash.part ? dashMatrix(dash.angle.map(a => a * k)) : "";
+  const k = dash.part * dash.part * (3 - 2 * dash.part), turn = dash.angle.map(a => a * k), at = dash.part ? dashMatrix(turn) : "", seen = dash.part && profile.settings.dashFade === true ? dashSeen(turn) : 1;
   document.body.classList.toggle("on-dash", turns || dash.part > 0);
-  if (at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); hullTurn(); }
+  const draw = dashWorth(now, at, seen); if (draw) dashFade(seen);
+  if (draw && at !== dash.at) { dash.at = at; quantumStage(quantum.grow ?? 1, quantum.alpha ?? 1); hullTurn(); }
   if (turns || dash.part) {
     if (turns && dash.part === 1 && dash.still) return;   // a head held still: the app sends the next move
     dash.raf = requestAnimationFrame(dashFrame);
