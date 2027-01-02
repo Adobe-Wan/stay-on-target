@@ -218,3 +218,4 @@ int main(int c, char** v) {
   sh->stop = 1; if (gp && WaitForSingleObject(gp, 2000) != WAIT_OBJECT_0) TerminateProcess(gp, 0);
   say("done, code %d\n", code); return code;
 }
+// pictures of the moved kinds
