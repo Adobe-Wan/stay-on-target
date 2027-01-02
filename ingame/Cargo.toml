@@ -30,7 +30,7 @@ wry = { version = "0.58", default-features = false, features = ["os-webview"] }
 webview2-com = "0.39"
 windows-core = "0.62"
 # Set Timing for Me (look.rs): Windows' own Desktop Duplication, made small on the graphics card. The version wry uses.
-windows = { version = "0.62", features = [
+windows = { version = "0.101", features = [
   "Win32_Foundation",
   "Win32_Graphics_Direct3D",
   "Win32_Graphics_Direct3D11",
