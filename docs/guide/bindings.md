@@ -13,7 +13,7 @@ Optional, and off until you press the button.
 1. **In OBS,** first double-click `StayOnTarget-Link.exe`, in the same folder as `StayOnTarget.html`. **In-Game** has it built in.
 2. Press **Use My Star Citizen Bindings** on the Start screen. Already have a layout? The button is in a bar at the top of the editor. After **Not Now**, find it under **Profiles → + New From Template**. Your other profiles stay as they are.
 3. If the game has both a controller and the mouse set up for flying, **What Do You Want to Show?** asks which one your viewers see. **Other / Custom** goes through your controls one at a time instead.
-4. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong. If a controller's name doesn't say what it is (vJoy, for example), pick **Pedals**, **Throttle** or **Joystick** beside **This Is**. It only changes the name and picture in setup.
+4. **Check Your Controls** opens filled in. Move each control once and **Rebind** any that are wrong. If a controller's name doesn't say what it is (vJoy, for example), pick **Pedals**, **Throttle** or **Joystick** beside **This Is**. It only changes the name and picture in setup. **Match In-Game Curves and Saturation** is on here: each widget then shows about what your ship gets. Untick it to show how far your hand moves.
 
 **What it reads:** which stick, pedal, hat, buttons or keys fly each of the six moves, which way, that axis's saturation and that move's curve. For the mouse, also whether it is on pitch or yaw, and your keys for Interact, free look and Cycle Mouse Mode. For [Stay on the Dash](head-tracking.md), what turns head tracking on or off. It comes from the game's `actionmaps.xml` on your PC. It also reads your Field of View (FOV), one number from the game's `attributes.xml`, to place your ship layouts around your cockpit. The files are never changed, and nothing leaves your PC.
 
@@ -24,6 +24,8 @@ Optional, and off until you press the button.
 **Saturation counts.** If you set an axis to 85% saturation in Star Citizen, the ship gets full input at 85% of your stick's travel, and the overlay reads 100% there too. Deadzones aren't counted, and widgets you bound yourself show your stick's own travel. **Settings → Star Citizen Bindings** shows what was found in your controls file. If a value is missing there, set it again in the game: the game keeps it for each stick's exact USB ID, which can change. Turn it off with **Match In-Game Saturation**.
 
 **Curves count too, if you want.** With a curve of 2 on a move in Star Citizen, half a push gives the ship about 25%. With **Settings → Star Citizen Bindings → Match In-Game Curves** on, the dot, bar and percent show that 25%, so small moves look smaller. It is on after a new setup from the game, and off in layouts from before it. The line under the switch shows the curves found for the controls you fly with. One missing? The game keeps curves for each joystick number, so set it on the joystick that flies that move.
+
+Both have one checkbox on **Check Your Controls**, and a switch each in Settings.
 
 **Changes follow.** Rebind a flight control in Star Citizen and the widget follows. Widgets you bound yourself never change. Turn it off in **Settings → Star Citizen Bindings → Follow Changes in the Game**.
 

@@ -512,6 +512,33 @@ test("the game's curves shape widgets bound from the game after saturation, hold
   expect(await shows(page, "Throttle", "a"), "set back to a straight line in the game").toBe(50);
 });
 
+// AdobeWan, 2027-01-02: "make 'match in-game curves and saturations' a checkbox on the bindings confirmation screen".
+test("Check Your Controls has one checkbox for curves and saturation, in step with the two switches in Settings", async ({ app, page }) => {
+  await helper(page, binds({ lr: { ...JOBS.lr, s: 0.8 }, fwd: { ...JOBS.fwd, c: 2 } }));
+  await ready(app, page);
+  await use(page);
+  const box = page.locator("#game-tune"), reads = async () => [await shows(page, "Strafe", "x"), await shows(page, "Throttle", "a")];
+  await expect(box).toBeChecked();
+  await expect(page.locator("#game-tune-now")).toHaveText("In your controls file: saturation Strafe Left / Right 80%; curves Throttle 2.");
+  await set(app, 0, { 0: 0.4 }); await set(app, 2, { 0: -0.35 });
+  await expect(page.locator("#wiz-review li", { hasText: "Throttle" }).locator(".tick"), "a third of the way is enough, curve or not").toHaveText("Working");
+  await set(app, 2, { 0: -0.5 });
+  expect(await reads(), "a new setup: both on").toEqual([50, 25]);
+  await page.locator("label[for=game-tune]").click();
+  expect(await reads(), "off: the hand's own travel").toEqual([40, 50]);
+  await page.evaluate(() => { gameCfg.sat = true; renderWiz(); });
+  expect(await box.evaluate(b => [b.checked, b.indeterminate]), "only one of the two is on").toEqual([false, true]);
+  await expect(page.locator("#game-tune-now")).toContainText("Only saturation is on now.");
+  await box.click();
+  expect(await reads(), "one press turns both on").toEqual([50, 25]);
+  await box.click();
+  await page.evaluate(() => closeWizard());
+  await app.flushSave(); await app.reload("?edit");
+  await page.click('#toolbar [data-act="settings"]');
+  await page.click("#panel .sec-t:has-text('Star Citizen Bindings')");
+  for (const n of ["Saturation", "Curves"]) await expect(page.locator(`#sec-s-binds [aria-label="Match In-Game ${n}"]`), "kept, and Settings agrees").not.toBeChecked();
+});
+
 test("a layout bound from the game before curves moves as it did, until What's New turns them on", async ({ app, page }) => {
   await helper(page, binds({ fwd: { ...JOBS.fwd, c: 2 } }));
   await ready(app, page);
