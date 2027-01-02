@@ -21,7 +21,7 @@
 
 struct Shared {
   volatile LONG stop, seg, on, gameReady, overlayReady, fail;
-  volatile LONG iters; double target;
+  volatile LONG iters, probe, probeReady, pair; double target;
   struct Seg { double ms, gpu, jump; LONG frames, ups; } s[4096];
 };
 static Shared* sh; static RECT mon;
@@ -49,11 +49,12 @@ cbuffer C : register(b0) { float t; uint n; float2 size; float4 box; float4 col;
 float4 vs(uint i : SV_VertexID) : SV_Position { float2 p = float2(i & 1, i >> 1); p = box.xy + p * box.zw; return float4(p.x / size.x * 2 - 1, 1 - p.y / size.y * 2, 0, 1); }
 float4 load(float4 p : SV_Position) : SV_Target { float3 v = float3(p.xy / size, t); [loop] for (uint i = 0; i < n; i++) v = frac(sin(v.zxy * 12.9898 + v) * 437.585) ; return float4(v * 0.2, 1); }
 float4 flat(float4 p : SV_Position) : SV_Target { float a = col.a * (0.6 + 0.4 * step(0.5, frac((p.x + p.y) / 16))); return float4(col.rgb * a, a); }
+float4 solid(float4 p : SV_Position) : SV_Target { return col; }
 )";
 struct C { float t; UINT n; float size[2], box[4], col[4]; };
 struct Gpu {
   ID3D11Device* d = 0; ID3D11DeviceContext* c = 0; IDXGIFactory5* f = 0; IDXGIDevice* xd = 0;
-  ID3D11VertexShader* vs = 0; ID3D11PixelShader *load = 0, *flat = 0; ID3D11Buffer* cb = 0; ID3D11BlendState* bl = 0;
+  ID3D11VertexShader* vs = 0; ID3D11PixelShader *load = 0, *flat = 0, *solid = 0; ID3D11Buffer* cb = 0; ID3D11BlendState* bl = 0;
   int init() {
     OK(D3D11CreateDevice(0, D3D_DRIVER_TYPE_HARDWARE, 0, D3D11_CREATE_DEVICE_BGRA_SUPPORT, 0, 0, D3D11_SDK_VERSION, &d, 0, &c));
     OK(d->QueryInterface(__uuidof(IDXGIDevice), (void**)&xd)); IDXGIAdapter* a; OK(xd->GetAdapter(&a)); OK(a->GetParent(__uuidof(IDXGIFactory5), (void**)&f));
@@ -61,6 +62,7 @@ struct Gpu {
     ID3DBlob* b; OK(comp("vs", "vs_5_0", &b)); OK(d->CreateVertexShader(b->GetBufferPointer(), b->GetBufferSize(), 0, &vs));
     OK(comp("load", "ps_5_0", &b)); OK(d->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), 0, &load));
     OK(comp("flat", "ps_5_0", &b)); OK(d->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), 0, &flat));
+    OK(comp("solid", "ps_5_0", &b)); OK(d->CreatePixelShader(b->GetBufferPointer(), b->GetBufferSize(), 0, &solid));
     D3D11_BUFFER_DESC q{}; q.ByteWidth = sizeof(C); q.BindFlags = D3D11_BIND_CONSTANT_BUFFER; OK(d->CreateBuffer(&q, 0, &cb));
     D3D11_BLEND_DESC e{}; auto& r = e.RenderTarget[0]; r.BlendEnable = 1; r.SrcBlend = r.SrcBlendAlpha = D3D11_BLEND_ONE; r.DestBlend = r.DestBlendAlpha = D3D11_BLEND_INV_SRC_ALPHA; r.BlendOp = r.BlendOpAlpha = D3D11_BLEND_OP_ADD; r.RenderTargetWriteMask = 15; OK(d->CreateBlendState(&e, &bl));
     return 0;
@@ -143,6 +145,7 @@ static int overlay(const char* name) {
   auto draw = [&](double a) -> HRESULT { for (auto& p : ps) { int w = p.w / dv, h = p.h / dv; auto* t = g.target(p.s, w, h); if (!t) return E_FAIL; float z[4]{}; g.c->ClearRenderTargetView(t, z); g.c->OMSetBlendState(g.bl, 0, ~0u);
       float dx = (float)(sin(a) * 40) / dv;
       for (int i = 0; i < 6; i++) { C q{0, 0, {(float)w, (float)h}, {}, {0.2f, 0.8f, 1, 0.8f}}; if (v->pic == 2 && i) break; if (v->pic == 2) { q.box[2] = (float)w; q.box[3] = (float)h; } else { float sx = v->pic ? 0.f : (float)rowX, sy = v->pic ? 0.f : (float)rowY; q.box[0] = (sx + i * rowW / 6) / dv + dx; q.box[1] = sy / dv; q.box[2] = rowW / 8.f / dv; q.box[3] = (float)rowH / dv; } g.quad(q, g.flat); }
+      if (sh->probe && v->pic == 0) { static UINT num = 0; num++; for (int i = 0; i < 13; i++) { C q{0, 0, {(float)w, (float)h}, {(64.f + i * 24) / dv, 64.f / dv, 24.f / dv, 24.f / dv}, {}}; float on = i == 0 || (num >> (i - 1) & 1) ? 1.f : 0.f; q.col[0] = q.col[1] = q.col[2] = on; q.col[3] = 1; g.quad(q, g.solid); } }
       t->Release(); DXGI_PRESENT_PARAMETERS pp{}; RECT d{(LONG)(rowX - 60) / dv, rowY / dv, (rowX + rowW + 60) / dv, (rowY + rowH) / dv}; static int n = 0; if (v->dirty && n++ > 3) { pp.DirtyRectsCount = 1; pp.pDirtyRects = &d; }
       HRESULT q = p.s->Present1(0, 0, &pp); if (FAILED(q)) return q; } return S_OK; };
   for (int i = 0; i < 2; i++) OK(draw(0)); OK(dc->Commit());
@@ -152,7 +155,7 @@ static int overlay(const char* name) {
     pump(); bool on = sh->on;
     if (on != shown) { shown = on; ShowWindow(hw, on ? SW_SHOWNOACTIVATE : SW_HIDE); if (on) SetWindowPos(hw, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); next = now(); }
     if (!on || v->act == 'n') { Sleep(5); continue; }
-    next += 1000.0 / v->hz; double left = next - now(); if (left < -50) next = now();
+    static int odd = 0; odd ^= 1; next += sh->pair ? (odd ? 6.0 : 10.6) : 1000.0 / (sh->probe ? sh->probe : v->hz); double left = next - now(); if (left < -50) next = now();
     if (left > 0.2 && tm) { LARGE_INTEGER d; d.QuadPart = -(LONGLONG)(left * 10000); SetWaitableTimer(tm, &d, 0, 0, 0, 0); WaitForSingleObject(tm, 100); }
     double a = now() / 1000 * 1.5; LONG at = sh->seg;
     if (v->act == 'r') OK(draw(a)) else {
@@ -173,6 +176,25 @@ static HANDLE spawn(const std::string& a) {
   char me[MAX_PATH]; GetModuleFileNameA(0, me, MAX_PATH); std::string c = "\"" + std::string(me) + "\" " + a; STARTUPINFOA si{}; si.cb = sizeof si; PROCESS_INFORMATION pi{};
   if (!CreateProcessA(0, c.data(), 0, 0, 0, CREATE_NO_WINDOW, 0, 0, &si, &pi)) return 0; CloseHandle(pi.hThread); return pi.hProcess;
 }
+// Which numbered pictures really reach the main display: reads 13 small squares off the finished screen (Desktop Duplication).
+static int probe() {
+  Gpu g; if (g.init()) return 1; IDXGIAdapter* a; OK(g.xd->GetAdapter(&a)); IDXGIOutput* o = 0; IDXGIOutput1* o1 = 0;
+  for (UINT i = 0; a->EnumOutputs(i, &o) == S_OK; i++) { DXGI_OUTPUT_DESC d; o->GetDesc(&d); if (d.DesktopCoordinates.left == mon.left && d.DesktopCoordinates.top == mon.top) { o->QueryInterface(__uuidof(IDXGIOutput1), (void**)&o1); break; } }
+  if (!o1) return die("output", 0); IDXGIOutputDuplication* du; OK(o1->DuplicateOutput(g.d, &du)); ID3D11Texture2D* st = 0;
+  FILE* f = fopen("CostBench-shown.csv", "w"); fprintf(f, "rate,pairs,ms,picture\n"); InterlockedExchange(&sh->probeReady, 1);
+  while (!sh->stop) {
+    DXGI_OUTDUPL_FRAME_INFO in; IDXGIResource* rs = 0; HRESULT h = du->AcquireNextFrame(50, &in, &rs); if (h == DXGI_ERROR_WAIT_TIMEOUT) continue; if (FAILED(h)) return die("AcquireNextFrame", h);
+    if (in.LastPresentTime.QuadPart && sh->seg > 0) {
+      ID3D11Texture2D* t; rs->QueryInterface(__uuidof(ID3D11Texture2D), (void**)&t); if (!st) { D3D11_TEXTURE2D_DESC d; t->GetDesc(&d); d.Width = 312; d.Height = 1; d.MipLevels = d.ArraySize = 1; d.Usage = D3D11_USAGE_STAGING; d.BindFlags = 0; d.CPUAccessFlags = D3D11_CPU_ACCESS_READ; d.MiscFlags = 0; OK(g.d->CreateTexture2D(&d, 0, &st)); }
+      D3D11_BOX b{64, 76, 0, 64 + 312, 77, 1}; g.c->CopySubresourceRegion(st, 0, 0, 0, 0, t, 0, &b); t->Release(); D3D11_MAPPED_SUBRESOURCE m; OK(g.c->Map(st, 0, D3D11_MAP_READ, 0, &m));
+      int num = 0; BYTE* px = (BYTE*)m.pData; bool there = px[12 * 4 + 1] > 128; for (int i = 1; i < 13; i++) if (px[(12 + i * 24) * 4 + 1] > 128) num |= 1 << (i - 1); g.c->Unmap(st, 0);
+      LARGE_INTEGER q; QueryPerformanceFrequency(&q); if (there) fprintf(f, "%ld,%ld,%.3f,%d\n", sh->probe, sh->pair, in.LastPresentTime.QuadPart * 1000.0 / q.QuadPart, num);
+    }
+    if (rs) rs->Release(); du->ReleaseFrame();
+  }
+  fclose(f); return 0;
+}
+
 static bool busy() { QUERY_USER_NOTIFICATION_STATE q = QUNS_ACCEPTS_NOTIFICATIONS; SHQueryUserNotificationState(&q); return q == QUNS_BUSY || q == QUNS_RUNNING_D3D_FULL_SCREEN || q == QUNS_PRESENTATION_MODE || running(L"StarCitizen.exe") || running(L"obs64.exe"); }
 static DWORD input0; static bool touched() { LASTINPUTINFO l{sizeof l, 0}; GetLastInputInfo(&l); return l.dwTime != input0; }
 static bool nap(int ms) { static double look = 0; for (double e = now() + ms; now() < e;) { if (touched() || sh->fail) return false; if (now() - look > 1000) { look = now(); if (running(L"StarCitizen.exe")) return false; } Sleep(20); } return true; }
@@ -183,8 +205,9 @@ int main(int c, char** v) {
   HMONITOR m = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY); MONITORINFO mi{}; mi.cbSize = sizeof mi; GetMonitorInfoW(m, &mi); mon = mi.rcMonitor;
   if (c > 1 && !strcmp(v[1], "game")) return openShared(false) ? game() : 1;
   if (c > 2 && !strcmp(v[1], "overlay")) return openShared(false) ? overlay(v[2]) : 1;
-  bool quick = false; std::string only; double target = 4.9; int idle = 300, wait = 0;
-  for (int i = 1; i < c; i++) { if (!strcmp(v[i], "quick")) quick = true; if (!strncmp(v[i], "only=", 5)) only = "," + std::string(v[i] + 5) + ","; if (!strncmp(v[i], "ms=", 3)) target = atof(v[i] + 3); if (!strncmp(v[i], "idle=", 5)) idle = atoi(v[i] + 5); if (!strncmp(v[i], "wait=", 5)) wait = atoi(v[i] + 5); }
+  if (c > 1 && !strcmp(v[1], "probe")) return openShared(false) ? probe() : 1;
+  bool quick = false, shown = false; std::string only; double target = 4.9; int idle = 300, wait = 0;
+  for (int i = 1; i < c; i++) { if (!strcmp(v[i], "quick")) quick = true; if (!strcmp(v[i], "shown")) shown = true; if (!strncmp(v[i], "only=", 5)) only = "," + std::string(v[i] + 5) + ","; if (!strncmp(v[i], "ms=", 3)) target = atof(v[i] + 3); if (!strncmp(v[i], "idle=", 5)) idle = atoi(v[i] + 5); if (!strncmp(v[i], "wait=", 5)) wait = atoi(v[i] + 5); }
   // wait=N: look twice a minute for up to N minutes for a PC nobody is using.
   for (double end = now() + wait * 60000.0;;) {
     LASTINPUTINFO l{sizeof l, 0}; GetLastInputInfo(&l); input0 = l.dwTime;
@@ -192,15 +215,23 @@ int main(int c, char** v) {
     if (!no) break; if (now() >= end) { printf("NOT RUN: %s.\n", no); return 2; } Sleep(30000);
   }
   if (!openShared(true)) return 1; SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
-  FILE* csv = fopen("CostBench.csv", "w"); fprintf(csv, "variant,pair,state,frames,fps,frame_ms,gpu_ms,jumps_s,updates_s\n");
-  FILE* txt = fopen("CostBench.txt", "w"); auto say = [&](const char* f, auto... a) { printf(f, a...); fprintf(txt, f, a...); fflush(stdout); fflush(txt); };
+  FILE* csv = fopen(shown ? "CostBench-shown-steps.csv" : "CostBench.csv", "w"); fprintf(csv, "variant,pair,state,frames,fps,frame_ms,gpu_ms,jumps_s,updates_s\n");
+  FILE* txt = fopen(shown ? "CostBench-shown.txt" : "CostBench.txt", "w"); auto say = [&](const char* f, auto... a) { printf(f, a...); fprintf(txt, f, a...); fflush(stdout); fflush(txt); };
   say("CostBench, %ld x %ld, target %.1f ms a frame\n%-16s %7s %7s %8s %16s %7s %7s  %s\n", mon.right - mon.left, mon.bottom - mon.top, target, "variant", "off fps", "on fps", "cost ms", "pairs", "upd/s", "jumps/s", "what");
   int pairs = quick ? 1 : 4, len = quick ? 1000 : 2000, settle = quick ? 150 : 350, code = 0; LONG seg = 0;
   sh->target = target; HANDLE gp = spawn("game"); double t0 = now(); while (gp && !sh->gameReady && !sh->fail && now() - t0 < 25000 && !touched()) Sleep(20);
   if (!gp || sh->fail || !sh->gameReady) { say("STOPPED: the stand-in game didn't start, or the PC was used.\n"); code = 4; }
   else say("load set: %ld steps\n", sh->iters);
+  // shown: 120 a second, uneven pairs as our app draws, 80 and 60. Which pictures reach the screen?
+  if (shown && !code) {
+    sh->probe = 120; HANDLE ov = spawn("overlay redraw-old"), pr = spawn("probe"); t0 = now(); while ((!sh->overlayReady || !sh->probeReady) && !sh->fail && now() - t0 < 8000) Sleep(10);
+    int rates[][2] = {{120, 0}, {120, 1}, {80, 0}, {60, 0}, {120, 0}, {120, 1}};
+    for (auto& k : rates) { if (sh->fail) code = 5; if (code) break; sh->seg = 0; sh->probe = k[0]; sh->pair = k[1]; sh->on = 1; if (!nap(400)) { code = 5; break; } sh->seg = ++seg; if (!nap(quick ? 1000 : 5000)) code = 5; sh->seg = 0; Sleep(30);
+      auto& s = sh->s[seg]; say("%d a second%s: drawn %.1f, game fps %.1f\n", k[0], k[1] ? " in uneven pairs" : "", s.ups * 1000 / s.ms, s.frames * 1000 / s.ms); }
+    sh->on = 0; sh->stop = 1; WaitForSingleObject(pr, 2000); TerminateProcess(pr, 0); TerminateProcess(ov, 0);
+  }
   for (auto& x : VS) {
-    if (code) break; if (!only.empty() && only.find("," + std::string(x.name) + ",") == std::string::npos) continue;
+    if (code || shown) break; if (!only.empty() && only.find("," + std::string(x.name) + ",") == std::string::npos) continue;
     sh->stop = 0; sh->overlayReady = 0; sh->on = 0; sh->seg = 0;
     HANDLE job = spawn(std::string("overlay ") + x.name); t0 = now(); while (!sh->overlayReady && !sh->fail && now() - t0 < 8000) Sleep(10);
     if (sh->fail || !sh->overlayReady) { say("%-16s failed, see CostBench-error.txt\n", x.name); sh->fail = 0; TerminateProcess(job, 1); continue; }
@@ -218,4 +249,3 @@ int main(int c, char** v) {
   sh->stop = 1; if (gp && WaitForSingleObject(gp, 2000) != WAIT_OBJECT_0) TerminateProcess(gp, 0);
   say("done, code %d\n", code); return code;
 }
-// pictures of the moved kinds
