@@ -6156,7 +6156,7 @@ function reviewTick(pads) {
     if (out.textContent !== text) out.textContent = text;
     // Green once its control has been seen moving: a third of the way from where it was when the list opened.
     if (bindHeard.has(w.id) || !pad && !w.key && !keysOnly(w)) continue;
-    const vs = w.key || w.type === "button" ? [text === "pressed" ? 1 : 0] : waysOf(w).map(k => readAxis(pad, w, k));
+    const vs = w.key || w.type === "button" ? [text === "pressed" ? 1 : 0] : waysOf(w).map(k => readAxis(pad, w, k, true));   // the hand's: a curve must not ask for a bigger move
     const from = (wiz.from = wiz.from || {})[w.id] = wiz.from[w.id] || (w.key || w.type === "button" ? [0] : vs);
     if (vs.some((v, i) => Math.abs(v - from[i]) >= 0.3)) { bindHeard.add(w.id); const t = row.querySelector(".tick"); if (t) { t.textContent = "Working"; t.classList.add("ok"); } }
   }
@@ -6357,12 +6357,13 @@ function pushedBy(s, pad) {
 }
 // One way, the other way, or the middle: with both held, too, as in the game.
 const pushed = (ends, pad) => pushedBy(ends[1], pad) - pushedBy(ends[0], pad);
-function readAxis(pad, w, key) {
+// hand: how far the hand moved, without the game's saturation and curve.
+function readAxis(pad, w, key, hand) {
   if (pad && pad.mouse && !w.mouse) return pad.axes[key === "x" || (key === "a" && jobOf(w, "a") === "yaw") ? 0 : 1];   // the mouse leads: the stick's axes, Invert and center aren't the mouse's
   if (w.push && w.push[key]) return pushed(w.push[key], pad);
   const i = w.axes && w.axes[key], x = pad == null || i == null ? undefined : axisValue(pad, i);
   if (x == null) return 0;
-  const v = gameCurve(w, key, i, clamp(centered(clamp(x, -1, 1), w.center && w.center[key]) / gameSaturation(w, i), -1, 1));
+  const at = centered(clamp(x, -1, 1), w.center && w.center[key]), v = hand ? at : gameCurve(w, key, i, clamp(at / gameSaturation(w, i), -1, 1));
   return w.inv && w.inv[key] ? -v : v;
 }
 const pct = (v, zero) => zero ? Math.round((v + 1) * 50) : Math.round(v * 100);
@@ -14110,6 +14111,7 @@ function renderWiz() {
     }
     wiz.seen = reviewSeen(pads);
     b.append(el("p", { class: "tip", id: "wiz-gamepad", role: "status", hidden: "" }), list, el("p", { class: "warn-box", id: "wiz-slots", hidden: "" }));
+    if (ws.some(w => w.game && w.match)) b.append(gameTuneSwitch());
     if (layoutFork) {
       if (anyPad) b.append(valuesSwitch("setup"));
       b.append(keyStyleRow());
@@ -16470,8 +16472,8 @@ function gameTuningRead() {
 }
 function gameCurveWords() {
   if (!gb.jobs) return "";
-  const by = new Map(); for (const j in GAME_JOBS) { const c = gb.jobs[j] && gb.jobs[j].c, s = c && (typeof c === "number" ? String(Math.round(c * 100) / 100) : "custom"); if (s) by.set(s, [...(by.get(s) || []), j]); }
-  return by.size ? "In your controls file: " + [...by].map(([s, js]) => `${listWords(jobNames(js))} ${s}`).join(", ") + "."
+  const by = gameCurvesBy();
+  return by ? `In your controls file: ${by}.`
     : "Your controls file has no curve for the controls you fly with. The game keeps curves for each joystick number, so set one on the joystick that flies the move.";
 }
 function curvesRow(p) {
@@ -16480,10 +16482,16 @@ function curvesRow(p) {
   return p;
 }
 // Which flight jobs it changes now, in words, so a pilot can tell what the game's file really holds.
+// by: "Strafe 85%, Throttle 90%", or "" when there is none.
+function gameTuneBy(word) {
+  const by = new Map(); for (const j in GAME_JOBS) { const s = gb.jobs && gb.jobs[j] && word(gb.jobs[j]); if (s) by.set(s, [...(by.get(s) || []), j]); }
+  return [...by].map(([s, js]) => `${listWords(jobNames(js))} ${s}`).join(", ");
+}
+const gameSaturationBy = () => gameTuneBy(o => o.s && Math.round(o.s * 1000) / 10 + "%"), gameCurvesBy = () => gameTuneBy(o => o.c && (typeof o.c === "number" ? String(Math.round(o.c * 100) / 100) : "custom"));
 function gameSaturationWords() {
   if (!gb.jobs) return "";
-  const by = new Map(); for (const j in GAME_JOBS) { const s = gb.jobs[j] && gb.jobs[j].s; if (s) by.set(s, [...(by.get(s) || []), j]); }
-  return by.size ? "In your controls file: " + [...by].map(([s, js]) => `${listWords(jobNames(js))} ${Math.round(s * 1000) / 10}%`).join(", ") + "."
+  const by = gameSaturationBy();
+  return by ? `In your controls file: ${by}.`
     : "Your controls file has no saturation below 100% for the controls you fly with.";
 }
 // Only what the page uses, each part checked: a job that isn't exactly right counts as not known, and is asked.
@@ -16536,7 +16544,7 @@ const gameStore = sharedChoices(GAME_BINDS_KEY, normalizeGameCfg, () => gameCfg,
   if (was.on && !gameCfg.on && gameCfg.agreed && (gb.want || gameAsking())) gameCfg.on = true;   // a setup under way here still needs them
   if (gameCfg.on !== was.on) { if (gameCfg.on) { gb.retry = 0; gameStatus("looking"); gameConnect(); } else gameDisconnect(); }
   if (gameCfg.view !== was.view) viewTurn();
-  if (gameCfg.sat !== was.sat || canon([gameCfg.sats, gameCfg.curves]) !== canon([was.sats, was.curves])) rebuildAll();
+  if (gameCfg.sat !== was.sat || canon([gameCfg.sats, gameCfg.curves]) !== canon([was.sats, was.curves])) { rebuildAll(); gameTuneShow(); }
   if (gameCfg.offered && !was.offered) $("#binds-offer").classList.remove("open");
   choicesShow();
 });
@@ -16569,6 +16577,7 @@ function gameStatus(s) {
   if (b) b.textContent = GAME_STATUS_TEXT[s];
   if ($("#game-sat-now")) $("#game-sat-now").textContent = gameSaturationWords();
   if ($("#game-curves-now")) $("#game-curves-now").textContent = gameCurveWords();
+  gameTuneShow();
   // The bar has no Set Up by Hand button, so there it says where that is.
   $("#binds-offer-text").textContent = gb.want || s === "none" || s === "unreadable" ? text + (/Set Up by Hand/.test(text) ? " It is in Profiles \u203a + New From Template." : "") : GAME_OFFER_TEXT;
 }
@@ -16985,6 +16994,23 @@ function gameReviewTick(pads) {
   if (changed) save();
   const lost = !IN_GAME && pads.length >= PAD_SLOTS && profile.widgets.find(w => w.game && !twinFor(w, pads)), note = $("#wiz-slots");
   if (note) { note.hidden = !lost; if (lost) note.textContent = `OBS and browsers show four controllers at most, and ${prettyName(lost.match)} isn't one of them. Unplug a controller you don't fly with, then move this one.`; }
+}
+// On Check Your Controls, for bindings from the game (AdobeWan, 2027-01-02: "make 'match in-game curves and saturations' a
+// checkbox on the bindings confirmation screen"). One box for the two switches in Settings: on when both are, a dash when
+// only one is. It sets both, and says what the game's file has.
+function gameTuneSwitch() {
+  const id = "game-tune", box = el("input", { type: "checkbox", id });
+  box.addEventListener("change", () => { gameCfg.sat = profile.settings.gameCurves = box.checked; saveGameCfg(); rebuildAll(); save(); gameTuneShow(); });
+  const row = el("div", { class: "values-all" }, box, el("label", { for: id }, el("b", {}, "Match In-Game Curves and Saturation"),
+    el("small", {}, "Each widget shows about what your ship gets, not how far your hand moved. Small moves look smaller with a curve."), el("small", { id: "game-tune-now" })));
+  gameTuneShow(row); return row;
+}
+function gameTuneShow(root = $("#wiz-body")) {
+  const box = root && root.querySelector("#game-tune"); if (!box) return;
+  const curves = profile.settings.gameCurves === true, found = [gameSaturationBy(), gameCurvesBy()];
+  box.checked = gameCfg.sat && curves; box.indeterminate = gameCfg.sat !== curves;
+  root.querySelector("#game-tune-now").textContent = !gb.jobs ? "" : "In your controls file: " + (found[0] || found[1] ? `${found[0] ? "saturation " + found[0] : "no saturation"}; ${found[1] ? "curves " + found[1] : "no curves"}.` : "no saturation or curves for the controls you fly with.")
+    + (box.indeterminate ? ` Only ${curves ? "curves are" : "saturation is"} on now.` : "");
 }
 // Settings › Star Citizen Bindings: the off switch, and what is being read. Shows once the pilot has used it.
 function renderGameBinds(p) {
