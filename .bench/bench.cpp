@@ -11,6 +11,7 @@
 #include <dwmapi.h>
 #include <dcomp.h>
 #include <tlhelp32.h>
+#include <shellapi.h>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -113,6 +114,8 @@ static const V VS[] = {
   {"move-tiles",     "Windows turns six finished small pictures",                       'm', 2, 120, 0, 0, 0, 0},
   {"move-strip-old", "turned by Windows, our window kind",                              'm', 1, 120, 0, 0, 1, 0},
   {"redraw-old-60",  "as today, 60 a second",                                           'r', 0, 60, 0, 0, 1, 0},
+  {"redraw-old-80",  "as today, 80 a second",                                           'r', 0, 80, 0, 0, 1, 0},
+  {"move-strip-80",  "Windows turns the row, 80 a second",                              'm', 1, 80, 0, 0, 0, 0},
   {"move-strip-60",  "Windows turns the row, 60 a second",                              'm', 1, 60, 0, 0, 0, 0},
   {"move-strip-240", "Windows turns the row, 240 a second",                             'm', 1, 240, 0, 0, 0, 0},
 };
@@ -170,8 +173,9 @@ static HANDLE spawn(const std::string& a) {
   char me[MAX_PATH]; GetModuleFileNameA(0, me, MAX_PATH); std::string c = "\"" + std::string(me) + "\" " + a; STARTUPINFOA si{}; si.cb = sizeof si; PROCESS_INFORMATION pi{};
   if (!CreateProcessA(0, c.data(), 0, 0, 0, CREATE_NO_WINDOW, 0, 0, &si, &pi)) return 0; CloseHandle(pi.hThread); return pi.hProcess;
 }
+static bool busy() { QUERY_USER_NOTIFICATION_STATE q = QUNS_ACCEPTS_NOTIFICATIONS; SHQueryUserNotificationState(&q); return q == QUNS_BUSY || q == QUNS_RUNNING_D3D_FULL_SCREEN || q == QUNS_PRESENTATION_MODE || running(L"StarCitizen.exe") || running(L"obs64.exe"); }
 static DWORD input0; static bool touched() { LASTINPUTINFO l{sizeof l, 0}; GetLastInputInfo(&l); return l.dwTime != input0; }
-static bool nap(int ms) { for (double e = now() + ms; now() < e;) { if (touched() || sh->fail || running(L"StarCitizen.exe")) return false; Sleep(20); } return true; }
+static bool nap(int ms) { static double look = 0; for (double e = now() + ms; now() < e;) { if (touched() || sh->fail) return false; if (now() - look > 1000) { look = now(); if (running(L"StarCitizen.exe")) return false; } Sleep(20); } return true; }
 
 int main(int c, char** v) {
   SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
@@ -179,11 +183,14 @@ int main(int c, char** v) {
   HMONITOR m = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY); MONITORINFO mi{}; mi.cbSize = sizeof mi; GetMonitorInfoW(m, &mi); mon = mi.rcMonitor;
   if (c > 1 && !strcmp(v[1], "game")) return openShared(false) ? game() : 1;
   if (c > 2 && !strcmp(v[1], "overlay")) return openShared(false) ? overlay(v[2]) : 1;
-  bool quick = false; std::string only; double target = 4.9; int idle = 300;
-  for (int i = 1; i < c; i++) { if (!strcmp(v[i], "quick")) quick = true; if (!strncmp(v[i], "only=", 5)) only = "," + std::string(v[i] + 5) + ","; if (!strncmp(v[i], "ms=", 3)) target = atof(v[i] + 3); if (!strncmp(v[i], "idle=", 5)) idle = atoi(v[i] + 5); }
-  LASTINPUTINFO l{sizeof l, 0}; GetLastInputInfo(&l); input0 = l.dwTime;
-  if (running(L"StarCitizen.exe") || running(L"obs64.exe")) { puts("NOT RUN: Star Citizen or OBS is open."); return 2; }
-  if (GetTickCount() - input0 < (DWORD)idle * 1000) { puts("NOT RUN: the PC is in use."); return 3; }
+  bool quick = false; std::string only; double target = 4.9; int idle = 300, wait = 0;
+  for (int i = 1; i < c; i++) { if (!strcmp(v[i], "quick")) quick = true; if (!strncmp(v[i], "only=", 5)) only = "," + std::string(v[i] + 5) + ","; if (!strncmp(v[i], "ms=", 3)) target = atof(v[i] + 3); if (!strncmp(v[i], "idle=", 5)) idle = atoi(v[i] + 5); if (!strncmp(v[i], "wait=", 5)) wait = atoi(v[i] + 5); }
+  // wait=N: look twice a minute for up to N minutes for a PC nobody is using.
+  for (double end = now() + wait * 60000.0;;) {
+    LASTINPUTINFO l{sizeof l, 0}; GetLastInputInfo(&l); input0 = l.dwTime;
+    const char* no = idle && busy() ? "Star Citizen, OBS or another full-screen program is open" : GetTickCount() - input0 < (DWORD)idle * 1000 ? "the PC is in use" : 0;
+    if (!no) break; if (now() >= end) { printf("NOT RUN: %s.\n", no); return 2; } Sleep(30000);
+  }
   if (!openShared(true)) return 1; SetThreadExecutionState(ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED);
   FILE* csv = fopen("CostBench.csv", "w"); fprintf(csv, "variant,pair,state,frames,fps,frame_ms,gpu_ms,jumps_s,updates_s\n");
   FILE* txt = fopen("CostBench.txt", "w"); auto say = [&](const char* f, auto... a) { printf(f, a...); fprintf(txt, f, a...); fflush(stdout); fflush(txt); };
