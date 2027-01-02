@@ -9181,7 +9181,7 @@ const hullLine = p => p === "arcs" || p === "sides";
 const HULL_BARS = { arcs: { w: 4, hull: 10, shield: 5 }, sides: { w: 8, hull: 10, shield: 5 }, bar: { w: 8, hull: 10, shield: 5 }, ship: { w: 4, hull: 1, shield: 1 } };
 // The look of Arcs and Sides (AdobeWan, 2026-12-30: "Make all of them stylistic options like projector vs instrument panel"). A new setup has the thin ring,
 // AdobeWan's pick to make it look native. Unset is the band, so a saved layout looks the same.
-const HULL_LINES = [["ring", "Ring", "A thin line with open gaps, like the game's own NAV ring. What is lost is a dim line."], ["band", "Band", "A solid band. What is lost is dark red."], ["gauge", "Gauge", "Small ticks between two rails, like the game's speed gauge. What is lost is dim ticks."]];
+const HULL_LINES = [["ring", "Ring", "A thin line cut into segments, like the game's own NAV ring. What is lost is a dim line."], ["band", "Band", "A solid band. What is lost is dark red."], ["gauge", "Gauge", "Small ticks between two rails, like the game's speed gauge. What is lost is dim ticks."]];
 const HULL_LINE_W = { ring: 3, gauge: 4 };   // px of bar width; the band's is its position's
 const hullStyle = (p = hullPlace()) => hullLine(p) && profile.settings.hullLine || "band";
 const hullBar = (k, p = hullPlace()) => { const d = HULL_BARS[p] || HULL_BARS.arcs, o = ((profile.settings.hullBars || {})[p] || {})[k] || {}; return { n: o.n ?? d[k], w: o.w ?? HULL_LINE_W[hullStyle(p)] ?? d.w, ...(hullLine(p) && { e: o.e ?? hullEdge(), s: o.s ?? 0 }) }; };
@@ -9481,12 +9481,14 @@ function hullPath(place, k, beside) {
       const cuts = Array.from({ length: n - 1 }, (_, i) => band((i + 1) / n - px, (i + 1) / n + px)).join("");   // 1 px each
       return { lit: v => band(foot(v), v), still: `<path class="hs-cuts" d="${cuts}"/>`, shade: () => [band(under, 1 + 2 * dark * px, half + dark), ""], cast: () => [band(under, 1), ""], sheer: v => band(v || under, 1) };
     },
-    // Its gaps are 3 px and open. A gap closer than a third of a segment to the end of the fill is left out, so no crumb of a segment stands alone there.
+    // Between two segments is one stroke, centered, not the two side by side that a 3 px gap is (AdobeWan, 2027-01-02: "make it so overlapping strokes on the hull/shields are
+    // centered, so they don't double their width"), and never under the Band's 1 px. Without a stroke the gaps are 3 px and open. A gap closer than a third of a segment to the end of the fill is left out, so no crumb of a segment stands alone there.
     ring() {
-      const gap = 3 * px, stops = v => Array.from({ length: n - 1 }, (_, i) => (i + 1) / n).filter(t => t < v - 1 / n / 3 || v >= 1);
+      const gap = (dark ? Math.max(dark, 1) : 3) * px, b = dark * 0.85, stops = v => Array.from({ length: n - 1 }, (_, i) => (i + 1) / n).filter(t => t < v - 1 / n / 3 || v >= 1);
       const lit = v => { let d = "", from = foot(v); for (const t of stops(v)) { d += band(from, t - gap); from = t + gap; } return d + band(from, v); };
       const rest = (v, b = 0) => band(v || under, 1, half / 2 + b) + band(1 - 2 * b * px, 1 + 2 * (1 + b) * px, half + 1.5 + b);
-      return { lit, gone: rest, holes: lit(1), shade: v => [v > 0 ? band(under, v + 2 * dark * px, half + dark) : "", rest(v, dark * 0.85)], cast: v => [lit(v), rest(v)], sheer: rest };
+      const ends = v => v > 0 ? Math.min(v + 2 * dark * px, 1 - 2 * b * px) : 0;   // the fill's edge ends where that of the line or the cap begins: one over the other is darker
+      return { lit, gone: rest, holes: lit(1), shade: v => [v > 0 ? band(under, ends(v), half + dark) : "", rest(ends(v), b)], cast: v => [lit(v), rest(v)], sheer: rest };
     },
     // Its rails go on under the sign, and close around a corner at the far end. The ticks are 1.6 px, five to a segment, and fewer where they would run together.
     gauge() {
